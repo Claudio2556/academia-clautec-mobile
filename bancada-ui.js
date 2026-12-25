@@ -3778,23 +3778,36 @@
     if (st !== ultimoEsqStatus) { $('esq-status').innerHTML = st; ultimoEsqStatus = st; }
 
     var html = '', ok = 0;
+    var bp = $('btn-passo'), bpT = $('btn-passo-topo'), bEn = $('btn-energia');
     if (modo === 'montar' && pratica) {
+      var totalFios = pratica.fios.length;
       pratica.fios.forEach(function (t) {
         var w = fioEntre(t.a, t.b), feito = !!w;
         if (feito) ok++;
         html += '<li class="' + (feito ? 'ok' : '') + '">' + (feito ? '✔ ' : '○ ') + t.txt +
                 (feito && w.cor !== t.cor ? '<small>⚠ cor: ' + corPorId(t.cor).longo + '</small>' : '') + '</li>';
       });
-      if (ok === pratica.fios.length && !concluiuMsg) {
-        concluiuMsg = true;
-        toast('🎉 Montagem completa! Aperte ⚡ ENERGIZAR e teste.', 'ok', 7000);
+      var montagemCompleta = totalFios > 0 && ok === totalFios;
+      concluiuMsg = montagemCompleta;
+      var txtPasso = montagemCompleta ? ('✔ Concluído (' + ok + '/' + totalFios + ')') : ('▶ Passo (' + ok + '/' + totalFios + ')');
+      if (bp) { bp.textContent = txtPasso; bp.classList.toggle('concluido', montagemCompleta); }
+      if (bpT) { bpT.textContent = txtPasso; bpT.classList.toggle('concluido', montagemCompleta); }
+      if (bEn) bEn.classList.toggle('pronto', montagemCompleta && !circ.energizado);
+      if (montagemCompleta) {
+        st += '<br><b style="color:#4ade80">✔ Passo a passo concluído — pronto para ⚡ ENERGIZAR</b>';
+        if (st !== ultimoEsqStatus) { $('esq-status').innerHTML = st; ultimoEsqStatus = st; }
       }
-      if (ok < pratica.fios.length) concluiuMsg = false;
       $('esq-dica').textContent = pratica.dica;
     } else if (modo === 'montado' && pratica) {
+      if (bp) bp.classList.remove('concluido');
+      if (bpT) bpT.classList.remove('concluido');
+      if (bEn) bEn.classList.remove('pronto');
       pratica.passos.forEach(function (s) { html += '<li>' + s + '</li>'; });
       $('esq-dica').textContent = pratica.dica;
     } else {
+      if (bp) bp.classList.remove('concluido');
+      if (bpT) bpT.classList.remove('concluido');
+      if (bEn) bEn.classList.remove('pronto');
       ['1) ➕ Peça: Tomadas, DR, DPS, 3-Way, 4-Way, Chuveiro...', '2) 🔌 Fio: Setas + OK fazem curvas de 90°!',
        '3) OK na peça aciona (DR, Chuveiro, DPS, Disjuntor).', '4) 📟 Medir: Multímetro, 🧲 Alicate (A) e 🖊 Fase.', '5) 🧽 Apagar remove fios e peças.']
         .forEach(function (s) { html += '<li>' + s + '</li>'; });
@@ -5287,7 +5300,7 @@
       if (!fioEntre(listaFios[i].a, listaFios[i].b)) { pendente = listaFios[i]; break; }
     }
     if (!pendente) {
-      toast('✅ Todos os condutores já foram ligados! Aperte ⚡ ENERGIZAR.', 'ok', 4000);
+      if ($('btn-energia') && !circ.energizado) $('btn-energia').focus({ preventScroll: true });
       return;
     }
     cancelarFio();
@@ -5311,8 +5324,6 @@
     svg.appendChild(gAnim);
 
     animFioAtiva = true; animGrupoEl = gAnim;
-    var bitAnimTxt = String(pendente.bitola || 1.5).replace('.', ',') + ' mm²';
-    toast('🔌 Ligando ' + cor.longo + ' (' + bitAnimTxt + '): ' + (pendente.txt || (pendente.a + ' → ' + pendente.b)), 'info', 3500);
 
     function concluir() { cancelarAnimacaoFio(); efetivarFioAnimado(pendente); }
     animCancelFn = concluir;
@@ -5402,13 +5413,14 @@
     concluiuMsg = false; jaTemMesa = true; ultimaListaHTML = '';
     $('btn-peca').hidden = true;
     if ($('btn-passo')) $('btn-passo').hidden = (m !== 'montar');
+    if ($('btn-passo-topo')) $('btn-passo-topo').hidden = (m !== 'montar');
     definirFerramenta(m === 'montar' ? 'fio' : 'medir');
     fecharOverlay(); renderMesa(); passoAgora(0.001);
     if (m === 'montar') { var n = document.querySelector('[data-key="b:' + p.fios[0].a + '"]'); if (n) n.focus({ preventScroll: true }); }
     else $('btn-energia').focus();
-    toast(m === 'montar'
-      ? 'Monte o circuito seguindo a lista à esquerda.'
-      : (telaCheia ? '⛶ Mesa Ampliada (16:9): aperte ⚡ ENERGIZAR (use ⛶ Normal para abrir Multímetro/Roteiro).' : 'Circuito montado: siga a sequência de teste à esquerda.'), 'info', 5000);
+    if (m !== 'montar') {
+      toast(telaCheia ? '⛶ Mesa Ampliada (16:9): aperte ⚡ ENERGIZAR (use ⛶ Normal para abrir Multímetro/Roteiro).' : 'Circuito montado: siga a sequência de teste à esquerda.', 'info', 5000);
+    }
   }
 
   function carregarLivre() {
@@ -5424,6 +5436,7 @@
     mmModo = 'VAC'; jaTemMesa = true; ultimaListaHTML = '';
     $('btn-peca').hidden = false;
     if ($('btn-passo')) $('btn-passo').hidden = true;
+    if ($('btn-passo-topo')) $('btn-passo-topo').hidden = true;
     definirFerramenta('fio');
     fecharOverlay(); renderMesa(); passoAgora(0.001);
     $('btn-peca').focus();
@@ -5807,6 +5820,7 @@
     });
     on('btn-peca', function () { mostrarTela('pecas'); });
     if ($('btn-passo')) on('btn-passo', function () { if (pratica && pratica.fios) animarProximoCondutor(pratica.fios); });
+    if ($('btn-passo-topo')) on('btn-passo-topo', function () { if (pratica && pratica.fios) animarProximoCondutor(pratica.fios); });
     on('btn-voltar', voltarAcao);
     on('btn-m-vac', function () { definirModoMedidor('VAC'); });
     on('btn-m-vdc', function () { definirModoMedidor('VDC'); });
