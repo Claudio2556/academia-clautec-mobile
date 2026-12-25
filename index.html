@@ -1,402 +1,95 @@
 ﻿<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Academia Clautec — Plataforma Mobile</title>
-  <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: Arial, Helvetica, sans-serif;
-      user-select: none;
-    }
-    *:focus {
-      outline: 5px solid #ffd700 !important;
-      outline-offset: 4px !important;
-    }
-    html, body {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #070919;
-      background-image: radial-gradient(circle at 50% 15%, #161d4d 0%, #070919 72%);
-      color: #fff;
-    }
-    .top-controls {
-      position: absolute;
-      top: 1.4vh;
-      right: 2.4vw;
-      display: flex;
-      align-items: center;
-      gap: 0.6vw;
-      z-index: 100;
-    }
-  </style>
-  <link rel="stylesheet" href="ui-improvements.css?v=11">
-  <meta name="theme-color" content="#070919">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="manifest" href="./manifest.json">
-  <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./mobile-core.css?v=5">
-  <script src="./mobile-core.js?v=5"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#161c26">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Academia Clautec — Escolha o Curso</title>
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./hub-abertura.css?v=1">
 </head>
-<body class="pg-hub-cursos">
-
-<div class="container">
-  <!-- CONTROLES DO TOPO (RELÓGIO INJETADO + CALCULADORA GLOBAL) -->
-  <div class="top-controls" id="top-controls">
-    <button class="btn-calc-top" id="btn-calc-global" onclick="window.ClautecCalc && window.ClautecCalc.abrir()" tabindex="0" title="Abrir Calculadora Clautec [K]">
-      🧮 CALC
-    </button>
+<body>
+<header class="topo">
+  <div class="emblema" aria-hidden="true"><span>⚙</span><i></i></div>
+  <div class="topo-texto">
+    <p class="marca">ACADEMIA <strong>CLAUTEC</strong></p>
+    <p class="sub">Formação técnica • Bancada • Diagnóstico</p>
   </div>
+  <span class="selo-pwa">PWA • VERSÃO MOBILE</span>
+</header>
 
-  <!-- CABEÇALHO -->
-  <div class="header">
-    <div class="badge-top">ACADEMIA CLAUTEC • VERSÃO MOBILE</div>
-    <h1 class="title">ESCOLHA O CURSO</h1>
-    <p class="subtitle">Toque no curso ou ferramenta que deseja abrir:</p>
-  </div>
+<main id="cursos" class="conteudo">
+  <div class="titulo-linha"><h1>ESCOLHA O CURSO</h1><span>4 formações</span></div>
 
-  <!-- GRADE 2x2 DOS 4 CURSOS -->
-  <div class="hub-grid">
-    <!-- Curso 1: Máquina de Lavar -->
-    <button class="hub-card fase-lavadora disponivel" id="curso-1" onclick="window.location.href='menu-curso.html'">
-      <span class="hub-watermark" aria-hidden="true">01</span>
-      <div class="hub-card-icon" aria-hidden="true">🧺</div>
-      <div class="hub-card-body">
-        <div class="hub-card-top">
-          <span class="hub-curso-tag">CURSO 01</span>
-          <span class="hub-status ativo">● DISPONÍVEL • 10 AULAS</span>
-        </div>
-        <div class="hub-card-title">MÁQUINA DE LAVAR</div>
-        <div class="hub-card-desc">Aulas 1 a 10 (80h), Simuladores Interativos, Quiz Master e Apostilas</div>
-      </div>
-      <div class="hub-card-arrow" aria-hidden="true">▶</div>
-    </button>
+  <a class="card verde" href="menu-curso.html">
+    <span class="icone" aria-hidden="true">◎</span>
+    <span class="card-corpo">
+      <span class="card-meta"><b>CURSO 01</b><em class="ok">DISPONÍVEL • 10 AULAS (80h)</em></span>
+      <strong class="card-titulo">Máquina de Lavar</strong>
+      <span class="resumo">Mecânica • Elétrica • Placa eletrônica • Diagnóstico de defeitos</span>
+    </span><span class="seta" aria-hidden="true">›</span>
+  </a>
 
-    <!-- Curso 2: Micro-ondas -->
-    <button class="hub-card fase-microondas" id="curso-2" onclick="window.location.href='cursos/microondas/menu.html'">
-      <span class="hub-watermark" aria-hidden="true">02</span>
-      <div class="hub-card-icon" aria-hidden="true">📡</div>
-      <div class="hub-card-body">
-        <div class="hub-card-top">
-          <span class="hub-curso-tag">CURSO 02</span>
-          <span class="hub-status em-breve">ESTRUTURA PRONTA</span>
-        </div>
-        <div class="hub-card-title">MICRO-ONDAS</div>
-        <div class="hub-card-desc">Alta Tensão, Magnetron, Capacitor, Diodo, Chaves da Porta e Testes</div>
-      </div>
-      <div class="hub-card-arrow" aria-hidden="true">▶</div>
-    </button>
+  <a class="card roxo" href="cursos/microondas/menu.html">
+    <span class="icone" aria-hidden="true">▭</span>
+    <span class="card-corpo">
+      <span class="card-meta"><b>CURSO 02</b><em>ESTRUTURA PRONTA</em></span>
+      <strong class="card-titulo">Micro-ondas</strong>
+      <span class="resumo">Magnetron • Alta tensão • Segurança • Testes na bancada</span>
+    </span><span class="seta" aria-hidden="true">›</span>
+  </a>
 
-    <!-- Curso 3: Eletricista Residencial -->
-    <button class="hub-card fase-eletrica disponivel" id="curso-3" onclick="window.location.href='cursos/eletrica/menu.html'">
-      <span class="hub-watermark" aria-hidden="true">03</span>
-      <div class="hub-card-icon" aria-hidden="true">⚡</div>
-      <div class="hub-card-body">
-        <div class="hub-card-top">
-          <span class="hub-curso-tag">CURSO 03</span>
-          <span class="hub-status ativo">● DISPONÍVEL • 10 AULAS</span>
-        </div>
-        <div class="hub-card-title">ELETRICISTA RESIDENCIAL</div>
-        <div class="hub-card-desc">QDC, Disjuntores, IDR, DPS, Circuitos, Dimensionamento e NBR 5410</div>
-      </div>
-      <div class="hub-card-arrow" aria-hidden="true">▶</div>
-    </button>
+  <a class="card azul" href="cursos/eletrica/menu.html">
+    <span class="icone" aria-hidden="true">ϟ</span>
+    <span class="card-corpo">
+      <span class="card-meta"><b>CURSO 03</b><em class="ok">DISPONÍVEL • 10 AULAS (80h)</em></span>
+      <strong class="card-titulo">Eletricista Residencial</strong>
+      <span class="resumo">NBR 5410 • Circuitos • QDC • Padrão de entrada • Bancada virtual</span>
+    </span><span class="seta" aria-hidden="true">›</span>
+  </a>
 
-    <!-- Curso 4: Ar Condicionado -->
-    <button class="hub-card fase-ar" id="curso-4" onclick="window.location.href='cursos/ar-condicionado/menu.html'">
-      <span class="hub-watermark" aria-hidden="true">04</span>
-      <div class="hub-card-icon" aria-hidden="true">❄️</div>
-      <div class="hub-card-body">
-        <div class="hub-card-top">
-          <span class="hub-curso-tag">CURSO 04</span>
-          <span class="hub-status em-breve">ESTRUTURA PRONTA</span>
-        </div>
-        <div class="hub-card-title">AR CONDICIONADO</div>
-        <div class="hub-card-desc">Ciclo Frigorígeno, Split, Inverter, Manifold, Vácuo e Manutenção</div>
-      </div>
-      <div class="hub-card-arrow" aria-hidden="true">▶</div>
-    </button>
-  </div>
+  <a class="card ciano" href="cursos/ar-condicionado/menu.html">
+    <span class="icone" aria-hidden="true">❄</span>
+    <span class="card-corpo">
+      <span class="card-meta"><b>CURSO 04</b><em>ESTRUTURA PRONTA</em></span>
+      <strong class="card-titulo">Ar-Condicionado</strong>
+      <span class="resumo">Split • Ciclo frigorífico • Instalação • Manutenção</span>
+    </span><span class="seta" aria-hidden="true">›</span>
+  </a>
 
-  <!-- BARRA INFERIOR DE FERRAMENTAS COMPARTILHADAS + STATUS USB -->
-  <div class="bottom-bar">
-    <div class="footer-actions">
-      <button class="btn-tool btn-tool-blue" id="hub-multimetro" onclick="abrirMultimetroHub()">📟 Multímetro<span class="txt-extra"> Digital</span></button>
-      <button class="btn-tool btn-tool-green" id="hub-precificacao" onclick="abrirPrecificacaoHub()">💰 Precificação<span class="txt-extra"> &amp; MEI</span></button>
-      <button class="btn-tool btn-tool-amber" id="hub-arquivos" onclick="abrirArquivosHub()">📂 Arquivos<span class="txt-extra"> (USB)</span></button>
-      <button class="btn-tool btn-tool-usb" id="hub-usb" onclick="verificarUsbHub(true)">💻 Modo PC</button>
-      <button class="btn-tool btn-tool-sair" id="hub-sair" onclick="sairDoAppMobile()">🚪 Sair do App</button>
-    </div>
-    <div class="hints">
-      <span>Navegação: <span class="pill">Setas ◀ ▶ ▲ ▼</span> • Abrir: <span class="pill">OK</span> • Sair: <span class="pill">2× Voltar</span></span>
-    </div>
-  </div>
-</div>
+  <button id="btnInstalar" class="instalar" type="button" hidden>⬇ Instalar aplicativo no celular</button>
+  <p class="rodape">Funciona offline após o primeiro acesso.</p>
+</main>
 
-<script>
-  function mostrarToastHub(msg, corBorda) {
-    var toast = document.getElementById('hub-toast');
-    if (!toast) {
-      toast = document.createElement('div');
-      toast.id = 'hub-toast';
-      toast.style.cssText = 'position:fixed;bottom:10vh;left:50%;transform:translateX(-50%);background:rgba(15,23,42,0.96);border:3px solid #34d399;color:#fff;padding:1.2vh 2.2vw;border-radius:14px;font-size:clamp(14px,1.15vw,20px);font-weight:800;box-shadow:0 14px 40px rgba(0,0,0,0.8);z-index:99999;pointer-events:none;transition:opacity 0.25s;white-space:nowrap;';
-      document.body.appendChild(toast);
-    }
-    toast.style.borderColor = corBorda || '#34d399';
-    toast.textContent = msg;
-    toast.style.opacity = '1';
-    clearTimeout(window.__hubToastTimer);
-    window.__hubToastTimer = setTimeout(function() { toast.style.opacity = '0'; }, 2800);
-  }
+<div id="veu" class="veu" hidden></div>
 
-  function atualizarBadgeUsb(manual) {
-    var btnUsb = document.getElementById('hub-usb');
-    if (!btnUsb) return;
-    if (window.Android && typeof window.Android.isPendriveConectado === 'function') {
-      var ok = manual && typeof window.Android.recarregarUsb === 'function'
-        ? window.Android.recarregarUsb()
-        : window.Android.isPendriveConectado();
-      btnUsb.classList.remove('usb-ok', 'usb-off');
-      if (ok) {
-        btnUsb.classList.add('usb-ok');
-        btnUsb.innerHTML = '🟢 USB<span class="txt-extra"> Conectado</span>';
-        if (manual) mostrarToastHub('✅ Pendrive Clautec detectado! Mídias prontas para uso.', '#34d399');
-      } else {
-        btnUsb.classList.add('usb-off');
-        btnUsb.innerHTML = '🟠 Conectar<span class="txt-extra"> Pendrive USB</span>';
-        if (manual) mostrarToastHub('⚠️ Pendrive não encontrado. Conecte o USB Clautec e tente novamente.', '#fbbf24');
-      }
-    } else {
-      btnUsb.classList.add('usb-ok');
-      btnUsb.innerHTML = '💻 Modo PC<span class="txt-extra"> (Local)</span>';
-      if (manual) mostrarToastHub('💻 Rodando no servidor local do PC — todas as mídias acessíveis.', '#38bdf8');
-    }
-  }
+<section id="folha" class="folha" role="dialog" aria-modal="true" aria-labelledby="folhaTitulo" hidden>
+  <div id="alca" class="alca" aria-hidden="true"><span></span></div>
+  <h2 id="folhaTitulo">Ferramentas</h2>
+  <p class="folha-sub">Acesso rápido durante a aula e na bancada</p>
+  <nav class="ferramentas">
+    <button type="button" data-ferramenta="cronometro"><span>◷</span><b>Cronômetro</b><small>Tempo de teste e ciclo</small></button>
+    <button type="button" data-ferramenta="calculadora"><span>▦</span><b>Calculadora</b><small>Contas rápidas da bancada</small></button>
+    <a id="linkMultimetro" href="multimetro.html"><span>◉</span><b>Multímetro</b><small>Simulador de medições</small></a>
+    <a id="linkPrecificacao" href="simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamento do serviço</small></a>
+  </nav>
+  <button id="btnSairFolha" class="sair-folha" type="button">⏻&nbsp; Sair do aplicativo</button>
+</section>
 
-  function verificarUsbHub(manual) {
-    atualizarBadgeUsb(Boolean(manual));
-  }
+<nav class="barra" aria-label="Navegação principal">
+  <a class="ativo" href="#cursos" aria-current="page"><span>▦</span>Cursos</a>
+  <a href="bancada-eletrica.html?retorno=index.html"><span>ϟ</span>Simuladores</a>
+  <button id="btnFerramentas" type="button" aria-haspopup="dialog" aria-expanded="false"><span>⚒</span>Ferramentas</button>
+  <button id="btnSair" type="button"><span>⏻</span>Sair</button>
+</nav>
 
-  function abrirMultimetroHub() {
-    try {
-      sessionStorage.setItem('multimetro_retorno_url', 'index.html');
-      sessionStorage.setItem('multimetro_retorno_titulo', 'Academia Clautec (Hub)');
-    } catch (e) {}
-    window.location.href = 'multimetro.html';
-  }
-
-  function abrirPrecificacaoHub() {
-    try {
-      sessionStorage.setItem('precificacao_retorno_url', 'index.html');
-    } catch (e) {}
-    window.location.href = 'simulador-precificacao.html';
-  }
-
-  function abrirArquivosHub() {
-    try {
-      sessionStorage.setItem('arquivos_retorno_url', 'index.html');
-      sessionStorage.setItem('arquivos_retorno_titulo', 'Academia Clautec (Hub)');
-      sessionStorage.removeItem('arquivos_retorno_topico');
-      sessionStorage.removeItem('arquivos_retorno_card');
-    } catch (e) {}
-    window.location.href = 'arquivos.html';
-  }
-
-  function sairDoAppMobile() {
-    if (window.Android && typeof window.Android.sair === 'function') {
-      window.Android.sair();
-      return;
-    }
-    try { window.close(); } catch (e) {}
-    setTimeout(function () {
-      var overlay = document.getElementById('clautec-exit-overlay');
-      if (!overlay) {
-        overlay = document.createElement('div');
-        overlay.id = 'clautec-exit-overlay';
-        overlay.innerHTML =
-          '<div class="exit-card">' +
-            '<div style="font-size:44px;margin-bottom:8px;">👋</div>' +
-            '<h2>Até logo!</h2>' +
-            '<p>Para fechar totalmente o aplicativo no celular, toque no botão <b>Voltar (◀)</b> ou deslize para a tela inicial.</p>' +
-            '<button type="button" id="btn-voltar-app-exit">⬅ Continuar na Academia</button>' +
-          '</div>';
-        document.body.appendChild(overlay);
-        document.getElementById('btn-voltar-app-exit').onclick = function () {
-          overlay.remove();
-        };
-      }
-    }, 220);
-  }
-
-  function voltar() {
-    if (window.ClautecCalc && window.ClautecCalc.isAberto()) {
-      window.ClautecCalc.fechar();
-      return true;
-    }
-    var arenaModal = document.getElementById('clautec-arena-modal');
-    if (window.ClautecArena && arenaModal && arenaModal.classList.contains('aberto')) {
-      window.ClautecArena.alternar(false);
-      return true;
-    }
-    return false;
-  }
-
-  var __hubCarregadoEm = Date.now();
-  var __hubNavegando = false;
-
-  window.addEventListener('DOMContentLoaded', function() {
-    __hubCarregadoEm = Date.now();
-    atualizarBadgeUsb(false);
-    var c1 = document.getElementById('curso-1');
-    if (c1) c1.focus();
-  });
-
-  document.onkeydown = function(e) {
-    var k = e.key || '';
-    var code = e.keyCode || e.which || 0;
-
-    var cursos = [
-      document.getElementById('curso-1'),
-      document.getElementById('curso-2'),
-      document.getElementById('curso-3'),
-      document.getElementById('curso-4')
-    ].filter(Boolean);
-
-    var tools = [
-      document.getElementById('hub-multimetro'),
-      document.getElementById('hub-precificacao'),
-      document.getElementById('hub-arquivos'),
-      document.getElementById('hub-usb')
-    ].filter(Boolean);
-
-    var bWidget = document.getElementById('clautec-top-widget');
-    var bCalc = document.getElementById('btn-calc-global');
-    var active = document.activeElement;
-
-    var isRight = k === 'ArrowRight' || k === 'Right' || code === 39 || code === 22;
-    var isLeft  = k === 'ArrowLeft'  || k === 'Left'  || code === 37 || code === 21;
-    var isDown  = k === 'ArrowDown'  || k === 'Down'  || code === 40 || code === 20;
-    var isUp    = k === 'ArrowUp'    || k === 'Up'    || code === 38 || code === 19;
-    var isOk    = k === 'Enter' || k === 'Select' || code === 13 || code === 23 || code === 66;
-
-    if (k === 'k' || k === 'K') {
-      e.preventDefault();
-      if (window.ClautecCalc) window.ClautecCalc.abrir();
-      return;
-    }
-    if (k === 'c' || k === 'C') {
-      e.preventDefault();
-      if (window.ClautecArena) window.ClautecArena.alternar(true);
-      return;
-    }
-    if (k === 'e' || k === 'E') {
-      e.preventDefault();
-      abrirArquivosHub();
-      return;
-    }
-    if (k === 'Escape' || k === 'Backspace' || code === 27 || code === 8 || code === 4) {
-      if (voltar()) {
-        e.preventDefault();
-      }
-      return;
-    }
-    if (isOk) {
-      e.preventDefault();
-      if (e.repeat || __hubNavegando || (Date.now() - __hubCarregadoEm) < 280) return;
-      if (active && typeof active.click === 'function') {
-        var ehAcaoLocal = active.id === 'hub-usb' || active.id === 'btn-calc-global' || active.id === 'clautec-top-widget';
-        if (!ehAcaoLocal) {
-          __hubNavegando = true;
-          setTimeout(function() { __hubNavegando = false; }, 1200);
-        }
-        active.click();
-      }
-      return;
-    }
-
-    // Foco na barra do topo (Relógio / Calc)
-    if (active === bWidget || active === bCalc) {
-      if (isLeft) {
-        e.preventDefault();
-        if (active === bCalc && bWidget) bWidget.focus();
-        else if (bCalc) bCalc.focus();
-      } else if (isRight) {
-        e.preventDefault();
-        if (active === bWidget && bCalc) bCalc.focus();
-        else if (bWidget) bWidget.focus();
-      } else if (isDown) {
-        e.preventDefault();
-        if (cursos[1]) cursos[1].focus();
-      } else if (isUp) {
-        e.preventDefault();
-        if (tools.length) tools[tools.length - 1].focus();
-      }
-      return;
-    }
-
-    var cIdx = cursos.indexOf(active);
-    if (cIdx !== -1) {
-      if (isRight) {
-        e.preventDefault();
-        cursos[(cIdx + 1) % cursos.length].focus();
-      } else if (isLeft) {
-        e.preventDefault();
-        cursos[(cIdx - 1 + cursos.length) % cursos.length].focus();
-      } else if (isDown) {
-        e.preventDefault();
-        if (cIdx < 2) {
-          cursos[cIdx + 2].focus();
-        } else {
-          if (cIdx === 2 && tools[0]) tools[0].focus();
-          else if (cIdx === 3 && tools[2]) tools[2].focus();
-          else if (tools[0]) tools[0].focus();
-        }
-      } else if (isUp) {
-        e.preventDefault();
-        if (cIdx >= 2) {
-          cursos[cIdx - 2].focus();
-        } else {
-          if (bWidget) bWidget.focus();
-          else if (bCalc) bCalc.focus();
-          else if (tools[0]) tools[0].focus();
-        }
-      }
-      return;
-    }
-
-    var tIdx = tools.indexOf(active);
-    if (tIdx !== -1) {
-      if (isRight) {
-        e.preventDefault();
-        tools[(tIdx + 1) % tools.length].focus();
-      } else if (isLeft) {
-        e.preventDefault();
-        tools[(tIdx - 1 + tools.length) % tools.length].focus();
-      } else if (isUp) {
-        e.preventDefault();
-        if (tIdx <= 1 && cursos[2]) cursos[2].focus();
-        else if (cursos[3]) cursos[3].focus();
-      } else if (isDown) {
-        e.preventDefault();
-        if (tIdx <= 1 && cursos[0]) cursos[0].focus();
-        else if (cursos[1]) cursos[1].focus();
-      }
-      return;
-    }
-
-    if (isRight || isLeft || isUp || isDown) {
-      e.preventDefault();
-      if (cursos[0]) cursos[0].focus();
-    }
-  };
-</script>
-
-<script src="calculadora_global.js"></script>
-<script src="relogio_cronometro.js"></script>
+<script src="relogio_cronometro.js" defer></script>
+<script src="calculadora_global.js" defer></script>
+<script src="hub-abertura.js?v=1" defer></script>
 </body>
 </html>
