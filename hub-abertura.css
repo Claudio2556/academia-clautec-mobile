@@ -101,3 +101,7 @@ color:var(--acento);background:rgba(255,255,255,.045);border:1px solid var(--bor
 .pagina .card.aula-row .card-titulo{font-size:15.5px;text-transform:none;letter-spacing:0;margin:2px 0 0;line-height:1.28}
 .pagina .card.aula-row .card-meta{font-size:9.5px}
 @media(max-width:380px){.pagina{padding-left:12px;padding-right:12px}.card{gap:11px;padding:14px}}
+
+/* ===== menu-lavadora.html ===== */
+.vermelho{--acento:#f87171}.rosa{--acento:#fb7185}
+.pagina .card .resumo{font-size:12.5px}
