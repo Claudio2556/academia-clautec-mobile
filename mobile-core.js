@@ -193,6 +193,11 @@
     var footer = document.querySelector('.app-screen footer.bottom-nav');
     if (!footer || document.getElementById('btn-mobile-menu-aula')) return;
 
+    var path = (window.location.pathname || '').replace(/\\/g, '/');
+    var file = (path.split('/').pop() || '').toLowerCase();
+    var aulaMatch = file.match(/^aula-([1-9]|10)\.html$/);
+    if (!aulaMatch) return;
+
     var btnVoltar = document.getElementById('btn-voltar-menu');
     if (btnVoltar) btnVoltar.textContent = '‹ Aulas';
 
@@ -208,14 +213,12 @@
     btnMenu.id = 'btn-mobile-menu-aula';
     btnMenu.type = 'button';
     btnMenu.className = 'nav-btn btn-mobile-menu-aula';
-    btnMenu.textContent = '⚒ Menu';
+    btnMenu.textContent = '⚒ Ferramentas';
     footer.appendChild(btnMenu);
 
-    var path = (window.location.pathname || '').replace(/\\/g, '/');
     var isEletrica = path.indexOf('/cursos/eletrica/') !== -1;
-    var file = path.split('/').pop() || 'aula-1.html';
-    var m = file.match(/(\d+)/);
-    var numAula = m ? m[1] : '1';
+    var numAula = aulaMatch[1];
+    var numInt = parseInt(numAula, 10);
     var retornoRel = isEletrica ? ('cursos/eletrica/' + file) : file;
 
     var quizHref = isEletrica
@@ -224,6 +227,16 @@
     var bancadaHref = isEletrica
       ? (BASE + 'bancada-eletrica.html?retorno=' + encodeURIComponent(retornoRel))
       : (BASE + 'bancada-eletrica.html?curso=lavadora&retorno=' + encodeURIComponent(retornoRel));
+
+    // Card Próxima Aula: injetado SOMENTE em aula-1..10.html da Lavadora (Parte 3)
+    var proximaAulaCard = '';
+    if (!isEletrica) {
+      if (numInt >= 1 && numInt <= 9) {
+        proximaAulaCard = '<a id="m-aula-proxima" href="aula-' + (numInt + 1) + '.html"><span>▶</span><b>Próxima Aula (Aula ' + (numInt + 1) + ')</b><small>Avançar no curso</small></a>';
+      } else if (numInt === 10) {
+        proximaAulaCard = '<a id="m-aula-proxima" href="avaliacao-tv.html?aula=10"><span>★</span><b>Avaliação da Aula 10</b><small>Quiz final do curso</small></a>';
+      }
+    }
 
     var veu = document.createElement('div');
     veu.id = 'clautec-aula-veu';
@@ -240,16 +253,17 @@
         '<a href="' + bancadaHref + '"><span>ϟ</span><b>Bancada Elétrica</b><small>QDC, DR, DPS e circuitos</small></a>' +
         '<a data-ret="multimetro" href="' + BASE + 'multimetro.html"><span>◉</span><b>Multímetro</b><small>Tensão e continuidade</small></a>' +
         '<a data-ret="precificacao" href="' + BASE + 'simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamentos e MEI</small></a>'
-      : '<a href="' + quizHref + '"><span>★</span><b>Quiz da Aula ' + numAula + '</b><small>Avaliação desta aula</small></a>' +
+      : proximaAulaCard +
+        (numInt === 10 ? '' : '<a href="' + quizHref + '"><span>★</span><b>Quiz da Aula ' + numAula + '</b><small>Avaliação desta aula</small></a>') +
         '<a href="' + BASE + 'menu-lavadora.html"><span>⚙</span><b>Funcionamento</b><small>Ciclo normal e defeitos</small></a>' +
         '<a href="' + bancadaHref + '"><span>ϟ</span><b>Bancada Virtual</b><small>Válvula, bomba e placa</small></a>' +
         '<a data-ret="multimetro" href="' + BASE + 'multimetro.html"><span>◉</span><b>Multímetro</b><small>Medir tensões e peças</small></a>';
 
     folha.innerHTML =
       '<div class="alca" aria-hidden="true"><span></span></div>' +
-      '<h2>Menu da Aula ' + numAula + '</h2>' +
+      '<h2>Ferramentas — Aula ' + numAula + '</h2>' +
       '<p class="folha-sub">Simuladores, avaliação e ferramentas da bancada</p>' +
-      '<div class="folha-secao">Simuladores &amp; Quiz</div>' +
+      '<div class="folha-secao">Navegação, Simuladores &amp; Quiz</div>' +
       '<nav class="ferramentas">' + simuladoresHtml + '</nav>' +
       '<div class="folha-secao">Ferramentas</div>' +
       '<nav class="ferramentas">' +
@@ -258,7 +272,7 @@
         '<button type="button" id="m-aula-cron"><span>◷</span><b>Cronômetro</b><small>Tempo de teste</small></button>' +
         '<a href="' + BASE + 'index.html"><span>▦</span><b>4 Cursos</b><small>Tela inicial</small></a>' +
       '</nav>' +
-      '<button type="button" class="sair-folha" id="m-aula-fechar">✖&nbsp; Fechar Menu</button>';
+      '<button type="button" class="sair-folha" id="m-aula-fechar">✖&nbsp; Fechar</button>';
 
     document.body.appendChild(veu);
     document.body.appendChild(folha);

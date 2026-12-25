@@ -3142,7 +3142,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
   <link rel="stylesheet" href="./mobile-core.css?v=10">
-  <script src="./mobile-core.js?v=10"></script>
+  <script src="./mobile-core.js?v=11"></script>
 </head>
 
 
@@ -7011,7 +7011,13 @@ function obterDestinoRetornoQuiz() {
     const saved = sessionStorage.getItem('quiz_retorno_url');
     if (saved) return saved;
   } catch (e) {}
-  return 'menu-curso.html';
+  try {
+    const aulaParam = new URLSearchParams(window.location.search).get('aula');
+    if (aulaParam && /^(?:[1-9]|10)$/.test(aulaParam)) {
+      return 'aula-' + aulaParam + '.html';
+    }
+  } catch (e) {}
+  return 'menu-aulas.html';
 }
 
 function irParaMenuCurso() {
