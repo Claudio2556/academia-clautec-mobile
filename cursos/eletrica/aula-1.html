@@ -1,0 +1,614 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 1: Módulo Básico, NBR 5410 e Origem da Eletricidade (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="../../aulas-base.css">
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-aula-eletrica-1">
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 1 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 1 — MÓDULO BÁSICO, NBR 5410 E ORIGEM DA ELETRICIDADE</div>
+        <div class="aula-sub-main">Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_1&amp;retorno=cursos/eletrica/aula-1.html'">🏆 AVALIAÇÃO DA AULA 1</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h45 (45 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Simulador Interativo">
+              <span class="btn-simulador-icon">💰</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Precificação</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+            <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Abrir Página da Apostila Eletricista Residencial" tabindex="0">
+              <span class="btn-apostila-icon">📖</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">APOSTILA OFICIAL</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Ver Página</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro do Instrutor Cláudio</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Aulas</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots"></div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-bancada-nav" id="btn-bancada-nav" onclick="abrirBancadaVirtual()" style="background:linear-gradient(135deg,#0891b2,#155e75);border-color:#22d3ee;color:#fff;">🔬 Bancada</button>
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_1&amp;retorno=cursos/eletrica/aula-1.html'">🏆 Avaliação da Aula 1</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Eletricista Residencial</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Eletricista Residencial">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO FOLHEÁVEL DA APOSTILA (PÁGS 1 A 23) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0b4f73, #073352); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">📖</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Eletricista Residencial</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 4 / 23</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [OK / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="apostila_paginas/pagina_04.jpg" alt="Página da Apostila Eletricista Residencial" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Ilustração em Tela Cheia" style="background:#fff;border-radius:12px;">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Ilustração do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a ilustração em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Ilustração da Aula" class="card-exp-photo" style="background:#fff;border-radius:10px;">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Ilustração Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">⚡</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              💰 Abrir Simulador Interativo [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 1 (PÁGS. 4 A 23) -->
+<script>
+  const AULA_CONFIG = {
+    numero: 1,
+    id: 'eletrica-aula-1.html',
+    retornoUrl: 'cursos/eletrica/aula-1.html',
+    menuUrl: 'menu-aulas.html',
+    arquivosUrl: '../../arquivos.html',
+    quizUrl: '../../avaliacao-tv.html?modo=eletrica_aula_1&retorno=cursos/eletrica/aula-1.html',
+    titulo: 'AULA 1 — MÓDULO BÁSICO, NBR 5410 E ORIGEM DA ELETRICIDADE',
+    subtitulo: 'Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    simuladorNomePadrao: 'Simulador de Precificação',
+    pastaImagensItens: null,
+    apostilaOficialBase: 'apostila_paginas/pagina_',
+    apostilaOficialExt: '.jpg',
+    apostilaOficialPad: 2,
+    totalPaginasOficial: 96,
+    tituloApostilaOficial: 'Apostila Eletricista Residencial — Instituto Maria da Hora / SPS',
+    tituloApostilaClautec: 'Apostila Eletricista Residencial'
+  };
+
+  const topicos = [
+    // ==================== MANHÃ (5 TÓPICOS) ====================
+    {
+      id: 0,
+      periodo: 'manha',
+      numero: 1,
+      titulo: '1. Apresentação do Curso, Regras e Objetivos',
+      subtitulo: 'Formação 80h, Organização da Turma, Ferramentas Isoladas e Segurança',
+      horario: '⏱️ 08h00 às 08h45 (45 min)',
+      paginaApostila: 'Págs. 2 e 4',
+      imagemApostila: 'apostila_paginas/pagina_04.jpg',
+      paginaOficial: 4,
+      rotuloOficial: 'Pág. 4 (Capa Aula 01)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '👤',
+          title: 'Formação Profissional de 80 Horas',
+          text: 'Instrutor Cláudio Barros (Instituto Maria da Hora / SPS Ceará). 80 horas-aula divididas em 10 módulos teóricos e práticos, da teoria às instalações seguras na NBR 5410.'
+        },
+        {
+          tipo: 'success',
+          icon: '🎯',
+          title: 'Objetivo Prático da Aula 1',
+          text: 'Compreender o mercado elétrico, calcular orçamentos com lucro real, estruturar sua atuação formalizada (MEI) e dominar a origem da energia elétrica e a NBR 5410.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🎒',
+          title: 'Frequência e Material Didático',
+          text: 'Assiduidade e pontualidade são essenciais para o aproveitamento. Cuide da sua apostila de 96 páginas, bloco de anotações e ferramentas isoladas em todas as aulas.'
+        },
+        {
+          tipo: 'alert',
+          icon: '⚠️',
+          title: 'Segurança em Primeiro Lugar',
+          text: 'Regra inviolável desde o 1º dia: respeite a norma ABNT NBR 5410, desligue sempre o disjuntor antes de intervir, teste com o multímetro e utilize EPIs.'
+        }
+      ],
+      dicaInstrutor: 'Aproveite cada aula prática! Quem domina os fundamentos elétricos, o multímetro e a NBR 5410 executa qualquer instalação com segurança e gera autonomia e renda!'
+    },
+    {
+      id: 1,
+      periodo: 'manha',
+      numero: 2,
+      titulo: '2. Mercado de Trabalho, 3 Setores e CLT × Autônomo',
+      subtitulo: 'Demanda Constante, Economia de Serviços e Modelos de Atuação',
+      horario: '⏱️ 08h45 às 09h35 (50 min)',
+      paginaApostila: 'Págs. 5 e 6',
+      imagemApostila: 'apostila_paginas/pagina_05.jpg',
+      paginaOficial: 5,
+      rotuloOficial: 'Pág. 5 (Mercado de Trabalho)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🏭',
+          title: 'Os 3 Setores da Economia',
+          text: 'Primário: extração de cobre e petróleo. Secundário: fábricas de cabos, disjuntores e tomadas. Terciário (Serviços): onde o eletricista instala, moderniza e mantém lares e comércios.'
+        },
+        {
+          tipo: 'success',
+          icon: '⚖️',
+          title: 'Carteira Assinada (CLT) × Autônomo (MEI)',
+          text: 'CLT oferece salário fixo, férias, 13º e FGTS. Como autônomo (MEI), você controla sua agenda, define preços e pode faturar muito mais — comece atendendo vizinhos nos fins de semana.'
+        },
+        {
+          tipo: 'normal',
+          icon: '📉',
+          title: 'Desemprego Estrutural e Conjuntural',
+          text: 'Estrutural: automação substitui tarefas repetitivas e abre espaço para instaladores atualizados. Conjuntural: em crises, famílias reformam e revisam instalações antigas em vez de trocar de imóvel.'
+        },
+        {
+          tipo: 'alert',
+          icon: '⚡',
+          title: 'Avanço Tecnológico Valoriza o Técnico',
+          text: 'Chuveiros potentes, iluminação LED, DR e DPS exigem leitura técnica e multímetro digital. Quem se qualifica e trabalha na norma nunca fica sem serviço.'
+        }
+      ],
+      dicaInstrutor: 'O setor de serviços é o que mais gera oportunidades no Brasil. Trabalhar por conta própria oferece liberdade de agenda e faturamento superior com profissionalismo e disciplina!'
+    },
+    {
+      id: 2,
+      periodo: 'manha',
+      numero: 3,
+      titulo: '3. Qualificação, a Mulher na Elétrica e Empregabilidade',
+      subtitulo: 'Os 3 Capitais, 5 Atitudes Práticas e 3 Erros que Fecham Portas',
+      horario: '⏱️ 09h35 às 10h25 (50 min)',
+      paginaApostila: 'Págs. 7, 8 e 9',
+      imagemApostila: 'apostila_paginas/pagina_08.jpg',
+      paginaOficial: 8,
+      rotuloOficial: 'Pág. 8 (Os 3 Capitais)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '👩‍🔧',
+          title: 'Qualificação e a Mulher na Área Elétrica',
+          text: 'Mulheres ganham cada vez mais espaço na elétrica residencial com precisão, capricho e organização. Leitura técnica de DR/DPS, kit isolado 1000V e entrega limpa valorizam igualmente homens e mulheres.'
+        },
+        {
+          tipo: 'success',
+          icon: '🧠',
+          title: 'Os 3 Capitais do Eletricista',
+          text: '1) Intelectual: domínio da NBR 5410, projetos e multímetro. 2) Relacional: parcerias com lojas, pedreiros e indicações. 3) Emocional: calma em curtos difíceis, pontualidade e postura segura.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🪜',
+          title: '5 Atitudes de Empregabilidade',
+          text: '1. Estude a NBR 5410; 2. Atualize-se sempre; 3. Meça tensão, continuidade e isolação antes de energizar; 4. Seja transparente nos cabos e preços; 5. Identifique os disjuntores, limpe o local e dê garantia.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚫',
+          title: '3 Erros que Fecham Portas',
+          text: '1) Atrasar sem avisar (quebra confiança na chegada). 2) Deixar sujeira (pó de parede e pontas de cobre no chão). 3) Sumir no pós-serviço depois de receber. Evitá-los já destaca você no bairro!'
+        }
+      ],
+      dicaInstrutor: 'Não guarde a apostila na gaveta: pratique em bancada! O conhecimento técnico somado à pontualidade e postura ética garante clientes fiéis o ano inteiro.'
+    },
+    {
+      id: 3,
+      periodo: 'manha',
+      numero: 4,
+      titulo: '4. Ética Profissional e 10 Atitudes no Atendimento',
+      subtitulo: 'Honestidade no Orçamento, Zero Gambiarras e Checklist de Entrega',
+      horario: '⏱️ 10h25 às 11h15 (50 min)',
+      paginaApostila: 'Págs. 10 e 11',
+      imagemApostila: 'apostila_paginas/pagina_10.jpg',
+      paginaOficial: 10,
+      rotuloOficial: 'Pág. 10 (Ética Profissional)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🤝',
+          title: 'Pilares da Confiança do Eletricista',
+          text: 'Honestidade no orçamento (nunca condenar cabos ou disjuntores bons), transparência usando materiais com selo INMETRO na bitola correta e garantia formal com retorno rápido.'
+        },
+        {
+          tipo: 'success',
+          icon: '🔍',
+          title: 'Caso Real de Campo: QDC × Fiação Toda',
+          text: 'O cliente teme precisar trocar toda a fiação da casa por queda de luz. Você mede o QDC, identifica apenas um disjuntor frouxo e resolve o foco real. O cliente economiza e indica você para toda a família!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🏠',
+          title: 'Conduta Ética Dentro da Casa do Cliente',
+          text: 'Honestidade e sigilo sobre a rotina do lar; zero gambiarras e prudência na proteção; humildade e cumprimento de prazos; ouvir críticas para evoluir; respeitar privacidade e evitar fofocas.'
+        },
+        {
+          tipo: 'alert',
+          icon: '✅',
+          title: 'Checklist Obrigatório Antes de Sair',
+          text: '1) Teste em conjunto: acione tomadas, interruptores e o botão "T" do DR diante do cliente. 2) Recolha restos de fio e devolva peças trocadas. 3) Entregue recibo discriminado e WhatsApp de suporte.'
+        }
+      ],
+      dicaInstrutor: 'Confiança rende 10× mais do que lucrar em um só dia! Respeito à casa do cliente, zero gambiarras e palavra cumprida constroem uma reputação inabalável.'
+    },
+    {
+      id: 4,
+      periodo: 'manha',
+      numero: 5,
+      titulo: '5. Empreendedorismo e Precificação de Serviços',
+      subtitulo: 'Custos Diretos, Despesas Fixas, Fórmula do Preço e Os 4 Ps',
+      horario: '⏱️ 11h15 às 12h00 (45 min)',
+      paginaApostila: 'Págs. 12, 13 e 14',
+      imagemApostila: 'apostila_paginas/pagina_13.jpg',
+      paginaOficial: 13,
+      rotuloOficial: 'Pág. 13 (Precificação)',
+      simulador: '../../simulador-precificacao.html',
+      simuladorNome: 'Simulador de Precificação',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🚀',
+          title: 'Perfil do Eletricista Empreendedor',
+          text: 'Iniciativa para oferecer revisões preventivas de QDC, comprometimento com a NBR 5410 e planejamento para reinvestir parte do lucro em alicate amperímetro e ferramentas isoladas 1000V.'
+        },
+        {
+          tipo: 'alert',
+          icon: '📊',
+          title: 'Custos Diretos × Despesas Fixas × Lucro',
+          text: 'Custos diretos: cabos, disjuntores, tomadas, conectores e deslocamento. Despesas fixas: celular, internet, guia DAS do MEI e EPIs. Margem de lucro: remunera seu saber técnico e faz o negócio crescer.'
+        },
+        {
+          tipo: 'success',
+          icon: '🧮',
+          title: 'Composição do Preço e Garantia Legal',
+          text: 'Some tempo de execução, deslocamento, materiais certificados discriminados e margem para cobrir a garantia legal de 90 dias (Código de Defesa do Consumidor). Sempre entregue orçamento por escrito!'
+        },
+        {
+          tipo: 'normal',
+          icon: '⭐',
+          title: 'Os 4 Ps do Sucesso na Elétrica',
+          text: 'Preço (orçamento claro por escrito), Produto/Serviço (execução na NBR 5410 + INMETRO), Praça (pontualidade nos bairros atendidos) e Promoção (perfil profissional no WhatsApp e indicações).'
+        }
+      ],
+      dicaInstrutor: 'Separar custos diretos e despesas fixas protege você de prejuízos silenciosos! Use as setas até o botão Simulador acima e aperte OK para calcular um orçamento elétrico real com a turma na TV!'
+    },
+
+    // ==================== TARDE (5 TÓPICOS) ====================
+    {
+      id: 5,
+      periodo: 'tarde',
+      numero: 6,
+      titulo: '6. Formalização como MEI — Vantagens e Passo a Passo',
+      subtitulo: 'CNPJ Gratuito, CNAE 4321-5/00, Direitos no INSS e Portal Gov.br',
+      horario: '⏱️ 13h00 às 13h50 (50 min)',
+      paginaApostila: 'Págs. 15 e 16',
+      imagemApostila: 'apostila_paginas/pagina_15.jpg',
+      paginaOficial: 15,
+      rotuloOficial: 'Pág. 15 (Vantagens do MEI)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🏛️',
+          title: 'O que é o MEI e Seus Benefícios',
+          text: 'Microempreendedor Individual é o caminho mais simples e econômico para se formalizar. Garante CNPJ próprio, emissão de nota fiscal e cobertura previdenciária no INSS (aposentadoria e auxílios).'
+        },
+        {
+          tipo: 'normal',
+          icon: '📋',
+          title: 'Regras Básicas para Ser MEI',
+          text: 'Limite de faturamento anual de até R$ 81 mil, permissão para contratar até 1 ajudante registrado, não ser sócio de outra empresa e pagamento mensal único da guia DAS de baixo valor.'
+        },
+        {
+          tipo: 'success',
+          icon: '💻',
+          title: 'Como Abrir Gratuitamente (gov.br/mei)',
+          text: '100% online e sem taxas: acesse gov.br/mei com conta Gov.br (prata ou ouro), informe CPF/RG/endereço, escolha Eletricista Independente (CNAE 4321-5/00) e emita o certificado CCMEI na hora!'
+        },
+        {
+          tipo: 'alert',
+          icon: '💼',
+          title: 'Cuidado com Sites Pagos + Vantagem Comercial',
+          text: 'Evite sites particulares que cobram taxa de abertura! Com CNPJ ativo, você compra cabos e disjuntores em distribuidoras atacadistas mais barato e fecha contratos com condomínios e lojas.'
+        }
+      ],
+      dicaInstrutor: 'A abertura do MEI é 100% GRATUITA em gov.br/mei! Em poucos minutos você sai da informalidade, emite nota fiscal para condomínios e protege sua família no INSS.'
+    },
+    {
+      id: 6,
+      periodo: 'tarde',
+      numero: 7,
+      titulo: '7. Comunicação Clara e Atendimento Nota 10',
+      subtitulo: 'Postura na Visita, Escuta Ativa, Linguagem Simples e Pós-Venda',
+      horario: '⏱️ 13h50 às 14h35 (45 min)',
+      paginaApostila: 'Página 17',
+      imagemApostila: 'apostila_paginas/pagina_17.jpg',
+      paginaOficial: 17,
+      rotuloOficial: 'Pág. 17 (Atendimento Nota 10)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '👔',
+          title: 'Apresentação Pessoal e Pontualidade',
+          text: 'A primeira impressão define a confiança: chegue no horário combinado, com uniforme limpo, postura educada e maleta de ferramentas organizada.'
+        },
+        {
+          tipo: 'normal',
+          icon: '👂',
+          title: 'Saber Ouvir e Anotar Sintomas',
+          text: 'Escute com paciência a queixa do cliente sobre disjuntores desarmando, chuveiro mornando ou tomadas aquecendo. Anotar cada sintoma acelera o diagnóstico em campo.'
+        },
+        {
+          tipo: 'success',
+          icon: '🗣️',
+          title: 'Explicação Sem Termos Difíceis',
+          text: 'Mostre o disjuntor carbonizado ou fio aquecido e explique o risco com palavras simples do dia a dia. Clareza e sinceridade fecham orçamentos sem discussões.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '📱',
+          title: 'Pós-Venda que Gera Indicações',
+          text: 'Envie uma mensagem rápida no WhatsApp no dia seguinte confirmando se os circuitos e pontos instalados operam perfeitamente. Esse cuidado simples encanta e multiplica indicações no bairro.'
+        }
+      ],
+      dicaInstrutor: 'Ouça o cliente com paciência e anote cada sintoma da rede. Explicar o problema elétrico com calma e cordialidade fecha orçamentos e conquista indicações!'
+    },
+    {
+      id: 7,
+      periodo: 'tarde',
+      numero: 8,
+      titulo: '8. Preservação Ambiental e Desenvolvimento Sustentável',
+      subtitulo: 'Reciclagem de Cobre, Logística Reversa, Eficiência e os 3 Pilares',
+      horario: '⏱️ 14h35 às 15h25 (50 min)',
+      paginaApostila: 'Págs. 18 e 19',
+      imagemApostila: 'apostila_paginas/pagina_18.jpg',
+      paginaOficial: 18,
+      rotuloOficial: 'Pág. 18 (Preservação Ambiental)',
+      cards: [
+        {
+          tipo: 'success',
+          icon: '♻️',
+          title: 'Reciclagem de Cobre e PVC',
+          text: 'Recolha todas as aparas de fios e cabos antigos retirados de reformas para encaminhar a cooperativas de reciclagem — além de proteger o meio ambiente, evita desperdício e sujeira na obra.'
+        },
+        {
+          tipo: 'alert',
+          icon: '💡',
+          title: 'Logística Reversa de Lâmpadas',
+          text: 'Jamais jogue lâmpadas fluorescentes (contêm mercúrio), pilhas ou LEDs queimados no lixo doméstico ou entulho! Entregue sempre em pontos oficiais de coleta de logística reversa.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🔋',
+          title: 'Eficiência Energética na Prática',
+          text: 'Eliminar emendas frouxas, conexões aquecidas e fugas de corrente evita desperdício de energia em forma de calor. Trocar iluminação antiga por LED reduz a conta de luz na hora.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🌍',
+          title: 'Os 3 Pilares da Sustentabilidade',
+          text: 'Social: proteger vidas contra choques/incêndios e cobrar preço justo. Ambiental: reciclar materiais e evitar desperdícios. Econômico: renda digna com zero retrabalho e economia na fatura do cliente.'
+        }
+      ],
+      dicaInstrutor: 'Sustentabilidade na elétrica une segurança humana, economia na conta de luz do cliente e respeito à natureza — um grande diferencial do profissional moderno!'
+    },
+    {
+      id: 8,
+      periodo: 'tarde',
+      numero: 9,
+      titulo: '9. Introdução à Eletricidade e Norma NBR 5410',
+      subtitulo: 'Riscos Invisíveis, Efeito Joule, Proteções Obrigatórias e Divisão de Circuitos',
+      horario: '⏱️ 15h25 às 16h15 (50 min)',
+      paginaApostila: 'Página 20',
+      imagemApostila: 'apostila_paginas/pagina_20.jpg',
+      paginaOficial: 20,
+      rotuloOficial: 'Pág. 20 (NBR 5410)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '🔥',
+          title: 'Invisibilidade e Efeito Joule',
+          text: 'A eletricidade é invisível aos sentidos humanos e exige respeito. A passagem de corrente gera calor nos fios (Efeito Joule): condutores mal dimensionados aquecem e podem provocar incêndios.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🛡️',
+          title: 'Proteção Contra Choques (DR e Aterramento)',
+          text: 'A ABNT NBR 5410 exige aterramento eficiente e Interruptor Diferencial Residual (DR) para proteger pessoas e animais contra choques elétricos em áreas molhadas e tomadas residenciais.'
+        },
+        {
+          tipo: 'success',
+          icon: '⚡',
+          title: 'Proteção Contra Surtos Elétricos (DPS)',
+          text: 'A norma determina o uso do DPS (Dispositivo de Proteção contra Surtos) no quadro de distribuição para desviar descargas atmosféricas e picos de tensão, salvando eletrodomésticos e instalações.'
+        },
+        {
+          tipo: 'normal',
+          icon: '📋',
+          title: 'Divisão de Circuitos e Inspeção Prévia',
+          text: 'A NBR 5410 determina circuitos independentes para iluminação e tomadas, dimensionamento correto de eletrodutos e inspeção prévia antes da energização. Cumprir a norma separa o profissional do amador.'
+        }
+      ],
+      dicaInstrutor: 'A ABNT NBR 5410 é o guia oficial do eletricista residencial: cumpra a norma em cada detalhe para evitar choques fatais, queimaduras, queima de aparelhos e incêndios!'
+    },
+    {
+      id: 9,
+      periodo: 'tarde',
+      numero: 10,
+      titulo: '10. Sistema Elétrico de Potência (SEP) & Conclusão',
+      subtitulo: 'Geração, Transmissão, Distribuição, Baixa Tensão e Fechamento do Dia 1',
+      horario: '⏱️ 16h15 às 17h00 (45 min)',
+      paginaApostila: 'Página 21',
+      imagemApostila: 'apostila_paginas/pagina_21.jpg',
+      paginaOficial: 21,
+      rotuloOficial: 'Pág. 21 (SEP — Usina ao Lar)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🌊',
+          title: '1ª Etapa: Geração de Energia',
+          text: 'No Brasil, a energia elétrica em corrente alternada (60 Hz) é gerada principalmente em usinas hidrelétricas (força da água nas turbinas), complementadas por usinas eólicas, solares e termelétricas.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🗼',
+          title: '2ª Etapa: Transmissão em Alta Tensão',
+          text: 'Subestações elevam a tensão para valores entre 69 kV e 440 kV para transportar a energia das usinas até as cidades por longas distâncias com perdas mínimas nos cabos.'
+        },
+        {
+          tipo: 'success',
+          icon: '🏠',
+          title: '3ª Etapa: Distribuição e Baixa Tensão (ABNT)',
+          text: 'Transformadores nos postes rebaixam 13,8 kV para 127 V / 220 V nos lares. Pela ABNT, Baixa Tensão vai de > 50 V até 1.000 V CA (60 Hz) — faixa onde atua o eletricista residencial a partir do medidor.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🏆',
+          title: 'Avaliação da Aula 1: Quiz Show do Milhão',
+          text: 'Fechamento interativo do Dia 1 com as 10 perguntas oficiais da Aula 1! Selecione o botão Avaliação da Aula 1 com as setas e aperte OK no controle remoto para iniciar o desafio com a turma!'
+        }
+      ],
+      dicaInstrutor: 'Parabéns por concluir o Dia 1! Você dominou postura profissional, precificação, MEI, sustentabilidade, NBR 5410 e o caminho da energia elétrica. Agora vamos testar seus conhecimentos no Quiz Show do Milhão!'
+    }
+  ];
+</script>
+<script src="../../aulas-engine.js"></script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>

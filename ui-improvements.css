@@ -1,0 +1,1512 @@
+﻿/* =====================================================================
+   ui-improvements.css — Ajustes de alinhamento para TV TCL 32"
+   Escopo por página (classe no <body>) para não afetar outras telas:
+     body.pg-menu-lavadora  -> menu-lavadora.html
+     body.pg-arquivos       -> arquivos.html (modal #player-modal)
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   1) MENU FUNCIONAMENTO DA MÁQUINA — rodapé real
+      .footer-actions = div com #btn-voltar, #clautec-top-widget
+      (injetado por relogio_cronometro.js antes de #btn-arquivos) e
+      #btn-arquivos. Legenda = .footer-hints
+   --------------------------------------------------------------------- */
+body.pg-menu-lavadora .container {
+  justify-content: space-between;
+  padding: 2.4vh 4vw 0;
+}
+
+body.pg-menu-lavadora .header {
+  margin-bottom: 1.6vh;
+}
+
+body.pg-menu-lavadora .menu-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  align-content: center;
+}
+
+/* Faixa única: [Voltar] [Multímetro] [cronômetro] [Arquivos] — flex centralizado */
+body.pg-menu-lavadora .footer-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: center !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: 1.2vw !important;
+  width: 100%;
+  max-width: 1550px;
+  margin-top: 1.8vh;
+}
+
+body.pg-menu-lavadora .footer-actions > .btn-voltar {
+  margin-top: 0;
+  width: auto !important;
+  min-width: 130px;
+  height: clamp(38px, 6.2vh, 66px);
+  padding: 0 1.4vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: clamp(13px, 1.1vw, 21px);
+  line-height: 1;
+}
+
+body.pg-menu-lavadora .footer-actions > #clautec-top-widget {
+  align-self: center;
+}
+
+/* Legenda com margem de segurança inferior (>= 1.8vh) */
+body.pg-menu-lavadora .footer-hints {
+  margin-top: 1.2vh;
+  margin-bottom: 2.2vh;
+  text-align: center;
+  white-space: nowrap;
+  line-height: 1.6;
+}
+
+/* Telas baixas (960x540 / 1280x720): compacta cabeçalho e cards
+   para que nada seja cortado em cima nem embaixo */
+@media (max-height: 760px) {
+  body.pg-menu-lavadora .badge-top { display: none; }
+  body.pg-menu-lavadora .title { font-size: clamp(22px, 3vw, 44px); }
+  body.pg-menu-lavadora .subtitle { margin-top: 0.4vh; font-size: clamp(12px, 1.4vw, 16px); }
+  body.pg-menu-lavadora .header { margin-bottom: 1.2vh; }
+  body.pg-menu-lavadora .menu-grid { gap: 1.2vh 1.2vw; }
+  body.pg-menu-lavadora .card-btn { padding: 1.4vh 1vw; gap: 0.6vh; }
+  body.pg-menu-lavadora .btn-icon { font-size: clamp(26px, 3.6vw, 48px); }
+  body.pg-menu-lavadora .btn-title { font-size: clamp(14px, 1.7vw, 22px); }
+  body.pg-menu-lavadora .btn-desc { font-size: clamp(10px, 1.15vw, 14px); line-height: 1.25; }
+  body.pg-menu-lavadora .footer-actions { margin-top: 1vh; gap: 0.8vw !important; }
+  body.pg-menu-lavadora .footer-actions > .btn-voltar { height: 38px !important; min-width: 100px; padding: 0 1vw !important; font-size: clamp(11.5px, 1vw, 15px) !important; }
+  body.pg-menu-lavadora .footer-hints { font-size: clamp(11px, 1.15vw, 14px); }
+}
+
+/* ---------------------------------------------------------------------
+   2) PLAYER (arquivos.html) — #player-modal
+      Topo:  #player-header > .player-title-box + div(#btn-fechar-player,
+             #btn-player-voltar-aula)
+      Base:  #player-footer > .player-controls-group + .hint-text
+   --------------------------------------------------------------------- */
+body.pg-arquivos #player-modal {
+  padding: 1.2vh 2vw 1.8vh;
+  gap: 1vh;
+}
+
+/* Topo compacto em linha única */
+body.pg-arquivos #player-modal:not(.tela-cheia) #player-header {
+  padding: 0.6vh 1.2vw;
+}
+body.pg-arquivos #player-header {
+  gap: 1vw;
+  flex-wrap: nowrap;
+}
+
+body.pg-arquivos #player-header .player-title-box {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: none;
+}
+
+body.pg-arquivos #player-header > div:last-child {
+  flex: 0 0 auto;
+  gap: 0.6vw !important;
+}
+
+body.pg-arquivos #player-header .btn-player {
+  white-space: nowrap;
+  font-size: clamp(11px, 0.82vw, 15px);
+  padding: 0.6vh 0.9vw;
+  line-height: 1.1;
+}
+
+/* Área útil do vídeo/imagem maior */
+body.pg-arquivos #player-stage {
+  min-height: 0;
+}
+
+body.pg-arquivos #player-modal:not(.tela-cheia):not(.ocultar-menus) .player-stage video,
+body.pg-arquivos #player-modal:not(.tela-cheia):not(.ocultar-menus) .player-stage img {
+  max-height: 78vh;
+}
+
+/* Base: 1 linha de controles + legenda D-Pad compacta */
+body.pg-arquivos #player-footer {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5vh;
+}
+body.pg-arquivos #player-modal:not(.tela-cheia) #player-footer {
+  padding: 0.6vh 1.2vw;
+}
+
+body.pg-arquivos #player-footer .player-controls-group {
+  flex-wrap: nowrap;
+  justify-content: center;
+  gap: 0.5vw;
+  width: 100%;
+}
+
+body.pg-arquivos #player-footer .btn-player {
+  white-space: nowrap;
+  flex: 0 1 auto;
+  min-width: 0;
+  font-size: clamp(11px, 0.82vw, 15px);
+  padding: 0.6vh 0.9vw;
+  line-height: 1.1;
+}
+
+body.pg-arquivos #player-footer .hint-text {
+  white-space: nowrap;
+  font-size: clamp(11px, 0.78vw, 14px);
+  line-height: 1.3;
+  text-align: center;
+}
+
+body.pg-arquivos #player-footer .hint-text .pill {
+  padding: 0.1vh 0.5vw;
+}
+
+/* ---------------------------------------------------------------------
+   3) QUIZ MASTER (avaliacao-tv.html) — body.pg-avaliacao-tv
+      Topo: header.top-bar > .brand-section(.brand-badge #brandBadgeTop,
+            .course-title-top #topCourseLine) + .top-controls
+            (#clautec-top-widget injetado + 5 .top-btn: #btnSomTop,
+            #btnVozTop, #btnPausarTop, #btnArquivosTop, #btnMenuCursoTop)
+      Base: footer.bottom-bar > .lifelines-group (5 .btn-help)
+            + .prize-pills-row (3 .prize-pill)
+   --------------------------------------------------------------------- */
+body.pg-avaliacao-tv {
+  --quiz-top-h: clamp(30px, 5.4vh, 54px);
+  --quiz-bottom-h: clamp(44px, 8.6vh, 84px);
+  --quiz-gap: clamp(6px, 0.6vw, 14px);
+}
+
+body.pg-avaliacao-tv .tv-app {
+  padding-left: clamp(16px, 2.4vw, 64px);
+  padding-right: clamp(16px, 2.4vw, 64px);
+}
+
+/* ---- TOPO ---- */
+body.pg-avaliacao-tv .top-bar {
+  height: auto;
+  min-height: var(--quiz-top-h);
+  gap: var(--quiz-gap);
+  flex-wrap: nowrap;
+}
+
+body.pg-avaliacao-tv .brand-section {
+  flex: 1 1 auto;
+  min-width: 0;
+  gap: var(--quiz-gap);
+}
+
+body.pg-avaliacao-tv .brand-badge {
+  flex: 0 0 auto;
+  min-height: var(--quiz-top-h);
+  padding: 0 clamp(10px, 1.1vw, 24px);
+  font-size: clamp(11px, 0.9vw, 18px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+body.pg-avaliacao-tv .course-title-top {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: clamp(11px, 0.95vw, 18px);
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: break-word;
+}
+
+body.pg-avaliacao-tv .top-controls {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  gap: var(--quiz-gap);
+}
+
+body.pg-avaliacao-tv .top-controls > .top-btn {
+  flex: 0 0 auto;
+  height: var(--quiz-top-h);
+  width: calc(var(--quiz-top-h) * 1.4);
+  min-width: calc(var(--quiz-top-h) * 1.4);
+  padding: 0;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(14px, 1.25vw, 22px);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+body.pg-avaliacao-tv .top-controls > #clautec-top-widget,
+body.pg-avaliacao-tv .top-controls > #btn-calc-global {
+  height: var(--quiz-top-h);
+  align-self: center;
+}
+
+/* Telas estreitas: brand em 2 linhas e atalho do cronômetro oculto
+   para sobrar largura ao título (máx. 2 linhas) */
+@media (max-width: 1400px) {
+  body.pg-avaliacao-tv .brand-badge {
+    white-space: normal;
+    max-width: 11.5em;
+    text-align: center;
+    border-radius: 18px;
+  }
+  body.pg-avaliacao-tv .top-controls > #clautec-top-widget .clautec-top-atalho {
+    display: none;
+  }
+}
+
+/* ---- BASE: 8 blocos em grid único ---- */
+body.pg-avaliacao-tv .bottom-bar {
+  height: auto;
+  display: grid;
+  grid-template-columns: 5fr 3fr;
+  align-items: stretch;
+  gap: var(--quiz-gap);
+}
+
+body.pg-avaliacao-tv .lifelines-group,
+body.pg-avaliacao-tv .prize-pills-row {
+  display: grid;
+  gap: var(--quiz-gap);
+  align-items: stretch;
+}
+body.pg-avaliacao-tv .lifelines-group { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+body.pg-avaliacao-tv .prize-pills-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+@supports (display: contents) {
+  body.pg-avaliacao-tv .bottom-bar {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+  body.pg-avaliacao-tv .lifelines-group,
+  body.pg-avaliacao-tv .prize-pills-row {
+    display: contents;
+  }
+}
+
+body.pg-avaliacao-tv .bottom-bar .btn-help,
+body.pg-avaliacao-tv .bottom-bar .prize-pill {
+  box-sizing: border-box;
+  height: var(--quiz-bottom-h);
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0 clamp(4px, 0.5vw, 12px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2px, 0.4vh, 6px);
+  border-radius: 14px;
+  text-align: center;
+  overflow: hidden;
+}
+
+body.pg-avaliacao-tv .bottom-bar .help-icon {
+  font-size: clamp(16px, 1.3vw, 26px);
+}
+
+body.pg-avaliacao-tv .bottom-bar .help-label,
+body.pg-avaliacao-tv .bottom-bar .prize-title {
+  font-size: clamp(10px, 0.75vw, 14px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+body.pg-avaliacao-tv .bottom-bar .prize-val {
+  margin-top: 0;
+  font-size: clamp(12px, 1.05vw, 22px);
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+/* Foco D-Pad: mantém o contorno amarelo sem o bloco "saltar" do grid */
+body.pg-avaliacao-tv .bottom-bar .btn-help:hover {
+  transform: none;
+}
+body.pg-avaliacao-tv .bottom-bar .btn-help:focus,
+body.pg-avaliacao-tv .top-controls > .top-btn:focus {
+  outline-offset: 2px !important;
+}
+
+/* ---- ALTERNATIVAS DE RESPOSTA (#ansBtn_0..3 / #ansText_0..3) ----
+   Em 960x540 e 1280x720: sem corte por reticências; quebra livre de
+   linha e fonte reduzida por clamp() para o texto aparecer 100%. */
+@media (max-width: 1400px), (max-height: 800px) {
+  body.pg-avaliacao-tv .answers-grid {
+    gap: 1.4vh 1.6vw;
+  }
+  body.pg-avaliacao-tv .answer-btn {
+    height: auto;
+    min-height: clamp(52px, 9.6vh, 80px);
+    padding: 0.8vh clamp(12px, 1.4vw, 24px);
+    gap: clamp(10px, 1.1vw, 18px);
+    border-radius: 40px;
+  }
+  body.pg-avaliacao-tv .answer-num {
+    width: clamp(30px, 3vw, 44px);
+    height: clamp(30px, 3vw, 44px);
+    min-width: clamp(30px, 3vw, 44px);
+    font-size: clamp(14px, 1.4vw, 20px);
+  }
+  body.pg-avaliacao-tv .answer-btn .answer-text,
+  body.pg-avaliacao-tv .answer-btn .answer-text.compact-text {
+    display: block;
+    -webkit-line-clamp: unset;
+    -webkit-box-orient: initial;
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+    word-break: normal;
+    overflow-wrap: break-word;
+    line-height: 1.25 !important;
+    letter-spacing: 0.02em !important;
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: clamp(14px, 1.45vw, 22px) !important;
+  }
+  body.pg-avaliacao-tv .answer-btn .answer-text.compact-text {
+    font-size: clamp(13px, 1.3vw, 19px) !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.015em !important;
+  }
+}
+
+/* ---- TIPOGRAFIA DA PERGUNTA PRINCIPAL ---- */
+body.pg-avaliacao-tv .q-text {
+  font-size: clamp(18px, 1.85vw, 30px) !important;
+  line-height: 1.3 !important;
+  letter-spacing: 0.025em !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7) !important;
+}
+/* ---- TIPOGRAFIA DAS ALTERNATIVAS EM TELAS GRANDES (1080p+) ---- */
+body.pg-avaliacao-tv .answer-btn .answer-text {
+  font-size: clamp(15px, 1.45vw, 24px);
+  line-height: 1.25;
+  letter-spacing: 0.025em;
+}
+body.pg-avaliacao-tv .answer-btn .answer-text.compact-text {
+  font-size: clamp(14px, 1.25vw, 20px) !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.02em !important;
+}
+
+/* ---- ÍCONES PUROS DO PLAYER DE MÍDIA ---- */
+body.pg-arquivos #player-footer .btn-player {
+  font-size: clamp(14px, 1.15vw, 20px);
+  padding: 0.5vh 0.8vw;
+}
+body.pg-arquivos #btn-atualizar {
+  padding: 0.5vh 0.8vw;
+  font-size: clamp(14px, 1.1vw, 18px);
+}
+
+
+/* =====================================================================
+   4) MENU DE AULAS 1 A 10 (menu-aulas.html) — body.pg-menu-aulas
+      - Enquadramento perfeito 16:9 em 960x540, 1280x720 e 1920x1080
+      - Cartões limpos com protagonismo em "AULA X" + Tema grande para TV
+      - Trilha visual por módulo (sem usar amarelo, preservando foco #ffd700)
+      - Faixa dinâmica de prévia (Live Preview Bar) com resumo legível à distância
+      - Rodapé em LINHA ÚNICA + Margem de segurança inferior >= 2vh
+   ===================================================================== */
+body.pg-menu-aulas {
+  overflow: hidden !important;
+}
+
+body.pg-menu-aulas .container {
+  width: 100vw;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 1.5vh 3vw 2.2vh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: clamp(6px, 1.1vh, 14px);
+  overflow: hidden !important;
+}
+
+/* Cabeçalho compacto */
+body.pg-menu-aulas .header {
+  margin-bottom: 0 !important;
+  text-align: center;
+  flex: 0 0 auto;
+}
+
+body.pg-menu-aulas .badge-top {
+  display: inline-block;
+  background: rgba(16, 185, 129, 0.18);
+  border: 1.5px solid #10b981;
+  color: #6ee7b7;
+  padding: 0.28vh 1.2vw !important;
+  border-radius: 999px;
+  font-size: clamp(10px, 0.72vw, 14px) !important;
+  font-weight: bold;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  margin-bottom: 0.35vh !important;
+  line-height: 1.1;
+}
+
+body.pg-menu-aulas .title {
+  font-size: clamp(19px, 2vw, 38px) !important;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.08 !important;
+  margin: 0;
+}
+
+body.pg-menu-aulas .subtitle {
+  color: #94a3b8;
+  font-size: clamp(10.5px, 0.8vw, 15px) !important;
+  margin-top: 0.25vh !important;
+  line-height: 1.2;
+}
+
+/* Grade de 10 Aulas (5 colunas x 2 linhas) — proporção equilibrada sem vazio */
+body.pg-menu-aulas .aulas-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 58vh;
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  grid-template-rows: repeat(2, minmax(0, 1fr)) !important;
+  gap: clamp(9px, 1.4vh, 18px) clamp(10px, 1.15vw, 20px) !important;
+  width: 100%;
+  max-width: 1720px;
+  margin: 0 !important;
+  padding: 6px 8px;
+  align-content: stretch;
+  overflow: visible !important;
+}
+
+body.pg-menu-aulas .btn-aula {
+  min-height: 0 !important;
+  height: 100% !important;
+  padding: clamp(9px, 1.35vh, 18px) clamp(10px, 1.1vw, 20px) !important;
+  border-radius: clamp(12px, 1.1vw, 18px) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  justify-content: space-between !important;
+  align-items: stretch !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+  border-width: clamp(2px, 0.22vw, 3px) !important;
+  border-style: solid !important;
+  position: relative;
+  text-align: left;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+/* Paletas por fase pedagógica (alto contraste + reserva do amarelo só para foco D-Pad) */
+body.pg-menu-aulas .btn-aula.fase-fundamentos {
+  background: linear-gradient(155deg, #0b5d47 0%, #063d30 58%, #031e18 100%) !important;
+  border-color: #34d399 !important;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.24) !important;
+}
+body.pg-menu-aulas .btn-aula.fase-fundamentos .aula-num {
+  color: #6ee7b7 !important;
+}
+body.pg-menu-aulas .btn-aula.fase-fundamentos .aula-icon {
+  background: rgba(52, 211, 153, 0.18);
+  border: 1.5px solid rgba(110, 231, 183, 0.4);
+}
+
+body.pg-menu-aulas .btn-aula.fase-sistemas {
+  background: linear-gradient(155deg, #0b4f73 0%, #073352 58%, #04192b 100%) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.24) !important;
+}
+body.pg-menu-aulas .btn-aula.fase-sistemas .aula-num {
+  color: #7dd3fc !important;
+}
+body.pg-menu-aulas .btn-aula.fase-sistemas .aula-icon {
+  background: rgba(56, 189, 248, 0.18);
+  border: 1.5px solid rgba(125, 211, 252, 0.42);
+}
+
+body.pg-menu-aulas .btn-aula.fase-diagnostico {
+  background: linear-gradient(155deg, #2d2a78 0%, #1d1c54 58%, #0e0e2e 100%) !important;
+  border-color: #818cf8 !important;
+  box-shadow: 0 8px 24px rgba(99, 102, 241, 0.26) !important;
+}
+body.pg-menu-aulas .btn-aula.fase-diagnostico .aula-num {
+  color: #c7d2fe !important;
+}
+body.pg-menu-aulas .btn-aula.fase-diagnostico .aula-icon {
+  background: rgba(129, 140, 248, 0.2);
+  border: 1.5px solid rgba(199, 210, 254, 0.42);
+}
+
+body.pg-menu-aulas .btn-aula.fase-conclusao {
+  background: linear-gradient(155deg, #0f6861 0%, #0a4643 58%, #042426 100%) !important;
+  border-color: #2dd4bf !important;
+  box-shadow: 0 8px 24px rgba(45, 212, 191, 0.26) !important;
+}
+body.pg-menu-aulas .btn-aula.fase-conclusao .aula-num {
+  color: #99f6e4 !important;
+}
+body.pg-menu-aulas .btn-aula.fase-conclusao .aula-icon {
+  background: rgba(45, 212, 191, 0.2);
+  border: 1.5px solid rgba(153, 246, 228, 0.45);
+}
+
+/* Foco D-Pad / Hover */
+body.pg-menu-aulas .btn-aula:focus,
+body.pg-menu-aulas .btn-aula:hover {
+  transform: scale(1.035) !important;
+  border-color: #ffd700 !important;
+  box-shadow: 0 12px 34px rgba(255, 215, 0, 0.45), inset 0 0 22px rgba(255, 215, 0, 0.14) !important;
+  z-index: 10;
+}
+
+body.pg-menu-aulas .btn-aula:focus .aula-num,
+body.pg-menu-aulas .btn-aula:hover .aula-num {
+  color: #ffd700 !important;
+}
+
+body.pg-menu-aulas .btn-aula:focus .aula-watermark,
+body.pg-menu-aulas .btn-aula:hover .aula-watermark {
+  color: rgba(255, 215, 0, 0.15) !important;
+}
+
+body.pg-menu-aulas .btn-aula:focus .aula-go,
+body.pg-menu-aulas .btn-aula:hover .aula-go {
+  color: #ffd700 !important;
+  opacity: 1 !important;
+}
+
+/* Marca-d'água do número da aula */
+body.pg-menu-aulas .aula-watermark {
+  position: absolute;
+  right: 0.5vw;
+  bottom: 1.5vh;
+  font-size: clamp(40px, 4.3vw, 82px);
+  font-weight: 900;
+  line-height: 0.85;
+  color: rgba(255, 255, 255, 0.065);
+  pointer-events: none;
+  z-index: 1;
+  transition: color 0.18s ease;
+}
+
+/* Cabeçalho interno do cartão: "AULA X" gigante + ícone */
+body.pg-menu-aulas .aula-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 0.4vw;
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+}
+
+body.pg-menu-aulas .aula-num {
+  font-size: clamp(16px, 1.55vw, 28px) !important;
+  font-weight: 900 !important;
+  letter-spacing: 0.03em;
+  line-height: 1 !important;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+  transition: color 0.16s ease;
+}
+
+body.pg-menu-aulas .aula-icon {
+  width: clamp(26px, 2.35vw, 44px);
+  height: clamp(26px, 2.35vw, 44px);
+  border-radius: clamp(8px, 0.7vw, 12px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(14px, 1.3vw, 24px);
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+/* Tema da aula: protagonismo total e legibilidade 10-Foot TV */
+body.pg-menu-aulas .aula-title {
+  flex: 1 1 auto !important;
+  display: flex !important;
+  align-items: center !important;
+  position: relative;
+  z-index: 2;
+  font-size: clamp(13.5px, 1.25vw, 23px) !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.01em;
+  margin: clamp(4px, 0.5vh, 8px) 0 !important;
+  padding: 0 !important;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  overflow: hidden;
+  -webkit-line-clamp: unset !important;
+  -webkit-box-orient: initial !important;
+}
+
+/* Rodapé sutil dentro do cartão */
+body.pg-menu-aulas .aula-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding-top: clamp(4px, 0.55vh, 8px);
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  position: relative;
+  z-index: 2;
+  flex: 0 0 auto;
+  gap: 0.4vw;
+}
+
+body.pg-menu-aulas .aula-pages {
+  font-size: clamp(10px, 0.78vw, 14px);
+  font-weight: 700;
+  color: rgba(226, 232, 240, 0.86);
+  white-space: nowrap;
+}
+
+body.pg-menu-aulas .aula-go {
+  font-size: clamp(10px, 0.78vw, 14px);
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.55);
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  opacity: 0.75;
+  transition: color 0.16s ease, opacity 0.16s ease;
+}
+
+/* Faixa Dinâmica de Prévia da Aula Selecionada (Live Preview Bar) */
+body.pg-menu-aulas .aula-preview-bar {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1720px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: clamp(10px, 1.3vw, 22px);
+  padding: clamp(7px, 1.15vh, 15px) clamp(12px, 1.4vw, 24px);
+  border-radius: clamp(12px, 1vw, 18px);
+  background: linear-gradient(90deg, rgba(15, 23, 42, 0.94) 0%, rgba(11, 18, 38, 0.92) 100%);
+  border: 2px solid rgba(52, 211, 153, 0.5);
+  border-left-width: clamp(5px, 0.45vw, 8px);
+  box-shadow: 0 8px 26px rgba(0, 0, 0, 0.45);
+  box-sizing: border-box;
+  transition: border-color 0.18s ease;
+}
+
+body.pg-menu-aulas .aula-preview-bar.fase-fundamentos {
+  border-color: #34d399;
+}
+body.pg-menu-aulas .aula-preview-bar.fase-fundamentos .preview-num,
+body.pg-menu-aulas .aula-preview-bar.fase-fundamentos .preview-modulo {
+  color: #6ee7b7;
+}
+
+body.pg-menu-aulas .aula-preview-bar.fase-sistemas {
+  border-color: #38bdf8;
+}
+body.pg-menu-aulas .aula-preview-bar.fase-sistemas .preview-num,
+body.pg-menu-aulas .aula-preview-bar.fase-sistemas .preview-modulo {
+  color: #7dd3fc;
+}
+
+body.pg-menu-aulas .aula-preview-bar.fase-diagnostico {
+  border-color: #818cf8;
+}
+body.pg-menu-aulas .aula-preview-bar.fase-diagnostico .preview-num,
+body.pg-menu-aulas .aula-preview-bar.fase-diagnostico .preview-modulo {
+  color: #c7d2fe;
+}
+
+body.pg-menu-aulas .aula-preview-bar.fase-conclusao {
+  border-color: #2dd4bf;
+}
+body.pg-menu-aulas .aula-preview-bar.fase-conclusao .preview-num,
+body.pg-menu-aulas .aula-preview-bar.fase-conclusao .preview-modulo {
+  color: #99f6e4;
+}
+
+body.pg-menu-aulas .preview-left {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 0.8vw, 14px);
+  flex: 0 0 auto;
+  padding-right: clamp(10px, 1.2vw, 20px);
+  border-right: 1px solid rgba(148, 163, 184, 0.28);
+}
+
+body.pg-menu-aulas .preview-icon {
+  font-size: clamp(22px, 2vw, 36px);
+  line-height: 1;
+}
+
+body.pg-menu-aulas .preview-badge-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+body.pg-menu-aulas .preview-num {
+  font-size: clamp(14px, 1.25vw, 22px);
+  font-weight: 900;
+  line-height: 1.05;
+  white-space: nowrap;
+  letter-spacing: 0.03em;
+}
+
+body.pg-menu-aulas .preview-meta {
+  font-size: clamp(10px, 0.8vw, 14px);
+  font-weight: 700;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+
+body.pg-menu-aulas .preview-center {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(2px, 0.3vh, 5px);
+  text-align: left;
+}
+
+body.pg-menu-aulas .preview-modulo {
+  font-size: clamp(10.5px, 0.86vw, 15px);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+body.pg-menu-aulas .preview-desc {
+  font-size: clamp(12px, 1.05vw, 19px);
+  font-weight: 600;
+  color: #f8fafc;
+  line-height: 1.26;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+body.pg-menu-aulas .preview-cta {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45vw;
+  background: rgba(255, 215, 0, 0.14);
+  border: 1.5px solid rgba(255, 215, 0, 0.55);
+  color: #fde047;
+  padding: clamp(5px, 0.65vh, 9px) clamp(10px, 1vw, 18px);
+  border-radius: 999px;
+  font-size: clamp(11px, 0.86vw, 16px);
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+body.pg-menu-aulas .preview-ok {
+  background: #ffd700;
+  color: #090d1f;
+  font-weight: 900;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.88em;
+}
+
+/* Rodapé em Linha Única Compacta */
+body.pg-menu-aulas .bottom-bar {
+  flex: 0 0 auto;
+  margin-top: 0 !important;
+  margin-bottom: 0 !important;
+  width: 100%;
+  max-width: 1720px;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  flex-wrap: nowrap !important;
+  gap: clamp(6px, 0.8vw, 14px) !important;
+  box-sizing: border-box;
+}
+
+body.pg-menu-aulas .footer-actions {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+  gap: clamp(6px, 0.7vw, 12px) !important;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+body.pg-menu-aulas .bottom-bar .btn-voltar {
+  margin: 0 !important;
+  height: clamp(34px, 4.5vh, 52px) !important;
+  padding: 0 clamp(8px, 0.9vw, 16px) !important;
+  border-radius: clamp(8px, 0.9vw, 14px) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: clamp(11px, 0.78vw, 15px) !important;
+  font-weight: bold !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+  flex: 0 0 auto;
+  border-width: clamp(2px, 0.25vw, 3px) !important;
+}
+
+body.pg-menu-aulas #clautec-top-widget,
+body.pg-menu-aulas #btn-calc-global {
+  height: clamp(34px, 4.5vh, 52px) !important;
+  margin: 0 !important;
+  padding: 0 clamp(8px, 0.7vw, 14px) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  white-space: nowrap !important;
+  flex: 0 0 auto;
+  border-radius: clamp(8px, 0.9vw, 14px) !important;
+}
+
+body.pg-menu-aulas .hints {
+  flex: 0 0 auto;
+  white-space: nowrap !important;
+  font-size: clamp(10px, 0.72vw, 13.5px) !important;
+  color: #64748b;
+  line-height: 1;
+}
+
+body.pg-menu-aulas .hints .pill {
+  padding: 0.2vh 0.4vw !important;
+  font-size: 0.9em;
+}
+
+/* Oculta atalho do cronômetro em <= 1400px (ex.: 1280x720) para dar folga ao título */
+@media (max-width: 1400px) {
+  body.pg-menu-aulas #clautec-top-widget .clautec-top-atalho {
+    display: none !important;
+  }
+}
+
+/* Oculta textos secundários em viewports estreitas ou baixas para caber em 960px */
+@media (max-width: 1100px) {
+  body.pg-menu-aulas .txt-extra {
+    display: none !important;
+  }
+  body.pg-menu-aulas .preview-cta {
+    display: none !important;
+  }
+}
+
+/* Ajustes finos para telas menores (ex.: 960x540 - Android TV TCL 32" 200% DPI) */
+@media (max-height: 600px) {
+  body.pg-menu-aulas .container {
+    padding: 1.2vh 2.5vw 2.2vh !important;
+    gap: 6px !important;
+  }
+  body.pg-menu-aulas .badge-top {
+    font-size: 9.5px !important;
+    padding: 2px 10px !important;
+    margin-bottom: 2px !important;
+  }
+  body.pg-menu-aulas .title {
+    font-size: 19px !important;
+  }
+  body.pg-menu-aulas .subtitle {
+    font-size: 10.5px !important;
+    margin-top: 1px !important;
+  }
+  body.pg-menu-aulas .aulas-grid {
+    gap: 8px 9px !important;
+    padding: 4px 6px !important;
+    max-height: 58vh;
+  }
+  body.pg-menu-aulas .btn-aula {
+    padding: 7px 9px !important;
+  }
+  body.pg-menu-aulas .aula-num {
+    font-size: 15px !important;
+  }
+  body.pg-menu-aulas .aula-icon {
+    width: 24px;
+    height: 24px;
+    font-size: 13px;
+  }
+  body.pg-menu-aulas .aula-title {
+    font-size: 13px !important;
+    line-height: 1.16 !important;
+    margin: 2px 0 !important;
+  }
+  body.pg-menu-aulas .aula-meta {
+    padding-top: 3px;
+  }
+  body.pg-menu-aulas .aula-pages,
+  body.pg-menu-aulas .aula-go {
+    font-size: 9.5px !important;
+  }
+  body.pg-menu-aulas .aula-preview-bar {
+    padding: 6px 12px !important;
+  }
+  body.pg-menu-aulas .preview-icon {
+    font-size: 20px !important;
+  }
+  body.pg-menu-aulas .preview-num {
+    font-size: 13px !important;
+  }
+  body.pg-menu-aulas .preview-meta {
+    font-size: 9.5px !important;
+  }
+  body.pg-menu-aulas .preview-modulo {
+    font-size: 10px !important;
+  }
+  body.pg-menu-aulas .preview-desc {
+    font-size: 11.5px !important;
+    -webkit-line-clamp: 2;
+  }
+  body.pg-menu-aulas .bottom-bar .btn-voltar,
+  body.pg-menu-aulas #clautec-top-widget,
+  body.pg-menu-aulas #btn-calc-global {
+    height: 34px !important;
+    font-size: 11px !important;
+  }
+  body.pg-menu-aulas .hints {
+    font-size: 10px !important;
+  }
+}
+
+
+/* ---- FOCO D-PAD NO BOTÃO SUPERVISÃO SPS • APOSTILA OFICIAL [A] ---- */
+.btn-supervisao-sps:focus,
+#btn-apostila-oficial:focus {
+  outline: 4px solid #ffd700 !important;
+  outline-offset: 3px !important;
+  border-color: #ffd700 !important;
+  box-shadow: 0 0 25px rgba(255, 215, 0, 0.8) !important;
+  transform: scale(1.04) !important;
+  z-index: 10 !important;
+}
+
+
+/* ---- ESTILOS DO MODAL DA APOSTILA OFICIAL SPS (SUPORTE GLOBAL) ---- */
+.modal-apostila {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(4, 7, 20, 0.94);
+  z-index: 99999;
+  align-items: center;
+  justify-content: center;
+  padding: 2vh 2vw;
+  box-sizing: border-box;
+}
+
+.modal-apostila.aberto {
+  display: flex !important;
+}
+
+.modal-apostila .modal-content {
+  background: #0b1120;
+  border: 3px solid #38bdf8;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  height: 94vh;
+  max-width: 96vw;
+  width: 100%;
+  box-shadow: 0 0 60px rgba(56, 189, 248, 0.45);
+  overflow: hidden;
+  box-sizing: border-box;
+}
+
+.modal-apostila .modal-header {
+  border-bottom: 2px solid #334155;
+  padding: 1vh 1.4vw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+}
+
+.modal-apostila .btn-fechar-modal {
+  background: #1e293b;
+  border: 2px solid #64748b;
+  color: #fff;
+  padding: 0.8vh 1.4vw;
+  border-radius: 10px;
+  font-weight: bold;
+  font-size: clamp(12px, 0.85vw, 16px);
+  cursor: pointer;
+  transition: all 0.2s;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.modal-apostila .btn-fechar-modal:focus,
+.modal-apostila .btn-fechar-modal:hover {
+  background: #334155;
+  border-color: #ffd700 !important;
+  outline: 3px solid #ffd700 !important;
+  outline-offset: 2px !important;
+  transform: scale(1.04);
+}
+
+
+/* =====================================================================
+   5) HUB MULTI-CURSOS (index.html) — body.pg-hub-cursos
+      - Grade 2x2 de 4 cursos em 16:9 sem rolagem (540p, 720p, 1080p)
+      - Ferramentas compartilhadas + Status USB em linha única no rodapé
+      - Safe Area inferior >= 2.2vh
+   ===================================================================== */
+body.pg-hub-cursos {
+  overflow: hidden !important;
+}
+
+body.pg-hub-cursos .container {
+  width: 100vw;
+  height: 100vh;
+  box-sizing: border-box;
+  padding: 1.8vh 3.2vw 2.2vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  gap: clamp(8px, 1.4vh, 18px);
+  overflow: hidden;
+}
+
+body.pg-hub-cursos .header {
+  text-align: center;
+  flex: 0 0 auto;
+}
+
+body.pg-hub-cursos .badge-top {
+  display: inline-block;
+  background: rgba(56, 189, 248, 0.16);
+  border: 1.5px solid #38bdf8;
+  color: #7dd3fc;
+  padding: 0.35vh 1.4vw;
+  border-radius: 999px;
+  font-size: clamp(10px, 0.8vw, 15px);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.45vh;
+  line-height: 1.1;
+}
+
+body.pg-hub-cursos .title {
+  font-size: clamp(22px, 2.5vw, 48px);
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1.08;
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+  background: linear-gradient(180deg, #ffffff 40%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+body.pg-hub-cursos .subtitle {
+  color: #94a3b8;
+  font-size: clamp(11px, 0.9vw, 17px);
+  margin-top: 0.35vh;
+  line-height: 1.2;
+}
+
+body.pg-hub-cursos .hub-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 62vh;
+  width: 100%;
+  max-width: 1720px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: clamp(12px, 2vh, 26px) clamp(14px, 1.8vw, 28px);
+  padding: 6px 8px;
+  overflow: visible;
+}
+
+body.pg-hub-cursos .hub-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: clamp(12px, 1.6vw, 28px);
+  padding: clamp(12px, 2vh, 28px) clamp(16px, 2vw, 34px);
+  border-radius: clamp(16px, 1.5vw, 26px);
+  border-width: clamp(2.5px, 0.28vw, 4px);
+  border-style: solid;
+  cursor: pointer;
+  text-align: left;
+  overflow: hidden;
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+body.pg-hub-cursos .hub-card.fase-lavadora {
+  background: linear-gradient(145deg, #0b5d47 0%, #05362a 60%, #021c16 100%);
+  border-color: #34d399;
+  box-shadow: 0 10px 30px rgba(16, 185, 129, 0.28);
+}
+body.pg-hub-cursos .hub-card.fase-lavadora .hub-curso-tag { color: #6ee7b7; }
+
+body.pg-hub-cursos .hub-card.fase-microondas {
+  background: linear-gradient(145deg, #3b2478 0%, #241652 60%, #110a2c 100%);
+  border-color: #a78bfa;
+  box-shadow: 0 10px 30px rgba(139, 92, 246, 0.25);
+}
+body.pg-hub-cursos .hub-card.fase-microondas .hub-curso-tag { color: #ddd6fe; }
+
+body.pg-hub-cursos .hub-card.fase-eletrica {
+  background: linear-gradient(145deg, #0b4f73 0%, #06314f 60%, #031829 100%);
+  border-color: #38bdf8;
+  box-shadow: 0 10px 30px rgba(14, 165, 233, 0.25);
+}
+body.pg-hub-cursos .hub-card.fase-eletrica .hub-curso-tag { color: #7dd3fc; }
+
+body.pg-hub-cursos .hub-card.fase-ar {
+  background: linear-gradient(145deg, #0d625d 0%, #083e3d 60%, #031e21 100%);
+  border-color: #2dd4bf;
+  box-shadow: 0 10px 30px rgba(45, 212, 191, 0.25);
+}
+body.pg-hub-cursos .hub-card.fase-ar .hub-curso-tag { color: #99f6e4; }
+
+body.pg-hub-cursos .hub-card:focus,
+body.pg-hub-cursos .hub-card:hover {
+  transform: scale(1.028);
+  border-color: #ffd700 !important;
+  box-shadow: 0 14px 42px rgba(255, 215, 0, 0.45), inset 0 0 26px rgba(255, 215, 0, 0.14) !important;
+  z-index: 10;
+}
+
+body.pg-hub-cursos .hub-card:focus .hub-curso-tag,
+body.pg-hub-cursos .hub-card:hover .hub-curso-tag,
+body.pg-hub-cursos .hub-card:focus .hub-card-arrow,
+body.pg-hub-cursos .hub-card:hover .hub-card-arrow {
+  color: #ffd700 !important;
+}
+
+body.pg-hub-cursos .hub-card:focus .hub-watermark,
+body.pg-hub-cursos .hub-card:hover .hub-watermark {
+  color: rgba(255, 215, 0, 0.14);
+}
+
+body.pg-hub-cursos .hub-watermark {
+  position: absolute;
+  right: 1.8vw;
+  bottom: -0.8vh;
+  font-size: clamp(64px, 6.8vw, 132px);
+  font-weight: 900;
+  line-height: 0.85;
+  color: rgba(255, 255, 255, 0.055);
+  pointer-events: none;
+  z-index: 1;
+  transition: color 0.18s ease;
+}
+
+body.pg-hub-cursos .hub-card-icon {
+  width: clamp(54px, 5.6vw, 104px);
+  height: clamp(54px, 5.6vw, 104px);
+  border-radius: clamp(14px, 1.3vw, 22px);
+  background: rgba(255, 255, 255, 0.12);
+  border: 2px solid rgba(255, 255, 255, 0.24);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(28px, 3vw, 56px);
+  line-height: 1;
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+}
+
+body.pg-hub-cursos .hub-card-body {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(4px, 0.7vh, 10px);
+  position: relative;
+  z-index: 2;
+}
+
+body.pg-hub-cursos .hub-card-top {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 0.8vw, 14px);
+  flex-wrap: nowrap;
+}
+
+body.pg-hub-cursos .hub-curso-tag {
+  font-size: clamp(11px, 0.95vw, 17px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+body.pg-hub-cursos .hub-status {
+  font-size: clamp(9.5px, 0.74vw, 13.5px);
+  font-weight: 800;
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+body.pg-hub-cursos .hub-status.ativo {
+  background: rgba(16, 185, 129, 0.26);
+  border: 1.5px solid #34d399;
+  color: #a7f3d0;
+}
+
+body.pg-hub-cursos .hub-status.em-breve {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  color: #e2e8f0;
+}
+
+body.pg-hub-cursos .hub-card-title {
+  font-size: clamp(19px, 2.2vw, 40px);
+  font-weight: 900;
+  color: #ffffff;
+  line-height: 1.08;
+  letter-spacing: 0.015em;
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.55);
+}
+
+body.pg-hub-cursos .hub-card-desc {
+  font-size: clamp(11.5px, 1vw, 18.5px);
+  font-weight: 500;
+  color: rgba(241, 245, 249, 0.9);
+  line-height: 1.26;
+}
+
+body.pg-hub-cursos .hub-card-arrow {
+  font-size: clamp(18px, 1.6vw, 30px);
+  font-weight: 900;
+  color: rgba(255, 255, 255, 0.45);
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 2;
+  transition: color 0.16s ease;
+}
+
+/* Rodapé em linha única do Hub */
+body.pg-hub-cursos .bottom-bar {
+  flex: 0 0 auto;
+  width: 100%;
+  max-width: 1720px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: clamp(8px, 1vw, 16px);
+}
+
+body.pg-hub-cursos .footer-actions {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: clamp(6px, 0.75vw, 12px);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+body.pg-hub-cursos .btn-tool,
+body.pg-hub-cursos #clautec-top-widget,
+body.pg-hub-cursos #btn-calc-global {
+  height: clamp(34px, 4.6vh, 52px) !important;
+  padding: 0 clamp(10px, 1vw, 18px) !important;
+  border-radius: clamp(9px, 0.9vw, 14px) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: clamp(11px, 0.85vw, 16px) !important;
+  font-weight: 800 !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+  flex: 0 0 auto;
+  cursor: pointer;
+  color: #fff;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+body.pg-hub-cursos .btn-tool-blue {
+  background: linear-gradient(135deg, #0284c7, #075985);
+  border: 2.5px solid #38bdf8;
+}
+body.pg-hub-cursos .btn-tool-green {
+  background: linear-gradient(135deg, #059669, #065f46);
+  border: 2.5px solid #34d399;
+}
+body.pg-hub-cursos .btn-tool-amber {
+  background: linear-gradient(135deg, #b45309, #78350f);
+  border: 2.5px solid #fbbf24;
+}
+body.pg-hub-cursos .btn-tool-usb {
+  background: #1e293b;
+  border: 2.5px solid #64748b;
+}
+body.pg-hub-cursos .btn-tool-usb.usb-ok {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: #34d399;
+  color: #a7f3d0;
+}
+body.pg-hub-cursos .btn-tool-usb.usb-off {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+
+body.pg-hub-cursos .btn-tool:focus {
+  transform: scale(1.04);
+  border-color: #ffd700 !important;
+}
+
+body.pg-hub-cursos .hints {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-size: clamp(10px, 0.78vw, 14px);
+  font-weight: bold;
+  color: #64748b;
+}
+
+body.pg-hub-cursos .hints .pill {
+  background: #1e293b;
+  border: 1px solid #334155;
+  padding: 0.25vh 0.5vw;
+  border-radius: 6px;
+  color: #cbd5e1;
+}
+
+@media (max-width: 1400px) {
+  body.pg-hub-cursos #clautec-top-widget .clautec-top-atalho { display: none !important; }
+}
+
+@media (max-width: 1100px) {
+  body.pg-hub-cursos .txt-extra { display: none !important; }
+}
+
+@media (max-height: 600px) {
+  body.pg-hub-cursos .container { padding: 1.4vh 2.6vw 2.2vh; gap: 8px; }
+  body.pg-hub-cursos .title { font-size: 22px; }
+  body.pg-hub-cursos .subtitle { font-size: 11px; }
+  body.pg-hub-cursos .hub-grid { gap: 10px 12px; max-height: 62vh; }
+  body.pg-hub-cursos .hub-card { padding: 10px 14px; gap: 12px; }
+  body.pg-hub-cursos .hub-card-icon { width: 50px; height: 50px; font-size: 26px; }
+  body.pg-hub-cursos .hub-card-title { font-size: 19px; }
+  body.pg-hub-cursos .hub-card-desc { font-size: 11.5px; }
+  body.pg-hub-cursos .btn-tool,
+  body.pg-hub-cursos #clautec-top-widget,
+  body.pg-hub-cursos #btn-calc-global { height: 34px !important; font-size: 11px !important; }
+  body.pg-hub-cursos .hints { font-size: 10px; }
+}
+
+/* =====================================================================
+   6) TELAS-BASE DE CURSOS EM PREPARAÇÃO — body.pg-curso-breve
+   ===================================================================== */
+body.pg-curso-breve .breve-container {
+  width: 100vw;
+  height: 100vh;
+  padding: 3vh 5vw 3vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: clamp(10px, 2vh, 22px);
+}
+body.pg-curso-breve .breve-badge {
+  border: 2px solid #38bdf8;
+  padding: 0.5vh 1.6vw;
+  border-radius: 999px;
+  font-size: clamp(12px, 1vw, 18px);
+  font-weight: 900;
+  letter-spacing: 0.08em;
+}
+body.pg-curso-breve .breve-icon {
+  font-size: clamp(48px, 6vw, 108px);
+  line-height: 1;
+}
+body.pg-curso-breve .breve-title {
+  font-size: clamp(24px, 3vw, 54px);
+  font-weight: 900;
+  color: #fff;
+}
+body.pg-curso-breve .breve-desc {
+  max-width: 960px;
+  font-size: clamp(14px, 1.25vw, 22px);
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+body.pg-curso-breve .breve-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(8px, 0.9vw, 14px);
+  max-width: 1100px;
+}
+body.pg-curso-breve .breve-chips span {
+  background: rgba(30, 41, 59, 0.85);
+  border: 1.5px solid #475569;
+  color: #e2e8f0;
+  padding: 0.7vh 1.3vw;
+  border-radius: 999px;
+  font-size: clamp(12px, 1vw, 17px);
+  font-weight: 700;
+  white-space: nowrap;
+}
+body.pg-curso-breve .breve-actions {
+  display: flex;
+  gap: clamp(12px, 1.5vw, 24px);
+  margin-top: 1vh;
+}
+body.pg-curso-breve .btn-breve-voltar,
+body.pg-curso-breve .btn-breve-tool {
+  height: clamp(42px, 6vh, 62px);
+  padding: 0 clamp(18px, 2vw, 34px);
+  border-radius: 14px;
+  font-size: clamp(14px, 1.15vw, 21px);
+  font-weight: 900;
+  color: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+body.pg-curso-breve .btn-breve-voltar {
+  background: linear-gradient(135deg, #059669, #065f46);
+  border: 3px solid #34d399;
+}
+body.pg-curso-breve .btn-breve-tool {
+  background: linear-gradient(135deg, #0284c7, #075985);
+  border: 3px solid #38bdf8;
+}
+body.pg-curso-breve .breve-hint {
+  color: #64748b;
+  font-size: clamp(12px, 0.9vw, 16px);
+  font-weight: bold;
+}
+body.pg-curso-breve .breve-hint .pill {
+  background: #1e293b;
+  border: 1px solid #334155;
+  padding: 0.3vh 0.7vw;
+  border-radius: 6px;
+  color: #cbd5e1;
+}

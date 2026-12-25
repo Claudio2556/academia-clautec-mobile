@@ -1,0 +1,7368 @@
+﻿<!DOCTYPE html>
+
+
+
+<html lang="pt-BR">
+
+
+
+<head>
+
+
+
+  <meta charset="UTF-8">
+
+
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+
+
+  <title>Defeito: Máquina de Lavar Não Centrifuga — TV</title>
+
+
+
+  <style>
+
+
+
+    :root {
+
+
+
+      --bg: #070b14;
+
+
+
+      --card: #111827;
+
+
+
+      --border: #1e293b;
+
+
+
+      --text: #f8fafc;
+
+
+
+      --muted: #94a3b8;
+
+
+
+      --gold: #ffd700;
+
+
+
+    }
+
+
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; }
+
+
+
+    /* Destaque forte de foco para o Controle Remoto da TV (igual ao Show do Milhão) */
+
+
+
+    *:focus {
+
+
+
+      outline: 4px solid var(--gold) !important;
+
+
+
+      outline-offset: 3px;
+
+
+
+      box-shadow: 0 0 22px rgba(255, 215, 0, 0.55) !important;
+
+
+
+      transform: scale(1.02);
+
+
+
+      z-index: 10;
+
+
+
+    }
+
+
+
+    html, body {
+
+
+
+      height: 100%;
+
+
+
+      background: var(--bg);
+
+
+
+      color: var(--text);
+
+
+
+      overflow: hidden;
+
+
+
+      user-select: none;
+
+
+
+    }
+
+
+
+    body {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      padding: 1vh 1.5vw;
+
+
+
+    }
+
+
+
+    .container {
+
+
+
+      background: var(--card);
+
+
+
+      border: 3px solid #334155;
+
+
+
+      border-radius: 18px;
+
+
+
+      padding: 1vh 1.5vw;
+
+
+
+      width: 100%;
+
+
+
+      max-width: 1820px;
+
+
+
+      height: 98vh;
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      justify-content: space-between;
+
+
+
+      box-shadow: 0 20px 60px rgba(0,0,0,0.7);
+
+
+
+    }
+
+
+
+    .header {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: space-between;
+
+
+
+      padding-bottom: 0.6vh;
+
+
+
+      border-bottom: 2px solid var(--border);
+
+
+
+    }
+
+
+
+    .btn {
+
+
+
+      padding: 1vh 1.4vw;
+
+
+
+      border-radius: 10px;
+
+
+
+      font-size: clamp(13px, 1.05vw, 21px);
+
+
+
+      font-weight: bold;
+
+
+
+      border: 2px solid #475569;
+
+
+
+      background: #1e293b;
+
+
+
+      color: var(--text);
+
+
+
+      cursor: pointer;
+
+
+
+      transition: transform 0.15s, background 0.15s, border-color 0.15s;
+
+
+
+    }
+
+
+
+    .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+
+
+    .btn-pause {
+
+
+
+      background: #334155;
+
+
+
+      border: 2px solid #64748b;
+
+
+
+      color: #f8fafc;
+
+
+
+      font-weight: bold;
+
+
+
+    }
+
+
+
+    .btn-pause.paused {
+
+
+
+      background: #b45309;
+
+
+
+      border-color: #f59e0b;
+
+
+
+      color: #ffffff;
+
+
+
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.6);
+
+
+
+    }
+
+
+
+    .btn-pause:focus {
+
+
+
+      border-color: #ffd700 !important;
+
+
+
+      transform: scale(1.05);
+
+
+
+    }
+
+
+
+    .btn-proximo-grande {
+
+
+
+      padding: 1.4vh 3.5vw;
+
+
+
+      font-size: clamp(16px, 1.35vw, 26px);
+
+
+
+      background: linear-gradient(180deg, #2563eb, #1d4ed8);
+
+
+
+      border: 3px solid #60a5fa;
+
+
+
+      color: #fff;
+
+
+
+      border-radius: 14px;
+
+
+
+    }
+
+
+
+    .btn-proximo-grande:focus {
+
+
+
+      background: #ffcc00;
+
+
+
+      color: #000;
+
+
+
+      border-color: #ffd700;
+
+
+
+    }
+
+
+
+    .btn-menu {
+
+
+
+      background: #3a1e1e;
+
+
+
+      border-color: #f87171;
+
+
+
+      color: #fecaca;
+
+
+
+    }
+
+
+
+    .main-fullscreen {
+
+
+
+      flex: 1;
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      min-height: 0;
+
+
+
+      padding: 0.5vh 0;
+
+
+
+    }
+
+
+
+    .canvas-box {
+
+
+
+      background: #040710;
+
+
+
+      border: 2px solid var(--border);
+
+
+
+      border-radius: 14px;
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      overflow: hidden;
+
+
+
+      width: 100%;
+
+
+
+      height: 100%;
+
+
+
+      max-height: 77vh;
+
+
+
+    }
+
+
+
+    canvas {
+
+
+
+      width: 100%;
+
+
+
+      height: 100%;
+
+
+
+      object-fit: contain;
+
+
+
+      display: block;
+
+
+
+    }
+
+
+
+    .footer-bar {
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      align-items: center;
+
+
+
+      gap: 0.6vh;
+
+
+
+      padding-top: 0.5vh;
+
+
+
+      border-top: 2px solid var(--border);
+
+
+
+    }
+
+
+
+    .controls-row {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      gap: 1.2vw;
+
+
+
+    }
+
+
+
+    .explain-pill {
+
+
+
+      background: rgba(15, 23, 42, 0.90);
+
+
+
+      border: 1px solid rgba(59, 130, 246, 0.4);
+
+
+
+      border-radius: 10px;
+
+
+
+      padding: 0.7vh 2vw;
+
+
+
+      font-size: clamp(13px, 1.05vw, 20px);
+
+
+
+      color: #e2e8f0;
+
+
+
+      text-align: center;
+
+
+
+      width: 100%;
+
+
+
+      max-width: 1400px;
+
+
+
+    }
+
+
+
+  </style>
+
+
+
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+
+
+
+<body>
+
+
+
+  <div class="container">
+
+
+
+    <!-- Barra Superior Limpa -->
+
+
+
+    <div class="header">
+
+
+
+      <div style="display:flex;align-items:center;gap:1vw;">
+
+
+
+        <span style="background:#dc2626;color:#fff;padding:0.7vh 1.2vw;border-radius:8px;font-weight:bold;font-size:clamp(13px,1.05vw,20px);border:1px solid #f87171;">🚨 Defeito: Máquina de Lavar Não Centrifuga</span>
+
+
+
+        <span id="step-status-tag" style="color:#f87171;font-weight:bold;font-size:clamp(14px,1.1vw,20px);">Causa 1 de 6</span>
+
+
+
+      </div>
+
+
+
+      <div style="display:flex; gap:0.8vw; align-items:center;">
+
+        <button id="btn-arquivos" class="btn focusable" onclick="abrirCentralArquivos()" style="background:linear-gradient(135deg,#d97706,#b45309);border-color:#fbbf24;color:#fff;">📂 Arquivos</button>
+
+        <button id="btn-menu" class="btn btn-menu focusable">🏠 Menu</button>
+
+      </div>
+
+
+
+    </div>
+
+
+
+
+
+
+
+    <!-- Animação em Tela Cheia -->
+
+
+
+    <div class="main-fullscreen">
+
+
+
+      <div class="canvas-box">
+
+
+
+        <canvas id="washerCanvas" width="760" height="480"></canvas>
+
+
+
+      </div>
+
+
+
+    </div>
+
+
+
+
+
+
+
+    <!-- Controles Inferiores Focados no Próximo Passo -->
+
+
+
+    <div class="footer-bar">
+
+
+
+      <div class="controls-row">
+
+
+
+        <button id="btn-toggle-lid" class="btn focusable" style="background:#0284c7;border-color:#38bdf8;font-weight:bold;">🚪 Abrir Tampa (Cortar Comum)</button>
+
+
+
+        <button id="btn-prev" class="btn focusable">⬅ Causa Anterior</button>
+
+
+
+        <button id="btn-pause" class="btn btn-pause focusable">⏸ Pausar</button>
+
+
+
+        <button id="btn-next" class="btn btn-proximo-grande focusable" style="background:linear-gradient(180deg, #dc2626, #991b1b);border-color:#f87171;">Próxima Causa ➔</button>
+
+
+
+        <button id="btn-repeat" class="btn focusable">🔄 Repetir / Reiniciar</button>
+
+
+
+      </div>
+
+
+
+      <div class="explain-pill" id="explain-text"></div>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- Elementos de suporte mantidos ocultos para compatibilidade com o JS -->
+
+
+
+  <div style="display:none;" id="hidden-telemetry">
+
+
+
+    <div id="step-btn-0"></div><div id="step-btn-1"></div><div id="step-btn-2"></div><div id="step-btn-3"></div><div id="step-btn-4"></div><div id="step-btn-5"></div>
+
+
+
+    <div id="water-pct-label"></div><div id="water-bar-fill"></div>
+
+
+
+    <div id="badge-valve"></div><div id="badge-press"></div><div id="badge-motor"></div><div id="badge-pump"></div>
+
+
+
+    <div id="explain-title"></div>
+
+
+
+    <button id="btn-toggle-actuator"></button><button id="btn-water-down"></button><button id="btn-water-up"></button>
+
+
+
+    <button id="btn-speed"></button><button id="btn-mode"></button>
+
+
+
+    <div id="sub-controls"><button id="btn-ccw"></button><button id="btn-auto-osc"></button><button id="btn-cw"></button></div>
+
+
+
+    <div id="current-ida"></div><div id="current-retorno"></div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <script>
+
+
+
+    const canvas = document.getElementById('washerCanvas');
+
+
+
+    const ctx = canvas.getContext('2d');
+
+
+
+
+
+
+
+    let cause = 0; // 0 a 5
+
+
+
+    let stage = 5; // Em todas as causas a máquina está na fase de centrifugação (Passo 6 da lavadora)!
+
+
+
+    let stepByStepMode = true;
+
+
+
+    let isPaused = false;
+
+
+
+    let speedMult = 1.0;
+
+
+
+    let manualMotorOverride = 0;
+
+
+
+    let manualWaterOverride = false;
+
+
+
+    let fillHoldTimer = 0;
+
+
+
+
+
+
+
+    let actuatorTarget = 1;
+
+
+
+    let actuatorPos = 1.0;
+
+
+
+    let stageTimer = 0;
+
+
+
+    let waterLevel = 1.0; // Inicia cheia na Causa 1 (Bomba travada)
+
+
+
+    let drumAngle = 0;
+
+
+
+    let agitatorAngle = 0;
+
+
+
+    let pulleyAngle = 0;
+
+
+
+    let motorAngle = 0;
+
+
+
+    let pumpAngle = 0;
+
+
+
+    let beltOffset = 0;
+
+
+
+    let motorDir = 0;
+
+
+
+    let motorJitter = 0;
+
+
+
+    let spinSpeed = 0;
+
+
+
+    let clickFlash = 0;
+
+
+
+    let droplets = [];
+
+
+
+    let lidOpen = false; // Tampa fechada
+
+
+
+    let lidAngle = 0.0;
+
+
+
+
+
+
+
+    const CAUSE_INFO = [
+
+
+
+      {
+
+
+
+        title: "1. Eletrobomba Travada ou Queimada (Água Presa no Cesto)",
+
+
+
+        sintoma: "A máquina conclui a lavagem e o enxágue normalmente, mas não centrifuga. Como o cesto continua cheio de água (100%), o pressostato permanece fechado enviando sinal de nível para a placa. Por segurança, a placa NÃO libera corrente para o motor centrifugar!",
+
+
+
+        diagnostico: "💡 Dica de bancada: Se houver água no cesto, o defeito NUNCA é no motor nem no cesto. A placa bloqueia a corrente do motor enquanto o pressostato indicar água. Desparafuse o bocal da bomba por baixo e retire a moeda ou grampo travando a hélice."
+
+
+
+      },
+
+
+
+      {
+
+
+
+        title: "2. Mangueira de Saída ou Filtro Obstruído (Pressostato Mantido Fechado)",
+
+
+
+        sintoma: "A eletrobomba liga e funciona, mas a mangueira entupida impede que a água escoe rápido. Como o nível não baixa o suficiente para desarmar o pressostato, ele continua enviando sinal para a placa, e a placa NÃO libera corrente para o motor!",
+
+
+
+        diagnostico: "💡 Dica de bancada: Se o nível de água baixasse o suficiente para desarmar o pressostato, a máquina centrifugaria mesmo com um pouco de água residual. Porém, a água presa mantém a pressão no diafragma do pressostato, bloqueando a partida do motor."
+
+
+
+      },
+
+
+
+      {
+
+
+
+        title: "3. Chave da Tampa Defeituosa / Oxidada ou Pino da Tampa Quebrado",
+
+
+
+        sintoma: "Toda a água foi esgotada com sucesso. Porém, no momento em que deveria ligar o motor para o giro de alta rotação, a máquina fica totalmente parada. A microchave da tampa oxidou ou o pino plástico da tampa quebrou, cortando o neutro do Comum!",
+
+
+
+        diagnostico: "💡 Dica de bancada: Verifique se o pino plástico da tampa não quebrou ao bater a tampa. Com o multímetro no teste sonoro de continuidade (bip), meça os bornes do interruptor com a tampa fechada. Se não bipar, faça a troca do conjunto da chave."
+
+
+
+      },
+
+
+
+      {
+
+
+
+        title: "4. Atuador de Freio Queimado (Motor Energizado, Cesto Travado)",
+
+
+
+        sintoma: "A água foi toda jogada fora e a placa comanda a centrifugação: o motor recebe tensão normal pelo Fio Amarelo e gira! Porém, o atuador está queimado e não puxa o braço do freio. O freio continua travando o cesto e apenas o agitador se move!",
+
+
+
+        diagnostico: "💡 Dica de bancada: Mesmo com o atuador queimado, o motor deve receber tensão normalmente da placa pelo Fio Amarelo. Meça com o multímetro em 750V AC no conector do atuador (fio rosa). Se houver tensão e o atuador não puxar o freio, troque o atuador."
+
+
+
+      },
+
+
+
+      {
+
+
+
+        title: "5. Correia de Transmissão Frouxa, Solta ou Partida",
+
+
+
+        sintoma: "A água foi esvaziada 100%, o atuador liberou o freio mecânico e a chave de tampa está conduzindo. O motor dá a partida e gira a toda velocidade (ouve-se o som alto e rápido do motor girando livre), mas o cesto fica 100% parado!",
+
+
+
+        diagnostico: "💡 Dica de bancada: Ao ouvir o motor girar em alta velocidade 'leve' e o cesto não rodar, deite a lavadora. Se a correia estiver arrebentada, partida ou frouxa/gasta, faça a substituição da correia e ajuste o tensionamento do motor."
+
+
+
+      },
+
+
+
+      {
+
+
+
+        title: "6. Capacitor do Motor Enfraquecido ou Esgotado (Motor Zumbindo)",
+
+
+
+        sintoma: "A máquina esgota a água e o atuador libera o cesto normalmente. Porém, o motor não tem torque elétrico de arranque para acelerar o peso e a inércia do cesto seco. O motor fica apenas zumbindo/roncando alto e vibrando sem conseguir dar a partida!",
+
+
+
+        diagnostico: "💡 Dica de bancada: Um capacitor fraco muitas vezes ainda agita na lavagem (onde o cesto está travado e só o agitador oscila), mas falha ao centrifugar onde o peso do cesto exige torque máximo. Meça no capacímetro e troque o capacitor."
+
+
+
+      }
+
+
+
+    ];
+
+
+
+
+
+
+
+    const STAGE_INFO = [
+
+
+
+      {
+
+
+
+        explainTitle: "1. Máquina Desligada da Tomada — Estado de Repouso e Segurança",
+
+
+
+        explain: "A máquina está TOTALMENTE DESCONECTADA DA REDE ELÉTRICA (fora da tomada). Nenhuma corrente elétrica flui pela fiação: Fase (Marrom) e Neutro (Azul) estão desenergizados, a Placa Eletrônica está apagada e todos os atuadores em repouso. Estado seguro para manutenção e testes ôhmicos!"
+
+
+
+      },
+
+
+
+      {
+
+
+
+        explainTitle: "2. Ligada na Tomada (Tampa Aberta) — Corrente na Placa e Derivação do Comum",
+
+
+
+        explain: "A máquina agora está CONECTADA NA TOMADA! A corrente sai da rede (Fase Marrom e Neutro Azul) e alimenta a Placa Principal. Como a tampa está ABERTA, há corrente passando pela derivação do Neutro Azul até o Borne 1 do Interruptor de Tampa, aguardando o fechamento do contato para alimentar o Fio Cinza (Comum)!"
+
+
+
+      },
+
+
+
+      {
+
+
+
+        explainTitle: "3. Enchimento & Pressostato — Válvula, Nível e Corte da Água",
+
+
+
+        explain: "Tampa fechada: o Fio CINZA (Comum) energiza as cargas. A Placa manda Fase pelo Fio BRANCO abrindo a Válvula d'água e sinal pelo 1º Fio Azul ao Pressostato. À medida que o tanque enche, o ar comprimido na mangueira empurra o diafragma. Ao atingir o nível máximo, o Pressostato fecha contato com um CLICK, a corrente RETORNA pelo 2º Fio Azul para a Placa avisando que o tanque está cheio, e a Placa corta a Fase desligando a Válvula!"
+
+
+
+      },
+
+
+
+      {
+
+
+
+        explainTitle: "4. Agitação — Motor (Amarelo / Vermelho) + Capacitor de Partida",
+
+
+
+        explain: "Com o tanque cheio no nível correto e o Comum presente, a Placa alterna a Fase entre o Fio AMARELO (Horário ↻) e o Fio VERMELHO (Anti-Horário ↺) através do Capacitor. O freio mantém o cesto travado e apenas o agitador bate as roupas na água!"
+
+
+
+      },
+
+
+
+      {
+
+
+
+        explainTitle: "5. Drenagem de Água — Bomba (Roxo) e Atuador (Rosa) em Paralelo",
+
+
+
+        explain: "A Placa envia Fase simultânea pelo Fio ROXO (Bomba de Drenagem) e Fio ROSA (Atuador de Freio). A eletrobomba esgota toda a água do tanque enquanto o atuador puxa o braço, solta o freio e engata a mola/came acoplando o cesto!"
+
+
+
+      },
+
+
+
+      {
+
+
+
+        explainTitle: "6. Centrifugação — Cesto Acoplado Girando em Alta Velocidade (↻)",
+
+
+
+        explain: "Com a Bomba (Roxo) e o Atuador (Rosa) mantidos ligados, a Placa envia Fase contínua pelo Fio AMARELO (Motor ↻). O cesto de inox e o agitador giram juntos em altíssima rotação, expulsando toda a água das roupas por força centrífuga!"
+
+
+
+      }
+
+
+
+    ];
+
+
+
+
+
+
+
+    const clothes = [
+
+
+
+      { color: '#ef4444', r: 38, baseA: 0.4, yOff: 0.72 },
+
+
+
+      { color: '#eab308', r: 48, baseA: 1.9, yOff: 0.80 },
+
+
+
+      { color: '#22c55e', r: 32, baseA: 3.3, yOff: 0.66 },
+
+
+
+      { color: '#a855f7', r: 45, baseA: 4.8, yOff: 0.76 },
+
+
+
+      { color: '#f97316', r: 40, baseA: 5.7, yOff: 0.84 }
+
+
+
+    ];
+
+
+
+
+
+
+
+    let lidFocusTimer = null;
+    let lastUiSignature = '';
+
+    function updateUIOptimized(force = false) {
+      const pct = Math.round(waterLevel * 100);
+      const pressClosed = waterLevel >= 0.95;
+      const sig = `${cause}|${stage}|${lidOpen ? 1 : 0}|${pct}|${pressClosed ? 1 : 0}|${motorDir}|${actuatorTarget}|${isPaused ? 1 : 0}`;
+      if (!force && sig === lastUiSignature) return;
+      lastUiSignature = sig;
+      updateUI();
+    }
+
+    function setCause(newCause) {
+
+
+
+      cause = Math.max(0, Math.min(5, newCause));
+
+
+
+      stage = 5; // Modo centrifugação
+
+
+
+      stageTimer = 0;
+
+
+
+      fillHoldTimer = 0;
+
+
+
+      manualMotorOverride = 0;
+
+
+
+      manualWaterOverride = false;
+
+
+
+      isPaused = false;
+
+
+
+      lidOpen = false;
+
+
+
+      lidAngle = 0.0;
+
+
+
+      drumAngle = 0.0;
+
+
+
+      pulleyAngle = 0.0;
+
+
+
+      agitatorAngle = 0.0;
+
+
+
+      motorAngle = 0.0;
+
+
+
+      motorDir = 0;
+
+
+
+      motorJitter = 0.0;
+
+
+
+      beltOffset = 0.0;
+
+
+
+      spinSpeed = 0.0;
+
+
+
+      droplets = [];
+
+
+
+
+
+
+
+      if (cause === 0) {
+
+
+
+        // Causa 1: Água presa no cesto por bomba travada (100% cheia)
+
+
+
+        waterLevel = 1.0;
+
+
+
+        actuatorTarget = 1;
+
+
+
+        actuatorPos = 1.0;
+
+
+
+      } else if (cause === 1) {
+
+
+
+        // Causa 2: Drenagem muito lenta (água suficiente para manter a pressão do pressostato)
+
+
+
+        waterLevel = 0.70;
+
+
+
+        actuatorTarget = 1;
+
+
+
+        actuatorPos = 1.0;
+
+
+
+      } else if (cause === 2) {
+
+
+
+        // Causa 3: Chave da tampa oxidada / pino quebrado
+
+
+
+        waterLevel = 0.0;
+
+
+
+        actuatorTarget = 0;
+
+
+
+        actuatorPos = 0.0;
+
+
+
+      } else if (cause === 3) {
+
+
+
+        // Causa 4: Atuador queimado (não acopla e freio não solta)
+
+
+
+        waterLevel = 0.0;
+
+
+
+        actuatorTarget = 0;
+
+
+
+        actuatorPos = 0.0;
+
+
+
+      } else if (cause === 4) {
+
+
+
+        // Causa 5: Correia partida
+
+
+
+        waterLevel = 0.0;
+
+
+
+        actuatorTarget = 1;
+
+
+
+        actuatorPos = 1.0;
+
+
+
+      } else if (cause === 5) {
+
+
+
+        // Causa 6: Capacitor esgotado
+
+
+
+        waterLevel = 0.0;
+
+
+
+        actuatorTarget = 1;
+
+
+
+        actuatorPos = 1.0;
+
+
+
+      }
+
+
+
+
+
+
+
+      const bPause = document.getElementById('btn-pause');
+
+
+
+      if (bPause) { bPause.textContent = '⏸ Pausar'; bPause.classList.remove('paused'); }
+
+
+
+
+
+
+
+      updateManualMotorButtons();
+
+
+
+      updateUI();
+
+
+
+    }
+
+
+
+
+
+
+
+    function setStage(newStage) {
+
+
+
+      setCause(newStage);
+
+
+
+    }
+
+
+
+
+
+
+
+    function setManualMotor(mode) {
+
+
+
+      manualMotorOverride = mode;
+
+
+
+      updateManualMotorButtons();
+
+
+
+    }
+
+
+
+
+
+
+
+    function updateManualMotorButtons() {
+
+
+
+      const sub = document.getElementById('sub-controls');
+
+
+
+      sub.className = (stage === 3) ? 'sub-controls' : 'sub-controls hidden';
+
+
+
+      document.getElementById('btn-ccw').className = manualMotorOverride === -1 ? 'sub-btn active focusable' : 'sub-btn focusable';
+
+
+
+      document.getElementById('btn-auto-osc').className = manualMotorOverride === 0 ? 'sub-btn active focusable' : 'sub-btn focusable';
+
+
+
+      document.getElementById('btn-cw').className = manualMotorOverride === 1 ? 'sub-btn active focusable' : 'sub-btn focusable';
+
+
+
+    }
+
+
+
+
+
+
+
+    function adjustWater(delta) {
+
+
+
+      manualWaterOverride = true;
+
+
+
+      const prevPress = waterLevel >= 0.95;
+
+
+
+      waterLevel = Math.max(0, Math.min(1, waterLevel + delta));
+
+
+
+      const nowPress = waterLevel >= 0.95;
+
+
+
+      if (!prevPress && nowPress) clickFlash = 1.2;
+
+
+
+      updateUI();
+
+
+
+    }
+
+
+
+
+
+
+
+    function toggleLid() {
+
+
+
+      lidOpen = !lidOpen;
+
+
+
+      if (!lidOpen) {
+
+
+
+        clickFlash = 1.3;
+
+
+
+        setTimeout(function() {
+
+
+
+          var bn = document.getElementById('btn-next');
+
+
+
+          if (bn) bn.focus();
+
+
+
+        }, 350);
+
+
+
+      }
+
+
+
+      updateUI();
+
+
+
+    }
+
+
+
+    const btnLid = document.getElementById('btn-toggle-lid');
+
+
+
+    if (btnLid) btnLid.addEventListener('click', toggleLid);
+
+
+
+
+
+
+
+    canvas.addEventListener('click', (e) => {
+
+
+
+      const rect = canvas.getBoundingClientRect();
+
+
+
+      const scaleX = canvas.width / rect.width;
+
+
+
+      const scaleY = canvas.height / rect.height;
+
+
+
+      const x = (e.clientX - rect.left) * scaleX;
+
+
+
+      const y = (e.clientY - rect.top) * scaleY;
+
+
+
+      // Clique sobre a tampa ou sobre o interruptor
+
+
+
+      if ((x >= 210 && x <= 490 && y >= 140 && y <= 180) || (x >= 510 && x <= 670 && y >= 115 && y <= 180)) {
+
+
+
+        toggleLid();
+
+
+
+      }
+
+
+
+    });
+
+
+
+
+
+
+
+    document.getElementById('btn-water-down').addEventListener('click', () => adjustWater(-0.10));
+
+
+
+    document.getElementById('btn-water-up').addEventListener('click', () => adjustWater(0.10));
+
+
+
+
+
+
+
+    document.getElementById('btn-toggle-actuator').addEventListener('click', () => {
+
+
+
+      actuatorTarget = actuatorTarget === 1 ? 0 : 1;
+
+
+
+      updateUI();
+
+
+
+    });
+
+
+
+
+
+
+
+    document.getElementById('btn-prev').addEventListener('click', () => setCause(cause - 1));
+
+
+
+    document.getElementById('btn-next').addEventListener('click', () => setCause((cause + 1) % 6));
+
+
+
+    document.getElementById('btn-repeat').addEventListener('click', () => setCause(cause));
+
+
+
+
+
+
+
+    document.getElementById('btn-speed').addEventListener('click', () => {
+
+
+
+      speedMult = speedMult === 1.0 ? 0.4 : 1.0;
+
+
+
+      const btn = document.getElementById('btn-speed');
+
+
+
+      btn.textContent = speedMult < 1 ? '🐢 Lento: 0.4x' : '🐢 Velocidade: 1x';
+
+
+
+      btn.className = speedMult < 1 ? 'btn btn-amber focusable' : 'btn focusable';
+
+
+
+    });
+
+
+
+
+
+
+
+    document.getElementById('btn-mode').addEventListener('click', () => {
+
+
+
+      stepByStepMode = !stepByStepMode;
+
+
+
+      const btn = document.getElementById('btn-mode');
+
+
+
+      btn.textContent = stepByStepMode ? '👨‍🏫 Modo: Passo a Passo' : '▶️ Modo: Automático';
+
+
+
+      btn.className = stepByStepMode ? 'btn btn-green focusable' : 'btn focusable';
+
+
+
+    });
+
+
+
+
+
+
+
+    document.getElementById('btn-pause').addEventListener('click', () => {
+
+
+
+      isPaused = !isPaused;
+
+
+
+      const bPause = document.getElementById('btn-pause');
+
+
+
+      if (bPause) {
+
+
+
+        if (isPaused) {
+
+
+
+          bPause.textContent = '▶ Retomar';
+
+
+
+          bPause.classList.add('paused');
+
+
+
+        } else {
+
+
+
+          bPause.textContent = '⏸ Pausar';
+
+
+
+          bPause.classList.remove('paused');
+
+
+
+        }
+
+
+
+      }
+
+
+
+    });
+
+
+
+
+
+
+
+    // Função voltar() chamada pelo botão Voltar do Controle Remoto na TV (MainActivity.java)
+
+
+
+            
+
+    function abrirCentralArquivos() {
+
+      try {
+
+        sessionStorage.setItem('arquivos_retorno_url', 'defeito-nao-centrifuga.html');
+
+        sessionStorage.setItem('arquivos_retorno_titulo', 'Simulador: Máquina Não Centrifuga');
+
+        sessionStorage.removeItem('arquivos_retorno_topico');
+
+        sessionStorage.removeItem('arquivos_retorno_card');
+
+      } catch(e) {}
+
+      window.location.href = 'arquivos.html';
+
+    }
+
+
+
+    function voltar() {
+
+
+
+      var retorno = sessionStorage.getItem('origem_retorno');
+
+
+
+      var isSub = window.location.pathname.indexOf('aula_4') !== -1;
+
+
+
+      var prefix = isSub ? '../../' : '';
+
+
+
+      if (retorno) {
+
+
+
+        sessionStorage.removeItem('origem_retorno');
+
+
+
+        window.location.href = prefix + retorno;
+
+
+
+        return true;
+
+
+
+      }
+
+
+
+      window.location.href = prefix + 'menu-lavadora.html';
+
+
+
+      return true;
+
+
+
+    }
+
+
+
+
+
+
+
+    var btnMenuEl = document.getElementById('btn-menu');
+
+
+
+    if (btnMenuEl) {
+
+
+
+      btnMenuEl.addEventListener('click', function() { voltar(); });
+
+
+
+      try {
+
+
+
+        if (sessionStorage.getItem('origem_retorno')) {
+
+
+
+          btnMenuEl.innerHTML = '⬅️ Voltar à Aula';
+
+
+
+          btnMenuEl.title = 'Voltar para a Aula';
+
+
+
+        }
+
+
+
+      } catch(e) {}
+
+
+
+    }
+
+
+
+
+
+
+
+    // ===== NAVEGAÇÃO GEOMÉTRICA PELO CONTROLE REMOTO DA TV =====
+
+
+
+    function focaveis() {
+
+
+
+      var todos = document.querySelectorAll('.focusable');
+
+
+
+      var visiveis = [];
+
+
+
+      for (var i = 0; i < todos.length; i++) {
+
+
+
+        var el = todos[i];
+
+
+
+        if (el.disabled) continue;
+
+
+
+        if (el.offsetParent === null) continue; // ignora elementos ocultos (.hidden)
+
+
+
+        visiveis.push(el);
+
+
+
+      }
+
+
+
+      return visiveis;
+
+
+
+    }
+
+
+
+
+
+
+
+    function moverFoco(dir) {
+
+
+
+      var itens = focaveis();
+
+
+
+      if (!itens.length) return;
+
+
+
+      var atual = document.activeElement;
+
+
+
+      if (itens.indexOf(atual) === -1) {
+
+
+
+        itens[0].focus();
+
+
+
+        return;
+
+
+
+      }
+
+
+
+      var a = atual.getBoundingClientRect();
+
+
+
+      var ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+
+
+
+      var melhor = null, melhorNota = Infinity;
+
+
+
+      for (var i = 0; i < itens.length; i++) {
+
+
+
+        var b = itens[i];
+
+
+
+        if (b === atual) continue;
+
+
+
+        var r = b.getBoundingClientRect();
+
+
+
+        var dx = (r.left + r.width / 2) - ax;
+
+
+
+        var dy = (r.top + r.height / 2) - ay;
+
+
+
+        var naDirecao = (dir === 'right' && dx > 4) ||
+
+
+
+                        (dir === 'left' && dx < -4) ||
+
+
+
+                        (dir === 'down' && dy > 4) ||
+
+
+
+                        (dir === 'up' && dy < -4);
+
+
+
+        if (!naDirecao) continue;
+
+
+
+        var nota = (dir === 'right' || dir === 'left')
+
+
+
+          ? Math.abs(dx) + Math.abs(dy) * 2.6
+
+
+
+          : Math.abs(dy) + Math.abs(dx) * 2.2;
+
+
+
+        if (nota < melhorNota) {
+
+
+
+          melhorNota = nota;
+
+
+
+          melhor = b;
+
+
+
+        }
+
+
+
+      }
+
+
+
+      if (melhor) melhor.focus();
+
+
+
+    }
+
+
+
+
+
+
+
+    document.onkeydown = function(e) {
+
+
+
+      var k = e.key;
+
+
+
+      if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','w','a','s','d','W','A','S','D'].indexOf(k) !== -1) {
+
+
+
+        e.preventDefault();
+
+
+
+        var dir = null;
+
+
+
+        if (k === 'ArrowDown' || k === 's' || k === 'S') dir = 'down';
+
+
+
+        else if (k === 'ArrowUp' || k === 'w' || k === 'W') dir = 'up';
+
+
+
+        else if (k === 'ArrowRight' || k === 'd' || k === 'D') dir = 'right';
+
+
+
+        else if (k === 'ArrowLeft' || k === 'a' || k === 'A') dir = 'left';
+
+
+
+        if (dir) moverFoco(dir);
+
+
+
+        return;
+
+
+
+      }
+
+
+
+
+
+
+
+      // Botões <button> nativos já disparam click no Enter/Espaço/OK do controle;
+
+
+
+      // só tratamos NumpadEnter manualmente caso algum teclado envie separado.
+
+
+
+      if (k === 'NumpadEnter') {
+
+
+
+        var f = document.activeElement;
+
+
+
+        if (f && f.classList && f.classList.contains('focusable')) {
+
+
+
+          e.preventDefault();
+
+
+
+          f.click();
+
+
+
+          return;
+
+
+
+        }
+
+
+
+      }
+
+
+
+
+
+
+
+      if (k === 't' || k === 'T') {
+
+
+
+        toggleLid();
+
+
+
+        return;
+
+
+
+      }
+
+
+
+
+
+
+
+      // Atalhos numéricos 1 a 6 no controle remoto para trocar de causa
+
+
+
+      if (['1','2','3','4','5','6'].indexOf(k) !== -1) {
+
+
+
+        setCause(parseInt(k, 10) - 1);
+
+
+
+        return;
+
+
+
+      }
+
+
+
+      if (k === '0') {
+
+
+
+        document.getElementById('btn-toggle-actuator').click();
+
+
+
+        return;
+
+
+
+      }
+
+
+
+
+
+
+
+      // Botão Voltar do controle remoto
+
+
+
+      if (['Escape','Backspace','Back','BrowserBack','GoBack'].indexOf(k) !== -1) {
+
+
+
+        e.preventDefault();
+
+
+
+        voltar();
+
+
+
+      }
+
+
+
+    };
+
+
+
+
+
+
+
+    function setBadge(id, text, styleType) {
+
+
+
+      const el = document.getElementById(id);
+
+
+
+      el.textContent = text;
+
+
+
+      el.className = 'badge badge-' + (styleType || 'off');
+
+
+
+    }
+
+
+
+
+
+
+
+    function updateUI() {
+
+
+
+      const prevBtn = document.getElementById('btn-prev');
+
+
+
+      prevBtn.disabled = (cause === 0);
+
+
+
+      if (cause === 0 && document.activeElement === prevBtn) {
+
+
+
+        document.getElementById('btn-next').focus();
+
+
+
+      }
+
+
+
+
+
+
+
+      const btnLid = document.getElementById('btn-toggle-lid');
+
+
+
+      if (btnLid) {
+
+
+
+        if (lidOpen) {
+
+
+
+          btnLid.textContent = '🚪 Baixar Tampa (Ligar Comum)';
+
+
+
+          btnLid.style.background = '#d97706';
+
+
+
+          btnLid.style.borderColor = '#fbbf24';
+
+
+
+          btnLid.style.color = '#fff';
+
+
+
+        } else {
+
+
+
+          btnLid.textContent = '🚪 Abrir Tampa (Cortar Comum)';
+
+
+
+          btnLid.style.background = '#0284c7';
+
+
+
+          btnLid.style.borderColor = '#38bdf8';
+
+
+
+          btnLid.style.color = '#fff';
+
+
+
+        }
+
+
+
+      }
+
+
+
+
+
+
+
+      document.getElementById('step-status-tag').textContent = `Causa ${cause + 1} de 6`;
+
+
+
+
+
+
+
+      if (lidOpen) {
+
+
+
+        document.getElementById('explain-text').innerHTML = '<span style="color:#f59e0b;font-weight:bold;">🚪 TAMPA ABERTA:</span> O interruptor de tampa está aberto e o <b>Fio Cinza (Comum)</b> está sem neutro (desenergizado). O motor e a bomba desligam por segurança. <span style="color:#67e8f9;font-weight:bold;">Feche a tampa para testar a centrifugação!</span>';
+
+
+
+      } else {
+
+
+
+        const info = CAUSE_INFO[cause];
+
+
+
+        document.getElementById('explain-text').innerHTML = `
+
+
+
+          <div style="font-weight:900;color:#facc15;font-size:clamp(14px,1.1vw,21px);margin-bottom:3px;">${info.title}</div>
+
+
+
+          <div style="color:#f8fafc;margin-bottom:3px;line-height:1.35;">${info.sintoma}</div>
+
+
+
+          <div style="color:#7dd3fc;font-size:0.95em;line-height:1.35;">${info.diagnostico}</div>
+
+
+
+        `;
+
+
+
+      }
+
+
+
+
+
+
+
+      const pct = Math.round(waterLevel * 100);
+
+
+
+      document.getElementById('water-pct-label').textContent = `${pct}%`;
+
+
+
+      document.getElementById('water-bar-fill').style.width = `${pct}%`;
+
+
+
+
+
+
+
+      const pressClosed = waterLevel >= 0.95;
+
+
+
+      const isPluggedIn = (stage > 0);
+
+
+
+      const valveActive = isPluggedIn && !lidOpen && (stage === 2 && !pressClosed);
+
+
+
+      const pumpAndActuatorOn = isPluggedIn && !lidOpen && (stage === 4 || stage === 5 || actuatorTarget === 1);
+
+
+
+
+
+
+
+      setBadge('badge-valve', valveActive ? 'BRANCO + CINZA' : 'OFF', valveActive ? 'blue' : 'off');
+
+
+
+      setBadge('badge-press', (isPluggedIn && pressClosed) ? 'FECHADO (ON)' : `ABERTO (${pct}%)`, (isPluggedIn && pressClosed) ? 'amber' : 'off');
+
+
+
+
+
+
+
+      if (stage === 3) {
+
+
+
+        if (motorDir > 0) setBadge('badge-motor', 'AMARELO (↻)', 'amber');
+
+
+
+        else if (motorDir < 0) setBadge('badge-motor', 'VERMELHO (↺)', 'red');
+
+
+
+        else setBadge('badge-motor', 'ALTERNANDO', 'green');
+
+
+
+      } else if (stage === 5) {
+
+
+
+        setBadge('badge-motor', 'SÓ AMARELO (↻)', 'amber');
+
+
+
+      } else {
+
+
+
+        setBadge('badge-motor', 'PARADO', 'off');
+
+
+
+      }
+
+
+
+
+
+
+
+      setBadge('badge-pump', pumpAndActuatorOn ? 'ROXO // ROSA' : 'OFF', pumpAndActuatorOn ? 'purple' : 'off');
+
+
+
+
+
+
+
+      const actBtn = document.getElementById('btn-toggle-actuator');
+
+
+
+      if (actuatorTarget === 1) {
+
+
+
+        actBtn.textContent = '🔧 Atuador: Freio Aberto + Dentes na Polia (OK p/ Soltar)';
+
+
+
+        actBtn.className = 'act-btn coupled focusable';
+
+
+
+      } else {
+
+
+
+        actBtn.textContent = '🔧 Atuador: Solto (Freio Travado / Só Agitador) — OK p/ Acoplar';
+
+
+
+        actBtn.className = 'act-btn focusable';
+
+
+
+      }
+
+
+
+
+
+
+
+      const idaEl = document.getElementById('current-ida');
+
+
+
+      const retEl = document.getElementById('current-retorno');
+
+
+
+
+
+
+
+      if (stage === 0) {
+
+
+
+        idaEl.innerHTML = `<strong>Ida (Fase):</strong> Placa ➔ <span class="wire-pill" style="background:#fff;color:#0f172a">Fio Branco</span> ➔ Válvula`;
+
+
+
+        retEl.innerHTML = `<strong>Comum:</strong> Chave da Tampa ➔ <span class="wire-pill" style="background:#9ca3af;color:#0f172a">Fio Cinza (Comum)</span> ➔ Válvula`;
+
+
+
+      } else if (stage === 1) {
+
+
+
+        if (pressClosed) {
+
+
+
+          idaEl.innerHTML = `<strong>Ida (Interruptor):</strong> Placa ➔ <span class="wire-pill" style="background:#38bdf8;color:#0f172a">1º Fio Azul</span> ➔ Pressostato`;
+
+
+
+          retEl.innerHTML = `<strong>Retorno (Mesma Cor):</strong> Pressostato ➔ <span class="wire-pill" style="background:#38bdf8;color:#0f172a">2º Fio Azul</span> ➔ Placa (Sem fio cinza!)`;
+
+
+
+        } else {
+
+
+
+          idaEl.innerHTML = `<strong>Ida:</strong> Placa ➔ <span class="wire-pill" style="background:#38bdf8;color:#0f172a">1º Fio Azul</span> (Aguardando ar comprimido...)`;
+
+
+
+          retEl.innerHTML = `<strong>Retorno:</strong> Chave aberta no pressostato`;
+
+
+
+        }
+
+
+
+      } else if (stage === 2) {
+
+
+
+        if (motorDir > 0) {
+
+
+
+          idaEl.innerHTML = `<strong>Ida (Horário ↻):</strong> Placa ➔ <span class="wire-pill" style="background:#facc15;color:#0f172a">Fio Amarelo</span> + Capacitor ➔ Motor`;
+
+
+
+        } else if (motorDir < 0) {
+
+
+
+          idaEl.innerHTML = `<strong>Ida (Anti-Horário ↺):</strong> Placa ➔ <span class="wire-pill" style="background:#ef4444;color:#fff">Fio Vermelho</span> + Capacitor ➔ Motor`;
+
+
+
+        } else {
+
+
+
+          idaEl.innerHTML = `<strong>Inversão:</strong> Alternando entre <b style="color:#facc15">Amarelo</b> e <b style="color:#ef4444">Vermelho</b>`;
+
+
+
+        }
+
+
+
+        retEl.innerHTML = `<strong>Comum:</strong> Chave da Tampa ➔ <span class="wire-pill" style="background:#9ca3af;color:#0f172a">Fio Cinza (Comum)</span> ➔ Motor`;
+
+
+
+      } else if (stage === 3) {
+
+
+
+        idaEl.innerHTML = `<strong>Ida em Paralelo:</strong> <span class="wire-pill" style="background:#9333ea;color:#fff">Fio Roxo (Bomba)</span> + <span class="wire-pill" style="background:#f472b6;color:#0f172a">Fio Rosa (Atuador)</span>`;
+
+
+
+        retEl.innerHTML = `<strong>Comum:</strong> Chave da Tampa ➔ <span class="wire-pill" style="background:#9ca3af;color:#0f172a">Fio Cinza (Comum)</span> ➔ Bomba e Atuador`;
+
+
+
+      } else if (stage === 4) {
+
+
+
+        idaEl.innerHTML = `<strong>Ida (Fase):</strong> <span class="wire-pill" style="background:#facc15;color:#0f172a">Só Fio Amarelo (Motor ↻)</span> + <span class="wire-pill" style="background:#9333ea;color:#fff">Roxo</span> / <span class="wire-pill" style="background:#f472b6;color:#0f172a">Rosa</span>`;
+
+
+
+        retEl.innerHTML = `<strong>Comum:</strong> Chave da Tampa ➔ <span class="wire-pill" style="background:#9ca3af;color:#0f172a">Fio Cinza (Comum)</span> ➔ Todas as Peças Ativas`;
+
+
+
+      }
+
+
+
+    }
+
+
+
+
+
+
+
+    function updatePhysics(rawDt) {
+
+
+
+      if (isPaused) return;
+
+
+
+      const dt = rawDt * speedMult;
+
+
+
+
+
+
+
+      // Animação suave da rotação da tampa
+
+
+
+      const targetLidAngle = lidOpen ? 1.0 : 0.0;
+
+
+
+      const prevSwitchClosed = (lidAngle <= 0.08);
+
+
+
+      if (lidAngle < targetLidAngle) {
+
+
+
+        lidAngle = Math.min(targetLidAngle, lidAngle + dt * 4.2);
+
+
+
+      } else if (lidAngle > targetLidAngle) {
+
+
+
+        lidAngle = Math.max(targetLidAngle, lidAngle - dt * 4.2);
+
+
+
+      }
+
+
+
+      const switchClosed = (lidAngle <= 0.08);
+
+
+
+      if (!prevSwitchClosed && switchClosed) {
+
+
+
+        clickFlash = 1.3;
+
+
+
+      }
+
+
+
+      const commonEnergized = switchClosed;
+
+
+
+
+
+
+
+      stageTimer += dt;
+
+
+
+      if (clickFlash > 0) clickFlash = Math.max(0, clickFlash - rawDt * 1.4);
+
+
+
+
+
+
+
+      // Passos 0 e 1: Máquina sem atuação de água nem motor
+
+
+
+      if (stage === 0) {
+
+
+
+        // Passo 1: Totalmente Desligada da Tomada (0V, estático total)
+
+
+
+        waterLevel = 0.0;
+
+
+
+        motorDir = 0;
+
+
+
+        spinSpeed = 0;
+
+
+
+        return;
+
+
+
+      }
+
+
+
+
+
+
+
+      if (stage === 1) {
+
+
+
+        // Passo 2: Ligada na tomada com tampa aberta (energizada na placa e derivação comum, sem acionar cargas)
+
+
+
+        waterLevel = 0.0;
+
+
+
+        motorDir = 0;
+
+
+
+        spinSpeed = 0;
+
+
+
+        return;
+
+
+
+      }
+
+
+
+
+
+
+
+      if (!commonEnergized) {
+
+
+
+        // Tampa aberta durante os demais ciclos: corta o neutro do Comum e interrompe tudo
+
+
+
+        motorDir = 0;
+
+
+
+        spinSpeed = 0;
+
+
+
+        return;
+
+
+
+      }
+
+
+
+
+
+
+
+      if (actuatorPos < actuatorTarget) {
+
+
+
+        actuatorPos = Math.min(actuatorTarget, actuatorPos + dt * 0.65);
+
+
+
+      } else if (actuatorPos > actuatorTarget) {
+
+
+
+        actuatorPos = Math.max(actuatorTarget, actuatorPos - dt * 0.85);
+
+
+
+      }
+
+
+
+
+
+
+
+      const basketCoupled = actuatorPos >= 0.85;
+
+
+
+
+
+
+
+      if (stage === 2) {
+
+
+
+        // Passo 3: Enchimento com Válvula ligada, Pressostato fecha contato no topo, corrente retorna pelo 2º fio azul e desliga a válvula!
+
+
+
+        motorDir = 0;
+
+
+
+        const prev = waterLevel;
+
+
+
+        if (!manualWaterOverride) {
+
+
+
+          if (waterLevel < 1.0) {
+
+
+
+            waterLevel = Math.min(1.0, waterLevel + dt * 0.13);
+
+
+
+            if (prev < 0.95 && waterLevel >= 0.95) {
+
+
+
+              clickFlash = 1.8; // Efeito sonoro/visual CLICK do fechamento do pressostato
+
+
+
+            }
+
+
+
+            fillHoldTimer = 0;
+
+
+
+          } else if (stepByStepMode) {
+
+
+
+            // Segura a máquina cheia com o pressostato fechado, válvula desligada e corrente retornando para observação
+
+
+
+            fillHoldTimer += dt;
+
+
+
+            if (fillHoldTimer > 4.5) {
+
+
+
+              waterLevel = 0.0;
+
+
+
+              fillHoldTimer = 0;
+
+
+
+            }
+
+
+
+          } else {
+
+
+
+            setStage(3);
+
+
+
+          }
+
+
+
+        }
+
+
+
+      } else if (stage === 3) {
+
+
+
+        // Passo 4: Agitação (tanque cheio, motor alternando horário e anti-horário)
+
+
+
+        if (manualMotorOverride !== 0) {
+
+
+
+          motorDir = manualMotorOverride;
+
+
+
+        } else {
+
+
+
+          const cycle = (stageTimer % 2.6);
+
+
+
+          if (cycle < 1.1) motorDir = 1;
+
+
+
+          else if (cycle < 1.3) motorDir = 0;
+
+
+
+          else if (cycle < 2.4) motorDir = -1;
+
+
+
+          else motorDir = 0;
+
+
+
+        }
+
+
+
+
+
+
+
+        agitatorAngle += dt * 4.5 * motorDir;
+
+
+
+        if (basketCoupled) {
+
+
+
+          drumAngle += dt * 4.5 * motorDir;
+
+
+
+        }
+
+
+
+        motorAngle += dt * 12 * motorDir;
+
+
+
+        beltOffset += dt * 42 * motorDir;
+
+
+
+
+
+
+
+        if (!stepByStepMode && stageTimer > 7.5) setStage(4);
+
+
+
+      } else if (stage === 4) {
+
+
+
+        // Passo 5: Drenagem (bomba esvaziando + atuador acoplando cesto)
+
+
+
+        motorDir = 0;
+
+
+
+        pumpAngle += dt * 18;
+
+
+
+        waterLevel = Math.max(0.0, waterLevel - dt * 0.18);
+
+
+
+        if (!stepByStepMode && waterLevel <= 0.0 && stageTimer > 5.8) setStage(5);
+
+
+
+      } else if (stage === 5) {
+
+
+
+        // Modo Centrifugação (Defeitos de não centrifugar)
+
+
+
+        if (cause === 0) {
+
+
+
+          // 1. Bomba travada: Tanque cheio (100%), pressostato fecha contato e placa NÃO libera corrente para o motor
+
+
+
+          waterLevel = 1.0;
+
+
+
+          pumpAngle = 0;
+
+
+
+          motorDir = 0;
+
+
+
+          spinSpeed = 0;
+
+
+
+          drumAngle = 0;
+
+
+
+          agitatorAngle = 0;
+
+
+
+          pulleyAngle = 0;
+
+
+
+          motorAngle = 0;
+
+
+
+          beltOffset = 0;
+
+
+
+          motorJitter = 0;
+
+
+
+        } else if (cause === 1) {
+
+
+
+          // 2. Mangueira entupida: Nível de água retido (70%) mantém pressão no pressostato, placa NÃO libera corrente para o motor
+
+
+
+          waterLevel = 0.70;
+
+
+
+          pumpAngle += dt * 14; // Bomba ligada tentando drenar
+
+
+
+          motorDir = 0;
+
+
+
+          spinSpeed = 0;
+
+
+
+          drumAngle = 0;
+
+
+
+          agitatorAngle = 0;
+
+
+
+          pulleyAngle = 0;
+
+
+
+          motorAngle = 0;
+
+
+
+          beltOffset = 0;
+
+
+
+          motorJitter = 0;
+
+
+
+        } else if (cause === 2) {
+
+
+
+          // 3. Chave da tampa oxidada / pino quebrado: Comum desenergizado, tudo parado
+
+
+
+          waterLevel = 0.0;
+
+
+
+          pumpAngle = 0;
+
+
+
+          motorDir = 0;
+
+
+
+          spinSpeed = 0;
+
+
+
+          drumAngle = 0;
+
+
+
+          agitatorAngle = 0;
+
+
+
+          pulleyAngle = 0;
+
+
+
+          motorAngle = 0;
+
+
+
+          beltOffset = 0;
+
+
+
+          motorJitter = 0;
+
+
+
+        } else if (cause === 3) {
+
+
+
+          // 4. Atuador de freio queimado: Não puxa o freio (actuatorPos = 0), cesto travado! Motor roda só o agitador
+
+
+
+          waterLevel = 0.0;
+
+
+
+          pumpAngle += dt * 18;
+
+
+
+          actuatorPos = 0.0;
+
+
+
+          actuatorTarget = 0;
+
+
+
+          drumAngle = 0;
+
+
+
+          spinSpeed = 0;
+
+
+
+          motorDir = 1;
+
+
+
+          motorAngle += dt * 14;
+
+
+
+          beltOffset += dt * 42;
+
+
+
+          pulleyAngle += dt * 4.5;
+
+
+
+          agitatorAngle += dt * 4.5;
+
+
+
+          motorJitter = 0;
+
+
+
+        } else if (cause === 4) {
+
+
+
+          // 5. Correia partida: Atuador solta o freio (actuatorPos = 1), motor gira em alta rotação contínua em falso
+
+
+
+          waterLevel = 0.0;
+
+
+
+          pumpAngle += dt * 18;
+
+
+
+          actuatorPos = 1.0;
+
+
+
+          actuatorTarget = 1;
+
+
+
+          motorDir = 1;
+
+
+
+          motorAngle += dt * 28;
+
+
+
+          beltOffset = 0;
+
+
+
+          pulleyAngle = 0;
+
+
+
+          drumAngle = 0;
+
+
+
+          agitatorAngle = 0;
+
+
+
+          spinSpeed = 0;
+
+
+
+          motorJitter = 0;
+
+
+
+        } else if (cause === 5) {
+
+
+
+          // 6. Capacitor esgotado: Atuador solta o freio, mas o motor não tem torque para arrancar o cesto (fica zumbindo)
+
+
+
+          waterLevel = 0.0;
+
+
+
+          pumpAngle += dt * 18;
+
+
+
+          actuatorPos = 1.0;
+
+
+
+          actuatorTarget = 1;
+
+
+
+          motorDir = 0;
+
+
+
+          motorAngle = 0;
+
+
+
+          beltOffset = 0;
+
+
+
+          pulleyAngle = 0;
+
+
+
+          drumAngle = 0;
+
+
+
+          agitatorAngle = 0;
+
+
+
+          spinSpeed = 0;
+
+
+
+          motorJitter = Math.sin(stageTimer * 50) * 1.8;
+
+
+
+        }
+
+
+
+      }
+
+
+
+
+
+
+
+      for (let i = droplets.length - 1; i >= 0; i--) {
+
+        const d = droplets[i];
+
+        d.x += d.vx * dt;
+
+        d.y += d.vy * dt;
+
+        d.life -= dt * 3.0;
+
+        if (d.life <= 0) droplets.splice(i, 1);
+
+      }
+
+
+
+      updateUIOptimized(false);
+
+    }
+
+
+
+
+
+
+
+    function drawRoundedRect(x, y, w, h, r) {
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.roundRect(x, y, w, h, r);
+
+
+
+      ctx.fill();
+
+
+
+      ctx.stroke();
+
+
+
+    }
+
+
+
+
+
+
+
+    function drawCurrentWire(points, active, baseColor, activeColor, width = 3) {
+
+
+
+      ctx.save();
+
+
+
+      ctx.lineCap = 'round';
+
+
+
+      ctx.lineJoin = 'round';
+
+
+
+
+
+
+
+      if (!active) {
+
+
+
+        ctx.strokeStyle = '#0f172a';
+
+
+
+        ctx.lineWidth = width;
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(points[0][0], points[0][1]);
+
+
+
+        for (let i = 1; i < points.length; i++) {
+
+
+
+          ctx.lineTo(points[i][0], points[i][1]);
+
+
+
+        }
+
+
+
+        ctx.stroke();
+
+
+
+
+
+
+
+        ctx.strokeStyle = baseColor;
+
+
+
+        ctx.globalAlpha = 0.45;
+
+
+
+        ctx.lineWidth = Math.max(1.8, width - 1);
+
+
+
+        ctx.stroke();
+
+
+
+        ctx.restore();
+
+
+
+        return;
+
+
+
+      }
+
+
+
+
+
+
+
+      // Quando ATIVO: canal escuro por baixo para dar contraste aos traços pontilhados
+
+
+
+      ctx.strokeStyle = '#090d16';
+
+
+
+      ctx.lineWidth = width;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(points[0][0], points[0][1]);
+
+
+
+      for (let i = 1; i < points.length; i++) {
+
+
+
+        ctx.lineTo(points[i][0], points[i][1]);
+
+
+
+      }
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      ctx.strokeStyle = baseColor;
+
+
+
+      ctx.globalAlpha = 0.35;
+
+
+
+      ctx.lineWidth = width;
+
+
+
+      ctx.stroke();
+
+
+
+      ctx.globalAlpha = 1.0;
+
+
+
+
+
+
+
+      // Corrente pontilhada / tracejada animada fluindo perfeitamente
+
+
+
+      ctx.strokeStyle = activeColor;
+
+
+
+      ctx.lineWidth = width;
+
+
+
+      ctx.setLineDash([7, 7]);
+
+
+
+      ctx.lineDashOffset = -performance.now() * 0.055;
+
+
+
+      ctx.stroke();
+
+
+
+      ctx.restore();
+
+
+
+    }
+
+
+
+
+
+
+
+    function drawWireLabel(x, y, text, bgColor, textColor = '#090d16') {
+
+
+
+      ctx.save();
+
+
+
+      ctx.font = 'bold 12px sans-serif';
+
+
+
+      const w = ctx.measureText(text).width + 12;
+
+
+
+      let safeX = x;
+
+
+
+      if (safeX - w / 2 < 8) safeX = w / 2 + 8;
+
+
+
+      if (safeX + w / 2 > canvas.width - 8) safeX = canvas.width - w / 2 - 8;
+
+
+
+
+
+
+
+      ctx.fillStyle = bgColor;
+
+
+
+      ctx.strokeStyle = '#0f172a';
+
+
+
+      ctx.lineWidth = 1;
+
+
+
+      drawRoundedRect(safeX - w / 2, y - 9, w, 18, 4);
+
+
+
+      ctx.fillStyle = textColor;
+
+
+
+      ctx.textAlign = 'center';
+
+
+
+      ctx.fillText(text, safeX, y + 4);
+
+
+
+      ctx.restore();
+
+
+
+    }
+
+
+
+
+
+
+
+    function render() {
+
+
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+
+
+
+
+
+
+      const isPluggedIn = (stage > 0);
+
+
+
+      const isSwitchBroken = (cause === 2);
+
+
+
+      const switchClosed = (lidAngle <= 0.08) && !isSwitchBroken;
+
+
+
+      const commonEnergized = isPluggedIn && switchClosed;
+
+
+
+
+
+
+
+      // Pressostato: atua com tanque cheio (Causa 1) ou com água retida suficiente para manter a pressão (Causa 2)
+
+
+
+      const pressClosed = (cause === 0 || cause === 1) ? true : (waterLevel >= 0.50);
+
+
+
+      const valveOn = isPluggedIn && switchClosed && (stage === 2 && !pressClosed);
+
+
+
+
+
+
+
+      // Bloqueio de segurança da placa: se o pressostato estiver fechado (água no tanque), a placa NÃO libera corrente para o motor
+
+
+
+      const isMotorBlockedByWater = (cause === 0 || cause === 1) && pressClosed;
+
+
+
+
+
+
+
+      // Fio Amarelo (Fase do motor na centrifugação):
+
+
+
+      // - Nas Causas 0 e 1: bloqueado pela placa (sem corrente / 0V)
+
+
+
+      // - Na Causa 4 (atuador queimado): o motor DEVE receber tensão mesmo com atuador queimado!
+
+
+
+      // - Nas Causas 5 (correia partida) e 6 (capacitor fraco): motor recebe tensão
+
+
+
+      const yellowOn = commonEnergized && !isMotorBlockedByWater && (
+
+
+
+        (stage === 3 && motorDir === 1) || 
+
+
+
+        (stage === 5 && (cause === 3 || cause === 4 || cause === 5 || actuatorPos >= 0.85))
+
+
+
+      );
+
+
+
+      const redOn = commonEnergized && !isMotorBlockedByWater && (stage === 3 && motorDir === -1);
+
+
+
+      const motorActive = yellowOn || redOn;
+
+
+
+      const parallelPumpActuatorOn = commonEnergized && (stage === 4 || stage === 5 || actuatorTarget === 1);
+
+
+
+      const basketCoupled = (actuatorPos >= 0.85);
+
+
+
+      const anyLoadActive = valveOn || motorActive || parallelPumpActuatorOn;
+
+
+
+
+
+
+
+      // ==========================================
+
+
+
+      // TIER 1: REDE ELÉTRICA, PLACA E PRESSOSTATO
+
+
+
+      // ==========================================
+
+
+
+
+
+
+
+      // 1. TOMADA AC E PLUGUE
+
+
+
+      const plugX = 14, plugY = 12, plugW = 96, plugH = 46;
+
+
+
+      ctx.fillStyle = isPluggedIn ? '#1e1b4b' : '#1e293b';
+
+
+
+      ctx.strokeStyle = isPluggedIn ? '#6366f1' : '#475569';
+
+
+
+      ctx.lineWidth = 1.8;
+
+
+
+      drawRoundedRect(plugX, plugY, plugW, plugH, 6);
+
+
+
+      ctx.fillStyle = isPluggedIn ? '#e0e7ff' : '#94a3b8';
+
+
+
+      ctx.font = 'bold 11px sans-serif';
+
+
+
+      ctx.textAlign = 'center';
+
+
+
+      ctx.fillText(isPluggedIn ? 'TOMADA AC' : 'TOMADA (LIVRE)', plugX + plugW / 2, plugY + 16);
+
+
+
+      ctx.fillStyle = isPluggedIn ? '#38bdf8' : '#ef4444';
+
+
+
+      ctx.font = 'bold 10px sans-serif';
+
+
+
+      ctx.fillText(isPluggedIn ? '127V / 220V' : 'DESCONECTADA', plugX + plugW / 2, plugY + 30);
+
+
+
+      // Orifícios da Tomada
+
+
+
+      ctx.fillStyle = '#0f172a';
+
+
+
+      ctx.beginPath(); ctx.arc(plugX + 18, plugY + 38, 3, 0, Math.PI * 2); ctx.fill();
+
+
+
+      ctx.beginPath(); ctx.arc(plugX + plugW - 18, plugY + 38, 3, 0, Math.PI * 2); ctx.fill();
+
+
+
+
+
+
+
+      // Ilustração do Plugue macho quando DESCONECTADO (Passo 0)
+
+
+
+      if (!isPluggedIn) {
+
+
+
+        const plugMachoX = plugX + plugW + 16, plugMachoY = 22;
+
+
+
+        // Pino 1 e 2 de metal
+
+
+
+        ctx.fillStyle = '#cbd5e1';
+
+
+
+        ctx.fillRect(plugMachoX - 10, plugMachoY + 3, 10, 4);
+
+
+
+        ctx.fillRect(plugMachoX - 10, plugMachoY + 19, 10, 4);
+
+
+
+        // Corpo plástico do plugue
+
+
+
+        ctx.fillStyle = '#334155';
+
+
+
+        ctx.strokeStyle = '#ef4444';
+
+
+
+        ctx.lineWidth = 1.5;
+
+
+
+        drawRoundedRect(plugMachoX, plugMachoY, 28, 26, 4);
+
+
+
+        ctx.fillStyle = '#fca5a5';
+
+
+
+        ctx.font = 'bold 9px sans-serif';
+
+
+
+        ctx.textAlign = 'center';
+
+
+
+        ctx.fillText('PLUG', plugMachoX + 14, plugMachoY + 16);
+
+
+
+        drawWireLabel(plugMachoX + 14, plugMachoY - 8, '❌ FORA DA TOMADA', '#ef4444', '#ffffff');
+
+
+
+      }
+
+
+
+
+
+
+
+      // 2. PLACA PRINCIPAL (Controle Eletrônico)
+
+
+
+      const pcbX = 245, pcbY = 12, pcbW = 210, pcbH = 50;
+
+
+
+      ctx.fillStyle = isPluggedIn ? '#064e3b' : '#1e293b';
+
+
+
+      ctx.strokeStyle = isPluggedIn ? '#10b981' : '#475569';
+
+
+
+      ctx.lineWidth = 2;
+
+
+
+      drawRoundedRect(pcbX, pcbY, pcbW, pcbH, 6);
+
+
+
+      ctx.fillStyle = isPluggedIn ? '#a7f3d0' : '#94a3b8';
+
+
+
+      ctx.font = 'bold 13px sans-serif';
+
+
+
+      ctx.textAlign = 'center';
+
+
+
+      ctx.fillText('PLACA PRINCIPAL', pcbX + pcbW / 2, pcbY + 22);
+
+
+
+      ctx.fillStyle = isPluggedIn ? '#6ee7b7' : '#64748b';
+
+
+
+      ctx.font = '9px sans-serif';
+
+
+
+      ctx.fillText(isPluggedIn ? '(Comando e Controle)' : '(APAGADA - 0V)', pcbX + pcbW / 2, pcbY + 38);
+
+
+
+
+
+
+
+      // Fios da Rede (Entrando na Placa pela esquerda de forma 100% reta e limpa)
+
+
+
+      // Se estiver fora da tomada (stage 0), o cabo sai do plugue solto e ambos os fios estão INATIVOS (sem corrente)
+
+
+
+      const wireStartX = isPluggedIn ? (plugX + plugW) : (plugX + plugW + 44);
+
+
+
+      // Fio Marrom (Fase L)
+
+
+
+      drawCurrentWire([[wireStartX, 25], [pcbX, 25]], isPluggedIn, '#b45309', '#fef08a', 3.5);
+
+
+
+
+
+
+
+      // Fio Azul (Neutro N)
+
+
+
+      drawCurrentWire([[wireStartX, 45], [pcbX, 45]], isPluggedIn, '#0284c7', '#bae6fd', 3.5);
+
+
+
+
+
+
+
+      // Derivação do Fio Azul da Rede até o conector do Interruptor de Tampa (Corrente só chega se estiver na tomada)
+
+
+
+      const derivX = 145;
+
+
+
+      const swInX = 535, swInY = 119 + 38; // Borne de Entrada da Chave de Tampa (baixado 25px)
+
+
+
+      drawCurrentWire([[derivX, 45], [derivX, 6], [swInX, 6], [swInX, swInY]], isPluggedIn, '#0284c7', '#bae6fd', 3.5);
+
+
+
+
+
+
+
+      // Ponto de derivação / emenda visual no Fio Azul da Rede
+
+
+
+      ctx.fillStyle = isPluggedIn ? '#38bdf8' : '#475569';
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.arc(derivX, 45, 4.5, 0, Math.PI * 2);
+
+
+
+      ctx.fill();
+
+
+
+
+
+
+
+      // 3. PRESSOSTATO (Sensor de Nível)
+
+
+
+      const px = 590, py = 12, pw = 150, ph = 52;
+
+
+
+      ctx.fillStyle = pressClosed ? '#0c4a6e' : '#1e293b';
+
+
+
+      ctx.strokeStyle = pressClosed ? '#38bdf8' : '#64748b';
+
+
+
+      ctx.lineWidth = 2;
+
+
+
+      drawRoundedRect(px, py, pw, ph, 6);
+
+
+
+      ctx.fillStyle = pressClosed ? '#bae6fd' : '#cbd5e1';
+
+
+
+      ctx.font = 'bold 12px sans-serif';
+
+
+
+      ctx.textAlign = 'center';
+
+
+
+      ctx.fillText('PRESSOSTATO', px + pw / 2, py + 16);
+
+
+
+      ctx.font = '9px sans-serif';
+
+
+
+      ctx.fillStyle = pressClosed ? '#7dd3fc' : '#94a3b8';
+
+
+
+      ctx.fillText('(Sensor de Pressão)', px + pw / 2, py + 28);
+
+
+
+
+
+
+
+      // Contato e diafragma interno do pressostato
+
+
+
+      ctx.fillStyle = '#38bdf8';
+
+
+
+      ctx.fillRect(px + 78, py + 34, 18, 3);
+
+
+
+      const diagPush = pressClosed ? 8 : (waterLevel * 8);
+
+
+
+      ctx.strokeStyle = pressClosed ? '#4ade80' : '#94a3b8';
+
+
+
+      ctx.lineWidth = 2.5;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(px + 35, py + 42);
+
+
+
+      ctx.lineTo(px + 90, py + 42 - diagPush);
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      if (pressClosed) {
+
+
+
+        drawWireLabel(px + pw / 2, py + 42, '💥 SINAL P/ PLACA (ÁGUA DETECTADA)', '#f59e0b', '#090d16');
+
+
+
+      }
+
+
+
+
+
+
+
+      // 2 Fios Azuis de Sinal (Placa <-> Pressostato)
+
+
+
+      // 1º Fio Azul (Ida do Sinal da Placa para o Pressostato):
+
+
+
+      const pressSignalIn = isPluggedIn;
+
+
+
+      drawCurrentWire([[pcbX + pcbW, 25], [px, 25]], pressSignalIn, '#0284c7', '#7dd3fc', 3);
+
+
+
+
+
+
+
+      // 2º Fio Azul (Retorno do Sinal): Contato fechado envia retorno contínuo avisando a placa que há água!
+
+
+
+      const pressSignalReturn = isPluggedIn && pressClosed;
+
+
+
+      drawCurrentWire([[px, 45], [pcbX + pcbW, 45]], pressSignalReturn, '#0284c7', '#7dd3fc', 3);
+
+
+
+
+
+
+
+      // ========================================================
+
+
+
+      // TIER 2: VÁLVULA, BOCA DO TANQUE, TAMPA E CHAVE DE TAMPA
+
+
+
+      // ========================================================
+
+
+
+
+
+
+
+      // 4. VÁLVULA SOLENOIDE DE ENTRADA DE ÁGUA (Compacta, espaçada do fio amarelo)
+
+
+
+      const vx = 95, vy = 108, vw = 64, vh = 46;
+
+
+
+
+
+
+
+      // Cano de água da torneira da rua (sempre pressurizado)
+
+
+
+      ctx.fillStyle = '#0284c7';
+
+
+
+      ctx.strokeStyle = '#64748b';
+
+
+
+      ctx.lineWidth = 1.5;
+
+
+
+      drawRoundedRect(22, vy + 24, 73, 12, 3);
+
+
+
+      ctx.fillStyle = '#bae6fd';
+
+
+
+      ctx.font = 'bold 9px sans-serif';
+
+
+
+      ctx.textAlign = 'center';
+
+
+
+      ctx.fillText('TORNEIRA ➔', 58, vy + 33);
+
+
+
+
+
+
+
+      // Câmara Hidráulica inferior da Válvula
+
+
+
+      ctx.fillStyle = '#1e293b';
+
+
+
+      ctx.strokeStyle = valveOn ? '#38bdf8' : '#64748b';
+
+
+
+      ctx.lineWidth = 2;
+
+
+
+      drawRoundedRect(vx, vy + 20, vw, 24, 4);
+
+
+
+
+
+
+
+      // Passagem de água interna
+
+
+
+      ctx.fillStyle = '#0284c7';
+
+
+
+      ctx.fillRect(vx + 3, vy + 24, 25, 12);
+
+
+
+      if (valveOn) {
+
+
+
+        ctx.fillStyle = '#38bdf8';
+
+
+
+        ctx.fillRect(vx + 28, vy + 24, vw - 31, 12);
+
+
+
+      }
+
+
+
+
+
+
+
+      // Bobina Solenoide no topo da Válvula
+
+
+
+      ctx.fillStyle = valveOn ? '#0284c7' : '#0f172a';
+
+
+
+      ctx.strokeStyle = valveOn ? '#38bdf8' : '#64748b';
+
+
+
+      ctx.lineWidth = 2;
+
+
+
+      drawRoundedRect(vx + 5, vy, vw - 10, 22, 4);
+
+
+
+      ctx.fillStyle = '#ffffff';
+
+
+
+      ctx.font = 'bold 9px sans-serif';
+
+
+
+      ctx.textAlign = 'center';
+
+
+
+      ctx.fillText('VÁLVULA', vx + vw / 2, vy + 11);
+
+
+
+      ctx.fillStyle = valveOn ? '#fef08a' : '#94a3b8';
+
+
+
+      ctx.font = 'bold 8.5px sans-serif';
+
+
+
+      ctx.fillText(valveOn ? 'ABERTA' : 'FECHADA', vx + vw / 2, vy + 20);
+
+
+
+
+
+
+
+      // Êmbolo / Diafragma móvel
+
+
+
+      const plungerY = valveOn ? (vy + 18) : (vy + 23);
+
+
+
+      ctx.fillStyle = valveOn ? '#facc15' : '#ef4444';
+
+
+
+      ctx.fillRect(vx + 27, plungerY, 6, 12);
+
+
+
+
+
+
+
+      // Bico de Saída de Água vertendo para o cesto
+
+
+
+      ctx.fillStyle = valveOn ? '#0284c7' : '#1e293b';
+
+
+
+      ctx.strokeStyle = '#64748b';
+
+
+
+      ctx.lineWidth = 1.5;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(vx + vw, vy + 24);
+
+
+
+      ctx.lineTo(236, vy + 24);
+
+
+
+      ctx.lineTo(236, 170);
+
+
+
+      ctx.lineTo(226, 170);
+
+
+
+      ctx.lineTo(226, vy + 34);
+
+
+
+      ctx.lineTo(vx + vw, vy + 34);
+
+
+
+      ctx.closePath();
+
+
+
+      ctx.fill();
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      // Fio Branco (Fase da Válvula vindo da Placa no Borne Direito - Só energiza com tampa fechada!)
+
+
+
+      drawCurrentWire([[255, pcbY + pcbH], [255, 68], [145, 68], [145, vy]], valveOn, '#64748b', '#ffffff', 3.8);
+
+
+
+
+
+
+
+      // Terminais de conexão do Fio Branco da Válvula (Borne Direito)
+
+
+
+      ctx.fillStyle = valveOn ? '#ffffff' : '#cbd5e1';
+
+
+
+      ctx.beginPath(); ctx.arc(255, pcbY + pcbH, 4, 0, Math.PI * 2); ctx.fill();
+
+
+
+      ctx.beginPath(); ctx.arc(145, vy, 4, 0, Math.PI * 2); ctx.fill();
+
+
+
+
+
+
+
+      // 5. BOCA DO TANQUE E TAMPA ARTICULADA
+
+
+
+      const rimX = 215, rimY = 162, rimW = 275, rimH = 12;
+
+
+
+      ctx.fillStyle = '#1e293b';
+
+
+
+      ctx.strokeStyle = '#475569';
+
+
+
+      ctx.lineWidth = 2;
+
+
+
+      drawRoundedRect(rimX, rimY, rimW, rimH, 3);
+
+
+
+
+
+
+
+      const openRad = lidAngle * 0.92;
+
+
+
+      const lidLen = 245;
+
+
+
+      ctx.save();
+
+
+
+      ctx.translate(230, 166);
+
+
+
+      ctx.rotate(-openRad);
+
+
+
+
+
+
+
+      // Corpo da tampa de acrílico translúcido
+
+
+
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
+
+
+
+      ctx.strokeStyle = '#38bdf8';
+
+
+
+      ctx.lineWidth = 2.5;
+
+
+
+      drawRoundedRect(0, -7, lidLen, 7, 2);
+
+
+
+
+
+
+
+      // Puxador central da tampa
+
+
+
+      ctx.fillStyle = '#cbd5e1';
+
+
+
+      ctx.fillRect(lidLen * 0.44, -11, 34, 4);
+
+
+
+
+
+
+
+      // Pino / Haste acionadora na ponta direita da tampa
+
+
+
+      ctx.fillStyle = '#f59e0b';
+
+
+
+      ctx.fillRect(lidLen - 10, 0, 9, 12);
+
+
+
+      ctx.restore();
+
+
+
+
+
+
+
+      // Dobradiça esquerda
+
+
+
+      ctx.fillStyle = '#94a3b8';
+
+
+
+      ctx.beginPath(); ctx.arc(230, 166, 4.5, 0, Math.PI * 2); ctx.fill();
+
+
+
+
+
+
+
+      // Rótulo da Tampa
+
+
+
+      if (lidAngle > 0.3) {
+
+
+
+        const endX = 230 + Math.cos(-openRad) * lidLen;
+
+
+
+        const endY = 166 + Math.sin(-openRad) * lidLen;
+
+
+
+        drawWireLabel(endX + 42, endY - 6, '🚪 Tampa Aberta (Clique p/ Fechar)', '#d97706', '#ffffff');
+
+
+
+      } else {
+
+
+
+        drawWireLabel(352, 156, '🚪 Tampa Fechada ✓', '#0284c7', '#ffffff');
+
+
+
+      }
+
+
+
+
+
+
+
+      // 6. INTERRUPTOR DE TAMPA (CHAVE DE SEGURANÇA - Baixado 25px: sy=119)
+
+
+
+      const sx = 515, sy = 119, sw = 155, sh = 56;
+
+
+
+      ctx.fillStyle = '#090d16';
+
+
+
+      ctx.strokeStyle = switchClosed ? '#22c55e' : '#ef4444';
+
+
+
+      ctx.lineWidth = 2.2;
+
+
+
+      drawRoundedRect(sx, sy, sw, sh, 5);
+
+
+
+
+
+
+
+      ctx.fillStyle = '#e2e8f0';
+
+
+
+      ctx.font = 'bold 10px sans-serif';
+
+
+
+      ctx.textAlign = 'center';
+
+
+
+      ctx.fillText('INTERRUPTOR DE TAMPA', sx + sw / 2, sy + 14);
+
+
+
+
+
+
+
+      ctx.fillStyle = isSwitchBroken ? '#ef4444' : (switchClosed ? '#4ade80' : '#f87171');
+
+
+
+      ctx.font = 'bold 9px sans-serif';
+
+
+
+      ctx.fillText(isSwitchBroken ? 'OXIDADA / PINO QUEBRADO ✗' : (switchClosed ? 'FECHADO (CONDUZINDO) ✓' : 'ABERTO (DESLIGADO) ✗'), sx + sw / 2, sy + 25);
+
+
+
+
+
+
+
+      // Bornes do Switch:
+
+
+
+      const bInX = sx + 20, bInY = sy + 38;
+
+
+
+      const bOutX = sx + sw - 20, bOutY = sy + 38;
+
+
+
+
+
+
+
+      // Borne 1: Entrada Azul (Neutro da Rede - Sempre energizado ao estar na tomada)
+
+
+
+      ctx.fillStyle = '#38bdf8';
+
+
+
+      ctx.beginPath(); ctx.arc(bInX, bInY, 4.5, 0, Math.PI * 2); ctx.fill();
+
+
+
+      ctx.fillStyle = '#bae6fd';
+
+
+
+      ctx.font = '8px sans-serif';
+
+
+
+      ctx.fillText('Entrada Azul', bInX, bInY + 12);
+
+
+
+
+
+
+
+      // Borne 2: Saída Cinza (Comum - Só energiza ao fechar a tampa)
+
+
+
+      ctx.fillStyle = commonEnergized ? '#f8fafc' : '#334155';
+
+
+
+      ctx.beginPath(); ctx.arc(bOutX, bOutY, 4.5, 0, Math.PI * 2); ctx.fill();
+
+
+
+      ctx.fillStyle = commonEnergized ? '#e2e8f0' : '#64748b';
+
+
+
+      ctx.fillText('Saída Comum', bOutX, bOutY + 12);
+
+
+
+
+
+
+
+      // Lâmina de contato da chave (ligada à entrada azul, aguardando fechar a porta)
+
+
+
+      ctx.strokeStyle = switchClosed ? '#22c55e' : '#38bdf8';
+
+
+
+      ctx.lineWidth = 3;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(bInX, bInY);
+
+
+
+      if (switchClosed) {
+
+
+
+        ctx.lineTo(bOutX, bOutY); // Contato fechado encostado no borne 2!
+
+
+
+      } else {
+
+
+
+        ctx.lineTo(bInX + 35, bInY - 14); // Lâmina aberta suspensa, aguardando fechar a porta!
+
+
+
+      }
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      // Faísca / Efeito de acionamento
+
+
+
+      if (clickFlash > 0 && switchClosed) {
+
+
+
+        ctx.fillStyle = 'rgba(250, 204, 21, ' + Math.min(1, clickFlash) + ')';
+
+
+
+        ctx.beginPath(); ctx.arc(bOutX, bOutY, 11, 0, Math.PI * 2); ctx.fill();
+
+
+
+        drawWireLabel(sx + sw / 2, sy + 38, '💥 CLICK!', '#f59e0b', '#090d16');
+
+
+
+      }
+
+
+
+
+
+
+
+      // ========================================================
+
+
+
+      // TIER 3: TANQUE, TRANSMISSÃO E BARRAMENTO DO FIO CINZA
+
+
+
+      // ========================================================
+
+
+
+
+
+
+
+      // 7. BARRAMENTO DO FIO CINZA (COMUM)
+
+
+
+      // Sai do Borne do Interruptor de Tampa, desce pela direita até o fundo e distribui para Válvula, Motor, Atuador e Bomba!
+
+
+
+      const grayBusY = 452;
+
+
+
+      const wireGrayBase = commonEnergized ? '#9ca3af' : '#334155';
+
+
+
+      const wireGrayActive = commonEnergized ? '#f8fafc' : '#475569';
+
+
+
+
+
+
+
+      // Tronco Principal do Fio Cinza
+
+
+
+      drawCurrentWire([[bOutX, bOutY], [720, bOutY], [720, grayBusY], [95, grayBusY]], commonEnergized, wireGrayBase, wireGrayActive, 3.5);
+
+
+
+
+
+
+
+      // Derivações do Comum para cada um dos 4 componentes:
+
+
+
+      // A) Para a Válvula de Entrada (sobe pela esquerda e conecta no Borne Esquerdo sem cruzar a fase)
+
+
+
+      drawCurrentWire([[95, grayBusY], [95, vy], [vx + 14, vy]], commonEnergized, wireGrayBase, wireGrayActive, 3.5);
+
+
+
+      // B) Para o Motor
+
+
+
+      drawCurrentWire([[180, grayBusY], [180, 395]], commonEnergized, wireGrayBase, wireGrayActive, 3.5);
+
+
+
+      // C) Para o Atuador
+
+
+
+      drawCurrentWire([[425, grayBusY], [425, 348]], commonEnergized, wireGrayBase, wireGrayActive, 3.5);
+
+
+
+      // D) Para a Eletrobomba
+
+
+
+      drawCurrentWire([[525, grayBusY], [525, 395]], commonEnergized, wireGrayBase, wireGrayActive, 3.5);
+
+
+
+
+
+
+
+      // Terminais de contato do Fio Cinza em cada componente (Borne Esquerdo na Válvula)
+
+
+
+      ctx.fillStyle = commonEnergized ? '#f8fafc' : '#64748b';
+
+
+
+      ctx.beginPath(); ctx.arc(vx + 14, vy, 3.5, 0, Math.PI * 2); ctx.fill();
+
+
+
+      ctx.beginPath(); ctx.arc(180, 395, 3.5, 0, Math.PI * 2); ctx.fill();
+
+
+
+      ctx.beginPath(); ctx.arc(425, 348, 3.5, 0, Math.PI * 2); ctx.fill();
+
+
+
+      ctx.beginPath(); ctx.arc(525, 395, 3.5, 0, Math.PI * 2); ctx.fill();
+
+
+
+
+
+
+
+      // Fios de Fase para o Motor (Vermelho e Amarelo descendo da Placa pela esquerda)
+
+
+
+      const capY = 250;
+
+
+
+      drawCurrentWire([[285, pcbY + pcbH], [285, 80], [24, 80], [24, 350], [156, 350]], redOn, '#dc2626', '#fca5a5', 3.5);
+
+
+
+      drawCurrentWire([[315, pcbY + pcbH], [315, 88], [42, 88], [42, 370], [156, 370]], yellowOn, '#eab308', '#fef08a', 3.5);
+
+
+
+
+
+
+
+      // Capacitor do Motor
+
+
+
+      const isCapDefective = (cause === 5);
+
+
+
+      drawCurrentWire([[24, capY], [32, capY]], motorActive, '#dc2626', '#fca5a5', 2.5);
+
+
+
+      drawCurrentWire([[42, capY], [42, capY]], motorActive, '#eab308', '#fef08a', 2.5);
+
+
+
+      ctx.fillStyle = isCapDefective ? '#450a0a' : (motorActive ? '#1e293b' : '#0f172a');
+
+
+
+      ctx.strokeStyle = isCapDefective ? '#ef4444' : (motorActive ? '#facc15' : '#64748b');
+
+
+
+      ctx.lineWidth = isCapDefective ? 2.5 : 2;
+
+
+
+      drawRoundedRect(22, capY - 20, 28, 40, 5);
+
+
+
+      ctx.strokeStyle = isCapDefective ? '#ef4444' : '#f8fafc';
+
+
+
+      ctx.lineWidth = 2;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(27, capY - 4); ctx.lineTo(45, capY - 4);
+
+
+
+      ctx.moveTo(27, capY + 4); ctx.lineTo(45, capY + 4);
+
+
+
+      ctx.stroke();
+
+
+
+      if (isCapDefective) {
+
+
+
+        drawWireLabel(36, capY - 28, '❌ 0 µF (FRACO)', '#dc2626', '#ffffff');
+
+
+
+      } else {
+
+
+
+        drawWireLabel(36, capY - 28, 'Capacitor', '#334155', '#f8fafc');
+
+
+
+      }
+
+
+
+
+
+
+
+      // Fios de Fase para Atuador e Bomba (Rosa e Roxo)
+
+
+
+      drawCurrentWire([[365, pcbY + pcbH], [365, 74], [500, 74], [500, 315]], parallelPumpActuatorOn, '#c084fc', '#f3e8ff', 3.5);
+
+
+
+      drawCurrentWire([[500, 315], [445, 315]], parallelPumpActuatorOn, '#f472b6', '#fbcfe8', 3.5);
+
+
+
+      drawCurrentWire([[500, 315], [500, 365]], parallelPumpActuatorOn, '#9333ea', '#e9d5ff', 3.5);
+
+
+
+
+
+
+
+      ctx.fillStyle = parallelPumpActuatorOn ? '#f472b6' : '#64748b';
+
+
+
+      ctx.beginPath(); ctx.arc(500, 315, 4, 0, Math.PI * 2); ctx.fill();
+
+
+
+
+
+
+
+      // 8. O TANQUE, CESTO PERFURADO E NÍVEL DE ÁGUA
+
+
+
+      const tubX = 220, tubY = 168, tubW = 265, tubH = 135;
+
+
+
+      const agCenterX = tubX + tubW / 2;
+
+
+
+
+
+
+
+      ctx.fillStyle = '#090d16';
+
+
+
+      ctx.strokeStyle = '#475569';
+
+
+
+      ctx.lineWidth = 2;
+
+
+
+      drawRoundedRect(tubX, tubY, tubW, tubH, [4, 4, 14, 14]);
+
+
+
+
+
+
+
+      const maxWaterH = 110;
+
+
+
+      const curWaterH = waterLevel * maxWaterH;
+
+
+
+      const waterTopY = tubY + tubH - curWaterH;
+
+
+
+
+
+
+
+      // Jato de Água caindo da Válvula
+
+
+
+      if (valveOn) {
+
+
+
+        const streamEndY = Math.max(172, waterTopY + 3);
+
+
+
+        const jetGrad = ctx.createLinearGradient(0, 168, 0, streamEndY);
+
+
+
+        jetGrad.addColorStop(0, 'rgba(125, 211, 252, 0.95)');
+
+
+
+        jetGrad.addColorStop(1, 'rgba(56, 189, 248, 0.70)');
+
+
+
+        ctx.fillStyle = jetGrad;
+
+
+
+        ctx.fillRect(230, 168, 7, streamEndY - 168);
+
+
+
+
+
+
+
+        ctx.strokeStyle = '#e0f2fe';
+
+
+
+        ctx.lineWidth = 2;
+
+
+
+        ctx.setLineDash([7, 6]);
+
+
+
+        ctx.lineDashOffset = -performance.now() * 0.14;
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(233, 168);
+
+
+
+        ctx.lineTo(233, streamEndY);
+
+
+
+        ctx.stroke();
+
+
+
+        ctx.setLineDash([]);
+
+
+
+
+
+
+
+        // Respingos na superfície
+
+
+
+        const splashT = performance.now() * 0.012;
+
+
+
+        ctx.fillStyle = '#bae6fd';
+
+
+
+        for (let s = -2; s <= 2; s++) {
+
+
+
+          const sx = 233 + s * 4.5 + Math.sin(splashT + s) * 2;
+
+
+
+          const sy = streamEndY - 1 - Math.abs(Math.cos(splashT * 1.3 + s * 2)) * 4;
+
+
+
+          ctx.beginPath();
+
+
+
+          ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+
+
+
+          ctx.fill();
+
+
+
+        }
+
+
+
+      }
+
+
+
+
+
+
+
+      // Nível de Água no Tanque
+
+
+
+      if (waterLevel > 0.01) {
+
+
+
+        ctx.save();
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.roundRect(tubX + 2, tubY + 2, tubW - 4, tubH - 4, [2, 2, 12, 12]);
+
+
+
+        ctx.clip();
+
+
+
+
+
+
+
+        const grad = ctx.createLinearGradient(0, waterTopY, 0, tubY + tubH);
+
+
+
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+
+
+
+        grad.addColorStop(1, 'rgba(2, 132, 199, 0.78)');
+
+
+
+        ctx.fillStyle = grad;
+
+
+
+
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(tubX, tubY + tubH);
+
+
+
+        const waveAmp = (stage === 3 && motorDir !== 0) ? 5.5 : (valveOn ? 2.5 : 1.0);
+
+
+
+        const phase = performance.now() * 0.008;
+
+
+
+        for (let x = tubX; x <= tubX + tubW; x += 6) {
+
+
+
+          const wy = waterTopY + Math.sin(x * 0.07 + phase) * waveAmp;
+
+
+
+          ctx.lineTo(x, wy);
+
+
+
+        }
+
+
+
+        ctx.lineTo(tubX + tubW, tubY + tubH);
+
+
+
+        ctx.closePath();
+
+
+
+        ctx.fill();
+
+
+
+        ctx.restore();
+
+
+
+      }
+
+
+
+
+
+
+
+      // Cesto Interno Perfurado
+
+
+
+      const drumX = 236, drumY = 175, drumW = 233, drumH = 120;
+
+
+
+      ctx.strokeStyle = basketCoupled ? '#f472b6' : '#94a3b8';
+
+
+
+      ctx.lineWidth = 2.5;
+
+
+
+      ctx.strokeRect(drumX, drumY, drumW, drumH);
+
+
+
+
+
+
+
+      ctx.save();
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.rect(drumX + 2, drumY + 2, drumW - 4, drumH - 4);
+
+
+
+      ctx.clip();
+
+
+
+
+
+
+
+      const numCols = 11;
+
+
+
+      for (let col = 0; col < numCols; col++) {
+
+
+
+        const a = drumAngle + (col / numCols) * Math.PI * 2;
+
+
+
+        const sinA = Math.sin(a);
+
+
+
+        const cosA = Math.cos(a);
+
+
+
+        if (cosA > -0.2) {
+
+
+
+          const hx = agCenterX + sinA * (drumW * 0.46);
+
+
+
+          ctx.fillStyle = cosA > 0 ? 'rgba(148, 163, 184, 0.45)' : 'rgba(71, 85, 105, 0.25)';
+
+
+
+          for (let row = 0; row < 4; row++) {
+
+
+
+            const hy = drumY + 18 + row * 25;
+
+
+
+            ctx.beginPath();
+
+
+
+            ctx.ellipse(hx, hy, Math.max(1.2, 3.2 * Math.abs(cosA)), 3.2, 0, 0, Math.PI * 2);
+
+
+
+            ctx.fill();
+
+
+
+          }
+
+
+
+        }
+
+
+
+      }
+
+
+
+
+
+
+
+      for (let i = 0; i < clothes.length; i++) {
+
+
+
+        const c = clothes[i];
+
+
+
+        let ca = c.baseA + (stage === 5 ? drumAngle : agitatorAngle * 0.85);
+
+
+
+        let radius = (stage === 5 && spinSpeed > 0.2) ? 78 : c.r;
+
+
+
+        const cx = agCenterX + Math.sin(ca) * radius;
+
+
+
+        const baseCy = drumY + drumH * c.yOff;
+
+
+
+        const bob = (stage === 2 && motorDir !== 0) ? Math.sin(performance.now() * 0.01 + i) * 5 : 0;
+
+
+
+        const cy = Math.max(waterTopY + 10, baseCy + bob);
+
+
+
+
+
+
+
+        if (waterLevel > 0.15 || stage >= 2) {
+
+
+
+          ctx.fillStyle = c.color;
+
+
+
+          ctx.beginPath();
+
+
+
+          ctx.ellipse(cx, Math.min(drumY + drumH - 10, cy), 14, 8, Math.sin(ca) * 0.4, 0, Math.PI * 2);
+
+
+
+          ctx.fill();
+
+
+
+        }
+
+
+
+      }
+
+
+
+      ctx.restore();
+
+
+
+
+
+
+
+      if (stage === 5) {
+
+
+
+        ctx.fillStyle = '#38bdf8';
+
+
+
+        for (const d of droplets) {
+
+
+
+          ctx.globalAlpha = Math.max(0, d.life);
+
+
+
+          ctx.beginPath();
+
+
+
+          ctx.arc(d.x, d.y, 2.5, 0, Math.PI * 2);
+
+
+
+          ctx.fill();
+
+
+
+        }
+
+
+
+        ctx.globalAlpha = 1.0;
+
+
+
+      }
+
+
+
+
+
+
+
+      // Agitador Central
+
+
+
+      ctx.fillStyle = '#e2e8f0';
+
+
+
+      ctx.strokeStyle = '#475569';
+
+
+
+      ctx.lineWidth = 1.5;
+
+
+
+      drawRoundedRect(agCenterX - 9, drumY + 20, 18, drumH - 20, 4);
+
+
+
+
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(agCenterX - 38, drumY + drumH - 2);
+
+
+
+      ctx.lineTo(agCenterX - 9, drumY + drumH - 24);
+
+
+
+      ctx.lineTo(agCenterX + 9, drumY + drumH - 24);
+
+
+
+      ctx.lineTo(agCenterX + 38, drumY + drumH - 2);
+
+
+
+      ctx.closePath();
+
+
+
+      ctx.fill();
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      for (let f = 0; f < 4; f++) {
+
+
+
+        const fa = agitatorAngle + (f * Math.PI / 2);
+
+
+
+        const finX = agCenterX + Math.sin(fa) * 18;
+
+
+
+        if (Math.cos(fa) > 0) {
+
+
+
+          ctx.strokeStyle = '#0284c7';
+
+
+
+          ctx.lineWidth = 3;
+
+
+
+          ctx.beginPath();
+
+
+
+          ctx.moveTo(agCenterX, drumY + 28 + f * 18);
+
+
+
+          ctx.lineTo(finX, drumY + 40 + f * 18);
+
+
+
+          ctx.stroke();
+
+
+
+        }
+
+
+
+      }
+
+
+
+
+
+
+
+      // Destaque de Água Presa no Cesto (Causas 1 e 2)
+
+
+
+      if (cause === 0 || cause === 1) {
+
+
+
+        drawWireLabel(agCenterX, drumY + drumH - 24, '🚨 ÁGUA PRESA NO TANQUE (BLOQUEIA GIRO)', '#dc2626', '#ffffff');
+
+
+
+      }
+
+
+
+
+
+
+
+      // Banner Principal sobre o Cesto
+
+
+
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+
+
+
+      ctx.strokeStyle = '#ef4444';
+
+
+
+      ctx.lineWidth = 1.8;
+
+
+
+      drawRoundedRect(agCenterX - 110, drumY + 4, 220, 24, 12);
+
+
+
+      ctx.fillStyle = '#fca5a5';
+
+
+
+      ctx.font = 'bold 11px sans-serif';
+
+
+
+      ctx.textAlign = 'center';
+
+
+
+      ctx.fillText('🚨 CESTO PARADO (NÃO CENTRIFUGA)', agCenterX, drumY + 20);
+
+
+
+
+
+
+
+      // Mangueira de Ar / Água do Pressostato
+
+
+
+      // Câmara lateral na base do tanque
+
+
+
+      ctx.fillStyle = '#1e293b';
+
+
+
+      ctx.strokeStyle = '#64748b';
+
+
+
+      ctx.lineWidth = 1.5;
+
+
+
+      drawRoundedRect(485, 265, 15, 28, 4);
+
+
+
+      if (waterLevel > 0.01) {
+
+
+
+        const chH = Math.min(24, waterLevel * 24);
+
+
+
+        ctx.fillStyle = '#0284c7';
+
+
+
+        ctx.fillRect(487, 291 - chH, 11, chH);
+
+
+
+      }
+
+
+
+
+
+
+
+      // Tubo de ar subindo da câmara (493, 265) até o pressostato (665, 64)
+
+
+
+      ctx.save();
+
+
+
+      ctx.lineCap = 'round';
+
+
+
+      ctx.lineJoin = 'round';
+
+
+
+      ctx.strokeStyle = '#475569';
+
+
+
+      ctx.lineWidth = 7;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(493, 265);
+
+
+
+      ctx.lineTo(493, 87);
+
+
+
+      ctx.lineTo(665, 87);
+
+
+
+      ctx.lineTo(665, 64);
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      ctx.strokeStyle = '#0f172a';
+
+
+
+      ctx.lineWidth = 3.5;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(493, 265);
+
+
+
+      ctx.lineTo(493, 87);
+
+
+
+      ctx.lineTo(665, 87);
+
+
+
+      ctx.lineTo(665, 64);
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      // Coluna de ar / água comprimida subindo até o pressostato
+
+
+
+      if (waterLevel > 0.005 || cause === 0 || cause === 1) {
+
+
+
+        const totalLen = (265 - 87) + (665 - 493) + (87 - 64); // 178 + 172 + 23 = 373px
+
+
+
+        const effLevel = (cause === 0 || cause === 1) ? Math.max(0.85, waterLevel) : waterLevel;
+
+
+
+        const dist = Math.min(totalLen, effLevel * totalLen);
+
+
+
+        let curX = 493, curY = 265;
+
+
+
+        ctx.strokeStyle = pressClosed ? '#38bdf8' : '#0284c7';
+
+
+
+        ctx.lineWidth = 3.5;
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(493, 265);
+
+
+
+
+
+
+
+        const d1 = Math.min(dist, 178);
+
+
+
+        curY = 265 - d1;
+
+
+
+        ctx.lineTo(493, curY);
+
+
+
+
+
+
+
+        if (dist > 178) {
+
+
+
+          const d2 = Math.min(dist - 178, 172);
+
+
+
+          curX = 493 + d2;
+
+
+
+          curY = 87;
+
+
+
+          ctx.lineTo(curX, 87);
+
+
+
+        }
+
+
+
+
+
+
+
+        if (dist > 350) {
+
+
+
+          const d3 = Math.min(dist - 350, 23);
+
+
+
+          curX = 665;
+
+
+
+          curY = 87 - d3;
+
+
+
+          ctx.lineTo(665, curY);
+
+
+
+        }
+
+
+
+        ctx.stroke();
+
+
+
+
+
+
+
+        ctx.fillStyle = '#bae6fd';
+
+
+
+        ctx.beginPath(); ctx.arc(curX, curY, 2.5, 0, Math.PI * 2); ctx.fill();
+
+
+
+      }
+
+
+
+      ctx.restore();
+
+
+
+
+
+
+
+      // 9. MECÂNICA INFERIOR: TRANSMISSÃO, POLIA, ATUADOR, MOTOR E BOMBA
+
+
+
+      const pulleyX = agCenterX, pulleyY = 365;
+
+
+
+      const motorX = 180, motorY = 365;
+
+
+
+      const pumpX = 525, pumpY = 365;
+
+
+
+      const actX = 405, actY = 312, actW = 75, actH = 36;
+
+
+
+
+
+
+
+      // Suporte e Freio do Cesto
+
+
+
+      ctx.fillStyle = basketCoupled ? '#db2777' : '#475569';
+
+
+
+      ctx.strokeStyle = '#94a3b8';
+
+
+
+      ctx.lineWidth = 1.2;
+
+
+
+      ctx.fillRect(pulleyX - 14, tubY + tubH, 28, 48);
+
+
+
+      ctx.strokeRect(pulleyX - 14, tubY + tubH, 28, 48);
+
+
+
+
+
+
+
+      const brakeOpenOffset = actuatorPos * 9;
+
+
+
+      ctx.fillStyle = basketCoupled ? '#334155' : '#ef4444';
+
+
+
+      ctx.strokeStyle = basketCoupled ? '#64748b' : '#fca5a5';
+
+
+
+      ctx.lineWidth = 1.5;
+
+
+
+      drawRoundedRect(pulleyX - 22 - brakeOpenOffset, tubY + tubH + 4, 7, 18, 2);
+
+
+
+      drawRoundedRect(pulleyX + 15 + brakeOpenOffset, tubY + tubH + 4, 7, 18, 2);
+
+
+
+
+
+
+
+      ctx.fillStyle = basketCoupled ? '#86efac' : '#fca5a5';
+
+
+
+      ctx.font = 'bold 11px sans-serif';
+
+
+
+      ctx.textAlign = 'right';
+
+
+
+      ctx.fillText(basketCoupled ? '🔓 FREIO LIVRE' : '🔒 FREIO', pulleyX - 25 - brakeOpenOffset, tubY + tubH + 18);
+
+
+
+
+
+
+
+      // Eixo do Agitador
+
+
+
+      ctx.fillStyle = '#38bdf8';
+
+
+
+      ctx.fillRect(pulleyX - 5, tubY + tubH, 10, 102);
+
+
+
+
+
+
+
+      // Coroa Dentada Central
+
+
+
+      const pulleyCrownY = pulleyY - 28;
+
+
+
+      ctx.fillStyle = '#cbd5e1';
+
+
+
+      ctx.strokeStyle = '#475569';
+
+
+
+      ctx.lineWidth = 1;
+
+
+
+      ctx.fillRect(pulleyX - 17, pulleyCrownY, 34, 8);
+
+
+
+      for (let t = -12; t <= 8; t += 10) {
+
+
+
+        ctx.fillRect(pulleyX + t, pulleyCrownY - 6, 5, 6);
+
+
+
+      }
+
+
+
+
+
+
+
+      // Luva Móvel Dentada do Atuador
+
+
+
+      const sleeveY = 320 + actuatorPos * 18;
+
+
+
+      ctx.fillStyle = basketCoupled ? '#db2777' : '#1e293b';
+
+
+
+      ctx.strokeStyle = basketCoupled ? '#fbcfe8' : '#cbd5e1';
+
+
+
+      ctx.lineWidth = 2;
+
+
+
+      drawRoundedRect(pulleyX - 18, sleeveY, 36, 18, 3);
+
+
+
+      ctx.fillStyle = basketCoupled ? '#fbcfe8' : '#facc15';
+
+
+
+      for (let t = -17; t <= 13; t += 10) {
+
+
+
+        ctx.fillRect(pulleyX + t, sleeveY + 18, 5, 7);
+
+
+
+      }
+
+
+
+
+
+
+
+      // Atuador + Garfo Articulado com Pino Pivotante
+
+
+
+      const rodX = actX - (1 - actuatorPos) * 16;
+
+
+
+      ctx.strokeStyle = parallelPumpActuatorOn ? '#f472b6' : '#94a3b8';
+
+
+
+      ctx.lineWidth = 3.5;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(actX, actY + 18);
+
+
+
+      ctx.lineTo(rodX, actY + 18);
+
+
+
+      ctx.lineTo(pulleyX + 18, sleeveY + 9);
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      ctx.fillStyle = '#facc15';
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.arc(385, 330, 4, 0, Math.PI * 2);
+
+
+
+      ctx.fill();
+
+
+
+
+
+
+
+      const isActuatorBurned = (cause === 3);
+
+
+
+      ctx.fillStyle = isActuatorBurned ? '#450a0a' : (parallelPumpActuatorOn ? '#831843' : '#1e293b');
+
+
+
+      ctx.strokeStyle = isActuatorBurned ? '#ef4444' : (parallelPumpActuatorOn ? '#f472b6' : '#64748b');
+
+
+
+      ctx.lineWidth = isActuatorBurned ? 2.5 : 2;
+
+
+
+      drawRoundedRect(actX, actY, actW, actH, 5);
+
+
+
+      ctx.fillStyle = isActuatorBurned ? '#fca5a5' : '#ffffff';
+
+
+
+      ctx.font = 'bold 11px sans-serif';
+
+
+
+      ctx.textAlign = 'center';
+
+
+
+      ctx.fillText('ATUADOR', actX + actW / 2, actY + 15);
+
+
+
+      ctx.fillStyle = isActuatorBurned ? '#ef4444' : (parallelPumpActuatorOn ? '#fbcfe8' : '#94a3b8');
+
+
+
+      ctx.fillText(isActuatorBurned ? 'QUEIMADO ✗' : (basketCoupled ? 'ACOPLADO' : 'SOLTO'), actX + actW / 2, actY + 29);
+
+
+
+
+
+
+
+      // ==========================================
+
+
+
+      // CORREIA MOTOR <-> POLIA CENTRAL
+
+
+
+      // ==========================================
+
+
+
+      const motorActX = motorX + motorJitter;
+
+
+
+      const motorActY = motorY + (motorJitter * 0.4);
+
+
+
+
+
+
+
+      if (cause === 4) {
+
+
+
+        // Causa 5: Correia Partida / Desconectada
+
+
+
+        ctx.save();
+
+
+
+        ctx.strokeStyle = '#eab308';
+
+
+
+        ctx.lineWidth = 3.5;
+
+
+
+        // Ponta solta na polia do motor
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(motorActX, motorActY - 15);
+
+
+
+        ctx.quadraticCurveTo(motorActX + 22, motorActY - 10, motorActX + 26, motorActY + 18);
+
+
+
+        ctx.stroke();
+
+
+
+        // Ponta caída no chão do gabinete
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(motorActX + 35, motorActY + 45);
+
+
+
+        ctx.quadraticCurveTo(pulleyX - 40, motorActY + 48, pulleyX - 15, pulleyY + 22);
+
+
+
+        ctx.stroke();
+
+
+
+        ctx.restore();
+
+
+
+        drawWireLabel((motorActX + pulleyX) / 2, pulleyY - 24, '⚠️ CORREIA PARTIDA / FORA DA POLIA', '#dc2626', '#ffffff');
+
+
+
+      } else if (cause === 3) {
+
+
+
+        // Causa 4: Atuador queimado - Correia gira apenas a polia/agitador
+
+
+
+        ctx.save();
+
+
+
+        ctx.strokeStyle = '#eab308';
+
+
+
+        ctx.lineWidth = 3;
+
+
+
+        ctx.setLineDash([6, 5]);
+
+
+
+        ctx.lineDashOffset = -beltOffset;
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(motorActX, motorActY - 15);
+
+
+
+        ctx.lineTo(pulleyX, pulleyY - 19);
+
+
+
+        ctx.moveTo(motorActX, motorActY + 15);
+
+
+
+        ctx.lineTo(pulleyX, pulleyY + 19);
+
+
+
+        ctx.stroke();
+
+
+
+        ctx.setLineDash([]);
+
+
+
+        ctx.restore();
+
+
+
+      } else {
+
+
+
+        // Correia estática
+
+
+
+        ctx.save();
+
+
+
+        ctx.strokeStyle = '#eab308';
+
+
+
+        ctx.lineWidth = 3;
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(motorActX, motorActY - 15);
+
+
+
+        ctx.lineTo(pulleyX, pulleyY - 19);
+
+
+
+        ctx.moveTo(motorActX, motorActY + 15);
+
+
+
+        ctx.lineTo(pulleyX, pulleyY + 19);
+
+
+
+        ctx.stroke();
+
+
+
+        ctx.restore();
+
+
+
+      }
+
+
+
+
+
+
+
+      // ==========================================
+
+
+
+      // POLIA CENTRAL GIRATÓRIA
+
+
+
+      // ==========================================
+
+
+
+      ctx.save();
+
+
+
+      ctx.translate(pulleyX, pulleyY);
+
+
+
+      ctx.rotate(pulleyAngle);
+
+
+
+      ctx.fillStyle = '#1e293b';
+
+
+
+      ctx.strokeStyle = (cause === 3) ? '#f472b6' : '#94a3b8';
+
+
+
+      ctx.lineWidth = 2.5;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+
+
+
+      ctx.fill();
+
+
+
+      ctx.stroke();
+
+
+
+      for (let s = 0; s < 4; s++) {
+
+
+
+        ctx.rotate(Math.PI / 2);
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(0, 0);
+
+
+
+        ctx.lineTo(18, 0);
+
+
+
+        ctx.stroke();
+
+
+
+      }
+
+
+
+      ctx.restore();
+
+
+
+
+
+
+
+      if (cause === 3) {
+
+
+
+        drawWireLabel(pulleyX + 62, pulleyY + 24, '⚠️ GIRA SÓ O AGITADOR', '#d97706', '#ffffff');
+
+
+
+      }
+
+
+
+
+
+
+
+      // ==========================================
+
+
+
+      // MOTOR PRINCIPAL
+
+
+
+      // ==========================================
+
+
+
+      ctx.save();
+
+
+
+      ctx.translate(motorActX, motorActY);
+
+
+
+      const isBuzzing = (cause === 5 && motorActive);
+
+
+
+
+
+
+
+      ctx.fillStyle = isBuzzing ? '#713f12' : (motorActive ? '#713f12' : '#0f172a');
+
+
+
+      ctx.strokeStyle = isBuzzing ? '#facc15' : (motorActive ? '#facc15' : '#475569');
+
+
+
+      ctx.lineWidth = 2.5;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.arc(0, 0, 23, 0, Math.PI * 2);
+
+
+
+      ctx.fill();
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      ctx.rotate(motorAngle);
+
+
+
+      ctx.strokeStyle = '#ffffff';
+
+
+
+      ctx.lineWidth = 2.5;
+
+
+
+      for (let m = 0; m < 3; m++) {
+
+
+
+        ctx.rotate((Math.PI * 2) / 3);
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(-15, 0);
+
+
+
+        ctx.lineTo(15, 0);
+
+
+
+        ctx.stroke();
+
+
+
+      }
+
+
+
+      ctx.restore();
+
+
+
+
+
+
+
+      if (cause === 5) {
+
+
+
+        ctx.save();
+
+
+
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.7)';
+
+
+
+        ctx.lineWidth = 1.8;
+
+
+
+        const waveR = 27 + (Math.sin(stageTimer * 30) * 4);
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.arc(motorActX, motorActY, waveR, -Math.PI * 0.75, Math.PI * 0.75);
+
+
+
+        ctx.stroke();
+
+
+
+        ctx.restore();
+
+
+
+        drawWireLabel(motorActX, motorActY - 32, '⚡ ZUMBIDO (SEM PARTIDA)', '#dc2626', '#ffffff');
+
+
+
+      } else if (cause === 4) {
+
+
+
+        drawWireLabel(motorActX, motorActY - 32, 'MOTOR GIRA EM FALSO (ALTA ROTAÇÃO)', '#eab308', '#0f172a');
+
+
+
+      } else if (cause === 3) {
+
+
+
+        drawWireLabel(motorActX, motorActY - 32, 'MOTOR LIGADO (127V/220V)', '#38bdf8', '#0f172a');
+
+
+
+      } else if (cause === 0) {
+
+
+
+        drawWireLabel(motorActX, motorActY - 32, 'PLACA CORTA MOTOR (0V - ÁGUA NO TANQUE)', '#dc2626', '#ffffff');
+
+
+
+      } else if (cause === 1) {
+
+
+
+        drawWireLabel(motorActX, motorActY - 32, 'PLACA CORTA MOTOR (0V - PRESSOSTATO FECHADO)', '#dc2626', '#ffffff');
+
+
+
+      } else if (cause === 2) {
+
+
+
+        drawWireLabel(motorActX, motorActY - 32, 'MOTOR PARADO (0V - CHAVE ABERTA)', '#475569', '#f8fafc');
+
+
+
+      } else {
+
+
+
+        ctx.fillStyle = '#e2e8f0';
+
+
+
+        ctx.font = 'bold 12px sans-serif';
+
+
+
+        ctx.textAlign = 'center';
+
+
+
+        ctx.fillText('MOTOR', motorActX, motorActY - 28);
+
+
+
+      }
+
+
+
+
+
+
+
+      // Tubulação de Drenagem + Eletrobomba
+
+
+
+      ctx.fillStyle = (waterLevel > 0.02 || parallelPumpActuatorOn) ? '#0284c7' : '#1e293b';
+
+
+
+      ctx.strokeStyle = '#475569';
+
+
+
+      ctx.lineWidth = 1.5;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.moveTo(435, tubY + tubH);
+
+
+
+      ctx.lineTo(435, 340);
+
+
+
+      ctx.lineTo(485, 340);
+
+
+
+      ctx.lineTo(485, pumpY + 6);
+
+
+
+      ctx.lineTo(pumpX - 22, pumpY + 6);
+
+
+
+      ctx.lineTo(pumpX - 22, pumpY - 6);
+
+
+
+      ctx.lineTo(495, pumpY - 6);
+
+
+
+      ctx.lineTo(495, 330);
+
+
+
+      ctx.lineTo(445, 330);
+
+
+
+      ctx.lineTo(445, tubY + tubH);
+
+
+
+      ctx.closePath();
+
+
+
+      ctx.fill();
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      // Destaque de obstrução na mangueira (Causa 2)
+
+
+
+      if (cause === 1) {
+
+
+
+        ctx.fillStyle = '#78350f';
+
+
+
+        ctx.strokeStyle = '#ef4444';
+
+
+
+        ctx.lineWidth = 1.5;
+
+
+
+        drawRoundedRect(486, 335, 14, 25, 3);
+
+
+
+        drawWireLabel(445, 360, '⚠️ ENTUPIDO!', '#dc2626', '#ffffff');
+
+
+
+      }
+
+
+
+
+
+
+
+      ctx.save();
+
+
+
+      ctx.translate(pumpX, pumpY);
+
+
+
+      const isPumpBurned = (cause === 0);
+
+
+
+      ctx.fillStyle = isPumpBurned ? '#450a0a' : (parallelPumpActuatorOn ? '#4c1d95' : '#1e293b');
+
+
+
+      ctx.strokeStyle = isPumpBurned ? '#ef4444' : (parallelPumpActuatorOn ? '#a855f7' : '#64748b');
+
+
+
+      ctx.lineWidth = isPumpBurned ? 2.5 : 2.5;
+
+
+
+      ctx.beginPath();
+
+
+
+      ctx.arc(0, 0, 22, 0, Math.PI * 2);
+
+
+
+      ctx.fill();
+
+
+
+      ctx.stroke();
+
+
+
+
+
+
+
+      ctx.rotate(pumpAngle);
+
+
+
+      ctx.strokeStyle = isPumpBurned ? '#ef4444' : (parallelPumpActuatorOn ? '#e9d5ff' : '#94a3b8');
+
+
+
+      ctx.lineWidth = 2.5;
+
+
+
+      for (let b = 0; b < 4; b++) {
+
+
+
+        ctx.rotate(Math.PI / 2);
+
+
+
+        ctx.beginPath();
+
+
+
+        ctx.moveTo(0, 0);
+
+
+
+        ctx.quadraticCurveTo(8, -6, 15, 0);
+
+
+
+        ctx.stroke();
+
+
+
+      }
+
+
+
+      ctx.restore();
+
+
+
+
+
+
+
+      if (isPumpBurned) {
+
+
+
+        drawWireLabel(pumpX, pumpY - 28, '❌ BOMBA TRAVADA', '#dc2626', '#ffffff');
+
+
+
+      } else {
+
+
+
+        ctx.fillStyle = '#e2e8f0';
+
+
+
+        ctx.font = 'bold 12px sans-serif';
+
+
+
+        ctx.textAlign = 'center';
+
+
+
+        ctx.fillText('BOMBA', pumpX, pumpY - 28);
+
+
+
+      }
+
+
+
+    }
+
+
+
+
+
+
+
+    let lastTime = performance.now();
+    let rafId = null;
+
+    function loop(now) {
+      if (document.hidden) {
+        rafId = null;
+        return;
+      }
+      const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000));
+      lastTime = now;
+
+      updatePhysics(dt);
+      render();
+
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function iniciarLoopSimulador() {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+
+    function pararLoopSimulador() {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        pararLoopSimulador();
+      } else {
+        iniciarLoopSimulador();
+      }
+    });
+
+    window.addEventListener('pagehide', pararLoopSimulador);
+    window.addEventListener('beforeunload', pararLoopSimulador);
+
+    setCause(0);
+
+    // Coloca o foco inicial no botão "Próximo Passo ➔" para o controle remoto
+    setTimeout(function() {
+      var bn = document.getElementById('btn-next');
+      if (bn) bn.focus();
+    }, 100);
+
+    iniciarLoopSimulador();
+
+
+
+  </script>
+
+
+
+  <script src="relogio_cronometro.js"></script>
+</body>
+
+
+
+</html>

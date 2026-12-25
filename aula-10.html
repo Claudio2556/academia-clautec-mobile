@@ -1,0 +1,594 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 10: Revisão Prática, Avaliação e Conclusão (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="aulas-base.css">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body>
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 10 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 10 — REVISÃO PRÁTICA, AVALIAÇÃO E CONCLUSÃO</div>
+        <div class="aula-sub-main">Instrutor: Claudio • Ciclo Funcional, Checklist de Entrega, Bancada Prática, Avaliações e Formatura 80h</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='avaliacao-tv.html?aula=10'">🏆 AVALIAÇÃO DA AULA 10</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO (2 COLUNAS: MENU LATERAL + SLIDE AMPLO) -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+      <!-- Gerado via aulas-engine.js -->
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h50 (50 min)</div>
+            <h2 class="slide-title" id="slide-title">1. Protocolo dos Testes Finais: Ciclo Funcional Completo</h2>
+            <div class="slide-subtitle" id="slide-subtitle">Verificação dos 6 Estágios Operacionais Antes da Liberação da Máquina</div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Animação / Simulador Interativo">
+              <span class="btn-simulador-icon">⚙️</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Simulador de Oficina</div>
+              </div>
+              <span class="pill-shortcut">[S]</span>
+            </button>
+                        <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Supervisão Pedagógica (Instituto Maria da Hora / SPS) — Abrir Apostila Oficial" tabindex="0">
+              <span class="btn-apostila-icon">🏛️</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">SUPERVISÃO SPS</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Apostila Oficial</div>
+              </div>
+              <span class="pill-shortcut">[A]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- 4 Cards gerados via aulas-engine.js -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro para o Aluno</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc">Dica prática do instrutor para este tópico.</div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Menu</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots">
+      <!-- Pontos de progresso gerados via JS -->
+    </div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila Oficial</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='avaliacao-tv.html?aula=10'">🏆 Avaliação da Aula 10</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Oficial Clautec</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Oficial">
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA OFICIAL (SPS / MARIA DA HORA) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">🏛️</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Oficial SPS / Instituto Maria da Hora</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 1 / 46</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [ESC / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="" alt="Página da Apostila Oficial SPS" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">👤</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              ⚙️ Abrir Animação da Máquina [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const AULA_CONFIG = {
+    "numero": 10,
+    "id": "aula-10.html",
+    "titulo": 'AULA 10 — REVISÃO PRÁTICA, AVALIAÇÃO E CONCLUSÃO',
+    "subtitulo": 'Instrutor: Claudio • Ciclo Funcional, Checklist de Entrega, Bancada Prática, Avaliações e Formatura 80h',
+    "cargaHoraria": "8 HORAS",
+    "simuladorPadrao": "maquina-lavar.html",
+    "pastaImagensItens": null
+};
+
+  const topicos = [
+    {
+        "id": 0,
+        "periodo": "manha",
+        "numero": 1,
+        "titulo": "1. Protocolo dos Testes Finais: Ciclo Funcional Completo",
+        "subtitulo": "Verificação dos 6 Estágios Operacionais Antes da Liberação da Máquina",
+        "horario": "⏱️ 08h00 às 08h50 (50 min)",
+        "paginaApostila": "Página 49",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "1️⃣",
+                "title": "1. Liga/Desliga e 2. Enchimento",
+                "text": "O painel liga de primeira, a válvula solenoide injeta água com vazão uniforme e o corte automático no nível pré-programado responde com exatidão."
+            },
+            {
+                "tipo": "alert",
+                "icon": "2️⃣",
+                "title": "3. Agitação Hidráulica e Mecânica",
+                "text": "O agitador gira alternado nos dois sentidos (horário e anti-horário), movimentando as peças de tecido com torque firme e sem correia patinando."
+            },
+            {
+                "tipo": "success",
+                "icon": "3️⃣",
+                "title": "4. Enxágue e 5. Drenagem Contínua",
+                "text": "A eletrobomba é acionada silenciosamente, esgotando toda a coluna d'água do tanque em menos de 2 a 3 minutos, sem estrangulamento da mangueira."
+            },
+            {
+                "tipo": "normal",
+                "icon": "4️⃣",
+                "title": "6. Centrifugação Estável e Freio",
+                "text": "O tambor atinge a rotação máxima suavemente sem bater nas paredes. Ao abrir a tampa ou terminar o ciclo, o freio para o cesto imediatamente."
+            }
+        ],
+        "dicaInstrutor": "Nunca libere uma máquina após o conserto sem rodar um ciclo rápido completo com água na oficina: defeitos intermitentes só aparecem na transição entre o enxágue e a centrifugação!",
+        "paginaOficial": 43,
+        "rotuloOficial": "2ª Num. Pág. 18 (Ciclo Funcional Completo)"
+    },
+    {
+        "id": 1,
+        "periodo": "manha",
+        "numero": 2,
+        "titulo": "2. Checklist Físico: Encaixes, Travas e Estanqueidade",
+        "subtitulo": "Mangueiras Apertadas, Nivelamento dos 4 Pés e Aperto Geral",
+        "horario": "⏱️ 08h50 às 09h40 (50 min)",
+        "paginaApostila": "Página 49",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔦",
+                "title": "Inspeção de Estanqueidade Zero Gotas",
+                "text": "Com a lavadora cheia de água no nível máximo, use lanterna para examinar o fundo: nem uma única gota pode descer pelo retentor, mangueiras ou bomba."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔒",
+                "title": "Abraçadeiras e Encaixes de Pressão",
+                "text": "Verifique se todas as abraçadeiras de aço mola foram recolocadas na posição correta sobre os bocais e se os parafusos da tampa fixa estão bem apertados."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚖️",
+                "title": "Nivelamento dos 4 Pés de Apoio",
+                "text": "Apoio firme nos 4 cantos: ajuste os pés reguláveis dianteiros com nível bolha. Desnível de piso é a causa número 1 de cesto batendo na centrifugação."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🚪",
+                "title": "Alinhamento da Tampa e Sensor",
+                "text": "A tampa móvel deve fechar perfeitamente suave, acionando a trava ou o ímã magnético sem folgas que façam a máquina parar no meio do ciclo."
+            }
+        ],
+        "dicaInstrutor": "Ao colocar a máquina no piso definitivo, empurre-a levemente pelos cantos superiores: se ela chacoalhar ou tiver jogo em falso, rosqueie o pé de borracha até ficar 100% firme e estável.",
+        "paginaOficial": 43,
+        "rotuloOficial": "2ª Num. Pág. 18 (Checklist Físico)"
+    },
+    {
+        "id": 2,
+        "periodo": "manha",
+        "numero": 3,
+        "titulo": "3. Checklist de Entrega e Transparência com o Cliente",
+        "subtitulo": "Limpeza Externa, Laudo Técnico e Devolução das Peças Trocadas",
+        "horario": "⏱️ 10h00 às 10h40 (40 min)",
+        "paginaApostila": "Página 50",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "✨",
+                "title": "A Limpeza Visual como Cartão de Visitas",
+                "text": "Entregue o gabinete brilhando, livre de manchas de graxa ou poeira de oficina. A primeira impressão visual do cliente valoriza sua mão de obra."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📦",
+                "title": "Devolução das Peças Antigas Trocadas",
+                "text": "Coloque as peças danificadas em um saquinho plástico e entregue ao cliente, explicando com clareza o motivo de cada substituição técnica realizada."
+            },
+            {
+                "tipo": "success",
+                "icon": "🤝",
+                "title": "Demonstração Prática na Frente do Cliente",
+                "text": "Ligue a lavadora na presença do cliente e mostre o ciclo funcionando com perfeição. Isso elimina qualquer contestação posterior e comprova o reparo."
+            },
+            {
+                "tipo": "normal",
+                "icon": "📄",
+                "title": "Ordem de Serviço (OS) e Garantia Legal",
+                "text": "Emita a OS com descrição dos itens substituídos, valor discriminado e o termo de garantia de 90 dias conforme previsto no Código de Defesa do Consumidor."
+            }
+        ],
+        "dicaInstrutor": "Entregar a peça trocada na mão do cliente e explicar o que aconteceu com transparência é o segredo dos técnicos de elite: essa atitude constrói confiança absoluta e fideliza para a vida toda!",
+        "paginaOficial": 43,
+        "rotuloOficial": "2ª Num. Pág. 18 (Checklist de Entrega)"
+    },
+    {
+        "id": 3,
+        "periodo": "manha",
+        "numero": 4,
+        "titulo": "4. Atividade Prática de Bancada: Diagnóstico de Defeito Real (Parte 1)",
+        "subtitulo": "Simulação em Oficina: Identificação de Sintomas em Máquina Preparada",
+        "horario": "⏱️ 10h40 às 11h20 (40 min)",
+        "paginaApostila": "Página 50",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🎯",
+                "title": "O Desafio de Oficina em Máquina Real",
+                "text": "A máquina de teste recebe uma falha real inserida pelo instrutor: os alunos devem atuar em duplas exatamente como em um chamado técnico verdadeiro."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔍",
+                "title": "Coleta de Sintomas e Teste de Ciclo",
+                "text": "Observação sem pressa: ligar na tomada com lâmpada série, verificar botões do painel, escutar ruídos e conferir o comportamento das válvulas."
+            },
+            {
+                "tipo": "success",
+                "icon": "📟",
+                "title": "Medição com Multímetro e Isolamento",
+                "text": "Aplicação prática das escalas de Tensão (ACV), Resistência (Ohms) e Bip de Continuidade para rastrear onde o circuito elétrico foi interrompido."
+            },
+            {
+                "tipo": "normal",
+                "icon": "📝",
+                "title": "Formulação do Diagnóstico Conclusivo",
+                "text": "Identificação inequívoca da peça ou chicote causador da pane, registrando a causa raiz na folha de diagnóstico antes de iniciar o reparo."
+            }
+        ],
+        "dicaInstrutor": "Na bancada real, mantenha a calma e confie no multímetro: meça primeiro a tomada, depois o fusível, a placa e os atuadores. O raciocínio lógico em etapas sempre encontra o defeito!",
+        "paginaOficial": 43,
+        "rotuloOficial": "2ª Num. Pág. 18 (Prática: Defeito Real 1)"
+    },
+    {
+        "id": 4,
+        "periodo": "manha",
+        "numero": 5,
+        "titulo": "5. Atividade Prática de Bancada: Conserto e Validação Final (Parte 2)",
+        "subtitulo": "Substituição do Componente, Remontagem e Preenchimento do Checklist",
+        "horario": "⏱️ 11h20 às 12h00 (40 min)",
+        "paginaApostila": "Página 51",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🛠️",
+                "title": "Substituição Técnica da Peça Defeituosa",
+                "text": "Remoção correta com chave canhão ou T longa, substituição da peça avariada pela nova e conexão firme dos terminais do chicote elétrico."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔩",
+                "title": "Remontagem com os 5 Cuidados de Ouro",
+                "text": "Reposicionamento seguro dos chicotes nas canaletas plásticas, fixação dos parafusos nos potes e aperto manual suave sem espanar roscas."
+            },
+            {
+                "tipo": "success",
+                "icon": "💧",
+                "title": "Teste Operacional com Carga Hídrica",
+                "text": "Abastecimento com água na bancada, acompanhamento da agitação pesada, drenagem contínua e centrifugação sem vibrações desbalanceadas."
+            },
+            {
+                "tipo": "normal",
+                "icon": "✅",
+                "title": "Aprovação e Assinatura do Checklist",
+                "text": "Preenchimento integral da ficha de checklist final pelo grupo e conferência pelo instrutor Claudio, validando o conserto prático executado."
+            }
+        ],
+        "dicaInstrutor": "Colocar a mão na massa e resolver um defeito real sob pressão da bancada é o que transforma o aluno em técnico profissional de verdade. Parabéns pelo empenho de toda a turma na oficina!",
+        "paginaOficial": 43,
+        "rotuloOficial": "2ª Num. Pág. 18 (Prática: Defeito Real 2)"
+    },
+    {
+        "id": 5,
+        "periodo": "tarde",
+        "numero": 6,
+        "titulo": "6. Avaliação Teórica Oficial: Fundamentos e Medições",
+        "subtitulo": "Prova Escrita/Oral sobre Multímetro, Grandezas, Peças e Normas de Segurança",
+        "horario": "⏱️ 13h00 às 13h50 (50 min)",
+        "paginaApostila": "Página 51",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "📟",
+                "title": "O Multímetro e suas 3 Escalas Vitais",
+                "text": "Aplicação prática de ACV (tensão da tomada e saída da placa), Resistência Ôhmica (teste de bobinas desenergizadas) e Bip de Continuidade."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🧰",
+                "title": "Ferramental e Nomenclatura das Peças",
+                "text": "Diferenciação clara entre atuador de freio, pressostato de nível, eletrobomba, válvula solenoide, placa de potência e kit came da transmissão."
+            },
+            {
+                "tipo": "success",
+                "icon": "🚪",
+                "title": "Causas de Falha na Centrifugação",
+                "text": "Conhecimento dos 4 pilares: sensor da tampa aberto, bomba travada com água no cesto, atuador com defeito mecânico ou correia rompida."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛡️",
+                "title": "Normas de Segurança Inegociáveis",
+                "text": "Desconexão obrigatória da tomada antes de qualquer manutenção, uso de EPIs e organização de parafusos para evitar acidentes."
+            }
+        ],
+        "dicaInstrutor": "A teoria sólida é a base que dá velocidade na prática: quem entende a função elétrica e mecânica de cada peça nunca fica travado diante de uma máquina nova no mercado!",
+        "paginaOficial": 44,
+        "rotuloOficial": "2ª Num. Págs. 19–20 (Avaliação Teórica)"
+    },
+    {
+        "id": 6,
+        "periodo": "tarde",
+        "numero": 7,
+        "titulo": "7. Avaliação Prática de Bancada: Habilidade e Postura Técnica",
+        "subtitulo": "Prova Individual/Dupla: Reconhecimento de Peças, Testes Rápidos e EPIs",
+        "horario": "⏱️ 13h50 às 14h40 (50 min)",
+        "paginaApostila": "Página 51",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "👀",
+                "title": "Reconhecimento Visual das Partes",
+                "text": "O aluno aponta e descreve na máquina real onde fica e como funciona cada componente externo, mecânico e periférico eletroeletrônico."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚡",
+                "title": "Simulação de Medição Rápida",
+                "text": "Execução prática de teste de bobina de válvula (3,4 a 4,5 kΩ) e bomba (95 a 150 Ω) com postura correta das pontas de prova do multímetro."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔧",
+                "title": "Simulação de Conserto Mecânico",
+                "text": "Troca de correia com regulagem da folga de 1 cm, remoção do caracol da bomba ou substituição de amortecedores de suspensão com chave canhão."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🦺",
+                "title": "Postura, Limpeza e Uso de EPIs",
+                "text": "Avaliação da utilização de óculos de proteção, calçado adequado, luvas e manutenção da bancada limpa e organizada durante o teste."
+            }
+        ],
+        "dicaInstrutor": "Na avaliação prática, mantenha os movimentos calmos e seguros: a precisão no uso das ferramentas e o cuidado com a integridade das peças plásticas contam muitos pontos na sua nota final!",
+        "paginaOficial": 44,
+        "rotuloOficial": "2ª Num. Págs. 19–20 (Avaliação Prática)"
+    },
+    {
+        "id": 7,
+        "periodo": "tarde",
+        "numero": 8,
+        "titulo": "8. Orientações Profissionais: Como Iniciar no Mercado Autônomo",
+        "subtitulo": "Primeiros Clientes, WhatsApp Comercial, Precificação Justa e Divulgação",
+        "horario": "⏱️ 14h40 às 15h30 (50 min)",
+        "paginaApostila": "Página 52",
+        "simulador": "simulador-precificacao.html",
+        "simuladorNome": "Simulador de Preço",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "👥",
+                "title": "Comece pelo Círculo Mais Próximo",
+                "text": "Avise vizinhos, parentes e amigos que você concluiu a formação técnica. Os primeiros atendimentos de confiança geram experiência e recomendações."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📱",
+                "title": "Divulgação Inteligente e WhatsApp Business",
+                "text": "Crie um perfil comercial com foto de uniforme, catálogo com serviços realizados e divulgue em grupos de bairro e redes sociais da sua região."
+            },
+            {
+                "tipo": "success",
+                "icon": "👔",
+                "title": "Apresentação Pessoal e Pontualidade Britânica",
+                "text": "Chegue no horário exato combinado, use camiseta limpa com identificação profissional, cuide do vocabulário e respeite a privacidade da casa do cliente."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🧰",
+                "title": "O Kit Enxuto de Atendimento Móvel",
+                "text": "Uma mochila ou maleta compacta com chaves canhão, chave T longa 10mm, multímetro, alicate e fita isolante já resolve 85% dos atendimentos a domicílio."
+            }
+        ],
+        "dicaInstrutor": "A melhor propaganda que existe é um serviço bem feito, honesto e no prazo: quem atende bem um cliente ganha 5 novos clientes indicados sem gastar um centavo em publicidade!",
+        "paginaOficial": 44,
+        "rotuloOficial": "2ª Num. Págs. 19–20 (Orientações Mercado)"
+    },
+    {
+        "id": 8,
+        "periodo": "tarde",
+        "numero": 9,
+        "titulo": "9. Oportunidades em Empresas e Assistências Técnicas",
+        "subtitulo": "Currículo Profissional, Entrevistas e Atuação em Autorizadas",
+        "horario": "⏱️ 15h40 às 16h20 (40 min)",
+        "paginaApostila": "Página 52",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🏢",
+                "title": "O Mercado de Assistências e Lojas",
+                "text": "Vagas contínuas em assistências técnicas autorizadas de grandes marcas (Brastemp, Consul, Electrolux), oficinas especializadas e lojas de seminovos."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📄",
+                "title": "Currículo Direto e Focado em Resultados",
+                "text": "Destaque a formação de 80 horas presenciais, a prática de bancada e o conhecimento em leitura de diagramas elétricos e testes com multímetro."
+            },
+            {
+                "tipo": "success",
+                "icon": "🤝",
+                "title": "Diferenciais Competitivos na Entrevista",
+                "text": "Empresas buscam técnicos que tenham responsabilidade com horários, zelo pelas ferramentas da empresa e excelente trato com o público consumidor."
+            },
+            {
+                "tipo": "normal",
+                "icon": "💼",
+                "title": "Parcerias com Condomínios e Lavanderias",
+                "text": "Feche contratos de manutenção preventiva mensal com condomínios residenciais, hotéis, pousadas e lavanderias comerciais da sua cidade."
+            }
+        ],
+        "dicaInstrutor": "Apresente seu certificado oficial de 80 horas nas oficinas da sua cidade: os donos de assistência técnica sabem que profissionais capacitados na prática são raros e muito disputados!",
+        "paginaOficial": 44,
+        "rotuloOficial": "2ª Num. Págs. 19–20 (Oportunidades Empresas)"
+    },
+    {
+        "id": 9,
+        "periodo": "tarde",
+        "numero": 10,
+        "titulo": "10. Encerramento do Curso, Devolutiva e Certificação Oficial",
+        "subtitulo": "Depoimentos da Turma, Remição de Pena (Lei nº 7.210/84) e Formatura",
+        "horario": "⏱️ 16h20 às 17h00 (40 min)",
+        "paginaApostila": "Página 53",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🏆",
+                "title": "80 Horas de Conhecimento e Superação",
+                "text": "Conclusão vitoriosa das 10 Aulas completas: formação teórica, medições elétricas, desmontagem mecânica, raciocínio diagnóstico e oficina prática."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🗣️",
+                "title": "Espaço de Depoimentos e Compartilhamento",
+                "text": "Roda de conversa final onde os formandos relatam suas experiências, dificuldades superadas e objetivos de vida e carreira daqui para a frente."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚖️",
+                "title": "Validação Oficial para Remição de Pena",
+                "text": "Cumprimento estrito e documentado das 80 horas de qualificação profissional em conformidade com a Lei Federal de Execução Penal nº 7.210/84."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🎓",
+                "title": "Entrega de Certificados e Foto Oficial",
+                "text": "Momento solene de entrega dos certificados de qualificação profissional, agradecimentos aos instrutores e registro da foto oficial da turma formada."
+            }
+        ],
+        "dicaInstrutor": "Parabéns a cada um de vocês pela formatura nas 80 horas do curso! O conhecimento técnico que vocês conquistaram é uma ferramenta poderosa para transformar vidas. Trabalhem com honestidade e brilhem na profissão!",
+        "paginaOficial": 44,
+        "rotuloOficial": "2ª Num. Págs. 19–20 (Encerramento e Certificação)"
+    }
+];
+</script>
+
+<!-- MOTOR COMPARTILHADO DE RENDERIZAÇÃO E CONTROLE REMOTO D-PAD -->
+<script src="aulas-engine.js"></script>
+<!-- RELÓGIO E CRONÔMETRO FLUTUANTE -->
+<script src="relogio_cronometro.js"></script>
+<script src="calculadora_global.js"></script>
+</body>
+</html>

@@ -1,0 +1,592 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 8: Parte Hidráulica e Execução Prática de Manutenção (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="aulas-base.css">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body>
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 8 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 8 — PARTE HIDRÁULICA E EXECUÇÃO PRÁTICA DE MANUTENÇÃO</div>
+        <div class="aula-sub-main">Instrutor: Claudio • Sistema Hidráulico, Bombas, Vedação e Oficina Prática Mão na Massa</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='avaliacao-tv.html?aula=8'">🏆 AVALIAÇÃO DA AULA 8</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO (2 COLUNAS: MENU LATERAL + SLIDE AMPLO) -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+      <!-- Gerado via aulas-engine.js -->
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h50 (50 min)</div>
+            <h2 class="slide-title" id="slide-title">1. A Eletrobomba de Drenagem</h2>
+            <div class="slide-subtitle" id="slide-subtitle">Localização, Funcionamento e Papel no Ciclo de Lavagem</div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Animação / Simulador Interativo">
+              <span class="btn-simulador-icon">⚙️</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Simulador Centrifugação</div>
+              </div>
+              <span class="pill-shortcut">[S]</span>
+            </button>
+                        <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Supervisão Pedagógica (Instituto Maria da Hora / SPS) — Abrir Apostila Oficial" tabindex="0">
+              <span class="btn-apostila-icon">🏛️</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">SUPERVISÃO SPS</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Apostila Oficial</div>
+              </div>
+              <span class="pill-shortcut">[A]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- 4 Cards gerados via aulas-engine.js -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro para o Aluno</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc">Dica prática do instrutor para este tópico.</div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Menu</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots">
+      <!-- Pontos de progresso gerados via JS -->
+    </div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila Oficial</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='avaliacao-tv.html?aula=8'">🏆 Avaliação da Aula 8</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Oficial Clautec</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Oficial">
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA OFICIAL (SPS / MARIA DA HORA) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">🏛️</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Oficial SPS / Instituto Maria da Hora</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 1 / 46</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [ESC / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="" alt="Página da Apostila Oficial SPS" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">👤</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              ⚙️ Abrir Animação da Máquina [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const AULA_CONFIG = {
+    "numero": 8,
+    "id": "aula-8.html",
+    "titulo": 'AULA 8 — PARTE HIDRÁULICA E EXECUÇÃO PRÁTICA DE MANUTENÇÃO',
+    "subtitulo": 'Instrutor: Claudio • Sistema Hidráulico, Bombas, Vedação e Oficina Prática Mão na Massa',
+    "cargaHoraria": "8 HORAS",
+    "simuladorPadrao": "defeito-nao-centrifuga.html",
+    "pastaImagensItens": null
+};
+
+  const topicos = [
+    {
+        "id": 0,
+        "periodo": "manha",
+        "numero": 1,
+        "titulo": "1. A Eletrobomba de Drenagem: Função e Operação",
+        "subtitulo": "Localização na Base, Rotor Magnético Síncrono e Acionamento no Ciclo",
+        "horario": "⏱️ 08h00 às 08h50 (50 min)",
+        "paginaApostila": "Página 39",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "📍",
+                "title": "Localização na Base Inferior",
+                "text": "Instalada na parte mais baixa da máquina, conectada diretamente à saída inferior do tanque e à mangueira corrugada de descarte externo."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔄",
+                "title": "Rotor Magnético Síncrono",
+                "text": "Funciona por campo magnético alternado: a hélice gira livre em pequenos estágios de 180°, permitindo expulsar a água com alta vazão mesmo sob contrapressão."
+            },
+            {
+                "tipo": "success",
+                "icon": "⏱️",
+                "title": "Momentos Críticos de Ativação",
+                "text": "É energizada pela placa eletrônica ao término da lavagem principal e durante todos os ciclos de enxágue antes da entrada da centrifugação."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🎯",
+                "title": "Regra de Ouro: Drenagem x Centrifugação",
+                "text": "A máquina só deve liberar a rotação de centrifugação após a bomba esvaziar totalmente o tanque. Tanque cheio trava o motor e queima o atuador!"
+            }
+        ],
+        "dicaInstrutor": "Teste a hélice com os dedos com a máquina desligada da tomada: ela deve girar dando pequenos 'saltos magnéticos' normais. Se girar frouxa sem resistência ou estiver travada dura, a bomba está avariada!",
+        "paginaOficial": 39,
+        "rotuloOficial": "2ª Num. Págs. 14–15 (Eletrobomba: Função)"
+    },
+    {
+        "id": 1,
+        "periodo": "manha",
+        "numero": 2,
+        "titulo": "2. Defeitos Críticos na Eletrobomba de Drenagem",
+        "subtitulo": "Travamento por Objetos Estranhos, Queima Ôhmica e Desgaste de Buchas",
+        "horario": "⏱️ 08h50 às 09h40 (50 min)",
+        "paginaApostila": "Página 39",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🪙",
+                "title": "Obstrução por Corpos Estranhos (70% dos Casos)",
+                "text": "Moedas, grampos de cabelo, botões soltos, fiapos e arames de sutiã descem pelo duto do cesto e travam fisicamente a rotação da hélice."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📢",
+                "title": "Sintoma do Ronco sem Drenagem",
+                "text": "A bomba emite um ruído grave vibratório contínuo (ronco), mas a água não sai. Indica que a bobina recebe energia mas o rotor mecânico está impedido."
+            },
+            {
+                "tipo": "success",
+                "icon": "📏",
+                "title": "Medição Ôhmica Padrão (95 Ω a 150 Ω)",
+                "text": "Na escala de 200 Ω do multímetro com os fios soltos, a bobina saudável de 220V mede entre 95 e 150 Ohms. Se marcar zero está em curto; se der OL está aberta."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔍",
+                "title": "Desgaste Térmico e Folga no Eixo",
+                "text": "Com anos de uso, a bucha interna desgasta. A bomba funciona fria, mas após 5 minutos trabalhando com água quente o rotor dilata, tomba e trava."
+            }
+        ],
+        "dicaInstrutor": "Nunca condene a bomba apenas pelo barulho! Retire o corpo plástico frontal (caracol) com uma chave canhão 8mm e examine o interior da hélice: muitas vezes uma simples moeda de 10 centavos é o único defeito.",
+        "paginaOficial": 39,
+        "rotuloOficial": "2ª Num. Págs. 14–15 (Defeitos na Bomba)"
+    },
+    {
+        "id": 2,
+        "periodo": "manha",
+        "numero": 3,
+        "titulo": "3. Sistema Hidráulico: Mangueiras e Conexões",
+        "subtitulo": "Trajeto de Drenagem, Altura Mínima do Sifão e Prevenção de Vazamentos",
+        "horario": "⏱️ 10h00 às 10h40 (40 min)",
+        "paginaApostila": "Página 40",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "📐",
+                "title": "Altura Obrigatória da Mangueira (85 a 120 cm)",
+                "text": "Como as lavadoras não têm válvula de retenção na saída, a curva da mangueira traseira deve estar sempre acima de 85 cm para a água não escorrer por gravidade."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🌊",
+                "title": "Mangueira Sanfonada do Tanque à Bomba",
+                "text": "Duto flexível largo de borracha (boca de sino) que suporta toda a agitação e movimentação violenta do tanque sem romper nem estrangular."
+            },
+            {
+                "tipo": "success",
+                "icon": "💥",
+                "title": "Pontos Críticos de Atrito e Furos",
+                "text": "Mangueiras mal posicionadas raspam na chapa afiada do gabinete metálico ou na correia em alta rotação, abrindo rasgos que inundam a área de serviço."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔒",
+                "title": "Abraçadeiras de Aço Mola vs Rosca",
+                "text": "Use sempre alicate para retirar e reposicionar as abraçadeiras elásticas originais de pressão. Abraçadeiras plásticas de nylon ressecam e partem com o calor."
+            }
+        ],
+        "dicaInstrutor": "Se o cliente reclamar que a máquina enche e esvazia ao mesmo tempo sem parar, não é defeito elétrico! A mangueira de saída foi instalada no chão ou muito baixa, gerando o efeito sifão contínuo.",
+        "paginaOficial": 40,
+        "rotuloOficial": "2ª Num. Págs. 14–15 (Mangueiras e Conexões)"
+    },
+    {
+        "id": 3,
+        "periodo": "manha",
+        "numero": 4,
+        "titulo": "4. Elementos de Vedação: Retentores e Anéis O-Ring",
+        "subtitulo": "Proteção do Conjunto Mecânico, Barreira Hídrica e Graxa Especial",
+        "horario": "⏱️ 10h40 às 11h20 (40 min)",
+        "paginaApostila": "Página 40",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🛡️",
+                "title": "O Retentor: Guarda-Costas Mecânico",
+                "text": "Anel de borracha nitrílica com mola circular de aço inox. Fica alojado sob o cesto e veda a passagem de água entre o tanque e o eixo de transmissão."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🌧️",
+                "title": "Sintomas Clássicos de Retentor Estourado",
+                "text": "Gotas de água descendo pelo eixo que lavam a graxa do rolamento. Cria uma névoa marrom de ferrugem espirrada nas paredes internas do gabinete."
+            },
+            {
+                "tipo": "success",
+                "icon": "⭕",
+                "title": "Anéis O-Ring e Gaxetas de Vedação",
+                "text": "Guarnições de borracha instaladas nas flanges da bomba de drenagem, válvula de entrada e pressostato. Devem ser limpos e livres de ressecamento."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🧈",
+                "title": "Aplicação Exclusiva de Graxa Branca",
+                "text": "Use apenas graxa branca de silicone ou sabão de lítio no lábio do retentor novo. Óleo automotivo ou desengripante derrete a borracha e estraga a vedação."
+            }
+        ],
+        "dicaInstrutor": "Regra sagrada da mecânica Clautec: trocou o rolamento da lavadora, a troca do retentor é OBRIGATÓRIA! Reutilizar retentor velho é garantia de retorno da máquina vazando em menos de 15 dias.",
+        "paginaOficial": 40,
+        "rotuloOficial": "2ª Num. Págs. 14–15 (Retentores e O-Rings)"
+    },
+    {
+        "id": 4,
+        "periodo": "manha",
+        "numero": 5,
+        "titulo": "5. Sequência Prática de Desmontagem Completa com Registro e Organização de Peças",
+        "subtitulo": "Execução: Desmontar, Registrar, Organizar e Remontar sem Perder Peças",
+        "horario": "⏱️ 11h40 às 12h00 (20 min)",
+        "paginaApostila": "Página 40",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "📸",
+                "title": "BLOCO 1 — Antes de Desmontar: Registro",
+                "text": "Fotografe ou desenhe a posição dos chicotes, das mangueiras, dos parafusos e das travas antes de soltar qualquer peça. Anote a ordem da desmontagem. Quem registra, remonta sem sobrar parafuso."
+            },
+            {
+                "tipo": "primary",
+                "icon": "🗂️",
+                "title": "BLOCO 2 — Organização das Peças",
+                "text": "Separe parafusos e peças por etapa, em potes ou bandejas identificadas: tampa, painel, cesto, transmissão, bomba. Não misture parafusos de tamanhos diferentes. Ferramentas já foram ensinadas na Aula 2 — aqui o foco é executar com método."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚙️",
+                "title": "BLOCO 3 — Execução da Desmontagem Completa",
+                "text": "Siga o protocolo de segurança da Aula 2 e o protocolo da Aula 8: desenergize, esvazie o tanque, solte com a ferramenta certa, sem forçar peças plásticas. Cada etapa deve ter seu tempo e seu registro detalhado."
+            },
+            {
+                "tipo": "success",
+                "icon": "✅",
+                "title": "BLOCO 4 — Remontagem e Conferência",
+                "text": "Remonte na ordem inversa, conferindo o registro feito no início. No final, confira encaixes, travas, chicotes e estanqueidade (checklist da Aula 10). Desmontagem completa sem registro é garantia de retrabalho."
+            }
+        ],
+        "dicaInstrutor": "Quem fotografa antes de soltar o primeiro parafuso nunca passa vergonha na hora de fechar a máquina. Registre e organize: essa é a diferença entre amador e profissional.",
+        "paginaOficial": 40,
+        "rotuloOficial": "2ª Num. Págs. 15–16 (Desmontagem Organizada)"
+    },
+    {
+        "id": 5,
+        "periodo": "tarde",
+        "numero": 6,
+        "titulo": "6. Oficina Mão na Massa: Protocolo de Segurança e Desmontagem Inicial",
+        "subtitulo": "Desconexão Total, Esgotamento Hídrico, Apoio de Bancada e Organização de Peças em Potes",
+        "horario": "⏱️ 13h00 às 13h50 (50 min)",
+        "paginaApostila": "Página 41",
+        "cards": [
+            {
+                "tipo": "alert",
+                "icon": "🔌",
+                "title": "Passo 1: Desconexão Elétrica e Hidráulica",
+                "text": "Desligue o plugue da tomada, feche o registro da torneira e solte a mangueira de entrada com um balde de retenção para não molhar a bancada de trabalho."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "🚰",
+                "title": "Passo 2: Esgotamento de Água Residual",
+                "text": "Abaixe a mangueira de drenagem até o nível do piso sobre uma bacia rasa para escorrer toda a água retida no caracol da bomba e no duto sanfonado inferior."
+            },
+            {
+                "tipo": "success",
+                "icon": "🥣",
+                "title": "Passo 3: Setorização com Potes Etiquetados",
+                "text": "Separe 3 recipientes plásticos: pote do painel/console, pote da base mecânica e pote dos periféricos da bomba. Nunca misture parafusos plásticos e metálicos!"
+            },
+            {
+                "tipo": "normal",
+                "icon": "📸",
+                "title": "Passo 4: Registro Fotográfico do Chicote",
+                "text": "Fotografe com o smartphone a posição dos chicotes elétricos, abraçadeiras e cabos de aterramento antes de soltar qualquer fiação para ter referência perfeita."
+            }
+        ],
+        "dicaInstrutor": "Na oficina de elite, organização é velocidade: desmonte setorizando os parafusos em potinhos e fotografando os conectores. Você nunca terá dor de cabeça na hora de remontar a máquina!",
+        "paginaOficial": 40,
+        "rotuloOficial": "2ª Num. Págs. 15–16 (Segurança e Desmontagem)"
+    },
+    {
+        "id": 6,
+        "periodo": "tarde",
+        "numero": 7,
+        "titulo": "7. Oficina Mão na Massa: Desmontagem do Painel Superior e Acesso ao Tanque",
+        "subtitulo": "Remoção de Parafusos Traseiros 8mm, Basculamento Protegido e Soltura do Anel",
+        "horario": "⏱️ 13h50 às 14h40 (50 min)",
+        "paginaApostila": "Página 41",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔩",
+                "title": "Passo 1: Soltura dos Parafusos Traseiros (8mm)",
+                "text": "Com chave canhão 8mm, solte os dois parafusos sextavados que prendem a tampa fixa plástica à carcaça metálica traseira. Guarde com suas buchas de apoio."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔓",
+                "title": "Passo 2: Basculamento e Calço do Console",
+                "text": "Empurre a tampa para a frente, libere as travas frontais e erga a traseira. Use a haste plástica ou apoie o console com segurança contra a parede sem forçar fios."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚠️",
+                "title": "Passo 3: Proteção da Mangueirinha do Pressostato",
+                "text": "Verifique se a mangueirinha transparente de nível não está esticando ou prensada ao erguer a tampa para não quebrar o bico plástico nem fissurar a borracha."
+            },
+            {
+                "tipo": "normal",
+                "icon": "⭕",
+                "title": "Passo 4: Desencaixe do Anel do Tanque e Tirantes",
+                "text": "Pressione as travas perimetrais do anel plástico superior do tanque e solte os 4 tirantes elásticos de borracha dos cantos do tanque para liberar o topo."
+            }
+        ],
+        "dicaInstrutor": "Em lavadoras Electrolux, ao bascular o console superior, tome muito cuidado com a mangueira sanfonada do dispenser de sabão: ela se desencaixa fácil e se passar batido, alaga a máquina no primeiro enchimento!",
+        "paginaOficial": 40,
+        "rotuloOficial": "2ª Num. Págs. 15–16 (Tampa Superior e Painel)"
+    },
+    {
+        "id": 7,
+        "periodo": "tarde",
+        "numero": 8,
+        "titulo": "8. Oficina Mão na Massa: Desmontagem, Troca e Regulagem da Correia",
+        "subtitulo": "Tombamento sobre Papelão, Desencaixe Seguro da Polia e Tensão Ideal de 10-12 mm",
+        "horario": "⏱️ 14h40 às 15h30 (50 min)",
+        "paginaApostila": "Página 42",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "📦",
+                "title": "Passo 1: Tombamento Seguro sobre Calço",
+                "text": "Deite a máquina cuidadosamente sobre um papelão grosso ou tapete de borracha, mantendo o lado do motor voltado para baixo para proteger a lataria e a fiação."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔄",
+                "title": "Passo 2: Remoção sem Forçar a Polia",
+                "text": "Gire a polia grande da transmissão lentamente com uma das mãos enquanto puxa a correia lateralmente para fora das estrias guia com a outra mão sem alavancas."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔍",
+                "title": "Passo 3: Inspeção dos Canais Estriados (Poly-V)",
+                "text": "Examine os frisos internos da correia contra trincas e ressecamento. Limpe as estrias metálicas da polia do motor com escova de aço suave para remover impurezas."
+            },
+            {
+                "tipo": "normal",
+                "icon": "📏",
+                "title": "Passo 4: Instalação e Ajuste da Tensão de 1 cm",
+                "text": "Encaixe a correia nova primeiro no motor e depois gire na polia grande. Solte os parafusos 13mm do motor e estique até obter flexão de 10 a 12 mm com o polegar."
+            }
+        ],
+        "dicaInstrutor": "A tensão perfeita da correia é de aproximadamente 1 cm de folga ao apertar o meio do vão com o polegar. Correia frouxa patina na centrifugação; correia esticada demais estoura os rolamentos do motor em 30 dias!",
+        "paginaOficial": 40,
+        "rotuloOficial": "2ª Num. Págs. 15–16 (Prática: Troca de Correia)"
+    },
+    {
+        "id": 8,
+        "periodo": "tarde",
+        "numero": 9,
+        "titulo": "9. Oficina Mão na Massa: Limpeza, Desobstrução e Troca do Refil da Bomba",
+        "subtitulo": "Desacoplamento do Caracol, Retirada de Moedas/Grampos e Instalação do Motor Magnético",
+        "horario": "⏱️ 15h40 às 16h20 (40 min)",
+        "paginaApostila": "Página 42",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔧",
+                "title": "Passo 1: Remoção dos 3 Parafusos do Caracol (8mm)",
+                "text": "Com a chave canhão de 8mm, retire os três parafusos que unem o motor da eletrobomba ao corpo plástico de bombeamento (caracol) sem espanar o plástico."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🧼",
+                "title": "Passo 2: Higienização e Remoção de Corpos Estranhos",
+                "text": "Lave o interior do caracol sob água corrente, retirando moedas, grampos oxidados, fiapos e linhas enroladas atrás da hélice do rotor síncrono."
+            },
+            {
+                "tipo": "success",
+                "icon": "⭕",
+                "title": "Passo 3: Vedação e Lubrificação do Anel O-Ring",
+                "text": "Inspecione o anel de borracha da junta de vedação. Se estiver achatado ou ressecado, substitua-o e lubrifique suavemente com vaselina sólida neutra."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🏆",
+                "title": "Passo 4: Encaixe do Refil Universal Novo e Teste",
+                "text": "Acople o novo motor síncrono no caracol, aperte os 3 parafusos de forma cruzada e faça o teste manual de rotação dando pulsos magnéticos na hélice."
+            }
+        ],
+        "dicaInstrutor": "Na bancada da oficina, ligue a bomba limpa por 3 segundos numa extensão de teste com lâmpada série: ela deve rodar macia e vigorosa sem vibrar fora de centro. Lubrifique sempre o anel de borracha com vaselina antes de fechar!",
+        "paginaOficial": 40,
+        "rotuloOficial": "2ª Num. Págs. 15–16 (Prática: Limpeza da Bomba)"
+    },
+    {
+        "id": 9,
+        "periodo": "tarde",
+        "numero": 10,
+        "titulo": "10. Oficina Mão na Massa: Substituição do Kit de Varetas e Tirantes",
+        "subtitulo": "Técnica de Desencaixe da Rótula Superior, Alinhamento das Molas Traseiras e Teste de Pulo",
+        "horario": "⏱️ 16h20 às 17h00 (40 min)",
+        "paginaApostila": "Página 43",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🏋️",
+                "title": "Passo 1: Alívio de Peso e Sustentação do Tanque",
+                "text": "Erga o conjunto do tanque plástico com uma das mãos para descomprimir a mola da suspensão e liberar a folga de trabalho na rótula do canto do gabinete."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔓",
+                "title": "Passo 2: Desencaixe do Pino da Rótula Superior",
+                "text": "Empurre a vareta metálica para cima através da rótula plástica e deslize a trava pelo canal aberto no suporte de canto do gabinete, descendo o tirante."
+            },
+            {
+                "tipo": "success",
+                "icon": "🎨",
+                "title": "Passo 3: Conferência das Cores das Molas",
+                "text": "Identifique as molas traseiras (mais rígidas ou de cor diferente) para instalar no lado traseiro que suporta o peso do motor de indução e da mecânica."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🎯",
+                "title": "Passo 4: Instalação dos 4 Tirantes e Nivelamento",
+                "text": "Coloque os 4 tirantes de borracha novos nos cantos, apoie a máquina sobre os 4 pés e pressione o tanque com as mãos para testar o amortecimento sem rebote seco."
+            }
+        ],
+        "dicaInstrutor": "Regra sagrada da oficina: nunca substitua apenas uma vareta de suspensão torta ou quebrada! A troca deve ser feita sempre no kit completo com as 4 varetas e os 4 tirantes novos para garantir o centro de gravidade perfeito.",
+        "paginaOficial": 40,
+        "rotuloOficial": "2ª Num. Págs. 15–16 (Prática: Varetas/Tirantes)"
+    }
+];
+</script>
+
+<!-- MOTOR COMPARTILHADO DE RENDERIZAÇÃO E CONTROLE REMOTO D-PAD -->
+<script src="aulas-engine.js"></script>
+<!-- RELÓGIO E CRONÔMETRO FLUTUANTE -->
+<script src="relogio_cronometro.js"></script>
+<script src="calculadora_global.js"></script>
+</body>
+</html>

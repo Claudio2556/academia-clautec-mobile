@@ -1,0 +1,6755 @@
+/* ============================================================================
+ * planta-demanda.js — Planta Baixa esquemática + Diagrama Unifilar do QDC
+ * Expõe: window.renderizarPlantaEUnifilar(r)
+ *   r = retorno de DemandaNBR5410.calcularProjeto(...)
+ * Desenha em #dem-planta e #dem-unifilar usando SVG leve (sem filtros).
+ * Usa currentColor para texto/linhas: funciona no tema escuro e na impressão.
+ * ========================================================================== */
+(function (root) {
+  'use strict';
+
+  var COR_TIPO = {
+    sala: '#38bdf8',
+    quarto: '#a78bfa',
+    cozinha: '#fbbf24',
+    servico: '#34d399',
+    banheiro: '#22d3ee',
+    corredor: '#94a3b8',
+    varanda: '#f472b6'
+  };
+  var COR_PADRAO = '#94a3b8';
+  var FILL_CAIXA = 'rgba(148,163,184,0.12)';
+  var STORAGE_KEY = 'clautec_planta_layout_v1';
+  var BACKUP_KEY = 'clautec_planta_backup_v1';
+  var resetConfirmPendente = false;
+  var resetConfirmTimer = null;
+  var qdcPosMem = null;
+  var legendaPosMem = null;
+  var interruptoresMem = [];
+  var intTipoSel = 'simples';
+  var intCmdSel = 'a';
+  var abComodoSel = 0;
+  var abTipoSel = 'porta';
+  var abParedeSel = 'base';
+  var abLargSel = 0.8;
+  var abLadoSel = 1; // 1 = recolhe esquerda, -1 = recolhe direita
+  var mostrarConduites = true;
+  var mostrarFios = true;
+  var mostrarNomes = true;
+  var visaoPlanta = 'tudo'; // 'iluminacao' | 'tomadas' | 'tudo'
+  var modoDiagramaQdc = 'unifilar'; // '2d' | 'unifilar' | 'multifilar'
+  var qdcSimboloSel = null;
+  var zoomQdc = 1;
+  var ultimoDados2D = null;
+  var listener2DInstalado = false;
+  var notasPlantaAbertas = false;
+  var inserirPlantaAberto = false;
+  var ultimasNotasPlantaHtml = '';
+  var zoomPlanta = 1;
+  var ZOOM_NIVEIS = [1, 1.4, 1.8, 2.3, 3.0, 4.0];
+  var modoNavegarPlanta = false;
+  var ultimoResumoConduites = { metrosTotais: 0, porCircuito: [], porBitola: [] };
+  var ultimoResultadoPlanta = null;
+  var ultimoResultadoQdc = null;
+  var hookResumoInstalado = false;
+  var itemSel = null; // { tipo: 'abertura', origIdx, abIdx } | { tipo: 'int', idx } | { tipo: 'tug', ... } | { tipo: 'tue', idx }
+  var hidratouMemoria = false;
+  var ultimaChaveProjeto = null;
+  var seqIdComodo = 0;
+  var WNAME_PREFIX = 'CLAUTEC_PLANTA_V1:';
+
+  function garantirIdComodo(o) {
+    if (!o || typeof o !== 'object') return '';
+    if (o.id !== undefined && o.id !== null && String(o.id).trim() !== '') {
+      return String(o.id).trim();
+    }
+    seqIdComodo++;
+    var novoId = 'cmd_' + Date.now().toString(36) + '_' + seqIdComodo.toString(36) + '_' + Math.floor(Math.random() * 1000000).toString(36);
+    try { o.id = novoId; } catch (_) {}
+    return novoId;
+  }
+
+  var LETRAS_CMD = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l'];
+
+  function proximaLetraCmd(atual, tipo) {
+    var cur = String(atual || '').trim().toLowerCase();
+    if (tipo === 'duplo') {
+      var pares = ['a,b', 'b,c', 'c,d', 'd,e', 'e,f', 'f,g', 'g,h'];
+      var ip = pares.indexOf(cur);
+      return pares[(ip + 1) % pares.length];
+    }
+    if (tipo === 'triplo') {
+      var trios = ['a,b,c', 'd,e,f', 'g,h,i'];
+      var it = trios.indexOf(cur);
+      return trios[(it + 1) % trios.length];
+    }
+    var idx = LETRAS_CMD.indexOf(cur);
+    return LETRAS_CMD[(idx + 1) % LETRAS_CMD.length];
+  }
+
+  var TIPOS_INT = {
+    simples:  { sigla: 'S',  nome: 'Simples' },
+    duplo:    { sigla: '2S', nome: 'Duplo' },
+    triplo:   { sigla: '3S', nome: 'Triplo' },
+    threeway: { sigla: '3W', nome: 'Three-Way' },
+    fourway:  { sigla: '4W', nome: 'Four-Way' }
+  };
+
+  function simboloInterruptorSvg(tipo, cx, cy, rad) {
+    var rr = rad || 5;
+    var cor = '#a78bfa';
+    if (tipo === 'duplo') {
+      return '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(rr) + '" fill="none" stroke="' + cor + '" stroke-width="1.6"/>' +
+        '<line x1="' + r1(cx) + '" y1="' + r1(cy - rr) + '" x2="' + r1(cx) + '" y2="' + r1(cy + rr) + '" stroke="' + cor + '" stroke-width="1.4"/>';
+    }
+    if (tipo === 'triplo') {
+      var dx = rr * 0.866, dy = rr * 0.5;
+      return '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(rr) + '" fill="none" stroke="' + cor + '" stroke-width="1.6"/>' +
+        '<line x1="' + r1(cx) + '" y1="' + r1(cy) + '" x2="' + r1(cx) + '" y2="' + r1(cy - rr) + '" stroke="' + cor + '" stroke-width="1.3"/>' +
+        '<line x1="' + r1(cx) + '" y1="' + r1(cy) + '" x2="' + r1(cx + dx) + '" y2="' + r1(cy + dy) + '" stroke="' + cor + '" stroke-width="1.3"/>' +
+        '<line x1="' + r1(cx) + '" y1="' + r1(cy) + '" x2="' + r1(cx - dx) + '" y2="' + r1(cy + dy) + '" stroke="' + cor + '" stroke-width="1.3"/>';
+    }
+    if (tipo === 'threeway') {
+      return '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(rr) + '" fill="' + cor + '" stroke="currentColor" stroke-width="1"/>';
+    }
+    if (tipo === 'fourway') {
+      // 4 quadrantes alternados (símbolo NBR 5444 para intermediário / four-way)
+      return '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(rr) + '" fill="none" stroke="' + cor + '" stroke-width="1.5"/>' +
+        '<path d="M ' + r1(cx) + ' ' + r1(cy) + ' L ' + r1(cx) + ' ' + r1(cy - rr) + ' A ' + r1(rr) + ' ' + r1(rr) + ' 0 0 1 ' + r1(cx + rr) + ' ' + r1(cy) + ' Z" fill="' + cor + '"/>' +
+        '<path d="M ' + r1(cx) + ' ' + r1(cy) + ' L ' + r1(cx) + ' ' + r1(cy + rr) + ' A ' + r1(rr) + ' ' + r1(rr) + ' 0 0 1 ' + r1(cx - rr) + ' ' + r1(cy) + ' Z" fill="' + cor + '"/>';
+    }
+    // simples (círculo vazado NBR 5444)
+    return '<circle cx="' + r1(cx) + '" cy="' + r1(cy) + '" r="' + r1(rr) + '" fill="none" stroke="' + cor + '" stroke-width="1.6"/>';
+  }
+
+  function parseLayoutSeguro(raw) {
+    if (!raw || typeof raw !== 'string') return null;
+    try {
+      var obj = JSON.parse(raw);
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return null;
+      return obj;
+    } catch (_) { return null; }
+  }
+
+  function layoutTemDados(lay) {
+    if (!lay || typeof lay !== 'object') return false;
+    return !!(
+      (Array.isArray(lay.comodos) && lay.comodos.length) ||
+      (Array.isArray(lay.interruptores) && lay.interruptores.length) ||
+      (Array.isArray(lay.tues) && lay.tues.length) ||
+      lay.qdc || lay.legenda
+    );
+  }
+
+  function hashTextoEstavel(str) {
+    var h = 2166136261;
+    var s = String(str || '');
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul ? Math.imul(h, 16777619) : ((h * 16777619) >>> 0);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function sanitizarIdProjeto(val) {
+    return String(val).trim().replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  }
+
+  function getStorageKey(base, projeto) {
+    var baseKey = String(base || STORAGE_KEY);
+    var p = projeto || ultimoResultadoPlanta;
+    if (!p || typeof p !== 'object') return baseKey;
+
+    if (p.id !== undefined && p.id !== null && String(p.id).trim() !== '') {
+      var idLimpo = sanitizarIdProjeto(p.id);
+      if (idLimpo) return baseKey + '__' + idLimpo;
+    }
+    if (p.projetoId !== undefined && p.projetoId !== null && String(p.projetoId).trim() !== '') {
+      var pidLimpo = sanitizarIdProjeto(p.projetoId);
+      if (pidLimpo) return baseKey + '__' + pidLimpo;
+    }
+
+    if (Array.isArray(p.comodos) && p.comodos.length) {
+      var contagem = Object.create(null);
+      var qtdValidos = 0;
+      for (var i = 0; i < p.comodos.length; i++) {
+        var c = p.comodos[i];
+        if (!c) continue;
+        var o = c.orig || c;
+        var nm = String(o.nome || '').trim().toLowerCase();
+        var tp = String(o.tipo || '').trim().toLowerCase();
+        if (!nm && !tp) continue;
+        var chaveItem = nm + '|' + tp;
+        contagem[chaveItem] = (contagem[chaveItem] || 0) + 1;
+        qtdValidos++;
+      }
+      var chaves = Object.keys(contagem).sort();
+      if (chaves.length) {
+        var assinatura = 'n=' + qtdValidos + ';' + chaves.map(function (k) {
+          return k + ':' + contagem[k];
+        }).join(';');
+        return baseKey + '__h_' + hashTextoEstavel(assinatura);
+      }
+    }
+
+    return baseKey;
+  }
+
+  function layoutLegadoCompativel(lay, projeto) {
+    if (!layoutTemDados(lay)) return false;
+    if (!projeto || !Array.isArray(projeto.comodos) || !projeto.comodos.length) return true;
+    if (!Array.isArray(lay.comodos) || !lay.comodos.length) return true;
+    var nomesProjeto = Object.create(null);
+    for (var i = 0; i < projeto.comodos.length; i++) {
+      var c = projeto.comodos[i];
+      var o = (c && c.orig) ? c.orig : c;
+      var nm = String((o && o.nome) || '').trim().toLowerCase();
+      if (nm) nomesProjeto[nm] = true;
+    }
+    for (var j = 0; j < lay.comodos.length; j++) {
+      var lc = lay.comodos[j];
+      var lnm = String((lc && lc.nome) || '').trim().toLowerCase();
+      if (lnm && nomesProjeto[lnm]) return true;
+    }
+    return false;
+  }
+
+  function lerChaveStorageBruta(chave, usarWindowName, prefixoWn) {
+    var lay = null;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        lay = parseLayoutSeguro(localStorage.getItem(chave));
+      }
+    } catch (_) {}
+    if (!layoutTemDados(lay)) {
+      try {
+        if (typeof sessionStorage !== 'undefined') {
+          var sLay = parseLayoutSeguro(sessionStorage.getItem(chave));
+          if (layoutTemDados(sLay)) lay = sLay;
+        }
+      } catch (_) {}
+    }
+    if (usarWindowName && !layoutTemDados(lay)) {
+      try {
+        if (typeof window !== 'undefined' && typeof window.name === 'string' && prefixoWn && window.name.indexOf(prefixoWn) === 0) {
+          var wLay = parseLayoutSeguro(window.name.slice(prefixoWn.length));
+          if (layoutTemDados(wLay)) lay = wLay;
+        }
+      } catch (_) {}
+    }
+    return layoutTemDados(lay) ? lay : null;
+  }
+
+  function lerStorage(projeto) {
+    var chave = getStorageKey(STORAGE_KEY, projeto);
+    var wnPrefix = WNAME_PREFIX + chave + ':';
+    var lay = lerChaveStorageBruta(chave, true, wnPrefix);
+    // Migração segura da chave legada na primeira abertura (sem apagar a chave antiga)
+    if (!lay && chave !== STORAGE_KEY) {
+      var legado = lerChaveStorageBruta(STORAGE_KEY, true, WNAME_PREFIX);
+      if (legado && layoutLegadoCompativel(legado, projeto)) {
+        gravarStorage(legado, projeto);
+        lay = legado;
+      }
+    }
+    return lay;
+  }
+
+  function gravarStorage(obj, projeto) {
+    if (!layoutTemDados(obj)) return false;
+    var chave = getStorageKey(STORAGE_KEY, projeto);
+    var wnPrefix = WNAME_PREFIX + chave + ':';
+    var raw;
+    try { raw = JSON.stringify(obj); } catch (_) { return false; }
+    var ok = false;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(chave, raw);
+        ok = true;
+      }
+    } catch (_) {}
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(chave, raw);
+        ok = true;
+      }
+    } catch (_) {}
+    try {
+      if (typeof window !== 'undefined' && typeof window.name === 'string') {
+        if (!window.name || window.name.indexOf(WNAME_PREFIX) === 0) {
+          window.name = wnPrefix + raw;
+          ok = true;
+        }
+      }
+    } catch (_) {}
+    return ok;
+  }
+
+  function removerStorage(projeto) {
+    var chave = getStorageKey(STORAGE_KEY, projeto);
+    var wnPrefix = WNAME_PREFIX + chave + ':';
+    try { if (typeof localStorage !== 'undefined') localStorage.removeItem(chave); } catch (_) {}
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(chave); } catch (_) {}
+    try {
+      if (typeof window !== 'undefined' && typeof window.name === 'string' && window.name.indexOf(wnPrefix) === 0) {
+        window.name = '';
+      }
+    } catch (_) {}
+  }
+
+  function lerBackupStorage(projeto) {
+    var chave = getStorageKey(BACKUP_KEY, projeto);
+    var lay = lerChaveStorageBruta(chave, false, null);
+    // Migração segura do backup legado na primeira abertura (sem apagar a chave antiga)
+    if (!lay && chave !== BACKUP_KEY) {
+      var legado = lerChaveStorageBruta(BACKUP_KEY, false, null);
+      if (legado && layoutLegadoCompativel(legado, projeto)) {
+        gravarBackupStorage(legado, projeto);
+        lay = legado;
+      }
+    }
+    return lay;
+  }
+
+  function temBackupPlanta(projeto) {
+    return !!lerBackupStorage(projeto);
+  }
+
+  function gravarBackupStorage(obj, projeto) {
+    if (!layoutTemDados(obj)) return false;
+    var chave = getStorageKey(BACKUP_KEY, projeto);
+    var raw;
+    try { raw = JSON.stringify(obj); } catch (_) { return false; }
+    var ok = false;
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(chave, raw);
+        ok = true;
+      }
+    } catch (_) {}
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem(chave, raw);
+        ok = true;
+      }
+    } catch (_) {}
+    return ok;
+  }
+
+  function cancelarConfirmacaoReset() {
+    if (resetConfirmTimer) {
+      clearTimeout(resetConfirmTimer);
+      resetConfirmTimer = null;
+    }
+    resetConfirmPendente = false;
+  }
+
+  function notificarPlanta(msg) {
+    if (typeof document === 'undefined' || !msg) return;
+    var toastEl = document.getElementById('dem-toast');
+    if (!toastEl) return;
+    toastEl.textContent = msg;
+    toastEl.classList.add('vis');
+    clearTimeout(notificarPlanta._t);
+    notificarPlanta._t = setTimeout(function () {
+      toastEl.classList.remove('vis');
+    }, 3200);
+  }
+
+  var ALTURAS_TOM = {
+    baixa: { nome: 'Baixa', m: '0,30 m', prox: 'media' },
+    media: { nome: 'Média', m: '1,20 m', prox: 'alta'  },
+    alta:  { nome: 'Alta',  m: '2,00 m', prox: 'baixa' }
+  };
+
+  function normAlturaTom(a, def) {
+    return ALTURAS_TOM[a] ? a : (ALTURAS_TOM[def] ? def : 'baixa');
+  }
+
+  function alturaPadraoTug(tipoComodo) {
+    return (tipoComodo === 'cozinha' || tipoComodo === 'banheiro' || tipoComodo === 'servico') ? 'media' : 'baixa';
+  }
+
+  function ehArCond(ln) {
+    return /(^|[\s-])ar([\s-]|$)|ar-?cond|split/.test(ln);
+  }
+
+  function alturaPadraoTue(nome) {
+    var ln = String(nome || '').toLowerCase();
+    if (ln.indexOf('chuveiro') >= 0 || ehArCond(ln)) return 'alta';
+    return 'media';
+  }
+
+  function simboloTomadaSvg(alt, cor, ehTue) {
+    var a = normAlturaTom(alt, 'baixa');
+    var out = '';
+    if (ehTue) {
+      // Borda dupla concêntrica de destaque para TUE (circuito dedicado)
+      out += '<polygon points="0,-7.1 -6.2,4.5 6.2,4.5" fill="none" stroke="' + cor + '" stroke-width="0.95" stroke-opacity="0.92"/>';
+    }
+    if (a === 'alta') {
+      out += '<polygon points="0,-4.8 -4.2,3.2 4.2,3.2" fill="' + cor + '" stroke="' + cor + '" stroke-width="1.15"/>';
+    } else if (a === 'media') {
+      out += '<polygon points="0,-4.8 -4.2,3.2 0,3.2" fill="' + cor + '"/>' +
+        '<polygon points="0,-4.8 -4.2,3.2 4.2,3.2" fill="none" stroke="' + cor + '" stroke-width="1.35"/>';
+    } else {
+      // baixa (0,30 m): triângulo vazado NBR 5444
+      out += '<polygon points="0,-4.8 -4.2,3.2 4.2,3.2" fill="none" stroke="' + cor + '" stroke-width="1.35"/>';
+    }
+    return out;
+  }
+
+  function clonarPos(p) {
+    if (!p || !isFinite(parseFloat(p.rx)) || !isFinite(parseFloat(p.ry))) return null;
+    var obj = { rx: +parseFloat(p.rx).toFixed(3), ry: +parseFloat(p.ry).toFixed(3) };
+    if (ALTURAS_TOM[p.alt]) obj.alt = p.alt;
+    return obj;
+  }
+
+  function opcoesLargAberturaHtml(tipo) {
+    if (tipo === 'sanfonada') {
+      return '<option value="0.6">0,60m</option>' +
+        '<option value="0.8">0,80m</option>' +
+        '<option value="1">1,00m</option>';
+    }
+    if (tipo === 'portao') {
+      return '<option value="2">2,00m</option>' +
+        '<option value="2.5" selected>2,50m</option>' +
+        '<option value="3">3,00m</option>' +
+        '<option value="3.5">3,50m</option>' +
+        '<option value="4">4,00m</option>';
+    }
+    return '<option value="0.6">0,60m</option>' +
+      '<option value="0.8">0,80m</option>' +
+      '<option value="0.9">0,90m</option>' +
+      '<option value="1">1,00m</option>' +
+      '<option value="1.2">1,20m</option>' +
+      '<option value="1.5">1,50m</option>' +
+      '<option value="2">2,00m</option>' +
+      '<option value="2.5">2,50m</option>';
+  }
+
+  function normalizarAbertura(ab) {
+    if (!ab || typeof ab !== 'object') return null;
+    var tipo = (ab.tipo === 'janela' || ab.tipo === 'vao' || ab.tipo === 'sanfonada' || ab.tipo === 'portao') ? ab.tipo : 'porta';
+    var parede = (ab.parede === 'topo' || ab.parede === 'base' || ab.parede === 'esq' || ab.parede === 'dir')
+      ? ab.parede : 'base';
+    var pos = isFinite(parseFloat(ab.pos)) ? clamp(+parseFloat(ab.pos).toFixed(3), 0.05, 0.95) : 0.5;
+    var largDef = tipo === 'portao' ? 2.5 : (tipo === 'janela' ? 1.2 : (tipo === 'vao' ? 1.0 : 0.8));
+    var larg = isFinite(parseFloat(ab.larg)) ? clamp(+parseFloat(ab.larg).toFixed(2), 0.4, 4.5) : largDef;
+    var sentido = parseInt(ab.sentido, 10) === -1 ? -1 : 1;
+    var giro = parseInt(ab.giro, 10) === -1 ? -1 : 1; // 1 = para dentro do cômodo, -1 = para fora
+    return { tipo: tipo, parede: parede, pos: pos, larg: larg, sentido: sentido, giro: giro };
+  }
+
+  function ciclarAberturaPorta(ab) {
+    var s = parseInt(ab.sentido, 10) === -1 ? -1 : 1;
+    var g = parseInt(ab.giro, 10) === -1 ? -1 : 1;
+    // 4 combinações: (1,1) -> (-1,1) -> (1,-1) -> (-1,-1) -> (1,1)
+    if (s === 1 && g === 1)       { ab.sentido = -1; ab.giro = 1; }
+    else if (s === -1 && g === 1) { ab.sentido = 1;  ab.giro = -1; }
+    else if (s === 1 && g === -1) { ab.sentido = -1; ab.giro = -1; }
+    else                          { ab.sentido = 1;  ab.giro = 1; }
+  }
+
+  function aberturasPadraoComodo(tipo, largM, compM) {
+    var l = Math.max(0.6, num(largM, 3));
+    var c = Math.max(0.6, num(compM, 3));
+    var arr = [];
+    if (tipo === 'sala') {
+      arr.push({ tipo: 'porta',  parede: 'base', pos: 0.24, larg: Math.min(0.8, +(l - 0.2).toFixed(2)), sentido: 1 });
+      arr.push({ tipo: 'janela', parede: 'topo', pos: 0.50, larg: Math.min(1.4, +(l - 0.3).toFixed(2)), sentido: 1 });
+    } else if (tipo === 'quarto') {
+      arr.push({ tipo: 'porta',  parede: 'base', pos: 0.26, larg: Math.min(0.8, +(l - 0.2).toFixed(2)), sentido: 1 });
+      arr.push({ tipo: 'janela', parede: 'topo', pos: 0.50, larg: Math.min(1.2, +(l - 0.3).toFixed(2)), sentido: 1 });
+    } else if (tipo === 'cozinha') {
+      arr.push({ tipo: 'porta',  parede: 'esq',  pos: 0.28, larg: Math.min(0.8, +(c - 0.2).toFixed(2)), sentido: 1 });
+      arr.push({ tipo: 'janela', parede: 'base', pos: 0.55, larg: Math.min(1.2, +(l - 0.3).toFixed(2)), sentido: 1 });
+    } else if (tipo === 'banheiro') {
+      arr.push({ tipo: 'porta',  parede: 'base', pos: 0.34, larg: Math.min(0.6, +(l - 0.2).toFixed(2)), sentido: 1 });
+      arr.push({ tipo: 'janela', parede: 'topo', pos: 0.50, larg: Math.min(0.6, +(l - 0.25).toFixed(2)), sentido: 1 });
+    } else if (tipo === 'servico') {
+      arr.push({ tipo: 'porta',  parede: 'esq',  pos: 0.34, larg: Math.min(0.8, +(c - 0.2).toFixed(2)), sentido: 1 });
+      arr.push({ tipo: 'janela', parede: 'dir',  pos: 0.50, larg: Math.min(1.0, +(c - 0.3).toFixed(2)), sentido: 1 });
+    }
+    return arr.map(normalizarAbertura).filter(Boolean);
+  }
+
+  function geomAbertura(ab, w, h, escala) {
+    var horiz = (ab.parede === 'topo' || ab.parede === 'base');
+    var wallLen = horiz ? w : h;
+    var L = Math.max(12, Math.min(num(ab.larg, 0.8) * escala, Math.max(12, wallLen - 8)));
+    var half = L / 2;
+    var centro = clamp(num(ab.pos, 0.5) * wallLen, half + 4, Math.max(half + 4, wallLen - half - 4));
+    var cx, cy, ang;
+    if (ab.parede === 'topo')      { cx = centro; cy = 0;      ang = 0; }
+    else if (ab.parede === 'base') { cx = centro; cy = h;      ang = 180; }
+    else if (ab.parede === 'esq')  { cx = 0;      cy = centro; ang = -90; }
+    else                           { cx = w;      cy = centro; ang = 90; }
+    return { L: L, half: half, cx: cx, cy: cy, ang: ang, wallLen: wallLen };
+  }
+
+  function desenharAberturaSvg(ab, w, h, escala, origIdx, abIdx, salaX, salaY) {
+    var g = geomAbertura(ab, w, h, escala);
+    var half = g.half, L = g.L;
+    var ax = (salaX || 0) + g.cx;
+    var ay = (salaY || 0) + g.cy;
+    var ehSel = !!(itemSel && itemSel.tipo === 'abertura' && itemSel.origIdx === origIdx && itemSel.abIdx === abIdx);
+    var sentTxt = (ab.sentido === -1 ? 'Dir' : 'Esq') + ' • ' + (ab.giro === -1 ? 'Fora' : 'Dentro');
+    var titulo = ab.tipo === 'porta'
+      ? ('Porta ' + fmt(ab.larg, 2) + ' m (' + ab.parede + ' • ' + sentTxt + ') — Arraste na parede • Clique seleciona/alterna abertura • Botão direito remove')
+      : (ab.tipo === 'portao'
+        ? ('Portão de correr ' + fmt(ab.larg, 2) + ' m + social 0,80 m (' + ab.parede + ' • Corre ' + (ab.sentido === -1 ? 'Esq' : 'Dir') + ' • Social ' + (ab.giro === -1 ? 'Fora' : 'Dentro') + ') — Arraste na parede • Clique seleciona/alterna • Botão direito remove')
+        : (ab.tipo === 'sanfonada'
+          ? ('Porta sanfonada ' + fmt(ab.larg, 2) + ' m (' + ab.parede + ' • Recolhe ' + (ab.sentido === -1 ? 'Dir' : 'Esq') + ') — Arraste na parede • Clique seleciona/inverte recolhimento • Botão direito remove')
+          : (ab.tipo === 'vao'
+            ? ('Vão livre ' + fmt(ab.larg, 2) + ' m (' + ab.parede + ') — Arraste na parede • Clique alterna largura • Botão direito remove')
+            : ('Janela ' + fmt(ab.larg, 2) + ' m (' + ab.parede + ') — Arraste ao longo da parede • Clique alterna largura • Botão direito remove'))));
+    var hitYTop = -18, hitYBot = 18;
+    if (ab.tipo === 'porta') {
+      var giroHit = ab.giro === -1 ? -1 : 1;
+      var leafYHit = giroHit * L;
+      hitYTop = Math.min(-18, leafYHit - 8);
+      hitYBot = Math.max(18, leafYHit + 8);
+    } else if (ab.tipo === 'portao') {
+      var lSocHit = Math.min(0.8 * escala, L * 0.45);
+      var giroSocHit = ab.giro === -1 ? -1 : 1;
+      var leafYSocHit = giroSocHit * lSocHit;
+      hitYTop = Math.min(-18, leafYSocHit - 8);
+      hitYBot = Math.max(18, leafYSocHit + 8);
+    }
+    var out = '<g class="dem-abertura" data-orig-idx="' + origIdx + '" data-ab-idx="' + abIdx +
+      '" data-ab-tipo="' + ab.tipo + '" data-ab-parede="' + ab.parede + '" data-ax="' + r1(ax) + '" data-ay="' + r1(ay) + '" data-ang="' + g.ang +
+      '" transform="translate(' + r1(ax) + ',' + r1(ay) + ') rotate(' + g.ang + ')" style="cursor:move;touch-action:none;">' +
+      '<title>' + esc(titulo) + '</title>' +
+      '<rect x="' + r1(-half - 10) + '" y="' + r1(hitYTop) + '" width="' + r1(L + 20) + '" height="' + r1(hitYBot - hitYTop) + '" fill="transparent" pointer-events="all"/>' +
+      // Recorte amplo (6,8 px) para abrir limpo tanto paredes simples quanto divisas encostadas/sobrepostas entre 2 cômodos
+      '<line x1="' + r1(-half) + '" y1="0" x2="' + r1(half) + '" y2="0" stroke="#0f172a" stroke-width="6.8"/>';
+    if (ab.tipo === 'porta') {
+      var sent = ab.sentido === -1 ? -1 : 1;
+      var giro = ab.giro === -1 ? -1 : 1;
+      var hx = sent === 1 ? -half : half;
+      var ox = sent === 1 ? half : -half;
+      var leafY = giro * L;
+      var sweep = (sent * giro === 1) ? 0 : 1;
+      var corFolha = ehSel ? '#ffd700' : '#f8fafc';
+      var corArco = ehSel ? '#facc15' : '#94a3b8';
+      var corBat = ehSel ? '#ffd700' : '#e2e8f0';
+      out += '<line x1="' + r1(-half) + '" y1="-3.2" x2="' + r1(-half) + '" y2="3.2" stroke="' + corBat + '" stroke-width="1.6"/>' +
+        '<line x1="' + r1(half) + '" y1="-3.2" x2="' + r1(half) + '" y2="3.2" stroke="' + corBat + '" stroke-width="1.6"/>' +
+        '<line x1="' + r1(hx) + '" y1="0" x2="' + r1(hx) + '" y2="' + r1(leafY) + '" stroke="' + corFolha + '" stroke-width="' + (ehSel ? '2.4' : '2') + '"/>' +
+        '<path d="M ' + r1(hx) + ' ' + r1(leafY) + ' A ' + r1(L) + ' ' + r1(L) + ' 0 0 ' + sweep + ' ' + r1(ox) + ' 0" ' +
+        'fill="none" stroke="' + corArco + '" stroke-width="' + (ehSel ? '1.4' : '1.15') + '" stroke-dasharray="3 2"/>';
+    } else if (ab.tipo === 'portao') {
+      var dirP = ab.sentido === -1 ? -1 : 1;
+      var giroP = ab.giro === -1 ? -1 : 1;
+      var corPortao = ehSel ? '#ffd700' : '#f59e0b';
+      var corPilar = ehSel ? '#ffd700' : '#e2e8f0';
+      var corSocFolha = ehSel ? '#ffd700' : '#f8fafc';
+      var corSocArco = ehSel ? '#facc15' : '#94a3b8';
+      // Portinha social embutida de 0,80 m (no lado oposto ao sentido de deslizamento)
+      var lSoc = Math.max(10, Math.min(0.8 * escala, L * 0.45));
+      var hxSoc = dirP === 1 ? (-half + 2) : (half - 2);
+      var oxSoc = dirP === 1 ? (hxSoc + lSoc) : (hxSoc - lSoc);
+      var leafYSoc = giroP * lSoc;
+      var sweepSoc = (dirP * giroP === 1) ? 0 : 1;
+      // Seta de deslizamento posicionada na parte principal do portão (fora da portinha social)
+      var xCentroMain = dirP === 1 ? ((oxSoc + (half - 2)) / 2) : (((-half + 2) + oxSoc) / 2);
+      var meiaSeta = Math.max(8, Math.min(18, (L - lSoc) * 0.28));
+      var setaX1 = xCentroMain - dirP * meiaSeta;
+      var setaX2 = xCentroMain + dirP * meiaSeta;
+      var ponta1 = setaX2 - dirP * 5;
+      var ySeta = giroP === 1 ? -6.8 : 6.8;
+      out += '<rect x="' + r1(-half - 2) + '" y="-4.5" width="4" height="9" rx="0.8" fill="' + corPilar + '"/>' +
+        '<rect x="' + r1(half - 2) + '" y="-4.5" width="4" height="9" rx="0.8" fill="' + corPilar + '"/>' +
+        // Trilho + folha do portão de correr
+        '<line x1="' + r1(-half + 2) + '" y1="-2.2" x2="' + r1(half - 2) + '" y2="-2.2" stroke="' + corPortao + '" stroke-width="' + (ehSel ? '2.4' : '2') + '"/>' +
+        '<line x1="' + r1(-half + 2) + '" y1="2.2" x2="' + r1(half - 2) + '" y2="2.2" stroke="' + corPortao + '" stroke-width="1.3" stroke-dasharray="4 2"/>' +
+        // Batente interno da portinha social (0,80 m) + folha e arco 90°
+        '<line x1="' + r1(oxSoc) + '" y1="-3.4" x2="' + r1(oxSoc) + '" y2="3.4" stroke="' + corPilar + '" stroke-width="1.6"/>' +
+        '<line x1="' + r1(hxSoc) + '" y1="0" x2="' + r1(hxSoc) + '" y2="' + r1(leafYSoc) + '" stroke="' + corSocFolha + '" stroke-width="' + (ehSel ? '2.2' : '1.8') + '"/>' +
+        '<path d="M ' + r1(hxSoc) + ' ' + r1(leafYSoc) + ' A ' + r1(lSoc) + ' ' + r1(lSoc) + ' 0 0 ' + sweepSoc + ' ' + r1(oxSoc) + ' 0" ' +
+        'fill="none" stroke="' + corSocArco + '" stroke-width="' + (ehSel ? '1.35' : '1.1') + '" stroke-dasharray="3 2"/>' +
+        // Seta indicando sentido de correr do portão
+        '<line x1="' + r1(setaX1) + '" y1="' + r1(ySeta) + '" x2="' + r1(setaX2) + '" y2="' + r1(ySeta) + '" stroke="' + corPortao + '" stroke-width="1.2"/>' +
+        '<polyline points="' + r1(ponta1) + ',' + r1(ySeta - 2.4) + ' ' + r1(setaX2) + ',' + r1(ySeta) + ' ' + r1(ponta1) + ',' + r1(ySeta + 2.4) + '" fill="none" stroke="' + corPortao + '" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else if (ab.tipo === 'sanfonada') {
+      var sentS = ab.sentido === -1 ? -1 : 1;
+      var dirS = sentS === 1 ? 1 : -1;
+      var startX = sentS === 1 ? -half : half;
+      var endX = -startX;
+      var spanS = L * 0.68;
+      var tipX = startX + dirS * spanS;
+      var nDobras = clamp(Math.round(L / 10), 4, 8);
+      var stepX = spanS / nDobras;
+      var amp = 4.2;
+      var pts = [r1(startX) + ',0'];
+      for (var di = 0; di < nDobras; di++) {
+        var midX = startX + dirS * (di + 0.5) * stepX;
+        var peakY = (di % 2 === 0) ? -amp : amp;
+        pts.push(r1(midX) + ',' + r1(peakY));
+      }
+      pts.push(r1(tipX) + ',0');
+      var corSanf = ehSel ? '#ffd700' : '#f8fafc';
+      var corBatS = ehSel ? '#ffd700' : '#e2e8f0';
+      var corTrilho = ehSel ? '#facc15' : '#94a3b8';
+      out += '<line x1="' + r1(startX) + '" y1="-3.6" x2="' + r1(startX) + '" y2="3.6" stroke="' + corBatS + '" stroke-width="2.4"/>' +
+        '<line x1="' + r1(endX) + '" y1="-3.4" x2="' + r1(endX) + '" y2="3.4" stroke="' + corBatS + '" stroke-width="1.6"/>' +
+        '<line x1="' + r1(tipX) + '" y1="0" x2="' + r1(endX) + '" y2="0" stroke="' + corTrilho + '" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
+        '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + corSanf + '" stroke-width="' + (ehSel ? '2.1' : '1.7') + '" stroke-linejoin="miter" stroke-linecap="round"/>' +
+        '<line x1="' + r1(tipX) + '" y1="-2.8" x2="' + r1(tipX) + '" y2="2.8" stroke="' + corSanf + '" stroke-width="1.5"/>';
+    } else if (ab.tipo === 'vao') {
+      var corVao = ehSel ? '#ffd700' : 'currentColor';
+      out += '<line x1="' + r1(-half) + '" y1="-3.4" x2="' + r1(-half) + '" y2="3.4" stroke="' + corVao + '" stroke-width="1.8"/>' +
+        '<line x1="' + r1(half) + '" y1="-3.4" x2="' + r1(half) + '" y2="3.4" stroke="' + corVao + '" stroke-width="1.8"/>' +
+        '<line x1="' + r1(-half + 1.5) + '" y1="-2.2" x2="' + r1(half - 1.5) + '" y2="-2.2" stroke="' + corVao + '" stroke-opacity="' + (ehSel ? '0.85' : '0.35') + '" stroke-width="1" stroke-dasharray="3 3"/>' +
+        '<line x1="' + r1(-half + 1.5) + '" y1="2.2" x2="' + r1(half - 1.5) + '" y2="2.2" stroke="' + corVao + '" stroke-opacity="' + (ehSel ? '0.85' : '0.35') + '" stroke-width="1" stroke-dasharray="3 3"/>';
+    } else {
+      var corJan = ehSel ? '#ffd700' : '#38bdf8';
+      out += '<line x1="' + r1(-half) + '" y1="-2.1" x2="' + r1(half) + '" y2="-2.1" stroke="' + corJan + '" stroke-width="' + (ehSel ? '1.6' : '1.2') + '"/>' +
+        '<line x1="' + r1(-half) + '" y1="2.1" x2="' + r1(half) + '" y2="2.1" stroke="' + corJan + '" stroke-width="' + (ehSel ? '1.6' : '1.2') + '"/>' +
+        '<line x1="' + r1(-half) + '" y1="0" x2="' + r1(half) + '" y2="0" stroke="#e0f2fe" stroke-width="1.2"/>' +
+        '<line x1="' + r1(-half) + '" y1="-2.8" x2="' + r1(-half) + '" y2="2.8" stroke="' + corJan + '" stroke-width="1.5"/>' +
+        '<line x1="' + r1(half) + '" y1="-2.8" x2="' + r1(half) + '" y2="2.8" stroke="' + corJan + '" stroke-width="1.5"/>';
+    }
+    out += '</g>';
+    return out;
+  }
+
+  function exportarLayout(r) {
+    var comodos = (r && Array.isArray(r.comodos)) ? r.comodos.map(function (c, origIdx) {
+      var o = (c && c.orig) || {};
+      var cid = garantirIdComodo(o);
+      return {
+        id: cid || null,
+        nome: o.nome || '',
+        tipo: o.tipo || '',
+        ordem: origIdx,
+        x: isFinite(parseFloat(o.x)) ? +parseFloat(o.x).toFixed(2) : null,
+        y: isFinite(parseFloat(o.y)) ? +parseFloat(o.y).toFixed(2) : null,
+        luzPos: clonarPos(o.luzPos),
+        luzCmd: o.luzCmd ? String(o.luzCmd).slice(0, 10) : null,
+        luzExtras: Array.isArray(o.luzExtras) ? o.luzExtras.filter(Boolean).map(function (le) {
+          var rx = parseFloat(le.rx), ry = parseFloat(le.ry);
+          return {
+            rx: isFinite(rx) ? +clamp(rx, 0.08, 0.92).toFixed(3) : 0.65,
+            ry: isFinite(ry) ? +clamp(ry, 0.12, 0.88).toFixed(3) : 0.5,
+            cmd: le.cmd ? String(le.cmd).slice(0, 10) : (o.luzCmd ? String(o.luzCmd).slice(0, 10) : 'a')
+          };
+        }) : null,
+        rotuloPos: clonarPos(o.rotuloPos),
+        tugsPos: Array.isArray(o.tugsPos) ? (function (arr) {
+          var res = [];
+          for (var ti = 0; ti < arr.length; ti++) res.push(clonarPos(arr[ti]));
+          return res;
+        })(o.tugsPos) : null,
+        aberturas: Array.isArray(o.aberturas) ? o.aberturas.map(normalizarAbertura).filter(Boolean) : null
+      };
+    }) : [];
+    var tues = (r && Array.isArray(r.tues)) ? r.tues.map(function (t) {
+      var o = (t && t.orig) || {};
+      return {
+        nome: o.nome || '',
+        x: isFinite(parseFloat(o.x)) ? +parseFloat(o.x).toFixed(3) : null,
+        y: isFinite(parseFloat(o.y)) ? +parseFloat(o.y).toFixed(3) : null,
+        alt: ALTURAS_TOM[o.alt] ? o.alt : null
+      };
+    }) : [];
+    var qdc = (r && r.qdcPos && isFinite(parseFloat(r.qdcPos.x)) && isFinite(parseFloat(r.qdcPos.y)))
+      ? { x: +parseFloat(r.qdcPos.x).toFixed(2), y: +parseFloat(r.qdcPos.y).toFixed(2) }
+      : (qdcPosMem ? { x: +qdcPosMem.x.toFixed(2), y: +qdcPosMem.y.toFixed(2) } : null);
+    var legenda = (r && r.legendaPos && isFinite(parseFloat(r.legendaPos.x)) && isFinite(parseFloat(r.legendaPos.y)))
+      ? { x: +parseFloat(r.legendaPos.x).toFixed(2), y: +parseFloat(r.legendaPos.y).toFixed(2) }
+      : (legendaPosMem ? { x: +legendaPosMem.x.toFixed(2), y: +legendaPosMem.y.toFixed(2) } : null);
+    var intsSrc = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+    var interruptores = Array.isArray(intsSrc) ? intsSrc.filter(Boolean).map(function (it) {
+      return {
+        tipo: TIPOS_INT[it.tipo] ? it.tipo : 'simples',
+        cmd: String(it.cmd || 'a').slice(0, 10),
+        circ: String(it.circ || ''),
+        x: isFinite(parseFloat(it.x)) ? +parseFloat(it.x).toFixed(3) : 0,
+        y: isFinite(parseFloat(it.y)) ? +parseFloat(it.y).toFixed(3) : 0
+      };
+    }) : [];
+    return { qdc: qdc, legenda: legenda, conduites: mostrarConduites, fios: mostrarFios, nomes: mostrarNomes, interruptores: interruptores, comodos: comodos, tues: tues };
+  }
+
+  function salvarLayout(r) {
+    var lay = exportarLayout(r);
+    // Proteção contra sobrescrita acidental: não grava layout vazio por cima de dados válidos
+    if (!lay.comodos.length && !lay.interruptores.length) return lay;
+    var anterior = lerStorage(r);
+    if (anterior) {
+      // Preserva TUEs salvas anteriormente se o formulário atual ainda não as recarregou
+      if (!lay.tues.length && Array.isArray(anterior.tues) && anterior.tues.length) {
+        lay.tues = anterior.tues;
+      }
+      if (!lay.qdc && anterior.qdc) lay.qdc = anterior.qdc;
+      if (!lay.legenda && anterior.legenda) lay.legenda = anterior.legenda;
+    }
+    gravarStorage(lay, r);
+    return lay;
+  }
+
+  function aplicarLayout(r, lay) {
+    if (!r || !lay || typeof lay !== 'object') return false;
+    var aplicou = false;
+    if (lay.qdc && isFinite(parseFloat(lay.qdc.x)) && isFinite(parseFloat(lay.qdc.y))) {
+      qdcPosMem = { x: +parseFloat(lay.qdc.x).toFixed(2), y: +parseFloat(lay.qdc.y).toFixed(2) };
+      r.qdcPos = { x: qdcPosMem.x, y: qdcPosMem.y };
+      aplicou = true;
+    }
+    if (lay.legenda && isFinite(parseFloat(lay.legenda.x)) && isFinite(parseFloat(lay.legenda.y))) {
+      legendaPosMem = { x: +parseFloat(lay.legenda.x).toFixed(2), y: +parseFloat(lay.legenda.y).toFixed(2) };
+      r.legendaPos = { x: legendaPosMem.x, y: legendaPosMem.y };
+      aplicou = true;
+    }
+    if (typeof lay.conduites === 'boolean') {
+      mostrarConduites = lay.conduites;
+      aplicou = true;
+    }
+    if (typeof lay.fios === 'boolean') {
+      mostrarFios = lay.fios;
+      aplicou = true;
+    }
+    if (typeof lay.nomes === 'boolean') {
+      mostrarNomes = lay.nomes;
+      aplicou = true;
+    }
+    if (Array.isArray(lay.interruptores)) {
+      interruptoresMem = lay.interruptores.filter(Boolean).map(function (it) {
+        return {
+          tipo: TIPOS_INT[it.tipo] ? it.tipo : 'simples',
+          cmd: String(it.cmd || 'a').slice(0, 10),
+          circ: String(it.circ || ''),
+          x: isFinite(parseFloat(it.x)) ? +parseFloat(it.x).toFixed(3) : 0,
+          y: isFinite(parseFloat(it.y)) ? +parseFloat(it.y).toFixed(3) : 0
+        };
+      });
+      r.interruptores = interruptoresMem;
+      if (interruptoresMem.length) aplicou = true;
+    }
+    if (Array.isArray(r.comodos) && Array.isArray(lay.comodos)) {
+      // Casamento lay.comodos x r.comodos:
+      // Critério preferencial: id estável do cômodo (`c.orig.id === lc.id`).
+      // Fallback principal: nome + tipo normalizados.
+      // Critério secundário (desempate quando há dois cômodos com mesmo nome + tipo):
+      // ordem original preservada (campo `ordem` do layout salvo ou índice no array, respeitando a ordem relativa sem reuso).
+      var usadosLayComodos = Object.create(null);
+      var normNomeCom = function (v) { return String(v || '').trim().toLowerCase(); };
+      var normTipoCom = function (v) { return String(v || '').trim().toLowerCase(); };
+      var normIdCom = function (v) { return (v !== undefined && v !== null) ? String(v).trim() : ''; };
+      var escolherMelhorCand = function (cands) {
+        if (!cands.length) return -1;
+        if (cands.length === 1) return cands[0];
+        // Critério secundário estável: preserva a ordem relativa original (menor `ordem` ainda não utilizada)
+        var melhorIdx = cands[0];
+        var melhorOrd = Infinity;
+        for (var ci = 0; ci < cands.length; ci++) {
+          var jCand = cands[ci];
+          var itemCand = lay.comodos[jCand];
+          var ordCand = (itemCand && isFinite(parseInt(itemCand.ordem, 10))) ? parseInt(itemCand.ordem, 10) : jCand;
+          if (ordCand < melhorOrd) {
+            melhorOrd = ordCand;
+            melhorIdx = jCand;
+          }
+        }
+        return melhorIdx;
+      };
+
+      r.comodos.forEach(function (c, idx) {
+        if (!c || !c.orig) return;
+        var idAlvo = normIdCom(c.orig.id);
+        var nmAlvo = normNomeCom(c.orig.nome);
+        var tpAlvo = normTipoCom(c.orig.tipo);
+        var matchIdx = -1;
+
+        // 0) Critério preferencial: id estável do cômodo
+        if (idAlvo) {
+          for (var j0 = 0; j0 < lay.comodos.length; j0++) {
+            if (usadosLayComodos[j0] || !lay.comodos[j0]) continue;
+            if (normIdCom(lay.comodos[j0].id) === idAlvo) {
+              matchIdx = j0;
+              break;
+            }
+          }
+        }
+
+        // 1) Fallback principal: nome + tipo
+        if (matchIdx < 0) {
+          var candsNT = [];
+          for (var j = 0; j < lay.comodos.length; j++) {
+            if (usadosLayComodos[j] || !lay.comodos[j]) continue;
+            var lc = lay.comodos[j];
+            var lNm = normNomeCom(lc.nome);
+            var lTp = normTipoCom(lc.tipo);
+            if (lNm === nmAlvo && lTp && lTp === tpAlvo) {
+              candsNT.push(j);
+            }
+          }
+          matchIdx = escolherMelhorCand(candsNT);
+        }
+
+        // 2) Compatibilidade com layouts legados que não gravavam `tipo`: casa por nome
+        if (matchIdx < 0 && nmAlvo) {
+          var candsNome = [];
+          for (var j2 = 0; j2 < lay.comodos.length; j2++) {
+            if (usadosLayComodos[j2] || !lay.comodos[j2]) continue;
+            var lc2 = lay.comodos[j2];
+            if (normNomeCom(lc2.nome) === nmAlvo && !normTipoCom(lc2.tipo)) {
+              candsNome.push(j2);
+            }
+          }
+          matchIdx = escolherMelhorCand(candsNome);
+        }
+
+        // 3) Último fallback: mesmo índice (somente se ainda não usado e sem conflito de tipo)
+        if (matchIdx < 0 && !usadosLayComodos[idx] && lay.comodos[idx]) {
+          var lcIdx = lay.comodos[idx];
+          var lTpIdx = normTipoCom(lcIdx.tipo);
+          if (!lTpIdx || !tpAlvo || lTpIdx === tpAlvo) {
+            matchIdx = idx;
+          }
+        }
+
+        if (matchIdx < 0) {
+          garantirIdComodo(c.orig);
+          return;
+        }
+        usadosLayComodos[matchIdx] = true;
+        var src = lay.comodos[matchIdx];
+        if (!src) return;
+        if (!idAlvo && normIdCom(src.id)) {
+          try { c.orig.id = normIdCom(src.id); } catch (_) {}
+        } else {
+          garantirIdComodo(c.orig);
+        }
+        if (src.x !== null && src.x !== undefined && isFinite(parseFloat(src.x))) { c.orig.x = +parseFloat(src.x).toFixed(2); aplicou = true; }
+        if (src.y !== null && src.y !== undefined && isFinite(parseFloat(src.y))) { c.orig.y = +parseFloat(src.y).toFixed(2); aplicou = true; }
+        if (src.luzPos) { c.orig.luzPos = clonarPos(src.luzPos); aplicou = true; }
+        if (src.luzCmd) { c.orig.luzCmd = String(src.luzCmd).slice(0, 10); aplicou = true; }
+        if (Array.isArray(src.luzExtras)) {
+          c.orig.luzExtras = src.luzExtras.filter(Boolean).map(function (le) {
+            var rx = parseFloat(le.rx), ry = parseFloat(le.ry);
+            return {
+              rx: isFinite(rx) ? +clamp(rx, 0.08, 0.92).toFixed(3) : 0.65,
+              ry: isFinite(ry) ? +clamp(ry, 0.12, 0.88).toFixed(3) : 0.5,
+              cmd: le.cmd ? String(le.cmd).slice(0, 10) : 'a'
+            };
+          });
+          if (c.orig.luzExtras.length) aplicou = true;
+        }
+        if (src.rotuloPos) { c.orig.rotuloPos = clonarPos(src.rotuloPos); aplicou = true; }
+        if (Array.isArray(src.tugsPos)) {
+          var tugsRest = [];
+          for (var ti2 = 0; ti2 < src.tugsPos.length; ti2++) tugsRest.push(clonarPos(src.tugsPos[ti2]));
+          c.orig.tugsPos = tugsRest;
+          aplicou = true;
+        }
+        if (Array.isArray(src.aberturas)) { c.orig.aberturas = src.aberturas.map(normalizarAbertura).filter(Boolean); aplicou = true; }
+      });
+    }
+    if (Array.isArray(r.tues) && Array.isArray(lay.tues)) {
+      r.tues.forEach(function (t, idx) {
+        if (!t || !t.orig) return;
+        var src = lay.tues[idx];
+        if (!src || (src.nome && t.orig.nome && src.nome !== t.orig.nome)) {
+          src = null;
+          for (var j = 0; j < lay.tues.length; j++) {
+            if (lay.tues[j] && lay.tues[j].nome === t.orig.nome) { src = lay.tues[j]; break; }
+          }
+        }
+        if (!src) return;
+        if (src.x !== null && src.x !== undefined && isFinite(parseFloat(src.x))) { t.orig.x = +parseFloat(src.x).toFixed(3); aplicou = true; }
+        if (src.y !== null && src.y !== undefined && isFinite(parseFloat(src.y))) { t.orig.y = +parseFloat(src.y).toFixed(3); aplicou = true; }
+        if (ALTURAS_TOM[src.alt]) { t.orig.alt = src.alt; aplicou = true; }
+      });
+    }
+    return aplicou;
+  }
+
+  function restaurarLayout(r) {
+    var lay = lerStorage(r);
+    if (!lay) return false;
+    return aplicarLayout(r, lay);
+  }
+
+  function salvarBackupLayout(r) {
+    var snap = exportarLayout(r);
+    if (!layoutTemDados(snap)) {
+      snap = lerStorage(r);
+    }
+    if (!layoutTemDados(snap)) return false;
+    snap.salvoEm = new Date().toISOString();
+    return gravarBackupStorage(snap, r);
+  }
+
+  function restaurarBackupLayout(r) {
+    var bak = lerBackupStorage(r);
+    if (!bak) return false;
+    itemSel = null;
+    hidratouMemoria = true;
+    var ok = aplicarLayout(r, bak);
+    if (ok) {
+      salvarLayout(r);
+    }
+    return ok;
+  }
+
+  function limparLayout(r) {
+    qdcPosMem = null;
+    legendaPosMem = null;
+    interruptoresMem = [];
+    intTipoSel = 'simples';
+    intCmdSel = 'a';
+    mostrarConduites = true;
+    mostrarFios = true;
+    mostrarNomes = true;
+    itemSel = null;
+    hidratouMemoria = true;
+    if (r) {
+      delete r.qdcPos;
+      delete r.legendaPos;
+      delete r.interruptores;
+      if (Array.isArray(r.comodos)) {
+        r.comodos.forEach(function (c) {
+          if (c && c.orig) {
+            delete c.orig.x; delete c.orig.y;
+            delete c.orig.luzPos; delete c.orig.luzCmd; delete c.orig.luzExtras; delete c.orig.rotuloPos; delete c.orig.tugsPos; delete c.orig.aberturas;
+          }
+        });
+      }
+      if (Array.isArray(r.tues)) {
+        r.tues.forEach(function (t) {
+          if (t && t.orig) { delete t.orig.x; delete t.orig.y; delete t.orig.alt; }
+        });
+      }
+    }
+    removerStorage(r);
+  }
+
+  function esc(s) {
+    return String(s === null || s === undefined ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function num(v, def) {
+    var n = parseFloat(v);
+    return isFinite(n) ? n : (def === undefined ? 0 : def);
+  }
+
+  function fmt(n, dec) {
+    return num(n, 0).toLocaleString('pt-BR', {
+      minimumFractionDigits: dec || 0,
+      maximumFractionDigits: dec || 0
+    });
+  }
+
+  function r1(n) { return Math.round(n * 10) / 10; }
+
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function quebrarTexto(texto, maxChars, maxLinhas) {
+    var palavras = String(texto || '').split(/\s+/).filter(Boolean);
+    var linhas = [], atual = '';
+    palavras.forEach(function (p) {
+      if ((atual + ' ' + p).trim().length <= maxChars) {
+        atual = (atual + ' ' + p).trim();
+      } else {
+        if (atual) linhas.push(atual);
+        atual = p;
+      }
+    });
+    if (atual) linhas.push(atual);
+    if (linhas.length > maxLinhas) {
+      linhas = linhas.slice(0, maxLinhas);
+      var ult = linhas[maxLinhas - 1];
+      linhas[maxLinhas - 1] = (ult.length > maxChars - 1 ? ult.slice(0, maxChars - 1) : ult) + '…';
+    }
+    return linhas;
+  }
+
+  function linha(x1, y1, x2, y2, extra) {
+    return '<line x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) +
+      '" stroke="currentColor" stroke-width="1.6"' + (extra || '') + '/>';
+  }
+
+  function texto(x, y, t, opts) {
+    opts = opts || {};
+    return '<text x="' + r1(x) + '" y="' + r1(y) + '" text-anchor="' + (opts.anchor || 'middle') +
+      '" font-size="' + (opts.fs || 11) + '" font-weight="' + (opts.b ? 700 : 400) +
+      '" fill="' + (opts.fill || 'currentColor') + '">' + esc(t) + '</text>';
+  }
+
+  function caixa(x, y, w, h, linhas, stroke) {
+    var s = '<rect x="' + r1(x) + '" y="' + r1(y) + '" width="' + r1(w) + '" height="' + r1(h) +
+      '" rx="6" fill="' + FILL_CAIXA + '" stroke="' + (stroke || 'currentColor') + '" stroke-width="1.5"/>';
+    var lh = 13;
+    var ty = y + (h - linhas.length * lh) / 2 + 10;
+    linhas.forEach(function (l, i) {
+      s += texto(x + w / 2, ty + i * lh, l.t, { fs: l.fs, b: l.b, fill: l.fill });
+    });
+    return s;
+  }
+
+  function vazio(msg) {
+    return '<div style="padding:14px;text-align:center;opacity:.75;font-size:13px;">' + esc(msg) + '</div>';
+  }
+
+  function mapearCircuitos(r) {
+    var mapa = {
+      ilum: '',
+      ilums: [],
+      seca: '',
+      cozinha: '',
+      servico: '',
+      banheiro: '',
+      tues: [],
+      gerais: [],
+      porTag: Object.create(null)
+    };
+    var circs = (r && Array.isArray(r.circuitos)) ? r.circuitos : [];
+    circs.forEach(function (c) {
+      if (!c) return;
+      var tag = 'C' + fmt(c.num, 0);
+      var nm = String(c.nome || '').toLowerCase();
+      var meta = String(c.tipo || c.categoria || c.grupo || c.uso || c.funcao || '').trim().toLowerCase();
+      var cat = '';
+
+      // 1) Metadados explícitos do circuito (prioridade)
+      if (c.ehTue === true || c.tue === true || meta === 'tue' || meta === 'especifico' || meta === 'específico') {
+        mapa.tues.push({ tag: tag, nome: nm });
+        cat = 'tue';
+      } else if (meta === 'ilum' || meta === 'iluminacao' || meta === 'iluminação' || meta === 'luz' || meta === 'lighting') {
+        if (!mapa.ilum) mapa.ilum = tag;
+        mapa.ilums.push(tag);
+        cat = 'ilum';
+      } else if (meta === 'cozinha' || meta === 'tug_cozinha') {
+        if (!mapa.cozinha) mapa.cozinha = tag;
+        cat = 'cozinha';
+      } else if (meta === 'servico' || meta === 'serviço' || meta === 'area_servico' || meta === 'tug_servico') {
+        if (!mapa.servico) mapa.servico = tag;
+        cat = 'servico';
+      } else if (meta === 'banheiro' || meta === 'wc' || meta === 'tug_banheiro') {
+        if (!mapa.banheiro) mapa.banheiro = tag;
+        cat = 'banheiro';
+      } else if (meta === 'seca' || meta === 'secas' || meta === 'tug' || meta === 'tug_seca' || meta === 'tomadas' || meta === 'tomada' || meta === 'geral' || meta === 'tomadas_gerais' || meta === 'tug_geral') {
+        if (!mapa.seca) mapa.seca = tag;
+        mapa.gerais.push({ tag: tag, nome: String(c.nome || ''), categoria: 'tug_geral' });
+        cat = 'seca';
+      }
+
+      // 2) Fallback por nome (compatibilidade)
+      if (!cat) {
+        if (nm.indexOf('ilumina') >= 0) {
+          if (!mapa.ilum) mapa.ilum = tag;
+          mapa.ilums.push(tag);
+          cat = 'ilum';
+        } else if (nm.indexOf('secas') >= 0) {
+          if (!mapa.seca) mapa.seca = tag;
+          cat = 'seca';
+        } else if (nm.indexOf('cozinha') >= 0) {
+          if (!mapa.cozinha) mapa.cozinha = tag;
+          cat = 'cozinha';
+        } else if (nm.indexOf('servi') >= 0) {
+          if (!mapa.servico) mapa.servico = tag;
+          cat = 'servico';
+        } else if (nm.indexOf('banheiro') >= 0) {
+          if (!mapa.banheiro) mapa.banheiro = tag;
+          cat = 'banheiro';
+        } else if (nm.indexOf('tue:') === 0) {
+          mapa.tues.push({ tag: tag, nome: nm });
+          cat = 'tue';
+        }
+      }
+
+      // 3) Fallback seguro final para circuitos personalizados -> tomadas gerais
+      if (!cat) {
+        mapa.gerais.push({ tag: tag, nome: String(c.nome || ''), categoria: 'tug_geral' });
+        if (!mapa.seca) mapa.seca = tag;
+        cat = 'tug_geral';
+      }
+
+      mapa.porTag[tag] = { tag: tag, nome: String(c.nome || ''), categoria: cat };
+    });
+    return mapa;
+  }
+
+  function obterInfoConcessionaria(r) {
+    var enelObj = (r && r.enel && typeof r.enel === 'object') ? r.enel
+      : (r && r.concessionaria && typeof r.concessionaria === 'object') ? r.concessionaria
+      : (r && r.rede && typeof r.rede === 'object') ? r.rede
+      : {};
+    var nomeCustom = '';
+    if (r) {
+      if (typeof r.rede === 'string' && r.rede.trim()) nomeCustom = r.rede.trim();
+      else if (r.rede && typeof r.rede === 'object' && r.rede.nome) nomeCustom = String(r.rede.nome).trim();
+      else if (typeof r.concessionaria === 'string' && r.concessionaria.trim()) nomeCustom = r.concessionaria.trim();
+      else if (r.concessionaria && typeof r.concessionaria === 'object' && r.concessionaria.nome) nomeCustom = String(r.concessionaria.nome).trim();
+      else if (typeof r.enel === 'string' && r.enel.trim()) nomeCustom = r.enel.trim();
+      else if (enelObj.concessionaria || enelObj.nome || enelObj.rede) {
+        nomeCustom = String(enelObj.concessionaria || enelObj.nome || enelObj.rede).trim();
+      }
+    }
+    var tituloRede = 'REDE ENEL CEARÁ';
+    var nomeCurto = 'Enel';
+    if (nomeCustom) {
+      var semPrefixo = nomeCustom.replace(/^rede\s+/i, '').trim() || nomeCustom;
+      tituloRede = /^rede\s+/i.test(nomeCustom) ? nomeCustom.toUpperCase() : ('REDE ' + nomeCustom.toUpperCase());
+      nomeCurto = semPrefixo;
+    }
+    return {
+      dados: enelObj,
+      tituloRede: tituloRede,
+      nomeCurto: nomeCurto
+    };
+  }
+
+  function circuitoDoComodo(tipo, mapa) {
+    if (tipo === 'cozinha') return mapa.cozinha;
+    if (tipo === 'servico') return mapa.servico;
+    if (tipo === 'banheiro') return mapa.banheiro;
+    return mapa.seca;
+  }
+
+  function vaDaTug(tipo, idx) {
+    if (tipo === 'banheiro') return 600;
+    if (tipo === 'cozinha' || tipo === 'servico') return idx < 3 ? 600 : 100;
+    return 100;
+  }
+
+  function orientacaoParede(rx, ry, largM, compM, w, h, halfLbl) {
+    var l = Math.max(0.1, num(largM, 1));
+    var c = Math.max(0.1, num(compM, 1));
+    var rxc = clamp(rx, 0, 1);
+    var ryc = clamp(ry, 0, 1);
+    var dEsq = rxc * l;
+    var dDir = (1 - rxc) * l;
+    var dTopo = ryc * c;
+    var dBase = (1 - ryc) * c;
+    var minD = Math.min(dEsq, dDir, dTopo, dBase);
+    var hl = halfLbl || 18;
+    var px = (w || 120) * rxc;
+    var ww = w || 120;
+    // Triângulo base aponta para cima (0°): gira para apontar sempre para DENTRO do cômodo
+    if (minD === dBase) {
+      var ancB = px < hl + 6 ? 'start' : (ww - px < hl + 6 ? 'end' : 'middle');
+      var lxB = ancB === 'start' ? -4 : (ancB === 'end' ? 4 : 0);
+      return { parede: 'base', ang: 0, lx: lxB, ly: -7.5, anchor: ancB };
+    }
+    if (minD === dTopo) {
+      var ancT = px < hl + 6 ? 'start' : (ww - px < hl + 6 ? 'end' : 'middle');
+      var lxT = ancT === 'start' ? -4 : (ancT === 'end' ? 4 : 0);
+      return { parede: 'topo', ang: 180, lx: lxT, ly: 12.5, anchor: ancT };
+    }
+    if (minD === dEsq) return { parede: 'esq', ang: 90, lx: 8, ly: 2.5, anchor: 'start' };
+    return { parede: 'dir', ang: -90, lx: -8, ly: 2.5, anchor: 'end' };
+  }
+
+  var QDC_REC_PAREDE = 6;   // 4,5 px (meia espessura do símbolo 9 px) + 1,5 px (meia linha da parede 2,6 px)
+  var QDC_REC_CANTO = 11.5; // 10 px (meio comprimento do símbolo 20 px) + 1,5 px (meia linha da parede)
+
+  function orientacaoQdc(qx, qy, salas, halfLbl) {
+    var hl = halfLbl || 22;
+    var list = Array.isArray(salas) ? salas : [];
+    // 1) Prioriza estritamente o cômodo que contém (qx, qy) para não confundir com o ambiente vizinho
+    var salaDentro = null;
+    for (var i = 0; i < list.length; i++) {
+      var sl = list[i];
+      if (qx >= sl.x && qx <= sl.x + sl.w && qy >= sl.y && qy <= sl.y + sl.h) {
+        salaDentro = sl;
+        break;
+      }
+    }
+    if (salaDentro) {
+      var o = orientacaoParede((qx - salaDentro.x) / salaDentro.w, (qy - salaDentro.y) / salaDentro.h,
+        salaDentro.lm, salaDentro.cm, salaDentro.w, salaDentro.h, hl);
+      if (o.parede === 'base') return { parede: 'base', ang: 0,   lx: o.lx, ly: -8.5, anchor: o.anchor, sala: salaDentro };
+      if (o.parede === 'topo') return { parede: 'topo', ang: 180, lx: o.lx, ly: 13.5, anchor: o.anchor, sala: salaDentro };
+      if (o.parede === 'esq')  return { parede: 'esq',  ang: 90,  lx: 9.5,  ly: 2.8,  anchor: 'start',  sala: salaDentro };
+      return { parede: 'dir', ang: -90, lx: -9.5, ly: 2.8, anchor: 'end', sala: salaDentro };
+    }
+    // 2) Fora de todos os cômodos: busca o segmento de parede mais próximo
+    var melhor = null, bestD = Infinity;
+    for (var j = 0; j < list.length; j++) {
+      var s = list[j];
+      var cx = clamp(qx, s.x, s.x + s.w);
+      var cy = clamp(qy, s.y, s.y + s.h);
+      var cands = [
+        { p: 'topo', d: Math.hypot(qx - cx, qy - s.y),         ang: 0,   lx: 0,    ly: -8.5, anchor: 'middle' },
+        { p: 'base', d: Math.hypot(qx - cx, qy - (s.y + s.h)), ang: 180, lx: 0,    ly: 13.5, anchor: 'middle' },
+        { p: 'esq',  d: Math.hypot(qx - s.x, qy - cy),         ang: -90, lx: -9.5, ly: 2.8,  anchor: 'end'    },
+        { p: 'dir',  d: Math.hypot(qx - (s.x + s.w), qy - cy), ang: 90,  lx: 9.5,  ly: 2.8,  anchor: 'start'  }
+      ];
+      for (var k = 0; k < cands.length; k++) {
+        if (cands[k].d < bestD) { bestD = cands[k].d; melhor = cands[k]; }
+      }
+    }
+    if (melhor) return { parede: melhor.p, ang: melhor.ang, lx: melhor.lx, ly: melhor.ly, anchor: melhor.anchor, sala: null };
+    return { parede: 'base', ang: 0, lx: 0, ly: -8.5, anchor: 'middle', sala: null };
+  }
+
+  function ajustarQdcFaceInterna(rawQx, rawQy, salas, escala, aplicarSnap) {
+    var list = Array.isArray(salas) ? salas : [];
+    var tolQ = clamp((escala || 75) * 0.18, 7, 14);
+    var passoQ = Math.max(2, (escala || 75) * 0.05);
+    var nx = rawQx, ny = rawQy, guiaQx = null, guiaQy = null;
+
+    // Identifica o cômodo que contém o ponteiro (face interna)
+    var sl = null;
+    for (var i = 0; i < list.length; i++) {
+      var s = list[i];
+      if (rawQx >= s.x && rawQx <= s.x + s.w && rawQy >= s.y && rawQy <= s.y + s.h) {
+        sl = s;
+        break;
+      }
+    }
+
+    if (sl) {
+      if (aplicarSnap) {
+        var alvoE = sl.x + QDC_REC_PAREDE;
+        var alvoD = sl.x + sl.w - QDC_REC_PAREDE;
+        var alvoT = sl.y + QDC_REC_PAREDE;
+        var alvoB = sl.y + sl.h - QDC_REC_PAREDE;
+        var dE = Math.abs(rawQx - alvoE), dD = Math.abs(rawQx - alvoD);
+        var dT = Math.abs(rawQy - alvoT), dB = Math.abs(rawQy - alvoB);
+        var minH = Math.min(dE, dD), minV = Math.min(dT, dB);
+        if (minH <= tolQ && minH <= minV) {
+          nx = dE <= dD ? alvoE : alvoD;
+          guiaQx = dE <= dD ? sl.x : (sl.x + sl.w);
+          ny = Math.round(rawQy / passoQ) * passoQ;
+        } else if (minV <= tolQ) {
+          ny = dT <= dB ? alvoT : alvoB;
+          guiaQy = dT <= dB ? sl.y : (sl.y + sl.h);
+          nx = Math.round(rawQx / passoQ) * passoQ;
+        } else {
+          nx = Math.round(rawQx / passoQ) * passoQ;
+          ny = Math.round(rawQy / passoQ) * passoQ;
+        }
+      }
+      // Garante que todo o corpo do QDC (H ou V) fique 100% dentro da face interna das 4 paredes do cômodo
+      var ori = orientacaoQdc(nx, ny, [sl], 22);
+      var ehVert = (ori.parede === 'esq' || ori.parede === 'dir');
+      var recX = Math.min(ehVert ? QDC_REC_PAREDE : QDC_REC_CANTO, sl.w / 2);
+      var recY = Math.min(ehVert ? QDC_REC_CANTO : QDC_REC_PAREDE, sl.h / 2);
+      nx = clamp(nx, sl.x + recX, sl.x + sl.w - recX);
+      ny = clamp(ny, sl.y + recY, sl.y + sl.h - recY);
+      return { x: nx, y: ny, guiaX: guiaQx, guiaY: guiaQy };
+    }
+
+    // Fora dos cômodos: encaixe suave pelo lado externo com a mesma folga de 6 px (sem invadir a parede)
+    if (aplicarSnap) {
+      var bestDxQ = tolQ + 1, snapQx = null;
+      var bestDyQ = tolQ + 1, snapQy = null;
+      for (var j = 0; j < list.length; j++) {
+        var sq = list[j];
+        if (rawQy >= sq.y - tolQ && rawQy <= sq.y + sq.h + tolQ) {
+          var extE = sq.x - QDC_REC_PAREDE, extD = sq.x + sq.w + QDC_REC_PAREDE;
+          if (Math.abs(rawQx - extE) <= tolQ && Math.abs(rawQx - extE) < bestDxQ) { bestDxQ = Math.abs(rawQx - extE); snapQx = extE; guiaQx = sq.x; }
+          if (Math.abs(rawQx - extD) <= tolQ && Math.abs(rawQx - extD) < bestDxQ) { bestDxQ = Math.abs(rawQx - extD); snapQx = extD; guiaQx = sq.x + sq.w; }
+        }
+        if (rawQx >= sq.x - tolQ && rawQx <= sq.x + sq.w + tolQ) {
+          var extT = sq.y - QDC_REC_PAREDE, extB = sq.y + sq.h + QDC_REC_PAREDE;
+          if (Math.abs(rawQy - extT) <= tolQ && Math.abs(rawQy - extT) < bestDyQ) { bestDyQ = Math.abs(rawQy - extT); snapQy = extT; guiaQy = sq.y; }
+          if (Math.abs(rawQy - extB) <= tolQ && Math.abs(rawQy - extB) < bestDyQ) { bestDyQ = Math.abs(rawQy - extB); snapQy = extB; guiaQy = sq.y + sq.h; }
+        }
+      }
+      nx = Math.max(QDC_REC_PAREDE, snapQx !== null ? snapQx : Math.round(rawQx / passoQ) * passoQ);
+      ny = Math.max(QDC_REC_PAREDE, snapQy !== null ? snapQy : Math.round(rawQy / passoQ) * passoQ);
+    }
+    return { x: nx, y: ny, guiaX: guiaQx, guiaY: guiaQy };
+  }
+
+  function posTextoLuz(cx, cy, w, h, halfLuzX) {
+    var ly = (cy > h - 24) ? -9.5 : 14.5;
+    var anchor = 'middle', lx = 0;
+    if (cx < halfLuzX + 6) {
+      anchor = 'start';
+      lx = Math.max(-cx + 6, -5);
+    } else if (cx > w - halfLuzX - 6) {
+      anchor = 'end';
+      lx = Math.min((w - cx) - 6, 5);
+    }
+    return { lx: lx, ly: ly, anchor: anchor };
+  }
+
+  function posPadraoTug(i, total, w, h) {
+    // Distribui tomadas encostadas nas paredes (rótulo agora fica voltado para dentro)
+    var yBot = h - 10;
+    var xSide = 10;
+    if (total === 1) return { x: w * 0.5, y: yBot, lado: 'b' };
+    if (total === 2) return { x: w * (i === 0 ? 0.28 : 0.72), y: yBot, lado: 'b' };
+    if (total === 3) {
+      if (i === 0) return { x: w * 0.26, y: yBot, lado: 'b' };
+      if (i === 1) return { x: w * 0.74, y: yBot, lado: 'b' };
+      return { x: w - xSide, y: clamp(h * 0.54, 44, h - 26), lado: 'r' };
+    }
+    if (i === 0) return { x: w * 0.26, y: yBot, lado: 'b' };
+    if (i === 1) return { x: w * 0.74, y: yBot, lado: 'b' };
+    var rest = i - 2;
+    var qtdSide = Math.ceil((total - 2) / 2);
+    var slot = Math.floor(rest / 2);
+    var frac = (slot + 1) / (qtdSide + 1);
+    var ySide = clamp(42 + frac * (h - 70), 42, h - 26);
+    if (rest % 2 === 0) return { x: w - xSide, y: ySide, lado: 'r' };
+    return { x: xSide, y: ySide, lado: 'l' };
+  }
+
+  /* ===================== ROTEAMENTO AUTOMÁTICO DE CONDUÍTES ================= */
+  var CORES_CIRCUITO = [
+    '#f59e0b', // C1 (Iluminação)
+    '#38bdf8', // C2 (TUGs Secas)
+    '#34d399', // C3 (TUGs Cozinha)
+    '#2dd4bf', // C4 (TUGs Serviço)
+    '#a78bfa', // C5 (TUGs Banheiro)
+    '#fb923c', // C6 (TUE 1)
+    '#f472b6', // C7 (TUE 2)
+    '#f87171', // C8 (TUE 3)
+    '#818cf8'  // C9+
+  ];
+
+  function corCircuitoConduite(tag, tipo, idx) {
+    var m = String(tag || '').match(/\d+/);
+    if (m) {
+      var n = Math.max(1, parseInt(m[0], 10));
+      return CORES_CIRCUITO[(n - 1) % CORES_CIRCUITO.length];
+    }
+    if (tipo === 'ilum') return CORES_CIRCUITO[0];
+    var i = isFinite(parseInt(idx, 10)) ? Math.max(0, parseInt(idx, 10)) : 0;
+    return CORES_CIRCUITO[i % CORES_CIRCUITO.length];
+  }
+
+  function simplificarOrtogonal(pts) {
+    if (!pts || pts.length <= 2) return pts || [];
+    var out = [pts[0]];
+    for (var i = 1; i < pts.length; i++) {
+      var prev = out[out.length - 1];
+      var cur = pts[i];
+      if (Math.abs(cur.x - prev.x) < 0.25 && Math.abs(cur.y - prev.y) < 0.25) continue;
+      if (out.length >= 2) {
+        var pp = out[out.length - 2];
+        var mesmoX = Math.abs(pp.x - prev.x) < 0.25 && Math.abs(prev.x - cur.x) < 0.25;
+        var mesmoY = Math.abs(pp.y - prev.y) < 0.25 && Math.abs(prev.y - cur.y) < 0.25;
+        if (mesmoX || mesmoY) {
+          out[out.length - 1] = cur;
+          continue;
+        }
+      }
+      out.push(cur);
+    }
+    return out;
+  }
+
+  function segInterceptaCaixa(x1, y1, x2, y2, bx1, by1, bx2, by2) {
+    var minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+    var minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+    return !(maxX < bx1 || minX > bx2 || maxY < by1 || minY > by2);
+  }
+
+  function suavizarDegrausOrtogonais(pts, maxDegrau, segBloqueado) {
+    var cur = simplificarOrtogonal(pts);
+    for (var pass = 0; pass < 3; pass++) {
+      var mudou = false;
+      for (var i = 0; i + 3 < cur.length; i++) {
+        var p0 = cur[i], p1 = cur[i + 1], p2 = cur[i + 2], p3 = cur[i + 3];
+        var h1 = Math.abs(p1.y - p0.y) < 0.25;
+        var v2 = Math.abs(p2.x - p1.x) < 0.25;
+        var h3 = Math.abs(p3.y - p2.y) < 0.25;
+        // Padrão H - V - H (degrau vertical curto)
+        if (h1 && v2 && h3 && Math.abs(p2.y - p1.y) <= maxDegrau) {
+          // Tenta alinhar p1..p2 em p0.y (se p3 não for o extremo ou se p3.y puder descer na ponta)
+          if (i + 3 < cur.length - 1) {
+            var cand1 = { x: p3.x, y: p0.y };
+            if (!segBloqueado(p0.x, p0.y, cand1.x, cand1.y) && !segBloqueado(cand1.x, cand1.y, p3.x, p3.y)) {
+              cur.splice(i + 1, 2, cand1);
+              cur = simplificarOrtogonal(cur);
+              mudou = true;
+              break;
+            }
+          }
+          if (i > 0) {
+            var cand2 = { x: p0.x, y: p3.y };
+            if (!segBloqueado(p0.x, p0.y, cand2.x, cand2.y) && !segBloqueado(cand2.x, cand2.y, p3.x, p3.y)) {
+              cur.splice(i + 1, 2, cand2);
+              cur = simplificarOrtogonal(cur);
+              mudou = true;
+              break;
+            }
+          }
+        }
+        var v1 = Math.abs(p1.x - p0.x) < 0.25;
+        var h2 = Math.abs(p2.y - p1.y) < 0.25;
+        var v3 = Math.abs(p3.x - p2.x) < 0.25;
+        // Padrão V - H - V (degrau horizontal curto)
+        if (v1 && h2 && v3 && Math.abs(p2.x - p1.x) <= maxDegrau) {
+          if (i + 3 < cur.length - 1) {
+            var cand3 = { x: p0.x, y: p3.y };
+            if (!segBloqueado(p0.x, p0.y, cand3.x, cand3.y) && !segBloqueado(cand3.x, cand3.y, p3.x, p3.y)) {
+              cur.splice(i + 1, 2, cand3);
+              cur = simplificarOrtogonal(cur);
+              mudou = true;
+              break;
+            }
+          }
+          if (i > 0) {
+            var cand4 = { x: p3.x, y: p0.y };
+            if (!segBloqueado(p0.x, p0.y, cand4.x, cand4.y) && !segBloqueado(cand4.x, cand4.y, p3.x, p3.y)) {
+              cur.splice(i + 1, 2, cand4);
+              cur = simplificarOrtogonal(cur);
+              mudou = true;
+              break;
+            }
+          }
+        }
+      }
+      if (!mudou) break;
+    }
+    return cur;
+  }
+
+  function recortarExtremosCirculo(pts, centroA, raioA, centroB, raioB) {
+    var out = simplificarOrtogonal(pts);
+    if (out.length < 2) return out;
+
+    function dentro(p, c, r) {
+      var dx = p.x - c.x, dy = p.y - c.y;
+      return (dx * dx + dy * dy) <= (r * r - 0.01);
+    }
+
+    function interSegCirculo(pIn, pOut, c, r) {
+      // Segmento estritamente horizontal ou vertical saindo de dentro (pIn) para fora (pOut) do círculo (c, r)
+      if (Math.abs(pOut.y - pIn.y) < 0.25) {
+        var dy = pIn.y - c.y;
+        var disc = Math.max(0, r * r - dy * dy);
+        var dx = Math.sqrt(disc);
+        var ix = (pOut.x >= pIn.x) ? (c.x + dx) : (c.x - dx);
+        var minX = Math.min(pIn.x, pOut.x), maxX = Math.max(pIn.x, pOut.x);
+        return { x: clamp(ix, minX, maxX), y: pIn.y };
+      } else {
+        var dx2 = pIn.x - c.x;
+        var disc2 = Math.max(0, r * r - dx2 * dx2);
+        var dy2 = Math.sqrt(disc2);
+        var iy = (pOut.y >= pIn.y) ? (c.y + dy2) : (c.y - dy2);
+        var minY = Math.min(pIn.y, pOut.y), maxY = Math.max(pIn.y, pOut.y);
+        return { x: pIn.x, y: clamp(iy, minY, maxY) };
+      }
+    }
+
+    // Recorta início na borda exata do círculo de origem (mesmo se o 1º segmento for curto ou tiver curva dentro do raio)
+    if (centroA && raioA > 0) {
+      while (out.length >= 2 && dentro(out[0], centroA, raioA) && dentro(out[1], centroA, raioA)) {
+        out.shift();
+      }
+      if (out.length >= 2 && dentro(out[0], centroA, raioA) && !dentro(out[1], centroA, raioA)) {
+        out[0] = interSegCirculo(out[0], out[1], centroA, raioA);
+      }
+    }
+
+    // Recorta fim na borda exata do círculo de destino
+    if (centroB && raioB > 0) {
+      while (out.length >= 2 && dentro(out[out.length - 1], centroB, raioB) && dentro(out[out.length - 2], centroB, raioB)) {
+        out.pop();
+      }
+      if (out.length >= 2 && dentro(out[out.length - 1], centroB, raioB) && !dentro(out[out.length - 2], centroB, raioB)) {
+        out[out.length - 1] = interSegCirculo(out[out.length - 1], out[out.length - 2], centroB, raioB);
+      }
+    }
+
+    return simplificarOrtogonal(out);
+  }
+
+  function avaliarInteracaoTrechos(x1, y1, x2, y2, trechos) {
+    var ehH = Math.abs(y2 - y1) < 0.25;
+    var minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+    var minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+    var colinear = 0, cruz = 0;
+    for (var i = 0; i < trechos.length; i++) {
+      var s = trechos[i];
+      if (ehH && s.ehH) {
+        if (Math.abs(y1 - s.y1) < 5.5) {
+          var ovX = Math.min(maxX, s.maxX) - Math.max(minX, s.minX);
+          if (ovX > 1.5) colinear++;
+        }
+      } else if (!ehH && !s.ehH) {
+        if (Math.abs(x1 - s.x1) < 5.5) {
+          var ovY = Math.min(maxY, s.maxY) - Math.max(minY, s.minY);
+          if (ovY > 1.5) colinear++;
+        }
+      } else if (ehH && !s.ehH) {
+        // H cruza V (ou encosta em T no meio)
+        if (s.x1 >= minX - 1.5 && s.x1 <= maxX + 1.5 && y1 >= s.minY - 1.5 && y1 <= s.maxY + 1.5) {
+          var pontaNoMeio = (Math.abs(x1 - s.x1) < 2 || Math.abs(x2 - s.x1) < 2) && (y1 > s.minY + 3 && y1 < s.maxY - 3);
+          if (pontaNoMeio) colinear++;
+          else cruz++;
+        }
+      } else {
+        // V cruza H (ou encosta em T no meio)
+        if (x1 >= s.minX - 1.5 && x1 <= s.maxX + 1.5 && s.y1 >= minY - 1.5 && s.y1 <= maxY + 1.5) {
+          var pontaNoMeioV = (Math.abs(y1 - s.y1) < 2 || Math.abs(y2 - s.y1) < 2) && (x1 > s.minX + 3 && x1 < s.maxX - 3);
+          if (pontaNoMeioV) colinear++;
+          else cruz++;
+        }
+      }
+    }
+    return { colinear: colinear, cruz: cruz };
+  }
+
+  // Áreas externas nominais (mm²) de condutores isolados PVC 750V (NBR NM 247-3) e seções úteis de eletrodutos PVC (NBR 15465)
+  function areaCondutorMm2(caboMm2) {
+    var b = parseFloat(caboMm2) || 2.5;
+    if (b <= 1.5) return 7.07;  // Ø ext ~3,0 mm
+    if (b <= 2.5) return 10.18; // Ø ext ~3,6 mm
+    if (b <= 4.0) return 13.85; // Ø ext ~4,2 mm
+    if (b <= 6.0) return 18.10; // Ø ext ~4,8 mm
+    if (b <= 10.0) return 30.19; // Ø ext ~6,2 mm
+    if (b <= 16.0) return 43.01; // Ø ext ~7,4 mm
+    return 66.48; // 25 mm² (Ø ext ~9,2 mm)
+  }
+
+  var ELETRODUTOS_NBR5410 = [
+    { bitola: 20, pol: '1/2"', areaInt: 165.1 }, // DN 20 (1/2") — D_int ~14,5 mm (corrugado NBR 15465)
+    { bitola: 25, pol: '3/4"', areaInt: 268.8 }, // DN 25 (3/4") — D_int ~18,5 mm (padrão residencial único)
+    { bitola: 32, pol: '1"',   areaInt: 452.4 }  // DN 32 (1")   — D_int ~24,0 mm
+  ];
+  var BITOLA_CONDUITE_PADRAO = 25; // Padrão único de obra: DN 25 mm (3/4"), dividindo em múltiplos conduítes nas caixas octogonais
+
+  function obterEletrodutoPorBitola(bitola) {
+    for (var i = 0; i < ELETRODUTOS_NBR5410.length; i++) {
+      if (ELETRODUTOS_NBR5410[i].bitola === bitola) return ELETRODUTOS_NBR5410[i];
+    }
+    return ELETRODUTOS_NBR5410[0];
+  }
+
+  function calcularFiosAreaCircuito(c, mapaCabos, tagIlum) {
+    if (!c) return { nFios: 0, area: 0 };
+    var nFios = (c.fases || 0) + (c.neutro || 0) + (c.terra || 0) +
+      (Array.isArray(c.paralelos) ? c.paralelos.length : 0) +
+      (Array.isArray(c.retornos) ? c.retornos.length : 0);
+    if (nFios <= 0) return { nFios: 0, area: 0 };
+    var caboDef = (c.tag === tagIlum || c.num === '1') ? 1.5 : 2.5;
+    var cabo = (mapaCabos && mapaCabos[c.tag]) ? mapaCabos[c.tag] : caboDef;
+    return { nFios: nFios, area: nFios * areaCondutorMm2(cabo) };
+  }
+
+  // Divide circuitos de um trecho em múltiplos conduítes paralelos de bitola única (Ø 20 mm),
+  // respeitando a taxa máxima de ocupação da NBR 5410 (6.2.11.1.6: 53% 1 fio, 31% 2 fios, 40% ≥3 fios)
+  function dividirCircsEmConduites(circsInfo, mapaCabos, tagIlum, bitolaPadrao) {
+    var list = Array.isArray(circsInfo) ? circsInfo.filter(Boolean) : [];
+    if (!list.length) return [];
+    var cond = obterEletrodutoPorBitola(bitolaPadrao || BITOLA_CONDUITE_PADRAO);
+    var cap40 = cond.areaInt * 0.40;
+    var grupos = [];
+
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      var mC = calcularFiosAreaCircuito(c, mapaCabos, tagIlum);
+      if (mC.nFios <= 0) continue;
+
+      var alocado = false;
+      for (var g = 0; g < grupos.length; g++) {
+        var gr = grupos[g];
+        var novoFios = gr.qtdFios + mC.nFios;
+        var novaArea = gr.areaFios + mC.area;
+        var taxaLim = novoFios <= 1 ? 0.53 : (novoFios === 2 ? 0.31 : 0.40);
+        if (gr.circs.length < 3 && novaArea <= cond.areaInt * taxaLim) {
+          gr.circs.push(c);
+          gr.qtdFios = novoFios;
+          gr.areaFios = novaArea;
+          alocado = true;
+          break;
+        }
+      }
+      if (!alocado) {
+        grupos.push({
+          circs: [c],
+          qtdFios: mC.nFios,
+          areaFios: mC.area,
+          bitola: cond.bitola,
+          pol: cond.pol,
+          areaInt: cond.areaInt,
+          cap40: cap40
+        });
+      }
+    }
+    return grupos.length ? grupos : [{ circs: list, qtdFios: 0, areaFios: 0, bitola: cond.bitola, pol: cond.pol, areaInt: cond.areaInt }];
+  }
+
+  function dimensionarEletrodutoTrecho(circsInfo, mapaCabos, tagIlum) {
+    var cond = obterEletrodutoPorBitola(BITOLA_CONDUITE_PADRAO);
+    var grupos = dividirCircsEmConduites(circsInfo, mapaCabos, tagIlum, cond.bitola);
+    var qtdFios = 0;
+    var areaFios = 0;
+    var maxOcup = 0;
+    for (var i = 0; i < grupos.length; i++) {
+      qtdFios += grupos[i].qtdFios;
+      areaFios += grupos[i].areaFios;
+      var oc = (grupos[i].areaFios / cond.areaInt) * 100;
+      if (oc > maxOcup) maxOcup = oc;
+    }
+    return {
+      bitola: cond.bitola,
+      pol: cond.pol,
+      qtdConduites: Math.max(1, grupos.length),
+      qtdFios: qtdFios,
+      areaFios: +areaFios.toFixed(1),
+      ocupPct: +maxOcup.toFixed(1)
+    };
+  }
+
+  function formatarBlocoEletrodutosResumo(resumo) {
+    if (!resumo || !resumo.metrosTotais || resumo.metrosTotais <= 0) return '';
+    var linhas = [];
+    linhas.push('');
+    linhas.push('〰 ELETRODUTOS NA PLANTA (ESCALA 1:50 • NBR 5410 OCUPAÇÃO MÁX. 40%)');
+    var pb = Array.isArray(resumo.porBitola) ? resumo.porBitola : [];
+    pb.forEach(function (b) {
+      if (b && b.metros > 0) {
+        linhas.push('• DN ' + b.bitola + ' mm (' + b.pol + '): ~' + fmt(b.metros, 1) + ' m');
+      }
+    });
+    linhas.push('• Total estimado em planta: ~' + fmt(resumo.metrosTotais, 1) + ' m');
+    return linhas.join('\n');
+  }
+
+  function rotearConduitesSvg(ctx) {
+    var qdc = ctx.qdc;
+    var luminarias = ctx.luminarias || [];
+    var salas = ctx.salas || [];
+    var textosComodos = ctx.textosComodos || [];
+    var aberturas = ctx.aberturas || [];
+    var derivacoes = ctx.derivacoes || [];
+    var qdcCaixa = ctx.qdcCaixa || null;
+    var qdcBadgeCaixa = ctx.qdcBadgeCaixa || null;
+    var cor = ctx.cor || '#f59e0b';
+    var tag = ctx.tag || 'C1';
+    var mapaCabos = ctx.mapaCabos || {};
+    var sistema = String(ctx.sistema || 'F+N');
+    var ehBifasicoSemNeutro = /(^|\b)(2f|f\+f)(\b|$)/i.test(sistema);
+    var escala = Math.max(10, ctx.escala || 75.6);
+    var visao = ctx.visao || 'tudo';
+    var circsIlum = ctx.circsIlum || null;
+    var tagNormPad = String(tag || 'C1').trim().toUpperCase();
+    function ehTagIlum(cTag) {
+      var k = String(cTag || '').trim().toUpperCase();
+      if (!k) return false;
+      if (circsIlum && circsIlum[k]) return true;
+      return k === tagNormPad;
+    }
+    function passaFiltroVisao(cTag) {
+      if (visao === 'iluminacao') return ehTagIlum(cTag);
+      if (visao === 'tomadas') return !ehTagIlum(cTag);
+      return true;
+    }
+
+    if (!qdc || !luminarias.length) {
+      return { svg: '', metrosTotais: 0, porCircuito: [], porBitola: [], redeIluminacao: null };
+    }
+
+    // Árvore mínima com viés de distância ao QDC (Prim-Dijkstra, alpha = 0,25):
+    // conecta QDC ↔ caixas de iluminação diretamente a 90° sem voltas longas
+    var nodes = [{ id: 'QDC', x: qdc.x, y: qdc.y, raio: qdc.raio || 11, ehQdc: true }].concat(luminarias);
+    var m = nodes.length;
+    var inTree = new Uint8Array(m);
+    var bestScore = new Float32Array(m);
+    var bestP = new Int32Array(m);
+    var distQdc = new Float32Array(m);
+    var ALPHA_QDC = 0.25;
+    inTree[0] = 1;
+    distQdc[0] = 0;
+
+    function distAresta(a, b) {
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    }
+
+    for (var i = 1; i < m; i++) {
+      bestScore[i] = distAresta(nodes[0], nodes[i]);
+      bestP[i] = 0;
+    }
+
+    var arestas = [];
+    for (var stepM = 1; stepM < m; stepM++) {
+      var u = -1, minS = Infinity;
+      for (var j = 1; j < m; j++) {
+        if (!inTree[j] && bestScore[j] < minS) {
+          minS = bestScore[j];
+          u = j;
+        }
+      }
+      if (u === -1) break;
+      inTree[u] = 1;
+      var pIdx = bestP[u];
+      var edgeLen = Math.hypot(nodes[u].x - nodes[pIdx].x, nodes[u].y - nodes[pIdx].y);
+      distQdc[u] = distQdc[pIdx] + edgeLen;
+      arestas.push({ idxA: pIdx, idxB: u, a: nodes[pIdx], b: nodes[u] });
+      for (var v = 1; v < m; v++) {
+        if (!inTree[v]) {
+          var sc = distAresta(nodes[u], nodes[v]) + ALPHA_QDC * distQdc[u];
+          if (sc < bestScore[v]) {
+            bestScore[v] = sc;
+            bestP[v] = u;
+          }
+        }
+      }
+    }
+
+    var trechosDesenhados = [];
+    var obstsCruzamentos = [];
+
+    function registrarTrechos(pts) {
+      for (var ti = 1; ti < pts.length; ti++) {
+        var p1 = pts[ti - 1], p2 = pts[ti];
+        var ehH = Math.abs(p2.y - p1.y) < 0.25;
+        var segN = {
+          x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
+          ehH: ehH,
+          minX: Math.min(p1.x, p2.x), maxX: Math.max(p1.x, p2.x),
+          minY: Math.min(p1.y, p2.y), maxY: Math.max(p1.y, p2.y)
+        };
+        // Registra todo cruzamento em ângulo reto (H × V) para impedir qualquer rótulo sobre cruzamentos
+        for (var tj = 0; tj < trechosDesenhados.length; tj++) {
+          var sPrev = trechosDesenhados[tj];
+          if (ehH && !sPrev.ehH) {
+            if (sPrev.x1 > segN.minX + 1.5 && sPrev.x1 < segN.maxX - 1.5 && segN.y1 > sPrev.minY + 1.5 && segN.y1 < sPrev.maxY - 1.5) {
+              obstsCruzamentos.push({ x1: sPrev.x1 - 11, y1: segN.y1 - 11, x2: sPrev.x1 + 11, y2: segN.y1 + 11 });
+            }
+          } else if (!ehH && sPrev.ehH) {
+            if (segN.x1 > sPrev.minX + 1.5 && segN.x1 < sPrev.maxX - 1.5 && sPrev.y1 > segN.minY + 1.5 && sPrev.y1 < segN.maxY - 1.5) {
+              obstsCruzamentos.push({ x1: segN.x1 - 11, y1: sPrev.y1 - 11, x2: segN.x1 + 11, y2: sPrev.y1 + 11 });
+            }
+          }
+        }
+        trechosDesenhados.push(segN);
+      }
+    }
+
+    function avaliarCaminho(rawPts, a, b, obsts) {
+      var cheio = simplificarOrtogonal(rawPts);
+      var compCheio = 0;
+      for (var ci = 1; ci < cheio.length; ci++) {
+        compCheio += Math.abs(cheio[ci].x - cheio[ci - 1].x) + Math.abs(cheio[ci].y - cheio[ci - 1].y);
+      }
+      var rec = recortarExtremosCirculo(cheio, a, a.raio || 0, b, b.raio || 0);
+      var curvas = Math.max(0, rec.length - 2);
+      var colisoes = 0;
+      var penSobrep = 0;
+      var colineares = 0;
+      var cruzamentos = 0;
+      for (var si = 1; si < rec.length; si++) {
+        var x1 = rec[si - 1].x, y1 = rec[si - 1].y;
+        var x2 = rec[si].x, y2 = rec[si].y;
+        for (var oi = 0; oi < obsts.length; oi++) {
+          var ob = obsts[oi];
+          if (segInterceptaCaixa(x1, y1, x2, y2, ob.x1, ob.y1, ob.x2, ob.y2)) {
+            colisoes++;
+            var ox = Math.max(0, Math.min(Math.max(x1, x2), ob.x2) - Math.max(Math.min(x1, x2), ob.x1));
+            var oy = Math.max(0, Math.min(Math.max(y1, y2), ob.y2) - Math.max(Math.min(y1, y2), ob.y1));
+            penSobrep += ox + oy + 10;
+          }
+        }
+        var inter = avaliarInteracaoTrechos(x1, y1, x2, y2, trechosDesenhados);
+        colineares += inter.colinear;
+        cruzamentos += inter.cruz;
+      }
+      var custo = colisoes * 12000 + colineares * 20000 + cruzamentos * 120 + penSobrep * 50 + curvas * 36 + compCheio;
+      return { pts: rec, comp: compCheio, colisoes: colisoes, colineares: colineares, curvas: curvas, custo: custo };
+    }
+
+    function buscarMelhorRotaOrtogonal(a, b, obsts, offsLista, margemLocal) {
+      var cands = [
+        [a, { x: b.x, y: a.y }, b],
+        [a, { x: a.x, y: b.y }, b]
+      ];
+      var melhor = null;
+      for (var c0 = 0; c0 < cands.length; c0++) {
+        var av0 = avaliarCaminho(cands[c0], a, b, obsts);
+        if (!melhor || av0.custo < melhor.custo) melhor = av0;
+      }
+      if (melhor && (melhor.colisoes > 0 || melhor.colineares > 0)) {
+        var offs = offsLista || [-5, 5, -9, 9];
+        var maxOffA = Math.max(0, (a.raio || 0) - 2);
+        var maxOffB = Math.max(0, (b.raio || 0) - 2);
+        for (var fi = 0; fi < offs.length; fi++) {
+          var df = offs[fi];
+          var dfA = clamp(df, -maxOffA, maxOffA);
+          var dfB = clamp(df, -maxOffB, maxOffB);
+          // Sempre inicia estritamente dentro da caixa A e termina dentro da caixa B (nunca solta ponta fora de caixa)
+          if (Math.abs(df) <= maxOffA) {
+            var aOffY = { x: a.x, y: a.y + df };
+            var aOffX = { x: a.x + df, y: a.y };
+            var avOy = avaliarCaminho([aOffY, { x: b.x, y: aOffY.y }, b], a, b, obsts);
+            if (avOy.custo < melhor.custo) melhor = avOy;
+            var avOx = avaliarCaminho([aOffX, { x: aOffX.x, y: b.y }, b], a, b, obsts);
+            if (avOx.custo < melhor.custo) melhor = avOx;
+            var zFrs = [0.35, 0.5, 0.65];
+            for (var zf = 0; zf < zFrs.length; zf++) {
+              var zX = a.x + (b.x - a.x) * zFrs[zf], zY = a.y + (b.y - a.y) * zFrs[zf];
+              var avZy = avaliarCaminho([aOffY, { x: zX, y: aOffY.y }, { x: zX, y: b.y }, b], a, b, obsts);
+              if (avZy.custo < melhor.custo) melhor = avZy;
+              var avZx = avaliarCaminho([aOffX, { x: aOffX.x, y: zY }, { x: b.x, y: zY }, b], a, b, obsts);
+              if (avZx.custo < melhor.custo) melhor = avZx;
+            }
+          } else {
+            // Faixa paralela: sai de dentro da caixa A com deslocamento único, vai para a faixa paralela e entra em B
+            var sgnDf = df >= 0 ? 1 : -1;
+            var dfAUniq = sgnDf * Math.min(maxOffA, Math.max(1.5, Math.abs(df) * 0.25));
+            var dfBUniq = sgnDf * Math.min(maxOffB, Math.max(1.5, Math.abs(df) * 0.25));
+            var aInX = { x: a.x + dfAUniq, y: a.y };
+            var aInY = { x: a.x, y: a.y + dfAUniq };
+            var bInX = { x: b.x + dfBUniq, y: b.y };
+            var bInY = { x: b.x, y: b.y + dfBUniq };
+            var laneX = a.x + df;
+            var laneY = a.y + df;
+            var avLx = avaliarCaminho([aInY, { x: laneX, y: aInY.y }, { x: laneX, y: bInY.y }, bInY], a, b, obsts);
+            if (avLx.custo < melhor.custo) melhor = avLx;
+            var avLy = avaliarCaminho([aInX, { x: aInX.x, y: laneY }, { x: bInX.x, y: laneY }, bInX], a, b, obsts);
+            if (avLy.custo < melhor.custo) melhor = avLy;
+          }
+          if (Math.abs(df) <= maxOffB) {
+            var bOffY = { x: b.x, y: b.y + df };
+            var bOffX = { x: b.x + df, y: b.y };
+            var avBy = avaliarCaminho([a, { x: a.x, y: bOffY.y }, bOffY], a, b, obsts);
+            if (avBy.custo < melhor.custo) melhor = avBy;
+            var avBx = avaliarCaminho([a, { x: bOffX.x, y: a.y }, bOffX], a, b, obsts);
+            if (avBx.custo < melhor.custo) melhor = avBx;
+          }
+        }
+        var ml = margemLocal || 42;
+        var minBx = Math.min(a.x, b.x) - ml, maxBx = Math.max(a.x, b.x) + ml;
+        var minBy = Math.min(a.y, b.y) - ml, maxBy = Math.max(a.y, b.y) + ml;
+        var xs = [a.x + (b.x - a.x) * 0.25, (a.x + b.x) * 0.5, a.x + (b.x - a.x) * 0.75];
+        var ys = [a.y + (b.y - a.y) * 0.25, (a.y + b.y) * 0.5, a.y + (b.y - a.y) * 0.75];
+        for (var oi = 0; oi < obsts.length; oi++) {
+          var ob = obsts[oi];
+          if (ob.x1 - 6 >= minBx && ob.x1 - 6 <= maxBx) xs.push(ob.x1 - 6);
+          if (ob.x2 + 6 >= minBx && ob.x2 + 6 <= maxBx) xs.push(ob.x2 + 6);
+          if (ob.y1 - 6 >= minBy && ob.y1 - 6 <= maxBy) ys.push(ob.y1 - 6);
+          if (ob.y2 + 6 >= minBy && ob.y2 + 6 <= maxBy) ys.push(ob.y2 + 6);
+        }
+        for (var xi = 0; xi < xs.length; xi++) {
+          var mx = xs[xi];
+          var avX = avaliarCaminho([a, { x: mx, y: a.y }, { x: mx, y: b.y }, b], a, b, obsts);
+          if (avX.custo < melhor.custo) melhor = avX;
+        }
+        for (var yi = 0; yi < ys.length; yi++) {
+          var my = ys[yi];
+          var avY = avaliarCaminho([a, { x: a.x, y: my }, { x: b.x, y: my }, b], a, b, obsts);
+          if (avY.custo < melhor.custo) melhor = avY;
+        }
+      }
+      return melhor;
+    }
+
+    var svgPorCirc = Object.create(null);
+    var pxPorCirc = Object.create(null);
+    var corPorCirc = Object.create(null);
+    var ordemTags = [];
+    function acumularCirc(cTag, cCor, svgFrag, pxLen) {
+      if (!svgPorCirc[cTag]) {
+        svgPorCirc[cTag] = '';
+        pxPorCirc[cTag] = 0;
+        corPorCirc[cTag] = cCor;
+        ordemTags.push(cTag);
+      }
+      svgPorCirc[cTag] += svgFrag;
+      pxPorCirc[cTag] += pxLen;
+    }
+
+    var pxTotal = 0;
+    var arestasSalvas = [];
+    var condutoresSvg = '';
+    var caixasSimbCond = [];
+
+    // Pré-associa cada derivação à sua caixa de iluminação e mapeia subárvores (para saber exatamente quais circuitos passam em cada trecho)
+    function escolherCaixaOrigem(dev) {
+      if (dev.tipo === 'int' && dev.cmd) {
+        var cmds = String(dev.cmd).toLowerCase().split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        var melhorCmd = null, distCmd = Infinity;
+        for (var i0 = 0; i0 < luminarias.length; i0++) {
+          var l0 = luminarias[i0];
+          var lc = String(l0.cmd || '').toLowerCase().trim();
+          if (lc && cmds.indexOf(lc) >= 0) {
+            var d0 = Math.abs(l0.x - dev.x) + Math.abs(l0.y - dev.y) - (l0.origIdx === dev.origIdx ? 40 : 0);
+            if (d0 < distCmd) { distCmd = d0; melhorCmd = l0; }
+          }
+        }
+        if (melhorCmd) return melhorCmd;
+      }
+      if (dev.origIdx !== undefined && dev.origIdx >= 0) {
+        for (var i1 = 0; i1 < luminarias.length; i1++) {
+          if (luminarias[i1].origIdx === dev.origIdx) return luminarias[i1];
+        }
+      }
+      var bestL = luminarias[0], bestDL = Infinity;
+      for (var i2 = 0; i2 < luminarias.length; i2++) {
+        var l2 = luminarias[i2];
+        var d2 = Math.abs(l2.x - dev.x) + Math.abs(l2.y - dev.y);
+        if (d2 < bestDL) { bestDL = d2; bestL = l2; }
+      }
+      return bestL;
+    }
+
+    var devsPorNo = [];
+    var filhosNo = [];
+    for (var ni0 = 0; ni0 < m; ni0++) {
+      devsPorNo.push([]);
+      filhosNo.push([]);
+    }
+    arestas.forEach(function (ar) {
+      filhosNo[ar.idxA].push(ar.idxB);
+    });
+    var lumIdxMap = Object.create(null);
+    for (var liM = 0; liM < luminarias.length; liM++) {
+      lumIdxMap[luminarias[liM].id] = liM + 1;
+    }
+    var derivacoesMapeadas = [];
+    derivacoes.forEach(function (dev) {
+      if (!dev) return;
+      var lumO = escolherCaixaOrigem(dev);
+      if (!lumO) return;
+      var nIdx = lumIdxMap[lumO.id];
+      if (nIdx >= 1 && nIdx < m) devsPorNo[nIdx].push(dev);
+      derivacoesMapeadas.push({ dev: dev, lum: lumO });
+    });
+
+    function coletarDevsSubarvore(nodeIdx, acc) {
+      var loc = devsPorNo[nodeIdx] || [];
+      for (var k = 0; k < loc.length; k++) acc.push(loc[k]);
+      var fs = filhosNo[nodeIdx] || [];
+      for (var f = 0; f < fs.length; f++) coletarDevsSubarvore(fs[f], acc);
+      return acc;
+    }
+
+    function numCircTag(t) {
+      var mt = String(t || '').match(/\d+/);
+      return mt ? mt[0] : '1';
+    }
+
+    var pxPorBitola = { 20: 0, 25: 0, 32: 0 };
+
+    // Profundidade de cada nó na árvore de teto a partir do QDC (0) para ordenar 1º e 2º interruptor paralelo (three-way)
+    var profNo = Object.create(null);
+    (function calcularProf(nIdx, p) {
+      profNo[nIdx] = p;
+      var fs = filhosNo[nIdx] || [];
+      for (var f = 0; f < fs.length; f++) calcularProf(fs[f], p + 1);
+    })(0, 0);
+
+    function normalizarTagCirc(cTag) {
+      var raw = String(cTag || tag).trim().toUpperCase();
+      return /^\d+$/.test(raw) ? ('C' + raw) : (raw || tag);
+    }
+
+    // Mapeia pares de interruptores paralelos (three-way) por circuito + letra de comando:
+    // 1º paralelo (mais próximo do QDC): recebe Fase e envia 2 fios paralelos
+    // 2º paralelo: recebe 2 fios paralelos e envia 1 Retorno à luminária (sem Fase)
+    var paresParalelo = Object.create(null);
+    (function mapearParalelos() {
+      var porChave = Object.create(null);
+      for (var i = 0; i < derivacoesMapeadas.length; i++) {
+        var dm = derivacoesMapeadas[i];
+        if (!dm || !dm.dev || dm.dev.tipo !== 'int' || dm.dev.intTipo !== 'threeway') continue;
+        var lt = String(dm.dev.cmd || 'a').toLowerCase().split(',')[0].trim() || 'a';
+        var cTagP = normalizarTagCirc(dm.dev.tag || dm.dev.circ || tag);
+        var chaveP = cTagP + '|' + lt;
+        if (!porChave[chaveP]) porChave[chaveP] = [];
+        porChave[chaveP].push(dm);
+      }
+      Object.keys(porChave).forEach(function (chaveP) {
+        var lista = porChave[chaveP];
+        var sep = chaveP.indexOf('|');
+        var cTagP = sep >= 0 ? chaveP.slice(0, sep) : tag;
+        var lt = sep >= 0 ? chaveP.slice(sep + 1) : chaveP;
+        lista.sort(function (a, b) {
+          var pa = profNo[lumIdxMap[a.lum.id]];
+          var pb = profNo[lumIdxMap[b.lum.id]];
+          if (pa !== pb) return (pa || 0) - (pb || 0);
+          var da = Math.abs(a.dev.x - qdc.x) + Math.abs(a.dev.y - qdc.y);
+          var db = Math.abs(b.dev.x - qdc.x) + Math.abs(b.dev.y - qdc.y);
+          return da - db;
+        });
+        for (var k = 0; k < lista.length; k++) {
+          lista[k].dev._cmdParalelo = lt;
+          lista[k].dev._circParalelo = cTagP;
+          lista[k].dev._papelParalelo = (k === 0) ? 'primeiro' : 'segundo';
+        }
+        paresParalelo[chaveP] = { circ: cTagP, letra: lt, sw1: lista[0], sw2: lista[1] || null, todos: lista };
+      });
+    })();
+
+    function coletarNosSubarvore(nodeIdx, accSet) {
+      accSet[nodeIdx] = true;
+      var fs = filhosNo[nodeIdx] || [];
+      for (var f = 0; f < fs.length; f++) coletarNosSubarvore(fs[f], accSet);
+      return accSet;
+    }
+
+    function normalizarLetrasCmd(val) {
+      var partes = String(val || '').toLowerCase().split(/[,;\s]+/);
+      var out = [];
+      var vistos = Object.create(null);
+      for (var i = 0; i < partes.length; i++) {
+        var lt = partes[i].trim();
+        if (lt && !vistos[lt]) {
+          vistos[lt] = true;
+          out.push(lt);
+        }
+      }
+      return out;
+    }
+
+    function retornosCruzandoAresta(childNodeIdx) {
+      var subNos = coletarNosSubarvore(childNodeIdx, Object.create(null));
+      var rets = [];
+      var pars = [];
+      var porCirc = Object.create(null);
+      var circsIlumSubMap = Object.create(null);
+      var circsIlumSub = [];
+      var vistosRet = Object.create(null);
+
+      function garantirCircRet(cTag) {
+        var k = normalizarTagCirc(cTag);
+        if (!porCirc[k]) porCirc[k] = { retornos: [], paralelos: [] };
+        return porCirc[k];
+      }
+      function registrarCircIlumSub(cTag) {
+        var k = normalizarTagCirc(cTag);
+        if (!circsIlumSubMap[k]) {
+          circsIlumSubMap[k] = true;
+          circsIlumSub.push(k);
+        }
+      }
+
+      // Coleta todos os circuitos de iluminação presentes nas luminárias ou interruptores da subárvore
+      for (var jl = 0; jl < luminarias.length; jl++) {
+        if (subNos[jl + 1]) {
+          registrarCircIlumSub(luminarias[jl].circ || luminarias[jl].tag || tag);
+        }
+      }
+      for (var di = 0; di < derivacoesMapeadas.length; di++) {
+        var dmSub = derivacoesMapeadas[di];
+        if (!dmSub || !dmSub.dev || dmSub.dev.tipo !== 'int') continue;
+        if (subNos[lumIdxMap[dmSub.lum.id]]) {
+          registrarCircIlumSub(dmSub.dev.tag || dmSub.dev.circ || tag);
+        }
+      }
+
+      // 1) Comandos simples/duplo/triplo: se interruptor e luminária do mesmo circuito+comando ficam em lados opostos da aresta, 1 retorno cruza
+      for (var i = 0; i < derivacoesMapeadas.length; i++) {
+        var dm = derivacoesMapeadas[i];
+        if (!dm || !dm.dev || dm.dev.tipo !== 'int' || !dm.dev.cmd) continue;
+        if (dm.dev.intTipo === 'threeway' || dm.dev.intTipo === 'fourway') continue;
+        var nInt = lumIdxMap[dm.lum.id];
+        var intNoSub = !!subNos[nInt];
+        var circInt = normalizarTagCirc(dm.dev.tag || dm.dev.circ || tag);
+        var letras = normalizarLetrasCmd(dm.dev.cmd);
+        for (var li = 0; li < letras.length; li++) {
+          var lt = letras[li];
+          var chaveRet = circInt + '|' + lt;
+          if (vistosRet[chaveRet]) continue;
+          for (var j = 0; j < luminarias.length; j++) {
+            var lum = luminarias[j];
+            if (String(lum.cmd || '').toLowerCase().trim() !== lt) continue;
+            var circLum = normalizarTagCirc(lum.circ || lum.tag || tag);
+            if (circLum !== circInt) continue;
+            var nLum = j + 1;
+            if (!!subNos[nLum] !== intNoSub) {
+              vistosRet[chaveRet] = true;
+              rets.push(lt);
+              garantirCircRet(circInt).retornos.push(lt);
+              break;
+            }
+          }
+        }
+      }
+
+      // 2) Interruptores paralelos (three-way): 2 fios paralelos cruzam entre o 1º e o 2º paralelo; 1 retorno cruza do 2º paralelo até a luminária
+      Object.keys(paresParalelo).forEach(function (chaveP) {
+        var par = paresParalelo[chaveP];
+        if (!par || !par.sw1) return;
+        var ltP = par.letra;
+        var circP = par.circ || tag;
+        var chaveRetP = circP + '|' + ltP;
+        var n1 = lumIdxMap[par.sw1.lum.id];
+        if (par.sw2) {
+          var n2 = lumIdxMap[par.sw2.lum.id];
+          if (!!subNos[n1] !== !!subNos[n2]) {
+            pars.push(ltP, ltP);
+            garantirCircRet(circP).paralelos.push(ltP, ltP);
+          }
+          if (!vistosRet[chaveRetP]) {
+            for (var j2 = 0; j2 < luminarias.length; j2++) {
+              var lum2 = luminarias[j2];
+              if (String(lum2.cmd || '').toLowerCase().trim() !== ltP) continue;
+              if (normalizarTagCirc(lum2.circ || lum2.tag || tag) !== circP) continue;
+              if (!!subNos[j2 + 1] !== !!subNos[n2]) {
+                vistosRet[chaveRetP] = true;
+                rets.push(ltP);
+                garantirCircRet(circP).retornos.push(ltP);
+                break;
+              }
+            }
+          }
+        } else if (!vistosRet[chaveRetP]) {
+          for (var j3 = 0; j3 < luminarias.length; j3++) {
+            var lum3 = luminarias[j3];
+            if (String(lum3.cmd || '').toLowerCase().trim() !== ltP) continue;
+            if (normalizarTagCirc(lum3.circ || lum3.tag || tag) !== circP) continue;
+            if (!!subNos[j3 + 1] !== !!subNos[n1]) {
+              vistosRet[chaveRetP] = true;
+              rets.push(ltP);
+              garantirCircRet(circP).retornos.push(ltP);
+              break;
+            }
+          }
+        }
+      });
+
+      return { retornos: rets, paralelos: pars, porCirc: porCirc, circsIlumSub: circsIlumSub };
+    }
+
+    function montarCondutoresLista(devsLista, incluirIlumTronco, extras) {
+      var mapa = Object.create(null);
+      var ordem = [];
+      function garantir(cTag, cCor) {
+        var rawK = String(cTag || tag).trim().toUpperCase();
+        var k = /^\d+$/.test(rawK) ? ('C' + rawK) : (rawK || tag);
+        if (!mapa[k]) {
+          mapa[k] = {
+            tag: k,
+            num: numCircTag(k),
+            cor: corCircuitoConduite(k) || cCor || cor,
+            fases: 0,
+            neutro: 0,
+            terra: 0,
+            paralelos: [],
+            retornos: [],
+            retSimplesVistos: Object.create(null)
+          };
+          ordem.push(k);
+        }
+        return mapa[k];
+      }
+
+      if (incluirIlumTronco) {
+        var circsIlumLista = (extras && Array.isArray(extras.circsIlumSub) && extras.circsIlumSub.length)
+          ? extras.circsIlumSub
+          : [tag];
+        for (var ciL = 0; ciL < circsIlumLista.length; ciL++) {
+          var cTagIl = circsIlumLista[ciL];
+          var cIl = garantir(cTagIl, corCircuitoConduite(cTagIl) || cor);
+          cIl.fases = Math.max(cIl.fases, ehBifasicoSemNeutro ? 2 : 1);
+          cIl.neutro = Math.max(cIl.neutro, ehBifasicoSemNeutro ? 0 : 1);
+          cIl.terra = Math.max(cIl.terra, 1); // PE (Terra) no circuito de iluminação conforme NBR 5410
+        }
+
+        if (extras && extras.porCirc && typeof extras.porCirc === 'object') {
+          Object.keys(extras.porCirc).forEach(function (cTagR) {
+            var infoR = extras.porCirc[cTagR];
+            if (!infoR) return;
+            var cAlvo = garantir(cTagR, corCircuitoConduite(cTagR) || cor);
+            var parsC = Array.isArray(infoR.paralelos) ? infoR.paralelos : [];
+            var retsC = Array.isArray(infoR.retornos) ? infoR.retornos : [];
+            for (var pxc = 0; pxc < parsC.length; pxc++) {
+              var plc = String(parsC[pxc] || '').trim().toLowerCase();
+              if (plc) cAlvo.paralelos.push(plc);
+            }
+            for (var rxc = 0; rxc < retsC.length; rxc++) {
+              var rListC = normalizarLetrasCmd(retsC[rxc]);
+              for (var rxci = 0; rxci < rListC.length; rxci++) {
+                var rlc = rListC[rxci];
+                if (!cAlvo.retSimplesVistos[rlc]) {
+                  cAlvo.retSimplesVistos[rlc] = true;
+                  cAlvo.retornos.push(rlc);
+                }
+              }
+            }
+          });
+        } else {
+          var cIlDef = garantir(tag, cor);
+          var retsEx = Array.isArray(extras) ? extras : (extras && Array.isArray(extras.retornos) ? extras.retornos : []);
+          var parsEx = (extras && Array.isArray(extras.paralelos)) ? extras.paralelos : [];
+          for (var px = 0; px < parsEx.length; px++) {
+            var pl = String(parsEx[px] || '').trim().toLowerCase();
+            if (pl) cIlDef.paralelos.push(pl);
+          }
+          for (var rx = 0; rx < retsEx.length; rx++) {
+            var rListEx = normalizarLetrasCmd(retsEx[rx]);
+            for (var rxi = 0; rxi < rListEx.length; rxi++) {
+              var rl = rListEx[rxi];
+              if (!cIlDef.retSimplesVistos[rl]) {
+                cIlDef.retSimplesVistos[rl] = true;
+                cIlDef.retornos.push(rl);
+              }
+            }
+          }
+        }
+      }
+
+      // Pré-varredura para detectar se 1º e 2º paralelos da mesma letra+circuito estão juntos neste trecho (descida compartilhada)
+      var parRolesNoTrecho = Object.create(null);
+      for (var ip = 0; ip < devsLista.length; ip++) {
+        var dp = devsLista[ip];
+        if (dp && dp.tipo === 'int' && dp.intTipo === 'threeway') {
+          var ltP0 = dp._cmdParalelo || (String(dp.cmd || 'a').toLowerCase().split(',')[0].trim() || 'a');
+          var cP0 = dp._circParalelo || normalizarTagCirc(dp.tag || dp.circ || tag);
+          var chavePar0 = cP0 + '|' + ltP0;
+          if (!parRolesNoTrecho[chavePar0]) parRolesNoTrecho[chavePar0] = { primeiro: false, segundo: false, processado: false };
+          if (dp._papelParalelo === 'segundo') parRolesNoTrecho[chavePar0].segundo = true;
+          else parRolesNoTrecho[chavePar0].primeiro = true;
+        }
+      }
+
+      for (var i = 0; i < devsLista.length; i++) {
+        var d = devsLista[i];
+        if (!d) continue;
+        if (d.tipo === 'int') {
+          var cI = garantir(d.tag || tag, cor);
+          var letras = normalizarLetrasCmd(d.cmd);
+          if (!letras.length) letras = ['a'];
+          if (d.intTipo === 'fourway') {
+            cI.paralelos.push(letras[0], letras[0], letras[0], letras[0]);
+          } else if (d.intTipo === 'threeway') {
+            var ltW = d._cmdParalelo || letras[0].toLowerCase();
+            var cW = d._circParalelo || normalizarTagCirc(d.tag || d.circ || tag);
+            var rInfo = parRolesNoTrecho[cW + '|' + ltW];
+            if (rInfo && !rInfo.processado) {
+              rInfo.processado = true;
+              if (rInfo.primeiro && rInfo.segundo) {
+                // Ambos os paralelos a jusante (descida compartilhada): sobe apenas 1 Fase + 1 Retorno; os 2 paralelos ficam entre o 1º e o 2º
+                cI.fases = Math.max(cI.fases, 1);
+                if (!cI.retSimplesVistos[ltW]) {
+                  cI.retSimplesVistos[ltW] = true;
+                  cI.retornos.push(ltW);
+                }
+              } else if (rInfo.primeiro) {
+                // 1º interruptor paralelo: 1 Fase do circuito + 2 fios paralelos para o 2º interruptor
+                cI.fases = Math.max(cI.fases, 1);
+                cI.paralelos.push(ltW, ltW);
+              } else {
+                // 2º interruptor paralelo: 2 fios paralelos vindos do 1º + 1 Retorno até a luminária (sem Fase)
+                cI.paralelos.push(ltW, ltW);
+                if (!cI.retSimplesVistos[ltW]) {
+                  cI.retSimplesVistos[ltW] = true;
+                  cI.retornos.push(ltW);
+                }
+              }
+            }
+          } else {
+            // Comando simples / duplo / triplo: Fase + 1 retorno por letra única (nunca duplica a mesma letra como a a ou b b)
+            cI.fases = Math.max(cI.fases, 1);
+            for (var li = 0; li < letras.length; li++) {
+              var lCur = letras[li];
+              if (!cI.retSimplesVistos[lCur]) {
+                cI.retSimplesVistos[lCur] = true;
+                cI.retornos.push(lCur);
+              }
+            }
+          }
+        } else {
+          var cT = garantir(d.tag || 'C2', d.cor || '#38bdf8');
+          cT.fases = Math.max(cT.fases, ehBifasicoSemNeutro ? 2 : 1);
+          cT.neutro = Math.max(cT.neutro, ehBifasicoSemNeutro ? 0 : 1);
+          cT.terra = Math.max(cT.terra, 1);
+        }
+      }
+
+      ordem.sort(function (a, b) {
+        return (parseInt(numCircTag(a), 10) || 999) - (parseInt(numCircTag(b), 10) || 999);
+      });
+      return ordem.map(function (k) { return mapa[k]; });
+    }
+
+    // Obstáculos fixos separados por severidade: textos de cômodos, luminárias e rótulos NUNCA devem ser cobertos
+    var obstsTextos = textosComodos.slice();
+    if (qdcBadgeCaixa) obstsTextos.push(qdcBadgeCaixa);
+    var obstsRotulosPts = [];
+    var obstsAbertQdc = aberturas.slice();
+    if (qdcCaixa) obstsAbertQdc.push(qdcCaixa);
+    if (qdcBadgeCaixa) obstsAbertQdc.push(qdcBadgeCaixa);
+    var obstsLuminarias = [];
+    for (var lsf = 0; lsf < luminarias.length; lsf++) {
+      var l0f = luminarias[lsf];
+      var r0f = (l0f.raio || 15) + 8;
+      obstsLuminarias.push({ x1: l0f.x - r0f, y1: l0f.y - r0f, x2: l0f.x + r0f, y2: l0f.y + r0f });
+    }
+    for (var dsf = 0; dsf < derivacoes.length; dsf++) {
+      var d0f = derivacoes[dsf];
+      if (!d0f) continue;
+      obstsRotulosPts.push({ x1: d0f.x - 10, y1: d0f.y - 10, x2: d0f.x + 10, y2: d0f.y + 10 });
+      if (d0f.rotCaixa) {
+        obstsRotulosPts.push({
+          x1: d0f.rotCaixa.x1 - 4,
+          y1: d0f.rotCaixa.y1 - 4,
+          x2: d0f.rotCaixa.x2 + 4,
+          y2: d0f.rotCaixa.y2 + 4
+        });
+      }
+    }
+    var paredesSegs = [];
+    for (var psi = 0; psi < salas.length; psi++) {
+      var slP = salas[psi];
+      paredesSegs.push(
+        { x1: slP.x, y1: slP.y, x2: slP.x + slP.w, y2: slP.y },
+        { x1: slP.x, y1: slP.y + slP.h, x2: slP.x + slP.w, y2: slP.y + slP.h },
+        { x1: slP.x, y1: slP.y, x2: slP.x, y2: slP.y + slP.h },
+        { x1: slP.x + slP.w, y1: slP.y, x2: slP.x + slP.w, y2: slP.y + slP.h }
+      );
+    }
+
+    function pontoDentroSalas(px, py) {
+      for (var i = 0; i < salas.length; i++) {
+        var sl = salas[i];
+        if (px >= sl.x + 3 && px <= sl.x + sl.w - 3 && py >= sl.y + 3 && py <= sl.y + sl.h - 3) return true;
+      }
+      return false;
+    }
+
+    function caixaDentroDaPlanta(b) {
+      if (!salas.length) return true;
+      return pontoDentroSalas(b.x1, b.y1) &&
+        pontoDentroSalas(b.x2, b.y1) &&
+        pontoDentroSalas(b.x1, b.y2) &&
+        pontoDentroSalas(b.x2, b.y2) &&
+        pontoDentroSalas((b.x1 + b.x2) * 0.5, (b.y1 + b.y2) * 0.5);
+    }
+
+    var pedidosCondutores = [];
+
+    function caixaSobreposta(a, b) {
+      return !(a.x2 < b.x1 || a.x1 > b.x2 || a.y2 < b.y1 || a.y1 > b.y2);
+    }
+
+    var caixasRotulosCirc = [];
+
+    // Verificador anti-colisão compartilhado por tentarPosicionarRotuloCirc e pelos demais rótulos (FNT, etc.)
+    function boxColideAntiColisao(box, opts) {
+      opts = opts || {};
+      for (var c1 = 0; c1 < caixasRotulosCirc.length; c1++) {
+        if (caixaSobreposta(box, caixasRotulosCirc[c1])) return true;
+      }
+      for (var c1b = 0; c1b < caixasSimbCond.length; c1b++) {
+        if (caixaSobreposta(box, caixasSimbCond[c1b])) return true;
+      }
+      for (var c2 = 0; c2 < obstsLuminarias.length; c2++) {
+        if (caixaSobreposta(box, obstsLuminarias[c2])) return true;
+      }
+      for (var c3 = 0; c3 < obstsTextos.length; c3++) {
+        if (caixaSobreposta(box, obstsTextos[c3])) return true;
+      }
+      for (var c4 = 0; c4 < obstsRotulosPts.length; c4++) {
+        if (caixaSobreposta(box, obstsRotulosPts[c4])) return true;
+      }
+      for (var c4b = 0; c4b < obstsCruzamentos.length; c4b++) {
+        if (caixaSobreposta(box, obstsCruzamentos[c4b])) return true;
+      }
+      if (!opts.relaxarBorda) {
+        for (var c5 = 0; c5 < obstsAbertQdc.length; c5++) {
+          if (caixaSobreposta(box, obstsAbertQdc[c5])) return true;
+        }
+      }
+      if (opts.checarTrechos) {
+        for (var c6 = 0; c6 < trechosDesenhados.length; c6++) {
+          var tr = trechosDesenhados[c6];
+          if (segInterceptaCaixa(tr.x1, tr.y1, tr.x2, tr.y2, box.x1, box.y1, box.x2, box.y2)) return true;
+        }
+      }
+      return false;
+    }
+
+    function desenharSimboloCondutores(pts, circsInfo, arco, opts) {
+      opts = opts || {};
+      var segsListaExt = Array.isArray(opts.segsLista) && opts.segsLista.length ? opts.segsLista : null;
+      if (!segsListaExt && (!pts || pts.length < 2) && !arco) return '';
+      if (!circsInfo || !circsInfo.length) return '';
+
+      // Pontos de ancoragem candidatos: prioriza o meio (0.5) do trecho reto mais longo da corrida inteira
+      var ancoras = [];
+      if (arco) {
+        var frArc = [0.5, 0.36, 0.64, 0.24, 0.76];
+        for (var fa = 0; fa < frArc.length; fa++) {
+          var tA = frArc[fa];
+          var mtA = 1 - tA;
+          ancoras.push({
+            x: mtA * mtA * arco.p0.x + 2 * mtA * tA * arco.c.x + tA * tA * arco.p1.x,
+            y: mtA * mtA * arco.p0.y + 2 * mtA * tA * arco.c.y + tA * tA * arco.p1.y,
+            penAnc: fa === 0 ? 0 : (fa <= 2 ? 2 : 5)
+          });
+        }
+      } else {
+        var segsCand = [];
+        if (segsListaExt) {
+          for (var sx = 0; sx < segsListaExt.length; sx++) {
+            var se = segsListaExt[sx];
+            if (se && se.a && se.b && se.len >= 6) segsCand.push({ a: se.a, b: se.b, len: se.len });
+          }
+          if (!segsCand.length && segsListaExt[0] && segsListaExt[0].a && segsListaExt[0].b) {
+            segsCand.push(segsListaExt[0]);
+          }
+        } else {
+          for (var si = 1; si < pts.length; si++) {
+            var a = pts[si - 1], b = pts[si];
+            var l = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+            if (l >= 6) segsCand.push({ a: a, b: b, len: l });
+          }
+          if (!segsCand.length) {
+            segsCand.push({ a: pts[0], b: pts[pts.length - 1], len: 8 });
+          }
+        }
+        segsCand.sort(function (u, v) { return v.len - u.len; });
+        var fracs = [0.5, 0.38, 0.62, 0.26, 0.74, 0.15, 0.85];
+        for (var sg = 0; sg < segsCand.length; sg++) {
+          var seg = segsCand[sg];
+          for (var fi2 = 0; fi2 < fracs.length; fi2++) {
+            var fr = fracs[fi2];
+            ancoras.push({
+              x: seg.a.x + (seg.b.x - seg.a.x) * fr,
+              y: seg.a.y + (seg.b.y - seg.a.y) * fr,
+              penAnc: (fr !== 0.5 ? 2 : 0) + (sg * 6)
+            });
+          }
+        }
+      }
+
+      var comFios = opts.mostrarFios !== false;
+      var tickStep = 5.6;
+      var gapCirc = 10.5;
+      var gruposBase = [];
+      for (var gi = 0; gi < circsInfo.length; gi++) {
+        var ci = circsInfo[gi];
+        var ticks = [];
+        var temRetG = false;
+        if (comFios) {
+          for (var fi = 0; fi < ci.fases; fi++) ticks.push({ tipo: 'F' });
+          for (var ni = 0; ni < ci.neutro; ni++) ticks.push({ tipo: 'N' });
+          for (var ti = 0; ti < ci.terra; ti++) ticks.push({ tipo: 'T' });
+          var porLetraTick = Object.create(null);
+          var ordemLetrasTick = [];
+          var parsArr = Array.isArray(ci.paralelos) ? ci.paralelos : [];
+          for (var pi = 0; pi < parsArr.length; pi++) {
+            var lp = String(parsArr[pi] || '').trim().toLowerCase();
+            if (!lp) continue;
+            if (!porLetraTick[lp]) { porLetraTick[lp] = { p: 0, r: 0 }; ordemLetrasTick.push(lp); }
+            porLetraTick[lp].p++;
+          }
+          var retsArr = Array.isArray(ci.retornos) ? ci.retornos : [];
+          var retsUnicosSvg = [];
+          var retsVistosSvg = Object.create(null);
+          for (var ri = 0; ri < retsArr.length; ri++) {
+            var ltsR = normalizarLetrasCmd(retsArr[ri]);
+            for (var rj = 0; rj < ltsR.length; rj++) {
+              var lr = ltsR[rj];
+              if (!retsVistosSvg[lr]) {
+                retsVistosSvg[lr] = true;
+                retsUnicosSvg.push(lr);
+              }
+            }
+          }
+          for (var ru = 0; ru < retsUnicosSvg.length; ru++) {
+            var lrU = retsUnicosSvg[ru];
+            if (!porLetraTick[lrU]) { porLetraTick[lrU] = { p: 0, r: 0 }; ordemLetrasTick.push(lrU); }
+            porLetraTick[lrU].r = 1;
+          }
+          for (var oi = 0; oi < ordemLetrasTick.length; oi++) {
+            var ltK = ordemLetrasTick[oi];
+            var grpL = porLetraTick[ltK];
+            for (var kp = 0; kp < grpL.p; kp++) {
+              ticks.push({ tipo: 'P', letra: ltK });
+              temRetG = true;
+            }
+            if (grpL.r > 0) {
+              ticks.push({ tipo: 'R', letra: ltK });
+              temRetG = true;
+            }
+          }
+        }
+        var cTagG = ci.tag || ('C' + ci.num);
+        gruposBase.push({ tag: cTagG, num: ci.num, cor: corCircuitoConduite(cTagG) || ci.cor, ticks: ticks, temRet: temRetG });
+      }
+      if (!gruposBase.length) return '';
+
+      var splitIdx = gruposBase.length >= 4 ? Math.ceil(gruposBase.length / 2) : gruposBase.length;
+      var linhasRaw = splitIdx < gruposBase.length
+        ? [gruposBase.slice(0, splitIdx), gruposBase.slice(splitIdx)]
+        : [gruposBase];
+
+      var linhasLayout = [];
+      var barW = 22;
+      var rowStep = comFios ? 24 : 15;
+      for (var liR = 0; liR < linhasRaw.length; liR++) {
+        var rowGrupos = linhasRaw[liR];
+        var curX = 6;
+        var rowTemRet = false;
+        var rowOut = [];
+        for (var g0 = 0; g0 < rowGrupos.length; g0++) {
+          var gr0 = rowGrupos[g0];
+          if (gr0.temRet) rowTemRet = true;
+          var xIniG = curX;
+          var tks = [];
+          if (comFios && gr0.ticks.length) {
+            for (var k = 0; k < gr0.ticks.length; k++) {
+              tks.push({ tipo: gr0.ticks[k].tipo, letra: gr0.ticks[k].letra, ox: curX });
+              curX += tickStep;
+            }
+            var spanTk = Math.max((gr0.ticks.length - 1) * tickStep, gr0.tag.length * 6.4);
+            var xFimG = xIniG + spanTk;
+            curX = xFimG + tickStep;
+            rowOut.push({ tag: gr0.tag, num: gr0.num, cor: gr0.cor, midX: (xIniG + xFimG) * 0.5, ticks: tks });
+          } else {
+            var lblW0 = Math.max(16, gr0.tag.length * 6.8);
+            rowOut.push({ tag: gr0.tag, num: gr0.num, cor: gr0.cor, midX: xIniG + lblW0 * 0.5, ticks: [] });
+            curX = xIniG + lblW0;
+          }
+          curX += gapCirc;
+        }
+        var rowW = Math.max(22, curX - gapCirc + 6);
+        if (rowW > barW) barW = rowW;
+        linhasLayout.push({ grupos: rowOut, temRet: rowTemRet, yOff: liR * rowStep });
+      }
+
+      var hTop = comFios ? (linhasLayout[0].temRet ? 15.0 : 9.0) : 7.5;
+      var hBot = comFios ? ((linhasLayout.length - 1) * rowStep + 16.5) : ((linhasLayout.length - 1) * rowStep + 8.5);
+
+      // Busca ampla dentro do perímetro da planta, sem invadir luminárias nem sair para fora das paredes externas
+      var candsPos = [
+        // Alcance compacto (ideal para ambientes pequenos como banheiros/corredor)
+        { dx: 8, dy: -10, dir: 1 },   { dx: -8, dy: -10, dir: -1 },
+        { dx: 8, dy: 10, dir: 1 },    { dx: -8, dy: 10, dir: -1 },
+        { dx: 0, dy: -13, dir: 0 },   { dx: 0, dy: 13, dir: 0 },
+        { dx: 0, dy: -21, dir: 0 },   { dx: 0, dy: 21, dir: 0 },
+        { dx: 18, dy: 0, dir: 1 },    { dx: -18, dy: 0, dir: -1 },
+        { dx: 28, dy: 0, dir: 1 },    { dx: -28, dy: 0, dir: -1 },
+        { dx: 26, dy: -6, dir: 1 },   { dx: -26, dy: -6, dir: -1 },
+        // Alcance curto (45°)
+        { dx: 12, dy: -12, dir: 1 },  { dx: -12, dy: -12, dir: -1 },
+        { dx: 12, dy: 12, dir: 1 },   { dx: -12, dy: 12, dir: -1 },
+        // Alcance médio (45° e inclinações suaves)
+        { dx: 19, dy: -19, dir: 1 },  { dx: -19, dy: -19, dir: -1 },
+        { dx: 19, dy: 19, dir: 1 },   { dx: -19, dy: 19, dir: -1 },
+        { dx: 10, dy: -22, dir: 1 },  { dx: -10, dy: -22, dir: -1 },
+        { dx: 10, dy: 22, dir: 1 },   { dx: -10, dy: 22, dir: -1 },
+        { dx: 24, dy: -10, dir: 1 },  { dx: -24, dy: -10, dir: -1 },
+        { dx: 24, dy: 10, dir: 1 },   { dx: -24, dy: 10, dir: -1 },
+        // Alcance longo (mantendo-se dentro do cômodo, com folga para sair de textos de topo como COZINHA)
+        { dx: 28, dy: -28, dir: 1 },  { dx: -28, dy: -28, dir: -1 },
+        { dx: 28, dy: 28, dir: 1 },   { dx: -28, dy: 28, dir: -1 },
+        { dx: 0, dy: -34, dir: 0 },   { dx: 0, dy: 34, dir: 0 },
+        { dx: 0, dy: -46, dir: 0 },   { dx: 0, dy: 46, dir: 0 },
+        { dx: 36, dy: -22, dir: 1 },  { dx: -36, dy: -22, dir: -1 },
+        { dx: 36, dy: 22, dir: 1 },   { dx: -36, dy: 22, dir: -1 },
+        { dx: 18, dy: -36, dir: 1 },  { dx: -18, dy: -36, dir: -1 },
+        { dx: 18, dy: 36, dir: 1 },   { dx: -18, dy: 36, dir: -1 },
+        { dx: 28, dy: -44, dir: 1 },  { dx: -28, dy: -44, dir: -1 },
+        { dx: 28, dy: 44, dir: 1 },   { dx: -28, dy: 44, dir: -1 },
+        // Alcance extra para cômodos compactos (Banheiro 1/2, Corredor, Área de Serviço e ramais curtos)
+        { dx: 38, dy: 0, dir: 1 },    { dx: -38, dy: 0, dir: -1 },
+        { dx: 48, dy: 0, dir: 1 },    { dx: -48, dy: 0, dir: -1 },
+        { dx: 0, dy: -56, dir: 0 },   { dx: 0, dy: 56, dir: 0 },
+        { dx: 44, dy: -32, dir: 1 },  { dx: -44, dy: -32, dir: -1 },
+        { dx: 44, dy: 32, dir: 1 },   { dx: -44, dy: 32, dir: -1 },
+        { dx: 64, dy: -26, dir: 1 },  { dx: 64, dy: -10, dir: 1 },
+        { dx: 64, dy: 24, dir: 1 },   { dx: 0, dy: 68, dir: 0 },
+        { dx: 50, dy: -46, dir: 1 },  { dx: 42, dy: -46, dir: 1 },
+        { dx: 34, dy: -52, dir: 1 },  { dx: 56, dy: -40, dir: 1 }
+      ];
+      function buscarPosLegenda(relaxar) {
+        var best = null, bestPen = Infinity;
+        for (var ai0 = 0; ai0 < ancoras.length && bestPen > 0; ai0++) {
+          var anc = ancoras[ai0];
+          var mx = anc.x, my = anc.y;
+          for (var cp = 0; cp < candsPos.length; cp++) {
+            var c = candsPos[cp];
+            var kx = mx + c.dx, ky = my + c.dy;
+            var bx0 = c.dir === 1 ? kx : (c.dir === -1 ? (kx - barW) : (kx - barW * 0.5));
+            var bx1 = bx0 + barW;
+            var box = { x1: bx0 - 2.5, y1: ky - hTop - 0.5, x2: bx1 + 2.5, y2: ky + hBot + 0.5 };
+            var distAlc = Math.abs(c.dx) + Math.abs(c.dy);
+            var pen = (distAlc > 26 ? Math.round((distAlc - 24) * 0.22) : 0) + anc.penAnc;
+
+            if (box.x1 < 4 || box.y1 < 4) continue;
+            if (!relaxar && !caixaDentroDaPlanta(box)) pen += 1000;
+            if (pen >= bestPen) continue;
+
+            // Reutiliza anti-colisão compartilhada (nunca sobrepor outro rótulo, caixa, nome, tomada ou cruzamento)
+            if (boxColideAntiColisao(box, { checarTrechos: !relaxar, relaxarBorda: relaxar })) continue;
+
+            for (var cui = 0; cui < caixasSimbCond.length; cui++) {
+              var cu = caixasSimbCond[cui];
+              if (segInterceptaCaixa(mx, my, kx, ky, cu.x1, cu.y1, cu.x2, cu.y2)) pen += 350;
+            }
+            if (pen >= bestPen) continue;
+
+            for (var oli = 0; oli < obstsLuminarias.length; oli++) {
+              var ol = obstsLuminarias[oli];
+              var ancDentroOl = (mx >= ol.x1 && mx <= ol.x2 && my >= ol.y1 && my <= ol.y2);
+              if (!ancDentroOl && segInterceptaCaixa(mx, my, kx, ky, ol.x1, ol.y1, ol.x2, ol.y2)) pen += 280;
+            }
+            if (pen >= bestPen) continue;
+
+            for (var oti = 0; oti < obstsTextos.length; oti++) {
+              var ot = obstsTextos[oti];
+              if (segInterceptaCaixa(mx, my, kx, ky, ot.x1, ot.y1, ot.x2, ot.y2)) pen += 240;
+            }
+            if (pen >= bestPen) continue;
+
+            if (!relaxar) {
+              for (var pwi = 0; pwi < paredesSegs.length; pwi++) {
+                var pw = paredesSegs[pwi];
+                if (segInterceptaCaixa(pw.x1, pw.y1, pw.x2, pw.y2, box.x1, box.y1, box.x2, box.y2)) { pen += 120; break; }
+                var pwH = Math.abs(pw.y2 - pw.y1) < 0.5;
+                var cruzaPar = pwH
+                  ? ((my - pw.y1) * (ky - pw.y1) < 0 && Math.max(mx, kx) >= pw.x1 && Math.min(mx, kx) <= pw.x2)
+                  : ((mx - pw.x1) * (kx - pw.x1) < 0 && Math.max(my, ky) >= pw.y1 && Math.min(my, ky) <= pw.y2);
+                if (cruzaPar) { pen += 420; break; }
+              }
+              if (pen >= bestPen) continue;
+            }
+
+            if (pen < bestPen) {
+              bestPen = pen;
+              best = { mx: mx, my: my, kx: kx, ky: ky, bx0: bx0, bx1: bx1, box: box };
+              if (pen === 0) break;
+            }
+          }
+        }
+        return (!relaxar && bestPen >= 1000) ? null : best;
+      }
+
+      function buscarPosLegendaAmpla() {
+        var dxs = [56, 68, 80, 96, -56, -68, -80, 0];
+        var dys = [-48, -32, -16, 0, 16, 32, 48, -64, 64];
+        for (var ai1 = 0; ai1 < ancoras.length; ai1++) {
+          var anc1 = ancoras[ai1];
+          for (var yi = 0; yi < dys.length; yi++) {
+            for (var xi = 0; xi < dxs.length; xi++) {
+              var kx1 = anc1.x + dxs[xi], ky1 = anc1.y + dys[yi];
+              var dir1 = dxs[xi] > 0 ? 1 : (dxs[xi] < 0 ? -1 : 0);
+              var bx01 = dir1 === 1 ? kx1 : (dir1 === -1 ? (kx1 - barW) : (kx1 - barW * 0.5));
+              var bx11 = bx01 + barW;
+              var box1 = { x1: bx01 - 2.5, y1: ky1 - hTop - 0.5, x2: bx11 + 2.5, y2: ky1 + hBot + 0.5 };
+              if (box1.x1 < 4 || box1.y1 < 4) continue;
+              if (boxColideAntiColisao(box1, { checarTrechos: false, relaxarBorda: true })) continue;
+              return { mx: anc1.x, my: anc1.y, kx: kx1, ky: ky1, bx0: bx01, bx1: bx11, box: box1 };
+            }
+          }
+        }
+        return null;
+      }
+
+      var melhorPos = buscarPosLegenda(false) || buscarPosLegenda(true) || buscarPosLegendaAmpla();
+      if (!melhorPos) return '';
+      // Reserva a área da pílula da legenda com margem de folga (+3 px) no registro anti-colisão compartilhado
+      var boxResCond = {
+        x1: melhorPos.box.x1 - 3,
+        y1: melhorPos.box.y1 - 3,
+        x2: melhorPos.box.x2 + 3,
+        y2: melhorPos.box.y2 + 3
+      };
+      caixasSimbCond.push(boxResCond);
+      caixasRotulosCirc.push(boxResCond);
+
+      var mxF = melhorPos.mx, myF = melhorPos.my;
+      var kxF = melhorPos.kx, kyF = melhorPos.ky, bx0F = melhorPos.bx0, bx1F = melhorPos.bx1;
+      var tagsStr = gruposBase.map(function (g) { return g.tag; }).join(',');
+      var corBordaLeg = gruposBase.length === 1 ? gruposBase[0].cor : '#64748b';
+      var outS = '<g data-corrida-leg="1" data-corrida-circs="' + esc(tagsStr) + '"' +
+        (opts.corridaId ? (' data-corrida-id="' + esc(opts.corridaId) + '"') : '') +
+        (comFios ? ' data-condutores-simb="1"' : ' data-rotulo-circ="' + esc(tagsStr) + '"') + '>' +
+        '<line x1="' + r1(mxF) + '" y1="' + r1(myF) + '" x2="' + r1(kxF) + '" y2="' + r1(kyF) + '" stroke="' + corBordaLeg + '" stroke-opacity="0.88" stroke-width="1.05"/>' +
+        '<circle cx="' + r1(mxF) + '" cy="' + r1(myF) + '" r="2.2" fill="' + corBordaLeg + '" stroke="#0f172a" stroke-width="0.6"/>' +
+        '<rect x="' + r1(bx0F - 2) + '" y="' + r1(kyF - hTop) + '" width="' + r1(barW + 4) + '" height="' + r1(hTop + hBot) +
+        '" rx="3.5" fill="#0f172a" fill-opacity="0.94" stroke="' + corBordaLeg + '" stroke-opacity="0.92" stroke-width="1.0"/>';
+
+      for (var l2 = 0; l2 < linhasLayout.length; l2++) {
+        var rowL = linhasLayout[l2];
+        var kyR = kyF + rowL.yOff;
+        if (comFios) {
+          outS += '<line x1="' + r1(bx0F) + '" y1="' + r1(kyR) + '" x2="' + r1(bx1F) + '" y2="' + r1(kyR) + '" stroke="currentColor" stroke-opacity="0.78" stroke-width="0.95"/>';
+        }
+        for (var g2 = 0; g2 < rowL.grupos.length; g2++) {
+          var gr = rowL.grupos[g2];
+          if (comFios) {
+            for (var t2 = 0; t2 < gr.ticks.length; t2++) {
+              var tk = gr.ticks[t2];
+              var tx = bx0F + tk.ox;
+              if (tk.tipo === 'F') {
+                outS += '<line x1="' + r1(tx) + '" y1="' + r1(kyR - 4.2) + '" x2="' + r1(tx) + '" y2="' + r1(kyR + 4.2) + '" stroke="currentColor" stroke-width="1.1"/>';
+              } else if (tk.tipo === 'N') {
+                outS += '<line x1="' + r1(tx) + '" y1="' + r1(kyR - 4.2) + '" x2="' + r1(tx) + '" y2="' + r1(kyR + 4.2) + '" stroke="#38bdf8" stroke-width="1.05"/>' +
+                  '<line x1="' + r1(tx) + '" y1="' + r1(kyR - 4.2) + '" x2="' + r1(tx + 2.5) + '" y2="' + r1(kyR - 4.2) + '" stroke="#38bdf8" stroke-width="1.05"/>';
+              } else if (tk.tipo === 'T') {
+                outS += '<line x1="' + r1(tx) + '" y1="' + r1(kyR - 4.2) + '" x2="' + r1(tx) + '" y2="' + r1(kyR + 4.2) + '" stroke="#4ade80" stroke-width="1.05"/>' +
+                  '<line x1="' + r1(tx - 2.1) + '" y1="' + r1(kyR - 4.2) + '" x2="' + r1(tx + 2.1) + '" y2="' + r1(kyR - 4.2) + '" stroke="#4ade80" stroke-width="1.05"/>';
+              } else if (tk.tipo === 'P' || tk.tipo === 'R') {
+                outS += '<line x1="' + r1(tx) + '" y1="' + r1(kyR - 4.2) + '" x2="' + r1(tx) + '" y2="' + r1(kyR) + '" stroke="' + (tk.tipo === 'P' ? '#f59e0b' : '#c4b5fd') + '" stroke-width="1.05"/>';
+              }
+            }
+            var letrasDesenhadasG = Object.create(null);
+            var tIdxL = 0;
+            while (tIdxL < gr.ticks.length) {
+              var tkL = gr.ticks[tIdxL];
+              if (tkL.tipo === 'P' || tkL.tipo === 'R') {
+                var ltRun = String(tkL.letra || '').trim().toLowerCase();
+                var tFimL = tIdxL;
+                var temRetRun = (tkL.tipo === 'R');
+                while (tFimL + 1 < gr.ticks.length &&
+                  (gr.ticks[tFimL + 1].tipo === 'P' || gr.ticks[tFimL + 1].tipo === 'R') &&
+                  String(gr.ticks[tFimL + 1].letra || '').trim().toLowerCase() === ltRun) {
+                  tFimL++;
+                  if (gr.ticks[tFimL].tipo === 'R') temRetRun = true;
+                }
+                if (ltRun && !letrasDesenhadasG[ltRun]) {
+                  letrasDesenhadasG[ltRun] = true;
+                  var xMidL = bx0F + (gr.ticks[tIdxL].ox + gr.ticks[tFimL].ox) * 0.5;
+                  var corLtr = temRetRun ? '#c4b5fd' : '#f59e0b';
+                  outS += '<text x="' + r1(xMidL) + '" y="' + r1(kyR - 6.2) + '" text-anchor="middle" font-size="6.4" font-weight="700" fill="' + corLtr + '">' + esc(ltRun) + '</text>';
+                }
+                tIdxL = tFimL + 1;
+              } else {
+                tIdxL++;
+              }
+            }
+            outS += '<text data-circ-lbl="' + esc(gr.tag) + '" x="' + r1(bx0F + gr.midX) + '" y="' + r1(kyR + 12.2) + '" text-anchor="middle" font-size="8.6" font-weight="700" fill="' + gr.cor + '">' + esc(gr.tag) + '</text>';
+          } else {
+            outS += '<text data-circ-lbl="' + esc(gr.tag) + '" x="' + r1(bx0F + gr.midX) + '" y="' + r1(kyR + 3.2) + '" text-anchor="middle" font-size="9.0" font-weight="700" fill="' + gr.cor + '">' + esc(gr.tag) + '</text>';
+          }
+        }
+      }
+      outS += '</g>';
+      return outS;
+    }
+
+    function bezPt(p0, c, p1, t) {
+      var mt = 1 - t;
+      return {
+        x: mt * mt * p0.x + 2 * mt * t * c.x + t * t * p1.x,
+        y: mt * mt * p0.y + 2 * mt * t * c.y + t * t * p1.y
+      };
+    }
+
+    var COR_ELETRODUTO = '#94a3b8'; // Cor única neutra para todos os eletrodutos (cores ficam nas legendas de circuitos/iluminação/tomadas)
+    function desenharPolylineConduite(pts, corL, sw, op, ehEntreTomadas, bitola, extraAttrs) {
+      var pStr = pts.map(function (p) { return r1(p.x) + ',' + r1(p.y); }).join(' ');
+      return '<polyline data-conduite-zona="' + (ehEntreTomadas ? 'parede' : 'teto') + '" data-bitola="' + (bitola || 25) + '"' + (extraAttrs || '') + ' points="' + pStr +
+        '" fill="none" stroke="' + COR_ELETRODUTO + '" stroke-width="' + sw +
+        '" stroke-opacity="' + op + '" stroke-linejoin="round" stroke-linecap="round"' +
+        (ehEntreTomadas ? ' stroke-dasharray="3.5 2.4"' : '') + '/>';
+    }
+
+    var caminhosRotuloCirc = Object.create(null);
+    function registrarCaminhoRotulo(cTag, cCor, arco, pts, comp, prio, ehSaidaQdc) {
+      if (!cTag) return;
+      if (!caminhosRotuloCirc[cTag]) caminhosRotuloCirc[cTag] = [];
+      caminhosRotuloCirc[cTag].push({
+        tag: cTag,
+        cor: cCor,
+        arco: arco || null,
+        pts: pts || null,
+        comp: comp || 0,
+        prio: prio !== undefined ? prio : 2,
+        ehSaidaQdc: !!ehSaidaQdc
+      });
+    }
+
+    var corridas = [];
+    var corridasNo = Object.create(null); // nodeIdx -> { [sig]: corrida }
+    var PORTAS_ANG = [0, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.75, Math.PI, -Math.PI * 0.75, -Math.PI * 0.5, -Math.PI * 0.25];
+    var portasUsadas = Object.create(null);
+
+    function ehCaixaOctogonal(node) {
+      return !!(node && node.id && String(node.id).indexOf('LUZ_') === 0);
+    }
+
+    function alocarPortaOctogono(node, targetPt) {
+      if (!ehCaixaOctogonal(node)) return null;
+      if (!portasUsadas[node.id]) portasUsadas[node.id] = [0, 0, 0, 0, 0, 0, 0, 0];
+      var usos = portasUsadas[node.id];
+      var angAlvo = Math.atan2(targetPt.y - node.y, targetPt.x - node.x);
+      var minUso = Infinity;
+      for (var i = 0; i < 8; i++) {
+        if (usos[i] < minUso) minUso = usos[i];
+      }
+      var bestP = 0, bestDiff = Infinity;
+      for (var p = 0; p < 8; p++) {
+        if (usos[p] !== minUso) continue; // Nunca coloca 2 eletrodutos na mesma porta havendo porta livre
+        var diff = Math.abs(Math.atan2(Math.sin(PORTAS_ANG[p] - angAlvo), Math.cos(PORTAS_ANG[p] - angAlvo)));
+        if (diff < bestDiff) {
+          bestDiff = diff;
+          bestP = p;
+        }
+      }
+      usos[bestP]++;
+      var r = node.raio || 16.5;
+      var ca = Math.cos(PORTAS_ANG[bestP]), sa = Math.sin(PORTAS_ANG[bestP]);
+      var px = node.x + ca * r;
+      var py = node.y + sa * r;
+      var sx = px, sy = py;
+      var stubLen = 6;
+      if (bestP === 0) sx = px + stubLen;
+      else if (bestP === 4) sx = px - stubLen;
+      else if (bestP === 2) sy = py + stubLen;
+      else if (bestP === 6) sy = py - stubLen;
+      else {
+        if (Math.abs(targetPt.x - px) >= Math.abs(targetPt.y - py)) {
+          sx = px + (ca >= 0 ? stubLen : -stubLen);
+        } else {
+          sy = py + (sa >= 0 ? stubLen : -stubLen);
+        }
+      }
+      return { portIdx: bestP, px: px, py: py, sx: sx, sy: sy, ca: ca, sa: sa, r: r };
+    }
+
+    function rotearEntrePortas(a, b, pA, pB, obstsBase, offsLista, margemLocal) {
+      var obstsR = obstsBase.slice();
+      if (pA) {
+        var rAi = Math.max(4, (a.raio || 16.5) - 2.5);
+        obstsR.push({ x1: a.x - rAi, y1: a.y - rAi, x2: a.x + rAi, y2: a.y + rAi });
+      }
+      if (pB) {
+        var rBi = Math.max(4, (b.raio || 16.5) - 2.5);
+        obstsR.push({ x1: b.x - rBi, y1: b.y - rBi, x2: b.x + rBi, y2: b.y + rBi });
+      }
+      var startN = pA ? { x: pA.sx, y: pA.sy, raio: 0 } : a;
+      var endN = pB ? { x: pB.sx, y: pB.sy, raio: 0 } : b;
+      var rota = buscarMelhorRotaOrtogonal(startN, endN, obstsR, offsLista, margemLocal);
+      if (!rota || !rota.pts || rota.pts.length < 2) return null;
+      var ptsF = rota.pts.slice();
+      if (pA) ptsF.unshift({ x: pA.px, y: pA.py });
+      if (pB) ptsF.push({ x: pB.px, y: pB.py });
+      ptsF = simplificarOrtogonal(ptsF);
+      var compF = 0;
+      for (var ci = 1; ci < ptsF.length; ci++) {
+        compF += Math.abs(ptsF[ci].x - ptsF[ci - 1].x) + Math.abs(ptsF[ci].y - ptsF[ci - 1].y);
+      }
+      return { pts: ptsF, comp: compF, colisoes: rota.colisoes, colineares: rota.colineares };
+    }
+
+    function deslocarLinhaParalelaPorta(pts, offPx, pA, pB) {
+      if (!pts || pts.length < 2 || Math.abs(offPx) < 0.25) return pts;
+      var out = pts.map(function (p) { return { x: p.x, y: p.y }; });
+      // Desloca cada segmento perpendicularmente preservando as pontas dentro da porta/lado da caixa
+      for (var i = 0; i + 1 < out.length; i++) {
+        var u = out[i], v = out[i + 1];
+        var ehH = Math.abs(v.y - u.y) < 0.25;
+        if (ehH) {
+          u.y += offPx;
+          v.y += offPx;
+        } else {
+          u.x += offPx;
+          v.x += offPx;
+        }
+      }
+      // Mantém a ponta inicial exatamente sobre a borda da porta A e a final sobre a borda da porta B
+      if (pA && out.length >= 2) {
+        var ehH0 = Math.abs(out[1].y - out[0].y) < 0.25;
+        if (ehH0) out[0].x = pA.px;
+        else out[0].y = pA.py;
+      }
+      if (pB && out.length >= 2) {
+        var last = out.length - 1;
+        var ehHL = Math.abs(out[last].y - out[last - 1].y) < 0.25;
+        if (ehHL) out[last].x = pB.px;
+        else out[last].y = pB.py;
+      }
+      return simplificarOrtogonal(out);
+    }
+
+    function extrairSegsPolyline(pts) {
+      var res = [];
+      if (!pts || pts.length < 2) return res;
+      for (var i = 1; i < pts.length; i++) {
+        var a = pts[i - 1], b = pts[i];
+        var len = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+        if (len >= 4) res.push({ a: a, b: b, len: len });
+      }
+      return res;
+    }
+
+    function assinaturaCircs(circsLista) {
+      if (!Array.isArray(circsLista) || !circsLista.length) return '';
+      return circsLista.map(function (c) {
+        var pars = Array.isArray(c.paralelos) ? c.paralelos.slice().sort().join(',') : '';
+        var rets = Array.isArray(c.retornos) ? c.retornos.slice().sort().join(',') : '';
+        return (c.tag || ('C' + c.num)) + ':' + (c.fases || 0) + 'F' + (c.neutro || 0) + 'N' + (c.terra || 0) + 'T' +
+          (pars ? ('P' + pars) : '') + (rets ? ('R' + rets) : '');
+      }).join('|');
+    }
+
+    // 1) Rede principal de teto: QDC ↔ Caixas octogonais (8 portas) — divide por ocupação máx. 40% NBR 5410 em portas distintas
+    arestas.forEach(function (ar) {
+      var a = ar.a, b = ar.b;
+      var obsts = textosComodos.slice();
+      if (qdcBadgeCaixa) obsts.push(qdcBadgeCaixa);
+      for (var ni = 1; ni < m; ni++) {
+        if (ni === ar.idxA || ni === ar.idxB) continue;
+        var ln = nodes[ni];
+        var padL = (ln.raio || 15) + 6;
+        obsts.push({ x1: ln.x - padL, y1: ln.y - padL, x2: ln.x + padL, y2: ln.y + padL });
+      }
+      if (qdcCaixa && ar.idxA !== 0 && ar.idxB !== 0) {
+        obsts.push(qdcCaixa);
+      }
+      for (var dOb = 0; dOb < derivacoes.length; dOb++) {
+        var d0Ob = derivacoes[dOb];
+        if (!d0Ob) continue;
+        obsts.push({ x1: d0Ob.x - 10, y1: d0Ob.y - 10, x2: d0Ob.x + 10, y2: d0Ob.y + 10 });
+        if (d0Ob.rotCaixa) obsts.push(d0Ob.rotCaixa);
+      }
+
+      var devsSub = coletarDevsSubarvore(ar.idxB, []);
+      var devsSemIntLocal = devsSub.filter(function (d) { return d && d.tipo !== 'int'; });
+      var retsCruz = retornosCruzandoAresta(ar.idxB);
+      var condInfoTronco = montarCondutoresLista(devsSemIntLocal, true, retsCruz);
+      var circsArestaTodos = condInfoTronco.length ? condInfoTronco : [{ tag: tag, cor: corCircuitoConduite(tag), fases: 1, neutro: 1, terra: 1 }];
+      var circsArestaVis = circsArestaTodos.filter(function (cInfo) { return passaFiltroVisao(cInfo.tag || tag); });
+      if (!circsArestaVis.length) return;
+
+      // Divide os circuitos visíveis desta ligação em eletrodutos físicos Ø 20 mm (ocupação máx. 40% NBR 5410 — nunca 12 fios num só)
+      var gruposFisicos = dividirCircsEmConduites(circsArestaVis, mapaCabos, tag, BITOLA_CONDUITE_PADRAO);
+      if (!gruposFisicos.length) {
+        gruposFisicos = [{ circs: circsArestaVis, qtdFios: 0, areaFios: 0, bitola: BITOLA_CONDUITE_PADRAO, areaInt: 201.1 }];
+      }
+
+      var offsTronco = [-7, 7, -14, 14, -21, 21, -28, 28, -35, 35];
+      var ehSaidaQdcAr = (ar.idxA === 0);
+      var primeiraRotaAresta = null;
+
+      for (var gf = 0; gf < gruposFisicos.length; gf++) {
+        var grF = gruposFisicos[gf];
+        var circsGr = (grF.circs || []).filter(Boolean);
+        if (!circsGr.length) continue;
+
+        var pA = alocarPortaOctogono(a, b);
+        var pB = alocarPortaOctogono(b, a);
+        var rotaGr = rotearEntrePortas(a, b, pA, pB, obsts, offsTronco, 64);
+        if (!rotaGr || !rotaGr.pts || rotaGr.pts.length < 2) continue;
+        if (!primeiraRotaAresta) primeiraRotaAresta = rotaGr;
+
+        var bitG = grF.bitola || BITOLA_CONDUITE_PADRAO;
+        pxPorBitola[bitG] = (pxPorBitola[bitG] || 0) + rotaGr.comp;
+        pxTotal += rotaGr.comp;
+
+        var ocupPctGr = grF.areaInt ? Math.round((grF.areaFios / grF.areaInt) * 1000) / 10 : 0;
+        var extraAttrsGr = ' data-fios-qtd="' + (grF.qtdFios || 0) + '" data-ocup-pct="' + ocupPctGr + '"' +
+          (pA ? (' data-porta-a="' + a.id + ':' + pA.portIdx + '"') : '') +
+          (pB ? (' data-porta-b="' + b.id + ':' + pB.portIdx + '"') : '');
+
+        // 1 único eletroduto físico por grupo (≤40% NBR 5410 e ≤3 circuitos), com legenda unificada dos circuitos que passam nele
+        var ptsGr = rotaGr.pts;
+        if (!pA) {
+          ptsGr = recortarExtremosCirculo(ptsGr, a, a.raio || 0, null, 0);
+        }
+        if (!pB) {
+          ptsGr = recortarExtremosCirculo(ptsGr, null, 0, b, b.raio || 0);
+        }
+        if (!ptsGr || ptsGr.length < 2) ptsGr = rotaGr.pts;
+        registrarTrechos(ptsGr);
+        var pIniT = ptsGr[0], pFimT = ptsGr[ptsGr.length - 1];
+        var frag = desenharPolylineConduite(ptsGr, COR_ELETRODUTO, '1.5', '0.88', false, bitG, extraAttrsGr) +
+          '<circle cx="' + r1(pIniT.x) + '" cy="' + r1(pIniT.y) + '" r="' + (ehSaidaQdcAr ? '2.1' : '1.5') + '" fill="' + COR_ELETRODUTO + '" fill-opacity="0.95"/>' +
+          '<circle cx="' + r1(pFimT.x) + '" cy="' + r1(pFimT.y) + '" r="1.5" fill="' + COR_ELETRODUTO + '" fill-opacity="0.9"/>';
+        var tagPrimGr = (circsGr[0] && circsGr[0].tag) || tag;
+        acumularCirc(tagPrimGr, corCircuitoConduite(tagPrimGr), frag, rotaGr.comp);
+
+        var segsGr = extrairSegsPolyline(ptsGr);
+        if (segsGr.length) {
+          corridas.push({
+            id: 'COR_' + corridas.length,
+            sig: assinaturaCircs(circsGr),
+            info: circsGr,
+            segs: segsGr,
+            prio: ehSaidaQdcAr ? 1 : 2
+          });
+        }
+      }
+
+      if (primeiraRotaAresta) {
+        arestasSalvas.push({ de: ar.idxA, para: ar.idxB, pts: primeiraRotaAresta.pts, bitola: BITOLA_CONDUITE_PADRAO });
+      }
+    });
+
+    // 2) Derivações a partir das caixas de iluminação para interruptores, TUGs e TUEs
+    var rotulosDeriv = [];
+    for (var di0 = 0; di0 < derivacoes.length; di0++) {
+      if (derivacoes[di0] && derivacoes[di0].rotCaixa) rotulosDeriv.push(derivacoes[di0].rotCaixa);
+    }
+
+    function obstaculosParaDeriv(lumOrig, devA, devB) {
+      var obstsDev = textosComodos.concat(aberturas);
+      if (qdcCaixa) obstsDev.push(qdcCaixa);
+      for (var li = 0; li < luminarias.length; li++) {
+        var lm = luminarias[li];
+        if (lm === lumOrig) continue;
+        var padLm = (lm.raio || 15) + 5;
+        obstsDev.push({ x1: lm.x - padLm, y1: lm.y - padLm, x2: lm.x + padLm, y2: lm.y + padLm });
+      }
+      for (var di = 0; di < derivacoes.length; di++) {
+        var dv = derivacoes[di];
+        if (!dv || dv === devA || dv === devB) continue;
+        obstsDev.push({ x1: dv.x - 9, y1: dv.y - 9, x2: dv.x + 9, y2: dv.y + 9 });
+        if (dv.rotCaixa) obstsDev.push(dv.rotCaixa);
+      }
+      return obstsDev;
+    }
+
+    function trechoParedeLivre(p1, p2) {
+      for (var ai = 0; ai < aberturas.length; ai++) {
+        var ab = aberturas[ai];
+        if (segInterceptaCaixa(p1.x, p1.y, p2.x, p2.y, ab.x1, ab.y1, ab.x2, ab.y2)) return false;
+      }
+      for (var ti = 0; ti < textosComodos.length; ti++) {
+        var tc = textosComodos[ti];
+        if (segInterceptaCaixa(p1.x, p1.y, p2.x, p2.y, tc.x1, tc.y1, tc.x2, tc.y2)) return false;
+      }
+      return true;
+    }
+
+    function desenharTrechoDeriv(origNode, destDev, obstsDev, offs, mostrarDotOrigem, devsAlimentados, corrAlvo) {
+      var tagD = destDev.tag || tag;
+      if (!passaFiltroVisao(tagD)) return null;
+      var corD = corCircuitoConduite(tagD);
+      var swD = destDev.tipo === 'tue' ? '1.4' : '1.25';
+      var ehEntreCaixasParede = !mostrarDotOrigem &&
+        (origNode && (origNode.tipo === 'tug' || origNode.tipo === 'tue' || origNode.tipo === 'int')) &&
+        (destDev && (destDev.tipo === 'tug' || destDev.tipo === 'tue' || destDev.tipo === 'int'));
+      var ehEntreTomadas = ehEntreCaixasParede;
+
+      var listaAlim = Array.isArray(devsAlimentados) && devsAlimentados.length ? devsAlimentados : [destDev];
+      var condInfoD = montarCondutoresLista(listaAlim, false).filter(function (cD) { return cD && passaFiltroVisao(cD.tag); });
+      var dimD = dimensionarEletrodutoTrecho(condInfoD, mapaCabos, tag);
+
+      // Derivação ortogonal usando porta dedicada da caixa octogonal (nunca 2 eletrodutos na mesma porta havendo porta livre)
+      var pADev = alocarPortaOctogono(origNode, destDev);
+      var melhorR = pADev
+        ? rotearEntrePortas(origNode, destDev, pADev, null, obstsDev, [-4, 4, -7, 7, -11, 11, -15, 15, -21, 21], ehEntreTomadas ? 40 : 52)
+        : buscarMelhorRotaOrtogonal(origNode, destDev, obstsDev, [-4, 4, -7, 7, -11, 11, -15, 15, -21, 21], ehEntreTomadas ? 40 : 52);
+      if (melhorR && melhorR.pts && melhorR.pts.length >= 2) {
+        pxTotal += melhorR.comp;
+        pxPorBitola[dimD.bitola] = (pxPorBitola[dimD.bitola] || 0) + melhorR.comp;
+        registrarTrechos(melhorR.pts);
+        var pIniD = melhorR.pts[0];
+        var extraAttrsD = ' data-fios-qtd="' + (dimD.qtdFios || 0) + '" data-ocup-pct="' + (dimD.ocupPct || 0) + '"' +
+          (pADev ? (' data-porta-a="' + origNode.id + ':' + pADev.portIdx + '"') : '');
+        var fragD = desenharPolylineConduite(melhorR.pts, COR_ELETRODUTO, swD, '0.86', ehEntreTomadas, dimD.bitola, extraAttrsD) +
+          (mostrarDotOrigem ? ('<circle cx="' + r1(pIniD.x) + '" cy="' + r1(pIniD.y) + '" r="1.3" fill="' + COR_ELETRODUTO + '" fill-opacity="0.88"/>') : '');
+        acumularCirc(tagD, corD, fragD, melhorR.comp);
+
+        var segsD = extrairSegsPolyline(melhorR.pts);
+        var sigD = assinaturaCircs(condInfoD);
+        if (corrAlvo && corrAlvo.sig === sigD) {
+          for (var sd = 0; sd < segsD.length; sd++) corrAlvo.segs.push(segsD[sd]);
+          return corrAlvo;
+        }
+        if (condInfoD.length) {
+          var novaCorrD = {
+            id: 'COR_' + corridas.length,
+            sig: sigD,
+            info: condInfoD,
+            segs: segsD,
+            prio: ehEntreTomadas ? 3 : 2
+          };
+          corridas.push(novaCorrD);
+          return novaCorrD;
+        }
+      }
+      return corrAlvo || null;
+    }
+
+    // Conta derivações visíveis saindo de cada caixa octogonal (para saber quando um circuito único continua sem ramificar)
+    var derivsVisPorLum = Object.create(null);
+    derivacoesMapeadas.forEach(function (itemM) {
+      if (itemM && itemM.dev && itemM.lum && passaFiltroVisao(itemM.dev.tag || tag)) {
+        derivsVisPorLum[itemM.lum.id] = (derivsVisPorLum[itemM.lum.id] || 0) + 1;
+      }
+    });
+
+    // Agrupa derivações por (caixa de iluminação + parede do mesmo cômodo) para descida única / tronco compartilhado
+    var gruposParede = Object.create(null);
+    var ordemGrupos = [];
+    derivacoesMapeadas.forEach(function (itemM, idxD) {
+      var dev = itemM.dev;
+      var lumOrig = itemM.lum;
+      var mesmoComodo = (dev.origIdx !== undefined && dev.origIdx >= 0 && dev.origIdx === lumOrig.origIdx);
+      var chave = (mesmoComodo && dev.parede)
+        ? (lumOrig.id + '|' + dev.parede)
+        : (lumOrig.id + '|solo_' + idxD);
+      if (!gruposParede[chave]) {
+        gruposParede[chave] = { lum: lumOrig, parede: (mesmoComodo && dev.parede) ? dev.parede : '', itens: [] };
+        ordemGrupos.push(chave);
+      }
+      gruposParede[chave].itens.push(dev);
+    });
+
+    ordemGrupos.forEach(function (chaveG) {
+      var grp = gruposParede[chaveG];
+      var lumOrig = grp.lum;
+      var itens = grp.itens;
+      if (!itens.length) return;
+      var nLumIdx = lumIdxMap[lumOrig.id];
+      var mapLumCorr = (nLumIdx >= 1) ? corridasNo[nLumIdx] : null;
+      var podeHerdarLum = !!(mapLumCorr && derivsVisPorLum[lumOrig.id] === 1 && !(filhosNo[nLumIdx] && filhosNo[nLumIdx].length));
+
+      if (itens.length === 1 || !grp.parede) {
+        var dev0 = itens[0];
+        desenharTrechoDeriv(lumOrig, dev0, obstaculosParaDeriv(lumOrig, null, dev0), [-4, 4, -8, 8, -11, 11], true, [dev0], null);
+        return;
+      }
+
+      // Ordena pontos ao longo da parede e divide em clusters contínuos (sem cruzar portas/janelas/textos)
+      var horizPar = (grp.parede === 'topo' || grp.parede === 'base');
+      itens.sort(function (a, b) { return horizPar ? (a.x - b.x) : (a.y - b.y); });
+
+      var clusters = [[itens[0]]];
+      var distMaxCompart = escala * 1.6; // até 1,60 m na mesma parede sem cruzar abertura
+      for (var ci = 1; ci < itens.length; ci++) {
+        var prevIt = itens[ci - 1];
+        var curIt = itens[ci];
+        var curCluster = clusters[clusters.length - 1];
+        var mesmoCirc = (prevIt.tag === curIt.tag);
+        var livreParede = trechoParedeLivre(prevIt, curIt);
+        var podeCompart = false;
+        if (livreParede) {
+          if (mesmoCirc) {
+            podeCompart = true;
+          } else {
+            var distPts = Math.hypot(curIt.x - prevIt.x, curIt.y - prevIt.y);
+            if (distPts <= distMaxCompart) {
+              // Verifica limite NBR 5410: ≤40% de ocupação em 1 único eletroduto DN 25 (3/4") e ≤3 circuitos
+              var candList = curCluster.concat([curIt]);
+              var candCond = montarCondutoresLista(candList, false).filter(function (cD) { return cD && passaFiltroVisao(cD.tag); });
+              var candDim = dimensionarEletrodutoTrecho(candCond, mapaCabos, tag);
+              if (candCond.length <= 3 && candDim && candDim.qtdConduites <= 1 && (candDim.ocupPct || 0) <= 40) {
+                podeCompart = true;
+              }
+            }
+          }
+        }
+        if (podeCompart) {
+          curCluster.push(curIt);
+        } else {
+          clusters.push([curIt]);
+        }
+      }
+
+      clusters.forEach(function (cl) {
+        // Escolhe o ponto de entrada do cluster mais próximo da luminária (descida única)
+        var entIdx = 0, bestEntD = Infinity;
+        for (var ei = 0; ei < cl.length; ei++) {
+          var dEnt = Math.abs(cl[ei].x - lumOrig.x) + Math.abs(cl[ei].y - lumOrig.y);
+          if (dEnt < bestEntD) { bestEntD = dEnt; entIdx = ei; }
+        }
+        var pEntrada = cl[entIdx];
+        // 1 única derivação saindo da borda externa da caixa octogonal — cada ramal tem a SUA própria legenda
+        var corrCluster = desenharTrechoDeriv(lumOrig, pEntrada, obstaculosParaDeriv(lumOrig, null, pEntrada), [-4, 4, -8, 8, -11, 11], true, cl, null);
+
+        // Ramifica ao longo da parede: mesma corrida (mesmo circuito, sem repetir legenda)
+        for (var le = entIdx - 1; le >= 0; le--) {
+          var uL = cl[le + 1], vL = cl[le];
+          desenharTrechoDeriv(uL, vL, obstaculosParaDeriv(lumOrig, uL, vL), [-3, 3], false, cl.slice(0, le + 1), corrCluster);
+        }
+        for (var re = entIdx + 1; re < cl.length; re++) {
+          var uR = cl[re - 1], vR = cl[re];
+          desenharTrechoDeriv(uR, vR, obstaculosParaDeriv(lumOrig, uR, vR), [-3, 3], false, cl.slice(re), corrCluster);
+        }
+      });
+    });
+
+    // 3) Posiciona EXATAMENTE UMA legenda unificada (circuito + fios) por corrida, no meio do trecho reto mais longo
+    ordemTags.sort(function (a, b) {
+      var na = parseInt(String(a).replace(/\D+/g, ''), 10) || 999;
+      var nb = parseInt(String(b).replace(/\D+/g, ''), 10) || 999;
+      return na - nb;
+    });
+
+    corridas.sort(function (a, b) {
+      if (a.prio !== b.prio) return a.prio - b.prio;
+      var la = a.segs.reduce(function (m0, s0) { return Math.max(m0, s0.len); }, 0);
+      var lb = b.segs.reduce(function (m0, s0) { return Math.max(m0, s0.len); }, 0);
+      return lb - la;
+    });
+
+    for (var cri = 0; cri < corridas.length; cri++) {
+      var corr = corridas[cri];
+      if (!corr || !corr.info || !corr.info.length || !corr.segs.length) continue;
+      condutoresSvg += desenharSimboloCondutores(null, corr.info, null, {
+        segsLista: corr.segs,
+        mostrarFios: ctx.mostrarFios !== false,
+        corridaId: corr.id
+      });
+    }
+
+    var svgOut = '';
+    var porCircuito = [];
+    for (var oi2 = 0; oi2 < ordemTags.length; oi2++) {
+      var tg = ordemTags[oi2];
+      var mC = +(pxPorCirc[tg] / escala).toFixed(1);
+      porCircuito.push({ tag: tg, cor: corPorCirc[tg], metros: mC });
+      svgOut += '<g data-conduite-circ="' + esc(tg) + '">' + svgPorCirc[tg] + '</g>';
+    }
+    if (condutoresSvg) {
+      svgOut += '<g class="dem-camada-condutores" data-corridas-total="' + corridas.length + '">' + condutoresSvg + '</g>';
+    }
+
+    var porBitola = ELETRODUTOS_NBR5410.map(function (el) {
+      return { bitola: el.bitola, pol: el.pol, metros: +((pxPorBitola[el.bitola] || 0) / escala).toFixed(1) };
+    }).filter(function (b) { return b.metros > 0; });
+
+    var metros = +(pxTotal / escala).toFixed(1);
+    return {
+      svg: svgOut ? ('<g class="dem-camada-conduites" style="pointer-events:none;">' + svgOut + '</g>') : '',
+      metrosTotais: metros,
+      porCircuito: porCircuito,
+      porBitola: porBitola,
+      redeIluminacao: { qdc: nodes[0], luminarias: luminarias, arestas: arestasSalvas }
+    };
+  }
+
+  /* ============================ PLANTA BAIXA ============================== */
+  function desenharPlanta(r) {
+    var lista = (r && Array.isArray(r.comodos)) ? r.comodos : [];
+    var comodos = [];
+    lista.forEach(function (c, origIdx) {
+      if (!c) return;
+      var o = c.orig || {}, k = c.calc || {};
+      garantirIdComodo(o);
+      var larg = num(o.largura, 0), comp = num(o.comprimento, 0);
+      if (larg > 0 && comp > 0) {
+        comodos.push({
+          orig: o, origIdx: origIdx,
+          nome: o.nome || 'Cômodo', tipo: o.tipo || '', larg: larg, comp: comp,
+          area: num(k.area, larg * comp), ilumVA: num(k.ilumVA, 0),
+          qtdTugs: Math.max(0, Math.round(num(k.qtdTugs, 0))), tugVA: num(k.tugVA, 0)
+        });
+      }
+    });
+
+    var tues = (r && Array.isArray(r.tues)) ? r.tues : [];
+    var mapaCirc = mapearCircuitos(r);
+
+    if (!comodos.length) {
+      // Após "Limpar Tudo" ou remoção de todos os cômodos, zera resíduos de QDC/conduítes/layout antigo
+      ultimoResumoConduites = { metrosTotais: 0, porCircuito: [], redeIluminacao: null };
+      qdcPosMem = null;
+      legendaPosMem = null;
+      interruptoresMem = [];
+      itemSel = null;
+      abComodoSel = 0;
+      hidratouMemoria = true;
+      removerStorage(r);
+      return vazio('Adicione cômodos com largura e comprimento para ver a planta baixa.');
+    }
+
+    var chaveProjetoAtual = getStorageKey(STORAGE_KEY, r);
+    if (ultimaChaveProjeto !== null && ultimaChaveProjeto !== chaveProjetoAtual) {
+      qdcPosMem = null;
+      legendaPosMem = null;
+      interruptoresMem = [];
+      itemSel = null;
+      hidratouMemoria = false;
+    }
+    ultimaChaveProjeto = chaveProjetoAtual;
+
+    // Restaura automaticamente após F5 (hidrata interruptores, QDC, legenda, cômodos e TUEs mesmo quando o formulário já trouxe x/y)
+    var algumComPos = comodos.some(function (c) {
+      return c.orig && c.orig.x !== undefined && c.orig.x !== null && c.orig.x !== '';
+    });
+    if (!hidratouMemoria || !algumComPos) {
+      hidratouMemoria = true;
+      restaurarLayout(r);
+    } else if (tues.length) {
+      var algumaTueSemPos = tues.some(function (t) {
+        return t && t.orig && (t.orig.x === undefined || t.orig.x === null || t.orig.x === '');
+      });
+      if (algumaTueSemPos) {
+        var layPrev = lerStorage(r);
+        if (layPrev && Array.isArray(layPrev.tues) && layPrev.tues.length) {
+          aplicarLayout({ tues: tues }, { tues: layPrev.tues });
+        }
+      }
+    }
+
+    // Escala técnica real 1:50 (1 m real = 2 cm na impressão/PDF; 96 dpi => 1 cm = 37,7953 px)
+    var PX_POR_CM = 96 / 2.54;
+    var escala = 2 * PX_POR_CM; // 75,5906 px/m => proporção geométrica exata 1:1 em 1:50
+    var gapX = 0, gapY = 0, pad = 20;
+
+    comodos.forEach(function (c) {
+      c.pw = +(c.larg * escala).toFixed(2);
+      c.ph = +(c.comp * escala).toFixed(2);
+    });
+
+    var maxLargPx = 0;
+    comodos.forEach(function (c) { maxLargPx = Math.max(maxLargPx, c.pw); });
+    // Limite de fileira ~8,5 m (~17 cm na escala 1:50) para caber limpo em A4 sem cortes
+    var limiteRowPx = Math.max(maxLargPx, Math.round(8.5 * escala));
+
+    var fileiras = [], cur = { itens: [], w: 0, h: 0 };
+    comodos.forEach(function (c) {
+      var proxW = cur.itens.length ? (cur.w + gapX + c.pw) : c.pw;
+      if (cur.itens.length && proxW > limiteRowPx) {
+        fileiras.push(cur);
+        cur = { itens: [], w: 0, h: 0 };
+      }
+      c.autoPx = cur.itens.length ? (cur.w + gapX) : 0;
+      cur.itens.push(c);
+      cur.w = c.autoPx + c.pw;
+      cur.h = Math.max(cur.h, c.ph);
+    });
+    if (cur.itens.length) fileiras.push(cur);
+
+    var autoH = 0;
+    fileiras.forEach(function (f, idx) {
+      var fy = idx > 0 ? (autoH + gapY) : 0;
+      f.itens.forEach(function (c) { c.autoPy = fy; });
+      autoH = fy + f.h;
+    });
+
+    // Aplica posição livre (x, y em metros) se já existir em orig; senão usa o padrão automático
+    var plantaW = 0, plantaH = 0;
+    comodos.forEach(function (c) {
+      var o = c.orig;
+      var temX = o && o.x !== undefined && o.x !== null && o.x !== '' && isFinite(parseFloat(o.x));
+      var temY = o && o.y !== undefined && o.y !== null && o.y !== '' && isFinite(parseFloat(o.y));
+      if (temX && temY) {
+        c.px = Math.max(0, Math.round(parseFloat(o.x) * escala));
+        c.py = Math.max(0, Math.round(parseFloat(o.y) * escala));
+      } else {
+        c.px = c.autoPx;
+        c.py = c.autoPy;
+        if (o && typeof o === 'object') {
+          try {
+            o.x = +(c.px / escala).toFixed(2);
+            o.y = +(c.py / escala).toFixed(2);
+          } catch (_) {}
+        }
+      }
+      plantaW = Math.max(plantaW, c.px + c.pw);
+      plantaH = Math.max(plantaH, c.py + c.ph);
+    });
+
+    // Posição livre do QDC (símbolo técnico compacto NBR 5444 embutido na parede)
+    var qdcW = 22, qdcH = 10;
+    var qdcObj = (r && r.qdcPos && isFinite(parseFloat(r.qdcPos.x)) && isFinite(parseFloat(r.qdcPos.y)))
+      ? r.qdcPos
+      : qdcPosMem;
+    var qdcPx, qdcPy;
+    if (qdcObj && isFinite(parseFloat(qdcObj.x)) && isFinite(parseFloat(qdcObj.y))) {
+      qdcPx = Math.max(0, Math.round(parseFloat(qdcObj.x) * escala));
+      qdcPy = Math.max(0, Math.round(parseFloat(qdcObj.y) * escala));
+    } else {
+      // Encaixa inicialmente na parede do Corredor, Sala ou 1º cômodo disponível
+      var salaQdc = null;
+      for (var qci = 0; qci < comodos.length; qci++) {
+        if (comodos[qci].tipo === 'corredor') { salaQdc = comodos[qci]; break; }
+      }
+      if (!salaQdc) {
+        for (var qcj = 0; qcj < comodos.length; qcj++) {
+          if (comodos[qcj].tipo === 'sala') { salaQdc = comodos[qcj]; break; }
+        }
+      }
+      if (!salaQdc && comodos.length) salaQdc = comodos[0];
+      if (salaQdc) {
+        qdcPx = Math.round(salaQdc.px + QDC_REC_PAREDE);
+        qdcPy = Math.round(salaQdc.py + salaQdc.ph * 0.5);
+      } else {
+        qdcPx = 20;
+        qdcPy = 12;
+      }
+      qdcPosMem = { x: +(qdcPx / escala).toFixed(2), y: +(qdcPy / escala).toFixed(2) };
+    }
+    if (r && typeof r === 'object') {
+      try { r.qdcPos = { x: +(qdcPx / escala).toFixed(2), y: +(qdcPy / escala).toFixed(2) }; } catch (_) {}
+    }
+    plantaW = Math.max(plantaW, qdcPx + 28);
+    plantaH = Math.max(plantaH, qdcPy + 18);
+
+    // Posições livres das TUEs na planta (símbolo compacto de tomada dedicada na parede + circuito curto)
+    var tuePins = [];
+    var tueFallbackIdx = 0;
+    var utilMinX = Infinity, utilMinY = Infinity, utilMaxX = 0, utilMaxY = 0;
+    comodos.forEach(function (cmU) {
+      if (cmU.px < utilMinX) utilMinX = cmU.px;
+      if (cmU.py < utilMinY) utilMinY = cmU.py;
+      if (cmU.px + cmU.pw > utilMaxX) utilMaxX = cmU.px + cmU.pw;
+      if (cmU.py + cmU.ph > utilMaxY) utilMaxY = cmU.py + cmU.ph;
+    });
+    if (!isFinite(utilMinX)) { utilMinX = 0; utilMinY = 0; utilMaxX = Math.max(120, plantaW); utilMaxY = Math.max(120, plantaH); }
+
+    tues.forEach(function (t, tIdx) {
+      if (!t) return;
+      var to = t.orig || {};
+      var nomeCompleto = String(to.nome || 'TUE').trim();
+      var altTue = normAlturaTom(to.alt, alturaPadraoTue(nomeCompleto));
+      var altTueInfo = ALTURAS_TOM[altTue];
+      var circTag = (mapaCirc.tues[tIdx] && mapaCirc.tues[tIdx].tag) ? mapaCirc.tues[tIdx].tag : ('TUE' + (tIdx + 1));
+      var wTotal = num(t.w, 0) * num(t.qtd, 1);
+      var tipTxt = 'TUE: ' + nomeCompleto + ' — ' + (wTotal > 0 ? (fmt(wTotal, 0) + ' W (' + fmt(t.va, 0) + ' VA)') : (fmt(t.va, 0) + ' VA')) +
+        ' • ' + circTag + ' • ' + altTueInfo.nome + ' (' + altTueInfo.m + ') — Clique para detalhes/altura • Arraste para mover';
+      var temTX = to.x !== undefined && to.x !== null && to.x !== '' && isFinite(parseFloat(to.x));
+      var temTY = to.y !== undefined && to.y !== null && to.y !== '' && isFinite(parseFloat(to.y));
+      var tx, ty;
+      if (temTX && temTY) {
+        tx = Math.max(8, Math.round(parseFloat(to.x) * escala));
+        ty = Math.max(8, Math.round(parseFloat(to.y) * escala));
+      } else {
+        var ln = nomeCompleto.toLowerCase();
+        var alvoTipo = ln.indexOf('chuveiro') >= 0 ? 'banheiro'
+          : (ln.indexOf('forno') >= 0 || ln.indexOf('micro') >= 0 || ln.indexOf('torneira') >= 0) ? 'cozinha'
+          : ln.indexOf('lavar') >= 0 ? 'servico'
+          : ehArCond(ln) ? 'quarto' : '';
+        var salaAlvo = null;
+
+        // 1) Palavras-chave conhecidas (compatibilidade total com TUEs existentes)
+        if (alvoTipo) {
+          for (var si = 0; si < comodos.length; si++) {
+            if (comodos[si].tipo === alvoTipo) { salaAlvo = comodos[si]; break; }
+          }
+        }
+
+        // 2a) Fallback inteligente: se a TUE informar cômodo/tipo compatível, encostar nesse cômodo
+        if (!salaAlvo) {
+          var refComodo = String(to.comodo || to.comodoNome || to.ambiente || to.local || to.sala || '').trim().toLowerCase();
+          var refTipo = String(to.tipoComodo || to.tipoAmbiente || '').trim().toLowerCase();
+          var refId = (to.comodoId !== undefined && to.comodoId !== null) ? String(to.comodoId).trim() : '';
+          for (var si2 = 0; si2 < comodos.length; si2++) {
+            var cmC = comodos[si2];
+            var cmNomeL = String(cmC.nome || '').trim().toLowerCase();
+            var cmTipoL = String(cmC.tipo || '').trim().toLowerCase();
+            if (refId && cmC.orig && cmC.orig.id !== undefined && String(cmC.orig.id) === refId) {
+              salaAlvo = cmC; break;
+            }
+            if (refComodo && cmNomeL && (cmNomeL === refComodo || cmNomeL.indexOf(refComodo) >= 0 || refComodo.indexOf(cmNomeL) >= 0)) {
+              salaAlvo = cmC; break;
+            }
+            if (refTipo && cmTipoL && cmTipoL === refTipo) {
+              salaAlvo = cmC; break;
+            }
+            if (!refComodo && !refTipo && cmNomeL.length >= 4 && ln.indexOf(cmNomeL) >= 0) {
+              salaAlvo = cmC; break;
+            }
+          }
+        }
+
+        if (salaAlvo) {
+          // Encosta na parede esquerda do cômodo alvo, longe do ponto de luz central e das TUGs (base/direita)
+          tx = Math.round(salaAlvo.px + 10);
+          ty = Math.round(salaAlvo.py + clamp(salaAlvo.ph * (0.42 + (tIdx % 3) * 0.18), 32, Math.max(32, salaAlvo.ph - 26)));
+        } else {
+          // 2b/c) Fallback ordenado dentro da área útil da planta, sem sair do viewBox e sem sobreposição inclicável
+          var minX = Math.max(14, Math.round(utilMinX + 16));
+          var maxX = Math.max(minX + 24, Math.round(utilMaxX - 18));
+          var minY = Math.max(24, Math.round(utilMinY + 24));
+          var maxY = Math.max(minY + 28, Math.round(utilMaxY - 18));
+          var passoY = 28;
+          var passoX = 34;
+          var linhasPorCol = Math.max(1, Math.floor((maxY - minY) / passoY) + 1);
+          var colocado = false;
+          var tentativa = tueFallbackIdx;
+          for (var tTry = 0; tTry < 24; tTry++) {
+            var col = Math.floor(tentativa / linhasPorCol);
+            var lin = tentativa % linhasPorCol;
+            var candX = clamp(maxX - col * passoX, minX, maxX);
+            var candY = clamp(minY + lin * passoY, minY, maxY);
+            var sobreposto = false;
+            for (var pk = 0; pk < tuePins.length; pk++) {
+              if (Math.hypot(candX - tuePins[pk].px, candY - tuePins[pk].py) < 20) {
+                sobreposto = true;
+                break;
+              }
+            }
+            if (!sobreposto) {
+              tx = Math.round(candX);
+              ty = Math.round(candY);
+              colocado = true;
+              break;
+            }
+            tentativa++;
+          }
+          if (!colocado) {
+            tx = Math.round(clamp(maxX - (tueFallbackIdx % 4) * 24, minX, maxX));
+            ty = Math.round(clamp(minY + (tueFallbackIdx % linhasPorCol) * passoY, minY, maxY));
+          }
+          tueFallbackIdx++;
+        }
+        if (to && typeof to === 'object') {
+          try {
+            to.x = +(tx / escala).toFixed(2);
+            to.y = +(ty / escala).toFixed(2);
+          } catch (_) {}
+        }
+      }
+      plantaW = Math.max(plantaW, tx + 24);
+      plantaH = Math.max(plantaH, ty + 18);
+      tuePins.push({ tIdx: tIdx, orig: to, nome: nomeCompleto, alt: altTue, circTag: circTag, tipTxt: tipTxt, px: tx, py: ty });
+    });
+
+    var legW = Math.max(plantaW, 520);
+    var svgW = Math.max(legW + pad * 2, 576);
+    var offX = (svgW - plantaW) / 2;
+
+    var verIlum = (visaoPlanta === 'tudo' || visaoPlanta === 'iluminacao');
+    var verTomadas = (visaoPlanta === 'tudo' || visaoPlanta === 'tomadas');
+    var circsIlumMap = Object.create(null);
+    circsIlumMap[String(mapaCirc.ilum || 'C1').trim().toUpperCase()] = true;
+    if (Array.isArray(mapaCirc.ilums)) {
+      mapaCirc.ilums.forEach(function (tIl) {
+        if (tIl) circsIlumMap[String(tIl).trim().toUpperCase()] = true;
+      });
+    }
+    if (r && Array.isArray(r.circuitos)) {
+      r.circuitos.forEach(function (cc) {
+        if (cc && String(cc.nome || '').toLowerCase().indexOf('ilumina') >= 0) {
+          circsIlumMap['C' + fmt(cc.num, 0)] = true;
+        }
+      });
+    }
+
+    var defs = '<defs><style>@media print{.dem-camada-condutores line{stroke:#111827!important;stroke-opacity:1!important}.dem-camada-condutores text{fill:#111827!important}}</style>', s = '', aberturasSvg = '', idxSala = 0, pontosOcupados = [];
+    var luminariasRot = [], textosComodosRot = [], aberturasRot = [], derivacoesRot = [];
+    comodos.forEach(function (c) {
+      idxSala++;
+      var x = offX + c.px, y = pad + c.py;
+      var w = c.pw, h = c.ph;
+      var cor = COR_TIPO[c.tipo] || COR_PADRAO;
+      var cpId = 'dem-cp-' + idxSala;
+      var areaMolhada = (c.tipo === 'banheiro' || c.tipo === 'cozinha' || c.tipo === 'servico');
+      var circTug = circuitoDoComodo(c.tipo, mapaCirc);
+
+      // ClipPath em coordenadas locais do grupo (acompanha o translate ao arrastar)
+      defs += '<clipPath id="' + cpId + '"><rect x="4" y="4" width="' + r1(w - 8) +
+        '" height="' + r1(h - 8) + '"/></clipPath>';
+
+      s += '<g class="dem-sala" data-orig-idx="' + c.origIdx + '" data-x="' + r1(x) + '" data-y="' + r1(y) +
+        '" data-w="' + r1(w) + '" data-h="' + r1(h) + '" data-lm="' + r1(c.larg) + '" data-cm="' + r1(c.comp) +
+        '" transform="translate(' + r1(x) + ',' + r1(y) +
+        ')" style="cursor:grab;touch-action:none;">';
+
+      // Paredes arquitetônicas técnicas (parede dupla sem aspecto de cartão solto)
+      s += '<rect x="0" y="0" width="' + r1(w) + '" height="' + r1(h) +
+        '" fill="' + (areaMolhada ? cor : 'currentColor') + '" fill-opacity="' + (areaMolhada ? '0.07' : '0.03') +
+        '" stroke="currentColor" stroke-width="3"/>';
+      s += '<rect x="3.5" y="3.5" width="' + r1(w - 7) + '" height="' + r1(h - 7) +
+        '" fill="none" stroke="' + cor + '" stroke-opacity="0.55" stroke-width="1"/>';
+
+      // Coleta portas, janelas e vãos livres para camada superior (acima de todas as paredes, inclusive divisas encostadas)
+      if (c.orig && c.orig.aberturas === undefined) {
+        try { c.orig.aberturas = aberturasPadraoComodo(c.tipo, c.larg, c.comp); } catch (_) {}
+      }
+      var abList = (c.orig && Array.isArray(c.orig.aberturas)) ? c.orig.aberturas : [];
+      for (var abi = 0; abi < abList.length; abi++) {
+        var abNorm = normalizarAbertura(abList[abi]);
+        if (abNorm) {
+          aberturasSvg += desenharAberturaSvg(abNorm, w, h, escala, c.origIdx, abi, x, y);
+          var gAb = geomAbertura(abNorm, w, h, escala);
+          var axAb = x + gAb.cx, ayAb = y + gAb.cy;
+          if (abNorm.parede === 'topo' || abNorm.parede === 'base') {
+            aberturasRot.push({ x1: axAb - gAb.half - 4, y1: ayAb - 7, x2: axAb + gAb.half + 4, y2: ayAb + 7 });
+          } else {
+            aberturasRot.push({ x1: axAb - 7, y1: ayAb - gAb.half - 4, x2: axAb + 7, y2: ayAb + gAb.half + 4 });
+          }
+        }
+      }
+
+      s += '<g clip-path="url(#' + cpId + ')">';
+
+      // Identificação técnica do ambiente e cotas (L × C m • área) — arrastável dentro do cômodo
+      var padTxt = w < 80 ? 5 : 8;
+      var maxTxtW = Math.max(24, w - padTxt * 2 - 2);
+      var nomeUp = c.nome.toUpperCase();
+      var fsNome = clamp(maxTxtW / (Math.max(4, nomeUp.length) * 0.64), 8.8, 13.0);
+      var cabFimY = 30;
+      var rotInner = '', rotW = 0, rotH = 26;
+      rotInner += texto(0, 11, nomeUp, { anchor: 'start', fs: r1(fsNome), b: true });
+      if (w < 165) {
+        var dim1 = fmt(c.larg, 1) + '×' + fmt(c.comp, 1) + (w < 72 ? 'm' : ' m');
+        var dim2 = fmt(c.area, 2) + ' m²';
+        var fsD1 = clamp(maxTxtW / (Math.max(dim1.length, dim2.length) * 0.58), 8.6, 10.2);
+        rotInner += texto(0, 22, dim1, { anchor: 'start', fs: r1(fsD1), fill: '#cbd5e1' });
+        rotInner += texto(0, 32, dim2, { anchor: 'start', fs: r1(Math.max(8.4, fsD1 - 0.2)), fill: '#cbd5e1' });
+        rotW = Math.min(w - 10, Math.ceil(Math.max(nomeUp.length * fsNome * 0.62, Math.max(dim1.length, dim2.length) * fsD1 * 0.58)));
+        rotH = 35;
+        cabFimY = 43;
+      } else {
+        var dimTxt = fmt(c.larg, 1) + '×' + fmt(c.comp, 1) + ' m (' + fmt(c.area, 2) + ' m²)';
+        var fsDim = clamp(maxTxtW / (dimTxt.length * 0.58), 9.4, 10.8);
+        rotInner += texto(0, 24, dimTxt, { anchor: 'start', fs: r1(fsDim), fill: '#cbd5e1' });
+        rotW = Math.min(w - 12, Math.ceil(Math.max(nomeUp.length * fsNome * 0.62, dimTxt.length * fsDim * 0.58)));
+        rotH = 27;
+        cabFimY = 35;
+      }
+      var margRot = 5;
+      var rp = c.orig && clonarPos(c.orig.rotuloPos);
+      var maxRotX = Math.max(margRot, w - rotW - margRot);
+      var maxRotY = Math.max(margRot, h - rotH - margRot);
+      var rx0 = rp ? clamp(rp.rx * w, margRot, maxRotX) : clamp(padTxt, margRot, maxRotX);
+      var ry0 = rp ? clamp(rp.ry * h, margRot, maxRotY) : margRot;
+      if (mostrarNomes) {
+        textosComodosRot.push({ x1: x + rx0 - 5, y1: y + ry0 - 4, x2: x + rx0 + rotW + 6, y2: y + ry0 + rotH + 5 });
+        s += '<g class="dem-pt dem-pt-rotulo" data-orig-idx="' + c.origIdx + '" data-px="' + r1(rx0) + '" data-py="' + r1(ry0) +
+          '" data-rw="' + r1(rotW) + '" data-rh="' + r1(rotH) +
+          '" transform="translate(' + r1(rx0) + ',' + r1(ry0) + ')" style="cursor:move;touch-action:none;">' +
+          '<rect x="-2" y="-2" width="' + r1(rotW + 4) + '" height="' + r1(rotH + 4) + '" fill="transparent"/>' +
+          rotInner + '</g>';
+      }
+
+      // Ponto de luz técnico NBR 5444 (círculo dividido: esq. sup = comando, esq. inf = circuito, direita = VA)
+      if (c.ilumVA > 0) {
+        var luzCmd = (c.orig && c.orig.luzCmd) ? String(c.orig.luzCmd).trim() : LETRAS_CMD[(idxSala - 1) % LETRAS_CMD.length];
+        if (c.orig && typeof c.orig === 'object' && !c.orig.luzCmd) {
+          try { c.orig.luzCmd = luzCmd; } catch (_) {}
+        }
+        var circLuz = (c.orig && (c.orig.circIlum || c.orig.luzCirc))
+          ? String(c.orig.circIlum || c.orig.luzCirc).trim().toUpperCase()
+          : (mapaCirc.ilum || 'C1');
+        var circNum = String(circLuz).replace(/^C/i, '') || '1';
+        var potLuzTxt = String(Math.round(c.ilumVA));
+        var luzTip = 'Ponto de luz (' + potLuzTxt + ' VA • cmd ' + luzCmd + ' • ' + circLuz + ') — Arraste para mover • Clique para trocar letra de comando';
+        var radLuz = r1(clamp(Math.min(w, h) * 0.24, 13, 16.5));
+        var minDefY = cabFimY + radLuz + 4;
+        var maxDefY = Math.max(minDefY, h - (c.qtdTugs > 0 ? (radLuz + 26) : (radLuz + 8)));
+        var defCx = w / 2;
+        var defCy = clamp(minDefY + (maxDefY - minDefY) / 2, minDefY, maxDefY);
+        var lp = c.orig && clonarPos(c.orig.luzPos);
+        var margLuz = radLuz + 2;
+        var cx = lp ? clamp(lp.rx * w, margLuz, Math.max(margLuz, w - margLuz)) : defCx;
+        var cy = lp ? clamp(lp.ry * h, margLuz, Math.max(margLuz, h - margLuz)) : defCy;
+        luminariasRot.push({
+          id: 'LUZ_' + c.origIdx,
+          origIdx: c.origIdx,
+          nome: c.nome,
+          cmd: luzCmd,
+          circ: circLuz,
+          x: x + cx,
+          y: y + cy,
+          raio: radLuz + 1
+        });
+        // Caixa octogonal de passagem no teto (8 lados / 8 portas): desenhada nas 3 visões na mesma posição e tamanho;
+        // em Tomadas aparece vazia (passagem), em Iluminação/Tudo mostra lâmpada + comando + circuito + VA
+        var corCaixaTeto = verIlum ? '#f59e0b' : '#94a3b8';
+        var tipCaixaTeto = verIlum ? luzTip : ('Caixa octogonal de passagem no teto (' + c.nome + ') — Arraste para mover');
+        var rOctVert = radLuz / Math.cos(Math.PI / 8);
+        var octPts = [];
+        for (var ok = 0; ok < 8; ok++) {
+          var angV = (ok + 0.5) * (Math.PI / 4);
+          octPts.push(r1(Math.cos(angV) * rOctVert) + ',' + r1(Math.sin(angV) * rOctVert));
+        }
+        s += '<g class="dem-pt dem-pt-luz" data-orig-idx="' + c.origIdx + '" data-px="' + r1(cx) + '" data-py="' + r1(cy) +
+          '" data-rad="' + r1(radLuz) + '" data-caixa-vazia="' + (verIlum ? '0' : '1') +
+          '" transform="translate(' + r1(cx) + ',' + r1(cy) + ')" style="cursor:move;touch-action:none;">' +
+          '<title>' + esc(tipCaixaTeto) + '</title>' +
+          '<circle cx="0" cy="0" r="' + r1(radLuz + 3) + '" fill="transparent"/>' +
+          '<polygon points="' + octPts.join(' ') + '" fill="' + (verIlum ? 'none' : '#0f172a') + '" fill-opacity="' + (verIlum ? '0' : '0.45') + '" stroke="' + corCaixaTeto + '" stroke-width="1.6"/>';
+        if (verIlum) {
+          var fsCmd = luzCmd.length > 2 ? (radLuz * 0.34) : (luzCmd.length > 1 ? (radLuz * 0.44) : (radLuz * 0.56));
+          var fsCirc = circNum.length > 1 ? (radLuz * 0.44) : (radLuz * 0.54);
+          var fsPot = potLuzTxt.length >= 4 ? (radLuz * 0.46) : (radLuz * 0.60);
+          s += '<line x1="0" y1="' + r1(-radLuz) + '" x2="0" y2="' + r1(radLuz) + '" stroke="#f59e0b" stroke-width="1.2"/>' +
+            '<line x1="' + r1(-radLuz) + '" y1="0" x2="0" y2="0" stroke="#f59e0b" stroke-width="1.2"/>' +
+            '<text data-luz-cmd transform="translate(' + r1(-radLuz * 0.42) + ',' + r1(-radLuz * 0.42) + ') rotate(90)" text-anchor="middle" dy="0.35em" font-size="' + r1(fsCmd) + '" font-weight="700" fill="currentColor">' + esc(luzCmd) + '</text>' +
+            '<text data-luz-circ transform="translate(' + r1(-radLuz * 0.42) + ',' + r1(radLuz * 0.42) + ') rotate(90)" text-anchor="middle" dy="0.35em" font-size="' + r1(fsCirc) + '" font-weight="700" fill="currentColor">' + esc(circNum) + '</text>' +
+            '<text data-luz-va transform="translate(' + r1(radLuz * 0.44) + ',0) rotate(90)" text-anchor="middle" dy="0.35em" font-size="' + r1(fsPot) + '" font-weight="700" fill="currentColor">' + esc(potLuzTxt) + '</text>';
+        }
+        s += '</g>';
+
+        // Pontos de luz extras adicionados manualmente pelo usuário no cômodo
+        var luzExtrasArr = (c.orig && Array.isArray(c.orig.luzExtras)) ? c.orig.luzExtras : [];
+        for (var lei = 0; lei < luzExtrasArr.length; lei++) {
+          var le = luzExtrasArr[lei];
+          if (!le) continue;
+          var leCmd = String(le.cmd || luzCmd).trim().slice(0, 10) || luzCmd;
+          var leCx = clamp(num(le.rx, 0.68) * w, margLuz, Math.max(margLuz, w - margLuz));
+          var leCy = clamp(num(le.ry, 0.5) * h, margLuz, Math.max(margLuz, h - margLuz));
+          luminariasRot.push({
+            id: 'LUZ_' + c.origIdx + '_E' + lei,
+            origIdx: c.origIdx,
+            nome: c.nome,
+            cmd: leCmd,
+            circ: circLuz,
+            x: x + leCx,
+            y: y + leCy,
+            raio: radLuz + 1
+          });
+          var leSel = !!(itemSel && itemSel.tipo === 'luz' && itemSel.origIdx === c.origIdx && itemSel.extraIdx === lei);
+          var leTip = 'Ponto de luz extra (' + potLuzTxt + ' VA • cmd ' + leCmd + ' • ' + circLuz + ') — Arraste para mover • Clique para selecionar/editar • Botão direito para remover';
+          s += '<g class="dem-pt dem-pt-luz" data-orig-idx="' + c.origIdx + '" data-luz-extra-idx="' + lei + '" data-px="' + r1(leCx) + '" data-py="' + r1(leCy) +
+            '" data-rad="' + r1(radLuz) + '" data-caixa-vazia="' + (verIlum ? '0' : '1') +
+            '" transform="translate(' + r1(leCx) + ',' + r1(leCy) + ')" style="cursor:move;touch-action:none;">' +
+            '<title>' + esc(leTip) + '</title>' +
+            '<circle cx="0" cy="0" r="' + r1(radLuz + 3) + '" fill="' + (leSel ? 'rgba(245,158,11,0.22)' : 'transparent') + '" stroke="' + (leSel ? '#fbbf24' : 'none') + '" stroke-width="1.5" stroke-dasharray="3,2"/>' +
+            '<polygon points="' + octPts.join(' ') + '" fill="' + (verIlum ? 'none' : '#0f172a') + '" fill-opacity="' + (verIlum ? '0' : '0.45') + '" stroke="' + corCaixaTeto + '" stroke-width="1.6"/>';
+          if (verIlum) {
+            var fsCmdE = leCmd.length > 2 ? (radLuz * 0.34) : (leCmd.length > 1 ? (radLuz * 0.44) : (radLuz * 0.56));
+            s += '<line x1="0" y1="' + r1(-radLuz) + '" x2="0" y2="' + r1(radLuz) + '" stroke="#f59e0b" stroke-width="1.2"/>' +
+              '<line x1="' + r1(-radLuz) + '" y1="0" x2="0" y2="0" stroke="#f59e0b" stroke-width="1.2"/>' +
+              '<text data-luz-cmd transform="translate(' + r1(-radLuz * 0.42) + ',' + r1(-radLuz * 0.42) + ') rotate(90)" text-anchor="middle" dy="0.35em" font-size="' + r1(fsCmdE) + '" font-weight="700" fill="currentColor">' + esc(leCmd) + '</text>' +
+              '<text data-luz-circ transform="translate(' + r1(-radLuz * 0.42) + ',' + r1(radLuz * 0.42) + ') rotate(90)" text-anchor="middle" dy="0.35em" font-size="' + r1(fsCirc) + '" font-weight="700" fill="currentColor">' + esc(circNum) + '</text>' +
+              '<text data-luz-va transform="translate(' + r1(radLuz * 0.44) + ',0) rotate(90)" text-anchor="middle" dy="0.35em" font-size="' + r1(fsPot) + '" font-weight="700" fill="currentColor">' + esc(potLuzTxt) + '</text>';
+          }
+          s += '</g>';
+        }
+      }
+
+      // Tomadas técnicas (TUGs) — rótulo curto (apenas circuito, ex.: C2); potência VA no tooltip e na barra ao selecionar
+      if (verTomadas && c.qtdTugs > 0) {
+        var maxSimb = Math.min(c.qtdTugs, 8);
+        var savedTugs = (c.orig && Array.isArray(c.orig.tugsPos)) ? c.orig.tugsPos : [];
+        var fsTug = w < 105 ? 8.8 : 9.6;
+        for (var i = 0; i < maxSimb; i++) {
+          var vaTug = vaDaTug(c.tipo, i);
+          var tugLbl = circTug || ('T' + (i + 1));
+          var defP = posPadraoTug(i, maxSimb, w, h);
+          var tp = clonarPos(savedTugs[i]);
+          var altTug = normAlturaTom(tp && tp.alt, alturaPadraoTug(c.tipo));
+          var altTugInfo = ALTURAS_TOM[altTug];
+          var tugTip = 'TUG ' + fmt(vaTug, 0) + ' VA' + (circTug ? (' • ' + circTug) : '') + ' • ' + altTugInfo.nome + ' (' + altTugInfo.m + ') — Clique para detalhes/altura • Arraste para mover';
+          var rawTx = tp ? (tp.rx * w) : defP.x;
+          var rawTy = tp ? (tp.ry * h) : defP.y;
+          var halfLbl = Math.ceil((tugLbl.length * fsTug * 0.68) / 2) + 4;
+          var ori = orientacaoParede(rawTx / w, rawTy / h, c.larg, c.comp, w, h, halfLbl);
+          var minX = 10;
+          var maxX = Math.max(10, w - 10);
+          var minY = ori.parede === 'base' ? 18 : 10;
+          var maxY = ori.parede === 'topo' ? Math.max(10, h - 18) : Math.max(10, h - 10);
+          var tx = clamp(rawTx, minX, maxX);
+          var ty = clamp(rawTy, minY, maxY);
+          ori = orientacaoParede(tx / w, ty / h, c.larg, c.comp, w, h, halfLbl);
+          var ehTugSel = !!(itemSel && itemSel.tipo === 'tug' && itemSel.origIdx === c.origIdx && itemSel.tugIdx === i);
+          var tugCircTag = circTug || 'TUG';
+          var corTugCirc = corCircuitoConduite(tugCircTag, 'tug', i);
+          var corTug = ehTugSel ? '#ffd700' : corTugCirc;
+          pontosOcupados.push({ x: x + tx, y: y + ty, r: 8 });
+          pontosOcupados.push({ x: x + tx + ori.lx, y: y + ty + ori.ly, r: 12 });
+          derivacoesRot.push({
+            tipo: 'tug',
+            tag: tugCircTag,
+            cor: corTugCirc,
+            origIdx: c.origIdx,
+            parede: ori.parede,
+            x: x + tx,
+            y: y + ty,
+            raio: 6.5,
+            rotCaixa: {
+              x1: x + tx + ori.lx - (halfLbl + 3),
+              y1: y + ty + ori.ly - 7,
+              x2: x + tx + ori.lx + (halfLbl + 3),
+              y2: y + ty + ori.ly + 7
+            }
+          });
+          s += '<g class="dem-pt dem-pt-tug" data-orig-idx="' + c.origIdx + '" data-tug-idx="' + i +
+            '" data-px="' + r1(tx) + '" data-py="' + r1(ty) + '" data-hlx="' + r1(halfLbl) + '" data-alt="' + altTug +
+            '" transform="translate(' + r1(tx) + ',' + r1(ty) + ')" style="cursor:move;touch-action:none;">' +
+            '<title>' + esc(tugTip) + '</title>' +
+            '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
+            '<g data-tug-tri transform="rotate(' + ori.ang + ')">' + simboloTomadaSvg(altTug, corTug, false) + '</g>' +
+            '<text data-tug-txt x="' + r1(ori.lx) + '" y="' + r1(ori.ly) + '" text-anchor="' + ori.anchor +
+            '" font-size="' + fsTug + '" font-weight="700" fill="' + (ehTugSel ? '#ffd700' : corTugCirc) + '">' + esc(tugLbl) + '</text>' +
+            '</g>';
+        }
+        if (c.qtdTugs > maxSimb) {
+          s += texto(w - 7, 15, '+' + (c.qtdTugs - maxSimb) + ' TUG', { anchor: 'end', fs: 7.4, b: true, fill: '#38bdf8' });
+        }
+      }
+
+      s += '</g></g>';
+    });
+
+    // Camada de aberturas (portas, janelas e vãos livres) desenhada acima de TODAS as paredes para recortar limpo nas divisas
+    s += '<!--CONDUITES_SLOT-->';
+    if (aberturasSvg) s += '<g class="dem-camada-aberturas">' + aberturasSvg + '</g>';
+
+    function temColisaoRotulo(ax, ay) {
+      for (var p = 0; p < pontosOcupados.length; p++) {
+        var o = pontosOcupados[p];
+        if (Math.abs(ax - o.x) < (o.r + 7) && Math.abs(ay - o.y) < 11) return true;
+      }
+      return false;
+    }
+
+    // Marcadores técnicos compactos das TUEs (tomada dedicada laranja orientada na parede + circuito curto, ex.: C6)
+    if (verTomadas) tuePins.forEach(function (tp) {
+      var x = offX + tp.px, y = pad + tp.py;
+      var hlTue = Math.ceil((tp.circTag.length * 9.6 * 0.68) / 2) + 4;
+      var oriT = { parede: 'esq', ang: 90, lx: 8.5, ly: 2.8, anchor: 'start' };
+      var cmTueOrig = -1;
+      for (var ci = 0; ci < comodos.length; ci++) {
+        var cm = comodos[ci];
+        if (tp.px >= cm.px - 6 && tp.px <= cm.px + cm.pw + 6 && tp.py >= cm.py - 6 && tp.py <= cm.py + cm.ph + 6) {
+          cmTueOrig = cm.origIdx;
+          oriT = orientacaoParede((tp.px - cm.px) / cm.pw, (tp.py - cm.py) / cm.ph, cm.larg, cm.comp, cm.pw, cm.ph, hlTue);
+          break;
+        }
+      }
+      if (temColisaoRotulo(x + oriT.lx, y + oriT.ly)) {
+        var candsT = (oriT.parede === 'esq' || oriT.parede === 'dir')
+          ? [{ lx: oriT.lx, ly: -8.5, anchor: oriT.anchor }, { lx: oriT.lx, ly: 12.5, anchor: oriT.anchor }]
+          : [{ lx: 10, ly: oriT.ly, anchor: 'start' }, { lx: -10, ly: oriT.ly, anchor: 'end' }];
+        for (var kt = 0; kt < candsT.length; kt++) {
+          if (!temColisaoRotulo(x + candsT[kt].lx, y + candsT[kt].ly)) {
+            oriT = { parede: oriT.parede, ang: oriT.ang, lx: candsT[kt].lx, ly: candsT[kt].ly, anchor: candsT[kt].anchor };
+            break;
+          }
+        }
+      }
+      pontosOcupados.push({ x: x, y: y, r: 8 });
+      pontosOcupados.push({ x: x + oriT.lx, y: y + oriT.ly, r: 12 });
+      var corTueCirc = corCircuitoConduite(tp.circTag, 'tue', tp.tIdx);
+      derivacoesRot.push({
+        tipo: 'tue',
+        tag: tp.circTag,
+        cor: corTueCirc,
+        origIdx: cmTueOrig,
+        parede: oriT.parede,
+        x: x,
+        y: y,
+        raio: 7,
+        rotCaixa: {
+          x1: x + oriT.lx - (hlTue + 3),
+          y1: y + oriT.ly - 7,
+          x2: x + oriT.lx + (hlTue + 3),
+          y2: y + oriT.ly + 7
+        }
+      });
+      var ehTueSel = !!(itemSel && itemSel.tipo === 'tue' && itemSel.idx === tp.tIdx);
+      var corTue = ehTueSel ? '#ffd700' : corTueCirc;
+      s += '<g class="dem-tue-pin" data-tue-idx="' + tp.tIdx + '" data-x="' + r1(x) + '" data-y="' + r1(y) +
+        '" data-hlx="' + r1(hlTue) + '" data-alt="' + tp.alt + '" transform="translate(' + r1(x) + ',' + r1(y) + ')" style="cursor:move;touch-action:none;">' +
+        '<title>' + esc(tp.tipTxt) + '</title>' +
+        '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
+        '<g data-tue-tri transform="rotate(' + oriT.ang + ')">' + simboloTomadaSvg(tp.alt, corTue, true) + '</g>' +
+        '<text data-tue-txt x="' + r1(oriT.lx) + '" y="' + r1(oriT.ly) + '" text-anchor="' + oriT.anchor +
+        '" font-size="9.6" font-weight="700" fill="' + (ehTueSel ? '#ffd700' : corTueCirc) + '">' + esc(tp.circTag) + '</text>' +
+        '</g>';
+    });
+
+    // Caixa visível do QDC (símbolo NBR 5444 na parede + placa legível "QDC 40A" com anti-colisão)
+    var salasQdcGeom = comodos.map(function (cm) {
+      return { x: offX + cm.px, y: pad + cm.py, w: cm.pw, h: cm.ph, lm: cm.larg, cm: cm.comp };
+    });
+    var qdcPosAj = ajustarQdcFaceInterna(offX + qdcPx, pad + qdcPy, salasQdcGeom, escala, false);
+    var qx = qdcPosAj.x, qy = qdcPosAj.y;
+    var disjTxt = num(r && r.disjGeral, 0) > 0 ? (fmt(r.disjGeral, 0) + 'A') : '';
+    var qdcLbl = 'QDC' + (disjTxt ? (' ' + disjTxt) : '');
+    var qdcBadgeW = Math.max(58, Math.ceil(qdcLbl.length * 6.8 + 14));
+    var qdcBadgeH = 18;
+    var hlQdc = Math.ceil(qdcBadgeW * 0.5);
+    var oriQdc = orientacaoQdc(qx, qy, salasQdcGeom, hlQdc);
+
+    // Posiciona a caixa de texto "QDC 40A" sem colidir com nomes de cômodos, caixas octogonais, tomadas ou bordas
+    var qdcBadgePos = (function posicionarBadgeQdc() {
+      var makeBox = function (cxRel, cyRel) {
+        var bx1 = qx + cxRel - qdcBadgeW * 0.5;
+        var by1 = qy + cyRel - qdcBadgeH * 0.5;
+        return { cx: cxRel, cy: cyRel, x1: bx1, y1: by1, x2: bx1 + qdcBadgeW, y2: by1 + qdcBadgeH };
+      };
+      var colideB = function (b) {
+        if (b.x1 < 6 || b.y1 < 6) return true;
+        // Evita cobrir o próprio símbolo do QDC
+        if (!(b.x2 < qx - 13 || b.x1 > qx + 13 || b.y2 < qy - 13 || b.y1 > qy + 13)) return true;
+        for (var i = 0; i < textosComodosRot.length; i++) {
+          var t = textosComodosRot[i];
+          if (!(b.x2 < t.x1 - 2 || b.x1 > t.x2 + 2 || b.y2 < t.y1 - 2 || b.y1 > t.y2 + 2)) return true;
+        }
+        for (var j = 0; j < luminariasRot.length; j++) {
+          var lm = luminariasRot[j];
+          var rr = (lm.raio || 15) + 5;
+          if (!(b.x2 < lm.x - rr || b.x1 > lm.x + rr || b.y2 < lm.y - rr || b.y1 > lm.y + rr)) return true;
+        }
+        for (var k = 0; k < derivacoesRot.length; k++) {
+          var dv = derivacoesRot[k];
+          if (!dv) continue;
+          if (!(b.x2 < dv.x - 10 || b.x1 > dv.x + 10 || b.y2 < dv.y - 10 || b.y1 > dv.y + 10)) return true;
+          if (dv.rotCaixa && !(b.x2 < dv.rotCaixa.x1 - 2 || b.x1 > dv.rotCaixa.x2 + 2 || b.y2 < dv.rotCaixa.y1 - 2 || b.y1 > dv.rotCaixa.y2 + 2)) return true;
+        }
+        return false;
+      };
+      var defCx = oriQdc.anchor === 'start'
+        ? (oriQdc.lx + qdcBadgeW * 0.5 + 4)
+        : (oriQdc.anchor === 'end' ? (oriQdc.lx - qdcBadgeW * 0.5 - 4) : oriQdc.lx);
+      var defCy = oriQdc.ly - 2;
+      var candsB = [
+        { cx: defCx, cy: defCy },
+        { cx: defCx, cy: -18 },
+        { cx: defCx, cy: 20 },
+        { cx: 0, cy: -22 },
+        { cx: 0, cy: 24 },
+        { cx: qdcBadgeW * 0.5 + 18, cy: 0 },
+        { cx: -(qdcBadgeW * 0.5 + 18), cy: 0 },
+        { cx: qdcBadgeW * 0.5 + 62, cy: -6 },
+        { cx: qdcBadgeW * 0.5 + 62, cy: 6 },
+        { cx: -(qdcBadgeW * 0.5 + 62), cy: 0 }
+      ];
+      for (var ci = 0; ci < candsB.length; ci++) {
+        var bCand = makeBox(candsB[ci].cx, candsB[ci].cy);
+        if (!colideB(bCand)) return bCand;
+      }
+      return makeBox(qdcBadgeW * 0.5 + 62, -6);
+    })();
+
+    var qdcCaixaRot = {
+      x1: qx - 14,
+      y1: qy - 14,
+      x2: qx + 14,
+      y2: qy + 14
+    };
+    var qdcBadgeCaixaRot = {
+      x1: qdcBadgePos.x1 - 4,
+      y1: qdcBadgePos.y1 - 4,
+      x2: qdcBadgePos.x2 + 4,
+      y2: qdcBadgePos.y2 + 4
+    };
+    var distQdcBadge = Math.hypot(qdcBadgePos.cx, qdcBadgePos.cy);
+    var bxEdge = clamp(0, qdcBadgePos.cx - qdcBadgeW * 0.5, qdcBadgePos.cx + qdcBadgeW * 0.5);
+    var byEdge = clamp(0, qdcBadgePos.cy - qdcBadgeH * 0.5, qdcBadgePos.cy + qdcBadgeH * 0.5);
+    s += '<g class="dem-qdc" data-x="' + r1(qx) + '" data-y="' + r1(qy) +
+      '" data-w="' + qdcW + '" data-h="' + qdcH + '" data-hlx="' + r1(hlQdc) +
+      '" transform="translate(' + r1(qx) + ',' + r1(qy) + ')" style="cursor:move;touch-action:none;">' +
+      '<title>' + esc(qdcLbl + ' (h≈1,40–1,60 m) — Arraste para encaixar em qualquer parede') + '</title>' +
+      '<circle cx="0" cy="0" r="16" fill="transparent"/>' +
+      (distQdcBadge > 24
+        ? '<line data-qdc-haste x1="0" y1="0" x2="' + r1(bxEdge) + '" y2="' + r1(byEdge) + '" stroke="#ffd700" stroke-opacity="0.72" stroke-width="1.1" stroke-dasharray="2.5 2"/>'
+        : '') +
+      '<g data-qdc-simb transform="rotate(' + oriQdc.ang + ')">' +
+      '<rect x="-12" y="-5.5" width="24" height="11" rx="1.5" fill="#0f172a" stroke="#ffd700" stroke-width="1.6"/>' +
+      '<polygon points="-12,5.5 12,-5.5 12,5.5" fill="#ffd700"/>' +
+      '</g>' +
+      '<g data-qdc-badge transform="translate(' + r1(qdcBadgePos.cx) + ',' + r1(qdcBadgePos.cy) + ')">' +
+      '<rect x="' + r1(-qdcBadgeW * 0.5) + '" y="' + r1(-qdcBadgeH * 0.5) + '" width="' + r1(qdcBadgeW) + '" height="' + r1(qdcBadgeH) +
+      '" rx="4" fill="#0f172a" fill-opacity="0.96" stroke="#ffd700" stroke-width="1.4"/>' +
+      '<text data-qdc-txt x="0" y="0" text-anchor="middle" dy="0.35em" font-size="10.0" font-weight="700" fill="#ffd700">' + esc(qdcLbl) + '</text>' +
+      '</g>' +
+      '</g>';
+
+    // Interruptores posicionáveis na planta — rótulo curto (apenas letra, ex.: a) com desvio automático contra sobreposição
+    var listaInts = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+    if (r && typeof r === 'object') {
+      try { r.interruptores = listaInts; } catch (_) {}
+    }
+    if (verIlum) listaInts.forEach(function (it, iIdx) {
+      if (!it) return;
+      var info = TIPOS_INT[it.tipo] || TIPOS_INT.simples;
+      var ipx = Math.max(0, Math.round(num(it.x, 0.3) * escala));
+      var ipy = Math.max(0, Math.round(num(it.y, 0.3) * escala));
+      var ix = offX + ipx, iy = pad + ipy;
+      var circStr = it.circ || mapaCirc.ilum || 'C1';
+      var lblInt = String(it.cmd || 'a').trim();
+      var fullInt = info.sigla + (lblInt ? ('•' + lblInt) : '') + (circStr ? ('•' + circStr) : '');
+      var hlInt = Math.ceil((lblInt.length * 8.2 * 0.66) / 2) + 3;
+      // Prioriza estritamente o cômodo que contém o interruptor (evita confundir com parede do ambiente vizinho)
+      var cmInt = null;
+      for (var ci0 = 0; ci0 < comodos.length; ci0++) {
+        var c0 = comodos[ci0];
+        if (ipx >= c0.px && ipx <= c0.px + c0.pw && ipy >= c0.py && ipy <= c0.py + c0.ph) { cmInt = c0; break; }
+      }
+      if (!cmInt) {
+        for (var ci = 0; ci < comodos.length; ci++) {
+          var cm = comodos[ci];
+          if (ipx >= cm.px - 6 && ipx <= cm.px + cm.pw + 6 && ipy >= cm.py - 6 && ipy <= cm.py + cm.ph + 6) { cmInt = cm; break; }
+        }
+      }
+      var oriI = { parede: 'esq', lx: 8.5, ly: 3, anchor: 'start' };
+      if (cmInt) {
+        var oP = orientacaoParede((ipx - cmInt.px) / cmInt.pw, (ipy - cmInt.py) / cmInt.ph, cmInt.larg, cmInt.comp, cmInt.pw, cmInt.ph, hlInt);
+        if (oP.parede === 'base')      oriI = { parede: 'base', lx: 0,    ly: -8.5, anchor: 'middle' };
+        else if (oP.parede === 'topo') oriI = { parede: 'topo', lx: 0,    ly: 13.5, anchor: 'middle' };
+        else if (oP.parede === 'esq')  oriI = { parede: 'esq',  lx: 8.5,  ly: 3,    anchor: 'start'  };
+        else                           oriI = { parede: 'dir',  lx: -8.5, ly: 3,    anchor: 'end'    };
+      }
+      // Se o rótulo colidir com tomada/interruptor vizinho, escolhe outro lado à mesma distância limpa da bolinha
+      if (temColisaoRotulo(ix + oriI.lx, iy + oriI.ly)) {
+        var candsI = (oriI.parede === 'esq' || oriI.parede === 'dir')
+          ? [
+              { lx: 0, ly: -8.5, anchor: 'middle' },
+              { lx: 0, ly: 13.5, anchor: 'middle' },
+              { lx: (oriI.parede === 'esq' ? -8.5 : 8.5), ly: 3, anchor: (oriI.parede === 'esq' ? 'end' : 'start') }
+            ]
+          : [
+              { lx: 8.5,  ly: 3, anchor: 'start' },
+              { lx: -8.5, ly: 3, anchor: 'end'   },
+              { lx: 0, ly: (oriI.parede === 'topo' ? -8.5 : 13.5), anchor: 'middle' }
+            ];
+        for (var kc = 0; kc < candsI.length; kc++) {
+          if (!temColisaoRotulo(ix + candsI[kc].lx, iy + candsI[kc].ly)) {
+            oriI = { parede: oriI.parede, lx: candsI[kc].lx, ly: candsI[kc].ly, anchor: candsI[kc].anchor };
+            break;
+          }
+        }
+      }
+      pontosOcupados.push({ x: ix, y: iy, r: 7 });
+      pontosOcupados.push({ x: ix + oriI.lx, y: iy + oriI.ly, r: 9 });
+      derivacoesRot.push({
+        tipo: 'int',
+        intTipo: it.tipo || 'simples',
+        tag: circStr,
+        cor: corCircuitoConduite(circStr, 'ilum', 0),
+        cmd: lblInt,
+        origIdx: cmInt ? cmInt.origIdx : -1,
+        parede: cmInt ? oriI.parede : '',
+        x: ix,
+        y: iy,
+        raio: 6,
+        rotCaixa: {
+          x1: ix + oriI.lx - (hlInt + 3),
+          y1: iy + oriI.ly - 7,
+          x2: ix + oriI.lx + (hlInt + 3),
+          y2: iy + oriI.ly + 7
+        }
+      });
+      var ehIntSel = !!(itemSel && itemSel.tipo === 'int' && itemSel.idx === iIdx);
+      s += '<g class="dem-int" data-int-idx="' + iIdx + '" data-x="' + r1(ix) + '" data-y="' + r1(iy) +
+        '" data-hlx="' + r1(hlInt) + '" transform="translate(' + r1(ix) + ',' + r1(iy) + ')" style="cursor:move;touch-action:none;">' +
+        '<title>' + esc(info.nome + ' (' + fullInt + ' • h≈1,20 m) — Clique para selecionar/trocar letra • Arraste para mover • Botão direito remove') + '</title>' +
+        '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
+        (ehIntSel ? '<circle cx="0" cy="0" r="8.2" fill="none" stroke="#ffd700" stroke-width="1.4" stroke-dasharray="2.5 2"/>' : '') +
+        simboloInterruptorSvg(it.tipo, 0, 0, 5.2) +
+        '<text data-int-txt x="' + r1(oriI.lx) + '" y="' + r1(oriI.ly) + '" text-anchor="' + oriI.anchor +
+        '" font-size="8.2" font-weight="700" fill="' + (ehIntSel ? '#ffd700' : '#c4b5fd') + '">' + esc(lblInt) + '</text>' +
+        '</g>';
+    });
+
+    // Mapa de bitola real de cabo por circuito (a partir do dimensionamento NBR 5410)
+    var mapaCabos = {};
+    var circsR = (r && Array.isArray(r.circuitos)) ? r.circuitos : [];
+    for (var mci = 0; mci < circsR.length; mci++) {
+      if (circsR[mci]) mapaCabos['C' + fmt(circsR[mci].num, 0)] = parseFloat(circsR[mci].cabo) || 2.5;
+    }
+
+    // Roteamento automático de conduítes: arcos suaves + derivações + simbologia NBR 5444 + ocupação máx. 40% NBR 5410
+    var resConduites = rotearConduitesSvg({
+      qdc: { x: qx, y: qy, raio: 12 },
+      luminarias: luminariasRot,
+      salas: salasQdcGeom,
+      textosComodos: textosComodosRot,
+      aberturas: aberturasRot,
+      derivacoes: derivacoesRot,
+      qdcCaixa: qdcCaixaRot,
+      qdcBadgeCaixa: qdcBadgeCaixaRot,
+      tag: mapaCirc.ilum || 'C1',
+      cor: corCircuitoConduite(mapaCirc.ilum || 'C1', 'ilum', 0),
+      mapaCabos: mapaCabos,
+      sistema: (r && r.sistema) || 'F+N',
+      mostrarFios: mostrarFios,
+      visao: visaoPlanta,
+      circsIlum: circsIlumMap,
+      escala: escala
+    });
+    if (visaoPlanta === 'tudo' || !ultimoResumoConduites || !ultimoResumoConduites.metrosTotais) {
+      ultimoResumoConduites = {
+        metrosTotais: resConduites.metrosTotais,
+        porCircuito: resConduites.porCircuito,
+        porBitola: resConduites.porBitola,
+        redeIluminacao: resConduites.redeIluminacao
+      };
+    }
+    ultimoResultadoPlanta = r;
+    s = s.replace('<!--CONDUITES_SLOT-->', mostrarConduites ? resConduites.svg : '');
+
+    // Guias de alinhamento magnético e mira do centro do cômodo (invisíveis fora do arraste)
+    s += '<line data-guia-x x1="0" y1="0" x2="0" y2="0" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 3" style="display:none;pointer-events:none;"/>';
+    s += '<line data-guia-y x1="0" y1="0" x2="0" y2="0" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 3" style="display:none;pointer-events:none;"/>';
+    s += '<g data-guia-centro style="display:none;pointer-events:none;">' +
+      '<line x1="-10" y1="0" x2="10" y2="0" stroke="#38bdf8" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
+      '<line x1="0" y1="-10" x2="0" y2="10" stroke="#38bdf8" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
+      '<circle data-guia-centro-pt cx="0" cy="0" r="3" fill="#38bdf8" stroke="#0f172a" stroke-width="1"/>' +
+      '</g>';
+
+    defs += '</defs>';
+    s = defs + s;
+
+    // Legenda técnica móvel sempre visível num canto da planta (cores reais dos circuitos + símbolos gráficos + Escala 1:50)
+    var tueLinhas = tues.filter(Boolean);
+    var temBitolasLeg = mostrarConduites && Array.isArray(resConduites.porBitola) && resConduites.porBitola.length > 0;
+    var circsLeg = circsR.filter(Boolean).map(function (cCirc) {
+      var tagC = 'C' + fmt(cCirc.num, 0);
+      var corC = corCircuitoConduite(tagC);
+      var nomeC = String(cCirc.nome || '').trim();
+      return { tag: tagC, cor: corC, nome: nomeC };
+    });
+    var legWReal = Math.max(legW, 580);
+    var nColsCirc = 2;
+    var nRowsCirc = circsLeg.length ? Math.ceil(circsLeg.length / nColsCirc) : 0;
+    var circSecH = nRowsCirc ? (22 + nRowsCirc * 16 + 10) : 0;
+    var legH = circSecH + 98;
+    var legObj = (r && r.legendaPos && isFinite(parseFloat(r.legendaPos.x)) && isFinite(parseFloat(r.legendaPos.y)))
+      ? r.legendaPos
+      : legendaPosMem;
+    var legX, legY;
+    if (legObj && isFinite(parseFloat(legObj.x)) && isFinite(parseFloat(legObj.y))) {
+      legX = offX + Math.max(0, Math.round(parseFloat(legObj.x) * escala));
+      legY = pad + Math.max(0, Math.round(parseFloat(legObj.y) * escala));
+    } else {
+      legX = Math.max(pad, offX);
+      legY = pad + plantaH + 18;
+    }
+
+    var legS = '<g class="dem-legenda" data-x="' + r1(legX) + '" data-y="' + r1(legY) +
+      '" data-w="' + r1(legWReal) + '" data-h="' + r1(legH) +
+      '" transform="translate(' + r1(legX) + ',' + r1(legY) + ')" style="cursor:move;touch-action:none;">';
+
+    legS += '<rect x="0" y="0" width="' + r1(legWReal) + '" height="' + r1(legH) +
+      '" rx="6" fill="#0f172a" fill-opacity="0.94" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.1"/>';
+
+    var lx = 14;
+    if (circsLeg.length) {
+      legS += texto(lx, 17, 'LEGENDA DE CIRCUITOS (COR = CIRCUITO)', { anchor: 'start', fs: 9.2, b: true });
+      var colWLeg = (legWReal - lx * 2) / nColsCirc;
+      var maxCharsLeg = Math.max(22, Math.floor((colWLeg - 36) / 5.1));
+      for (var cli = 0; cli < circsLeg.length; cli++) {
+        var cIt = circsLeg[cli];
+        var colI = cli % nColsCirc;
+        var rowI = Math.floor(cli / nColsCirc);
+        var cxL = lx + colI * colWLeg;
+        var cyL = 33 + rowI * 16;
+        var descLeg = cIt.nome ? (cIt.tag + ' = ' + cIt.nome) : cIt.tag;
+        if (descLeg.length > maxCharsLeg) descLeg = descLeg.slice(0, maxCharsLeg - 1) + '…';
+        legS += '<line x1="' + r1(cxL) + '" y1="' + r1(cyL - 3) + '" x2="' + r1(cxL + 18) + '" y2="' + r1(cyL - 3) +
+          '" stroke="' + cIt.cor + '" stroke-width="2.6" stroke-linecap="round"/>' +
+          '<circle cx="' + r1(cxL + 9) + '" cy="' + r1(cyL - 3) + '" r="2.2" fill="' + cIt.cor + '"/>' +
+          '<text x="' + r1(cxL + 24) + '" y="' + r1(cyL) + '" text-anchor="start" font-size="9.2" font-weight="700" fill="' + cIt.cor + '">' +
+          esc(cIt.tag) + '</text>' +
+          '<text x="' + r1(cxL + 24 + cIt.tag.length * 6.0 + 3) + '" y="' + r1(cyL) + '" text-anchor="start" font-size="9.0" font-weight="400" fill="currentColor">' +
+          esc(cIt.nome ? ('= ' + (descLeg.slice(cIt.tag.length + 3))) : '') + '</text>';
+      }
+      legS += '<line x1="' + r1(lx) + '" y1="' + r1(circSecH - 3) + '" x2="' + r1(legWReal - lx) + '" y2="' + r1(circSecH - 3) +
+        '" stroke="currentColor" stroke-opacity="0.18" stroke-width="1"/>';
+    }
+
+    var yOffLeg = circSecH;
+    var ly = yOffLeg + 20;
+    // Linha 1: Ponto de luz (círculo dividido NBR 5444), QDC e Escala 1:50
+    var corLuzLeg = corCircuitoConduite(mapaCirc.ilum || 'C1', 'ilum', 0);
+    legS += '<circle cx="' + r1(lx + 6) + '" cy="' + r1(ly - 3) + '" r="6" fill="none" stroke="' + corLuzLeg + '" stroke-width="1.5"/>' +
+      '<line x1="' + r1(lx + 6) + '" y1="' + r1(ly - 9) + '" x2="' + r1(lx + 6) + '" y2="' + r1(ly + 3) + '" stroke="' + corLuzLeg + '" stroke-width="1.1"/>' +
+      '<line x1="' + r1(lx) + '" y1="' + r1(ly - 3) + '" x2="' + r1(lx + 6) + '" y2="' + r1(ly - 3) + '" stroke="' + corLuzLeg + '" stroke-width="1.1"/>' +
+      texto(lx + 16, ly, 'Luz (Cmd/Circ/VA)', { anchor: 'start', fs: 9.8 });
+
+    var lx3 = lx + 148;
+    legS += '<rect x="' + r1(lx3) + '" y="' + r1(ly - 9) + '" width="12" height="10" fill="none" stroke="#ffd700" stroke-width="1.3"/>' +
+      '<polygon points="' + r1(lx3) + ',' + r1(ly + 1) + ' ' + r1(lx3 + 12) + ',' + r1(ly - 9) + ' ' + r1(lx3 + 12) + ',' + r1(ly + 1) + '" fill="#ffd700"/>' +
+      texto(lx3 + 17, ly, 'QDC', { anchor: 'start', fs: 9.8 });
+
+    var metrosLeg = (ultimoResumoConduites && ultimoResumoConduites.metrosTotais > 0)
+      ? ultimoResumoConduites.metrosTotais
+      : resConduites.metrosTotais;
+    if (mostrarConduites && metrosLeg > 0) {
+      var lx4 = lx3 + 48;
+      legS += '<line x1="' + r1(lx4) + '" y1="' + r1(ly - 3.5) + '" x2="' + r1(lx4 + 12) + '" y2="' + r1(ly - 3.5) + '" stroke="currentColor" stroke-width="1.5"/>' +
+        texto(lx4 + 15, ly, 'Teto', { anchor: 'start', fs: 8.8, b: true });
+      var lx5 = lx4 + 40;
+      legS += '<line x1="' + r1(lx5) + '" y1="' + r1(ly - 3.5) + '" x2="' + r1(lx5 + 12) + '" y2="' + r1(ly - 3.5) + '" stroke="currentColor" stroke-width="1.4" stroke-dasharray="3.5 2"/>' +
+        texto(lx5 + 15, ly, 'Entre tomadas (~' + fmt(metrosLeg, 1) + ' m)', { anchor: 'start', fs: 8.8, b: true });
+    }
+
+    legS += texto(legWReal - 14, ly, 'Escala 1:50 (1 m = 2 cm)', { anchor: 'end', fs: 9.8, b: true });
+
+    // Linha 2: Tomadas por altura (NBR 5444) + TUE destacada
+    var tyL = yOffLeg + 39;
+    legS += texto(lx, tyL, 'Tomadas:', { anchor: 'start', fs: 9.2, b: true });
+    var tomLeg = [
+      { alt: 'baixa', cor: '#0ea5e9', tue: false, txt: 'Baixa (0,30 m)', off: 64  },
+      { alt: 'media', cor: '#0ea5e9', tue: false, txt: 'Média (1,20 m)', off: 162 },
+      { alt: 'alta',  cor: '#0ea5e9', tue: false, txt: 'Alta (2,00 m)',  off: 262 },
+      { alt: 'media', cor: '#fb923c', tue: true,  txt: 'TUE (dedic.)',   off: 356 }
+    ];
+    tomLeg.forEach(function (tl) {
+      legS += '<g transform="translate(' + r1(lx + tl.off) + ',' + r1(tyL - 2.5) + ')">' +
+        simboloTomadaSvg(tl.alt, tl.cor, tl.tue) + '</g>' +
+        texto(lx + tl.off + 9, tyL, tl.txt, { anchor: 'start', fs: 8.8 });
+    });
+
+    // Linha 3: Símbolos dos 5 tipos de interruptores
+    var iyL = yOffLeg + 58;
+    legS += texto(lx, iyL, 'Interruptores:', { anchor: 'start', fs: 9.2, b: true });
+    var intLeg = [
+      { tipo: 'simples',  txt: 'Simples (S)',    off: 78  },
+      { tipo: 'duplo',    txt: 'Duplo (2S)',     off: 162 },
+      { tipo: 'triplo',   txt: 'Triplo (3S)',    off: 244 },
+      { tipo: 'threeway', txt: 'Three-Way (3W)', off: 326 },
+      { tipo: 'fourway',  txt: 'Four-Way (4W)',  off: 432 }
+    ];
+    intLeg.forEach(function (il) {
+      legS += simboloInterruptorSvg(il.tipo, lx + il.off, iyL - 3, 4.4) +
+        texto(lx + il.off + 8, iyL, il.txt, { anchor: 'start', fs: 8.8 });
+    });
+
+    // Linha 4: Barra de escala gráfica real 1:50 (0 — 1 m — 2 m) + Porta / Janela
+    var sbY = yOffLeg + 72;
+    var umM = escala;
+    var doisM = escala * 2;
+    legS += texto(lx, sbY + 9, 'Escala:', { anchor: 'start', fs: 9.2, b: true });
+    var sbX = lx + 44;
+    legS += '<rect x="' + r1(sbX) + '" y="' + r1(sbY + 2) + '" width="' + r1(umM) + '" height="5.5" fill="currentColor" stroke="currentColor" stroke-width="1"/>' +
+      '<rect x="' + r1(sbX + umM) + '" y="' + r1(sbY + 2) + '" width="' + r1(umM) + '" height="5.5" fill="none" stroke="currentColor" stroke-width="1"/>' +
+      texto(sbX, sbY + 18, '0', { anchor: 'middle', fs: 8.2 }) +
+      texto(sbX + umM, sbY + 18, '1 m', { anchor: 'middle', fs: 8.2, b: true }) +
+      texto(sbX + doisM, sbY + 18, '2 m', { anchor: 'middle', fs: 8.2, b: true });
+    // Símbolos de Porta (90°), Janela, Vão livre e Porta sanfonada ao lado da barra de escala
+    var pxLeg = sbX + doisM + 18;
+    legS += '<line x1="' + r1(pxLeg) + '" y1="' + r1(sbY + 10) + '" x2="' + r1(pxLeg) + '" y2="' + r1(sbY) + '" stroke="#f8fafc" stroke-width="1.8"/>' +
+      '<path d="M ' + r1(pxLeg) + ' ' + r1(sbY) + ' A 10 10 0 0 1 ' + r1(pxLeg + 10) + ' ' + r1(sbY + 10) + '" fill="none" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="2.5 1.8"/>' +
+      texto(pxLeg + 14, sbY + 9, 'Porta (90°)', { anchor: 'start', fs: 8.8 });
+    var jxLeg = pxLeg + 72;
+    legS += '<line x1="' + r1(jxLeg) + '" y1="' + r1(sbY + 3) + '" x2="' + r1(jxLeg + 15) + '" y2="' + r1(sbY + 3) + '" stroke="#38bdf8" stroke-width="1.2"/>' +
+      '<line x1="' + r1(jxLeg) + '" y1="' + r1(sbY + 5.5) + '" x2="' + r1(jxLeg + 15) + '" y2="' + r1(sbY + 5.5) + '" stroke="#e0f2fe" stroke-width="1.1"/>' +
+      '<line x1="' + r1(jxLeg) + '" y1="' + r1(sbY + 8) + '" x2="' + r1(jxLeg + 15) + '" y2="' + r1(sbY + 8) + '" stroke="#38bdf8" stroke-width="1.2"/>' +
+      texto(jxLeg + 19, sbY + 9, 'Janela', { anchor: 'start', fs: 8.8 });
+    var vxLeg = jxLeg + 56;
+    legS += '<line x1="' + r1(vxLeg) + '" y1="' + r1(sbY + 2) + '" x2="' + r1(vxLeg) + '" y2="' + r1(sbY + 9) + '" stroke="currentColor" stroke-width="1.6"/>' +
+      '<line x1="' + r1(vxLeg + 13) + '" y1="' + r1(sbY + 2) + '" x2="' + r1(vxLeg + 13) + '" y2="' + r1(sbY + 9) + '" stroke="currentColor" stroke-width="1.6"/>' +
+      '<line x1="' + r1(vxLeg + 2) + '" y1="' + r1(sbY + 5.5) + '" x2="' + r1(vxLeg + 11) + '" y2="' + r1(sbY + 5.5) + '" stroke="currentColor" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="2.5 2"/>' +
+      texto(vxLeg + 17, sbY + 9, 'Vão livre', { anchor: 'start', fs: 8.8 });
+    var sxLeg = vxLeg + 64;
+    legS += '<line x1="' + r1(sxLeg) + '" y1="' + r1(sbY + 2) + '" x2="' + r1(sxLeg) + '" y2="' + r1(sbY + 9) + '" stroke="#e2e8f0" stroke-width="2"/>' +
+      '<line x1="' + r1(sxLeg + 18) + '" y1="' + r1(sbY + 2) + '" x2="' + r1(sxLeg + 18) + '" y2="' + r1(sbY + 9) + '" stroke="#e2e8f0" stroke-width="1.4"/>' +
+      '<polyline points="' + r1(sxLeg) + ',' + r1(sbY + 5.5) + ' ' + r1(sxLeg + 2.5) + ',' + r1(sbY + 2.5) + ' ' + r1(sxLeg + 5.8) + ',' + r1(sbY + 8.5) + ' ' + r1(sxLeg + 9.1) + ',' + r1(sbY + 2.5) + ' ' + r1(sxLeg + 12.2) + ',' + r1(sbY + 8.5) + ' ' + r1(sxLeg + 13.5) + ',' + r1(sbY + 5.5) + '" fill="none" stroke="#f8fafc" stroke-width="1.4" stroke-linejoin="miter" stroke-linecap="round"/>' +
+      '<line x1="' + r1(sxLeg + 13.5) + '" y1="' + r1(sbY + 5.5) + '" x2="' + r1(sxLeg + 18) + '" y2="' + r1(sbY + 5.5) + '" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 1.5"/>' +
+      texto(sxLeg + 22, sbY + 9, 'Porta sanfonada', { anchor: 'start', fs: 8.8 });
+
+    legS += '</g>';
+    s += legS;
+
+    // Monta dinamicamente o conteúdo das notas (alturas, eletrodutos NBR 5410 ≤40% e TUEs) para o bloco recolhível
+    var notasLinhas = [];
+    notasLinhas.push(
+      '<div style="font-weight:700;">Alturas ref. (piso acabado): Interruptores ~1,20 m • TUG baixa ~0,30 m • média ~1,20 m • alta ~2,00–2,20 m • QDC ~1,40–1,60 m</div>'
+    );
+    notasLinhas.push(
+      '<div style="color:#94a3b8;font-size:10.5px;margin-top:2px;">Nota: A NBR 5410 não fixa altura única obrigatória; valores usuais de projeto / acessibilidade (NBR 9050: comandos 0,40–1,00 m).</div>'
+    );
+    if (temBitolasLeg) {
+      var bitTxt = resConduites.porBitola.map(function (b) {
+        return 'DN ' + b.bitola + ' mm (' + b.pol + '): ~' + fmt(b.metros, 1) + ' m';
+      }).join(' • ');
+      notasLinhas.push(
+        '<div style="font-weight:700;color:#7dd3fc;margin-top:5px;">Eletrodutos (NBR 5410 ≤40%): ' + esc(bitTxt) + ' • Total: ~' + esc(fmt(resConduites.metrosTotais, 1)) + ' m</div>'
+      );
+    }
+    if (tueLinhas.length) {
+      var tuesItens = tueLinhas.map(function (t, tiL) {
+        var o = t.orig || {};
+        var altL = ALTURAS_TOM[normAlturaTom(o.alt, alturaPadraoTue(o.nome))];
+        var tagL = (mapaCirc.tues[tiL] && mapaCirc.tues[tiL].tag) ? (mapaCirc.tues[tiL].tag + ' — ') : '';
+        return '<div style="padding-left:10px;">• ' + esc(tagL + (o.nome || 'Equipamento') + ' — ' + num(t.qtd, 1) + '× ' + fmt(t.w, 0) +
+          ' W (FP ' + fmt(t.fp, 2) + ') = ' + fmt(t.va, 0) + ' VA • h≈' + altL.m) + '</div>';
+      }).join('');
+      notasLinhas.push(
+        '<div style="margin-top:5px;"><div style="font-weight:700;">TUEs (circuitos dedicados):</div>' + tuesItens + '</div>'
+      );
+    } else {
+      notasLinhas.push('<div style="margin-top:5px;font-weight:700;">TUEs: nenhuma cadastrada.</div>');
+    }
+    ultimasNotasPlantaHtml = notasLinhas.join('');
+
+    svgW = Math.max(svgW, legX + legWReal + pad, qdcBadgeCaixaRot.x2 + pad);
+    var svgH = Math.max(pad + plantaH + pad, legY + legH + pad, qdcBadgeCaixaRot.y2 + pad);
+    var larguraCm = +(svgW / PX_POR_CM).toFixed(2);
+    var alturaCm = +(svgH / PX_POR_CM).toFixed(2);
+    var taSvg = (zoomPlanta > 1 && modoNavegarPlanta) ? 'pan-x pan-y' : 'none';
+    var estiloZoomSvg = zoomPlanta > 1
+      ? ('--planta-w-cm:' + larguraCm + 'cm;--planta-h-cm:' + alturaCm + 'cm;width:' + Math.round(zoomPlanta * 100) + '%;max-width:none;height:auto;display:block;touch-action:' + taSvg + ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;')
+      : ('--planta-w-cm:' + larguraCm + 'cm;--planta-h-cm:' + alturaCm + 'cm;width:100%;max-width:' + larguraCm + 'cm;height:auto;display:block;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;');
+    return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" data-planta-svg="1" data-escala="' + r1(escala) +
+      '" data-offx="' + r1(offX) + '" data-pad="' + pad + '" viewBox="0 0 ' + r1(svgW) + ' ' + r1(svgH) +
+      '" style="' + estiloZoomSvg + '" ' +
+      'role="img" aria-label="Planta baixa técnica escala 1:50"><title>Planta baixa técnica — Escala 1:50</title>' + s + '</svg>';
+  }
+
+  /* ============================ UNIFILAR QDC ============================== */
+  function obterDadosDemandaQdc(r) {
+    var potInst = num(r && r.potenciaInstalada, 0);
+    if (potInst <= 0 && r && Array.isArray(r.circuitos)) {
+      for (var ci = 0; ci < r.circuitos.length; ci++) {
+        potInst += num(r.circuitos[ci] && r.circuitos[ci].va, 0);
+      }
+    }
+    var fdRaw = (r && r.fatorDemanda !== undefined && r.fatorDemanda !== null && r.fatorDemanda !== '')
+      ? parseFloat(String(r.fatorDemanda).replace(',', '.'))
+      : NaN;
+    if (!isFinite(fdRaw) || fdRaw <= 0) {
+      try {
+        var elFdDom = (typeof document !== 'undefined') ? document.getElementById('dem-fd') : null;
+        if (elFdDom && elFdDom.value !== '') {
+          var fdDom = parseFloat(String(elFdDom.value).replace(',', '.'));
+          if (isFinite(fdDom) && fdDom > 0) fdRaw = fdDom;
+        }
+      } catch (_) {}
+    }
+    var demRaw = (r && r.demandaVA !== undefined && r.demandaVA !== null && isFinite(parseFloat(r.demandaVA)))
+      ? parseFloat(r.demandaVA)
+      : NaN;
+    var fdVal = (isFinite(fdRaw) && fdRaw > 0)
+      ? fdRaw
+      : ((potInst > 0 && isFinite(demRaw) && demRaw > 0) ? (demRaw / potInst) : 0.80);
+    var demEsperada = Math.round(potInst * fdVal);
+    var demVA = (isFinite(demRaw) && demRaw > 0 && Math.abs(demRaw - demEsperada) <= 2)
+      ? Math.round(demRaw)
+      : demEsperada;
+    return { potInst: potInst, demVA: demVA, fdVal: fdVal };
+  }
+
+  function desenharUnifilar(r) {
+    if (!r) return vazio('Sem dados para o diagrama unifilar.');
+
+    var circuitos = Array.isArray(r.circuitos) ? r.circuitos.filter(Boolean) : [];
+    var conc = obterInfoConcessionaria(r);
+    var enel = conc.dados;
+    var n = circuitos.length;
+    var colW = 130;
+    var W = Math.max(760, n * colW + 40);
+    var cx = W / 2;
+    var bw = 250;                       // largura das caixas centrais
+    var s = '';
+
+    var demInfoU = obterDadosDemandaQdc(r);
+    var potInstU = demInfoU.potInst;
+    var demVaU = demInfoU.demVA;
+    var fdValU = demInfoU.fdVal;
+    var tituloUnif = 'DIAGRAMA UNIFILAR DO QDC — ' + fmt(r.tensao, 0) + ' V (' + (r.sistema || 'F+N') + ') • Pot. Instalada: ' +
+      fmt(potInstU, 0) + ' VA • Demanda: ' + fmt(demVaU, 0) + ' VA (FD global didático ' + fmt(fdValU, 2) + ')';
+    s += texto(cx, 18, tituloUnif, { fs: 10.8, b: true });
+
+    // Cadeia principal (de cima para baixo)
+    s += caixa(cx - bw / 2, 32, bw, 44, [
+      { t: conc.tituloRede, b: true },
+      { t: String(enel.tipo || 'Baixa tensão'), fs: 10 },
+      { t: fmt(r.tensao, 0) + ' V • ' + (r.sistema || 'F+N'), fs: 10 }
+    ], '#fbbf24');
+    s += linha(cx, 76, cx, 102);
+
+    s += caixa(cx - bw / 2, 102, bw, 50, [
+      { t: 'Disjuntor de Entrada (' + conc.nomeCurto + ')', b: true },
+      { t: fmt(enel.disjEnel, 0) + ' A', fs: 12, b: true },
+      { t: 'Ramal ' + fmt(enel.cabo, 0) + ' mm² • Terra mín. ' + fmt(enel.terra, 0) + ' mm²', fs: 9.5 }
+    ]);
+    s += linha(cx, 152, cx, 178);
+
+    s += caixa(cx - 70, 178, 140, 34, [{ t: 'Medidor (kWh)', b: true }]);
+    s += linha(cx, 212, cx, 238);
+
+    s += caixa(cx - bw / 2, 238, bw, 52, [
+      { t: 'Disjuntor Geral — ' + fmt(r.disjGeral, 0) + ' A', b: true, fs: 11.5 },
+      { t: 'Pot. Instalada: ' + fmt(potInstU, 0) + ' VA', fs: 9.5 },
+      { t: 'Demanda: ' + fmt(demVaU, 0) + ' VA (FD global didático ' + fmt(fdValU, 2) + ')', fs: 8.8 }
+    ], '#ffd700');
+
+    // Haste de terra (lado esquerdo, na altura do disjuntor de entrada)
+    var hx = cx - bw / 2 - 30 - 190;
+    s += linha(cx - bw / 2, 127, cx - bw / 2 - 30, 127, ' stroke-dasharray="5 3"');
+    s += caixa(hx, 108, 190, 38, [
+      { t: 'Haste de aterramento 2,40 m', b: true, fs: 10 },
+      { t: 'Terra mín. ' + fmt(enel.terra, 0) + ' mm² (PE)', fs: 9.5 }
+    ], '#22c55e');
+
+    // DPS (lado direito, logo após o disjuntor geral, antes do barramento QDC)
+    s += linha(cx, 308, cx + bw / 2 + 30, 308, ' stroke-dasharray="5 3"');
+    s += caixa(cx + bw / 2 + 30, 289, 190, 38, [
+      { t: 'DPS', b: true, fs: 10 },
+      { t: String(r.dps || '—'), fs: 9.5 }
+    ], '#f87171');
+
+    // Ligação direta do Disjuntor Geral ao Barramento QDC (sem passar C1/C2 pelo IDR)
+    var busY = 338;
+    s += linha(cx, 290, cx, busY);
+
+    if (!n) {
+      s += linha(cx - 80, busY, cx + 80, busY, ' stroke-width="3"');
+      s += texto(cx, busY + 30, 'Nenhum circuito: adicione cômodos ou TUEs.', { fs: 11 });
+      var Hv = busY + 56;
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + r1(W) + ' ' + Hv +
+        '" width="100%" style="max-width:' + Math.round(W) + 'px;height:auto;display:block;margin:0 auto;" ' +
+        'role="img" aria-label="Diagrama unifilar do QDC">' + s + '</svg>';
+    }
+
+    var x0 = (W - n * colW) / 2 + colW / 2;
+    var xsDiretos = [];
+    var xsIdr = [];
+    for (var iu = 0; iu < n; iu++) {
+      if (circuitos[iu].idr) xsIdr.push(x0 + iu * colW);
+      else xsDiretos.push(x0 + iu * colW);
+    }
+    var temIdrU = xsIdr.length > 0;
+    var idrCxU = temIdrU ? ((Math.min.apply(null, xsIdr) + Math.max.apply(null, xsIdr)) * 0.5) : cx;
+
+    // Barramento QDC: conecta DJ Geral, circuitos diretos (sem IDR, ex.: C1/C2) e a derivação para o IDR
+    var pontosBusQdc = [cx].concat(xsDiretos);
+    if (temIdrU) pontosBusQdc.push(idrCxU);
+    var busIni = Math.min.apply(null, pontosBusQdc);
+    var busFim = Math.max.apply(null, pontosBusQdc);
+    if (busFim - busIni < 80) {
+      busIni = Math.min(busIni, cx - 40);
+      busFim = Math.max(busFim, cx + 40);
+    }
+    s += linha(busIni, busY, busFim, busY, ' stroke-width="3.5"');
+    s += texto(busIni, busY - 8, 'Barramento QDC', { anchor: 'start', fs: 9.5, b: true });
+
+    // Ramo do IDR alimentando exclusivamente os circuitos com proteção diferencial (ex.: C3 a C6)
+    var busIdrY = busY + 86;
+    if (temIdrU) {
+      var idrW = Math.min(230, Math.max(170, (Math.max.apply(null, xsIdr) - Math.min.apply(null, xsIdr)) + 40));
+      var idrMinX = Math.min.apply(null, xsIdr);
+      var idrMaxX = Math.max.apply(null, xsIdr);
+      s += linha(idrCxU, busY, idrCxU, busY + 22, ' stroke="#34d399"');
+      s += caixa(idrCxU - idrW / 2, busY + 22, idrW, 38, [
+        { t: 'IDR ' + String(r.idr || '40 A / 30 mA'), b: true, fs: 10.5, fill: '#34d399' },
+        { t: 'Proteção diferencial (circuitos c/ IDR)', fs: 8.6 }
+      ], '#34d399');
+      s += linha(idrCxU, busY + 60, idrCxU, busIdrY, ' stroke="#34d399"');
+      var idrBarIni = Math.min(idrMinX, idrCxU - 24);
+      var idrBarFim = Math.max(idrMaxX, idrCxU + 24);
+      s += linha(idrBarIni, busIdrY, idrBarFim, busIdrY, ' stroke="#34d399" stroke-width="3.2"');
+      s += texto(idrBarIni, busIdrY - 7, 'Barramento Pós-IDR', { anchor: 'start', fs: 9, b: true, fill: '#34d399' });
+    }
+
+    var yDisjU = temIdrU ? (busIdrY + 22) : (busY + 18);
+    var maxY = yDisjU;
+    circuitos.forEach(function (c, i) {
+      var x = x0 + i * colW;
+      var bx = x - 52;
+      var yOrigC = c.idr ? busIdrY : busY;
+      // Alimentação do disjuntor a partir do barramento correspondente (Direto QDC ou Pós-IDR)
+      s += linha(x, yOrigC, x, yDisjU, c.idr ? ' stroke="#34d399"' : '');
+      s += caixa(bx, yDisjU, 104, 34, [
+        { t: fmt(c.disj, 0) + ' A • Curva ' + (c.curva || '—'), b: true, fs: 10 }
+      ], c.idr ? '#34d399' : 'currentColor');
+      if (c.idr) {
+        s += '<rect x="' + r1(bx + 70) + '" y="' + r1(yDisjU - 7) + '" width="30" height="13" rx="4" fill="#064e3b" stroke="#34d399" stroke-width="1"/>' +
+          texto(bx + 85, yDisjU + 3, 'IDR', { fs: 8.5, b: true, fill: '#6ee7b7' });
+      }
+      // Condutor
+      s += linha(x, yDisjU + 34, x, yDisjU + 64);
+      s += texto(x + 5, yDisjU + 52, fmt(c.cabo, 1) + ' mm²', { anchor: 'start', fs: 9.5 });
+      // Carga
+      var nomeL = quebrarTexto(c.nome, 17, 3);
+      var linhasCarga = [{ t: 'C' + fmt(c.num, 0), b: true, fs: 11 }];
+      nomeL.forEach(function (t) { linhasCarga.push({ t: t, fs: 9.5 }); });
+      linhasCarga.push({ t: fmt(c.va, 0) + ' VA • ' + fmt(c.ib, 1) + ' A', fs: 10.5 });
+      var h = 13 * linhasCarga.length + 12;
+      s += caixa(x - 58, yDisjU + 64, 116, h, linhasCarga);
+      maxY = Math.max(maxY, yDisjU + 64 + h);
+    });
+
+    var H = maxY + 24;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + r1(W) + ' ' + r1(H) +
+      '" width="100%" style="min-width:' + Math.round(Math.min(W, 1100) * 0.8) + 'px;max-width:' + Math.round(W) +
+      'px;height:auto;display:block;margin:0 auto;" role="img" aria-label="Diagrama unifilar do QDC">' + s + '</svg>';
+  }
+
+  /* ============================ MULTIFILAR QDC ============================ */
+  function desenharMultifilar(r) {
+    if (!r) return vazio('Sem dados para o diagrama multifilar do QDC.');
+
+    var circuitos = Array.isArray(r.circuitos) ? r.circuitos.filter(Boolean) : [];
+    var concM = obterInfoConcessionaria(r);
+    var enel = concM.dados;
+    var n = circuitos.length;
+    var sysRaw = String(r.sistema || 'F+N');
+    var ehTrifasico = /3f|trif/i.test(sysRaw);
+    var ehBifasicoSemNeutro = !ehTrifasico && /(^|\b)(2f|f\+f)(\b|$)/i.test(sysRaw) && !/\+n/i.test(sysRaw);
+    var ehBifasicoComNeutro = !ehTrifasico && !ehBifasicoSemNeutro && (/2f|f\+f|bif/i.test(sysRaw));
+    var nFases = ehTrifasico ? 3 : ((ehBifasicoSemNeutro || ehBifasicoComNeutro) ? 2 : 1);
+    var temNeutro = !ehBifasicoSemNeutro;
+
+    var COR_FASES = ['#ef4444', '#f59e0b', '#a855f7'];
+    var NOME_FASES = nFases === 1 ? ['F'] : (nFases === 2 ? ['F1', 'F2'] : ['F1', 'F2', 'F3']);
+    var COR_N = '#38bdf8';
+    var COR_N_IDR = '#0ea5e9';
+    var COR_PE = '#22c55e';
+
+    var colW = 148;
+    var padLat = 76;
+    var W = Math.max(880, n * colW + padLat * 2);
+    var cx = W / 2;
+    var qdcX = 18;
+    var qdcW = W - 36;
+    var s = '';
+
+    function fio(x1, y1, x2, y2, corF, sw, dash) {
+      return '<line x1="' + r1(x1) + '" y1="' + r1(y1) + '" x2="' + r1(x2) + '" y2="' + r1(y2) +
+        '" stroke="' + corF + '" stroke-width="' + (sw || 2) + '" stroke-linecap="round"' +
+        (dash ? (' stroke-dasharray="' + dash + '"') : '') + '/>';
+    }
+    function noFio(x, y, corF, rad) {
+      return '<circle cx="' + r1(x) + '" cy="' + r1(y) + '" r="' + (rad || 3.1) + '" fill="' + corF + '"/>';
+    }
+    function simboloPoloDisj(x, yTop, yBot, corF) {
+      var ym = (yTop + yBot) * 0.5;
+      return fio(x, yTop, x, ym - 6, corF, 2) +
+        '<line x1="' + r1(x) + '" y1="' + r1(ym - 6) + '" x2="' + r1(x - 5.5) + '" y2="' + r1(ym + 5) + '" stroke="' + corF + '" stroke-width="2" stroke-linecap="round"/>' +
+        '<circle cx="' + r1(x) + '" cy="' + r1(ym - 6) + '" r="1.8" fill="' + corF + '"/>' +
+        '<circle cx="' + r1(x) + '" cy="' + r1(ym + 6) + '" r="1.8" fill="' + corF + '"/>' +
+        fio(x, ym + 6, x, yBot, corF, 2);
+    }
+
+    // Cabeçalho e legenda de condutores NBR 5410 (Potência Instalada + Demanda com Fator de Demanda)
+    var demInfoM = obterDadosDemandaQdc(r);
+    var potInst = demInfoM.potInst;
+    var demVA = demInfoM.demVA;
+    var fdVal = demInfoM.fdVal;
+    var tituloMult = 'DIAGRAMA MULTIFILAR DO QDC — ' + fmt(r.tensao, 0) + ' V (' + sysRaw + ') • Pot. Instalada: ' +
+      fmt(potInst, 0) + ' VA • Demanda: ' + fmt(demVA, 0) + ' VA (FD global didático ' + fmt(fdVal, 2) + ')';
+    s += texto(qdcX + 6, 18, tituloMult, {
+      anchor: 'start', fs: 11.2, b: true
+    });
+    var legItems = [];
+    for (var lf = 0; lf < nFases; lf++) legItems.push({ cor: COR_FASES[lf], txt: 'Fase (' + NOME_FASES[lf] + ')' });
+    if (temNeutro) legItems.push({ cor: COR_N, txt: 'Neutro (N)' });
+    legItems.push({ cor: COR_PE, txt: 'Proteção / Terra (PE)' });
+    var lxCur = qdcX + 6;
+    for (var li = 0; li < legItems.length; li++) {
+      s += fio(lxCur, 34, lxCur + 20, 34, legItems[li].cor, 2.8);
+      s += texto(lxCur + 26, 37.5, legItems[li].txt, { anchor: 'start', fs: 9.8 });
+      lxCur += 26 + legItems[li].txt.length * 6.2 + 16;
+    }
+
+    // Cálculo das cotas verticais do QDC
+    var yQdcTop = 50;
+    var yEntTop = 62;
+    var yEntBot = 102;
+    var yDjTop = 132;
+    var yDjBot = 186;
+    var yBusPE = 230;
+    var yBusN = 256;
+    var yBusF0 = temNeutro ? 282 : 258;
+    var gapBusF = 16;
+    var yAfterBusF = yBusF0 + (nFases - 1) * gapBusF;
+
+    var temAlgumIdr = false;
+    var idrCols = [];
+    var x0 = n ? ((W - n * colW) / 2 + colW / 2) : cx;
+    for (var ic = 0; ic < n; ic++) {
+      if (circuitos[ic].idr) {
+        temAlgumIdr = true;
+        idrCols.push(x0 + ic * colW);
+      }
+    }
+
+    var yIdrTop = yAfterBusF + 26;
+    var yIdrBot = yIdrTop + 44;
+    var yBusFIdr0 = yIdrBot + 24;
+    var yBusNIdr = yBusFIdr0 + (nFases - 1) * 14 + 20;
+    var yDisjCirc = temAlgumIdr
+      ? ((temNeutro ? yBusNIdr : (yBusFIdr0 + (nFases - 1) * 14)) + 30)
+      : (yAfterBusF + 34);
+    var hDisjCirc = 42;
+    var yQdcBot = n ? (yDisjCirc + hDisjCirc + 30) : (yAfterBusF + 90);
+
+    // Moldura do Quadro de Distribuição (QDC)
+    s += '<rect x="' + r1(qdcX) + '" y="' + r1(yQdcTop) + '" width="' + r1(qdcW) + '" height="' + r1(yQdcBot - yQdcTop) +
+      '" rx="10" fill="rgba(148,163,184,0.04)" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.3" stroke-dasharray="6 4"/>';
+    s += texto(qdcX + qdcW - 10, yQdcTop + 14, 'INTERIOR DO QDC', { anchor: 'end', fs: 9, b: true });
+
+    // 1) Bloco de Entrada do Quadro (Ramal Concessionária / Medidor -> QDC)
+    var entW = 290;
+    s += caixa(cx - entW / 2, yEntTop, entW, yEntBot - yEntTop, [
+      { t: 'ENTRADA QDC — Ramal ' + concM.nomeCurto + ' ' + fmt(enel.disjEnel, 0) + ' A', b: true, fs: 10.5 },
+      { t: 'Condutores: ' + fmt(enel.cabo, 0) + ' mm² • Terra (PE): ' + fmt(enel.terra, 0) + ' mm²', fs: 9.5 }
+    ], '#fbbf24');
+
+    // Posições horizontais dos condutores de entrada
+    var djX = cx - 70;
+    var djW = Math.max(124, nFases * 28 + 68);
+    var faseXIn = [];
+    for (var f0 = 0; f0 < nFases; f0++) {
+      faseXIn.push(djX + 22 + f0 * 24);
+    }
+    var xNIn = djX + djW + 26;
+    var xPeIn = qdcX + 128;
+
+    // Bloco Haste / BEP à esquerda
+    var bepW = 166;
+    var bepX = Math.max(qdcX + 14, Math.min(djX - bepW - 36, xPeIn - bepW / 2));
+    xPeIn = bepX + bepW / 2;
+    s += caixa(bepX, yDjTop + 4, bepW, 44, [
+      { t: 'Aterramento / BEP', b: true, fs: 10 },
+      { t: 'PE ' + fmt(enel.terra, 0) + ' mm² (Haste 2,40 m)', fs: 9 }
+    ], COR_PE);
+    s += fio(xPeIn, yDjTop + 48, xPeIn, yBusPE, COR_PE, 2.4);
+    s += noFio(xPeIn, yBusPE, COR_PE, 3.6);
+    s += texto(xPeIn + 6, yDjTop + 62, 'PE ' + fmt(enel.terra, 0) + 'mm²', { anchor: 'start', fs: 8.5, fill: COR_PE });
+
+    // Condutores de Fase entrando no Disjuntor Geral
+    for (var fi = 0; fi < nFases; fi++) {
+      var xf = faseXIn[fi];
+      s += fio(xf, yEntBot, xf, yDjTop, COR_FASES[fi], 2.4);
+      s += texto(xf - 4, yEntBot + 17, NOME_FASES[fi], { anchor: 'end', fs: 8.5, b: true, fill: COR_FASES[fi] });
+    }
+    s += texto(faseXIn[0] - 8, yEntBot + 27, fmt(enel.cabo, 0) + 'mm²', { anchor: 'end', fs: 8, fill: COR_FASES[0] });
+
+    // Condutor Neutro entrando direto até Barramento N Geral
+    if (temNeutro) {
+      s += fio(xNIn, yEntBot, xNIn, yBusN, COR_N, 2.4);
+      s += noFio(xNIn, yBusN, COR_N, 3.6);
+      s += texto(xNIn + 6, yEntBot + 17, 'N ' + fmt(enel.cabo, 0) + 'mm²', { anchor: 'start', fs: 8.5, b: true, fill: COR_N });
+    }
+
+    // 2) Disjuntor Geral (DJ Geral) — polos individuais para cada Fase
+    s += '<rect x="' + r1(djX) + '" y="' + r1(yDjTop) + '" width="' + r1(djW) + '" height="' + r1(yDjBot - yDjTop) +
+      '" rx="6" fill="' + FILL_CAIXA + '" stroke="#ffd700" stroke-width="1.6"/>';
+    for (var fp = 0; fp < nFases; fp++) {
+      s += simboloPoloDisj(faseXIn[fp], yDjTop, yDjBot, COR_FASES[fp]);
+    }
+    var djTxtX = faseXIn[nFases - 1] + 16;
+    s += texto(djTxtX, yDjTop + 20, 'DJ Geral', { anchor: 'start', fs: 10, b: true, fill: '#ffd700' });
+    s += texto(djTxtX, yDjTop + 34, fmt(r.disjGeral, 0) + ' A (' + nFases + 'P)', { anchor: 'start', fs: 10.5, b: true });
+    s += texto(djTxtX, yDjTop + 46, fmt(enel.cabo, 0) + ' mm²', { anchor: 'start', fs: 8.5 });
+
+    // Saída do Disjuntor Geral até os Barramentos de Fase
+    for (var fo = 0; fo < nFases; fo++) {
+      var xfo = faseXIn[fo];
+      var ybf = yBusF0 + fo * gapBusF;
+      s += fio(xfo, yDjBot, xfo, ybf, COR_FASES[fo], 2.4);
+      s += noFio(xfo, ybf, COR_FASES[fo], 3.6);
+    }
+
+    // 3) DPS (Proteção contra Surtos) ligado em paralelo após DJ Geral -> Barramento PE
+    var dpsW = 196;
+    var dpsX = Math.min(qdcX + qdcW - dpsW - 14, Math.max(xNIn + 36, cx + 130));
+    var dpsY = yDjTop + 4;
+    var dpsH = 44;
+    s += caixa(dpsX, dpsY, dpsW, dpsH, [
+      { t: 'DPS ' + (nFases + (temNeutro ? 1 : 0)) + 'P', b: true, fs: 10, fill: '#f87171' },
+      { t: String(r.dps || 'Classe II'), fs: 9 }
+    ], '#f87171');
+    // Derivações das Fases (e Neutro se aplicável) até o topo do DPS
+    for (var fd = 0; fd < nFases; fd++) {
+      var yTapD = yDjBot + 9 + fd * 7;
+      var xDpsIn = dpsX + 24 + fd * 22;
+      s += noFio(faseXIn[fd], yTapD, COR_FASES[fd], 2.6);
+      s += fio(faseXIn[fd], yTapD, xDpsIn, yTapD, COR_FASES[fd], 1.5, '4 2');
+      s += fio(xDpsIn, yTapD, xDpsIn, dpsY + dpsH, COR_FASES[fd], 1.5, '4 2');
+    }
+    if (temNeutro) {
+      var yTapND = yDjBot + 9 + nFases * 7;
+      var xDpsN = dpsX + 24 + nFases * 22;
+      s += noFio(xNIn, yTapND, COR_N, 2.6);
+      s += fio(xNIn, yTapND, xDpsN, yTapND, COR_N, 1.5, '4 2');
+      s += fio(xDpsN, yTapND, xDpsN, dpsY + dpsH, COR_N, 1.5, '4 2');
+    }
+    // Descida de terra do DPS direto e claramente identificada até o Barramento PE
+    var xDpsPe = dpsX + dpsW - 22;
+    var yDpsBot = dpsY + dpsH;
+    s += noFio(xDpsPe, yDpsBot, COR_PE, 2.8);
+    s += fio(xDpsPe, yDpsBot, xDpsPe, yBusPE, COR_PE, 2.6);
+    s += '<polygon points="' + r1(xDpsPe - 4) + ',' + r1(yBusPE - 10) + ' ' + r1(xDpsPe + 4) + ',' + r1(yBusPE - 10) + ' ' + r1(xDpsPe) + ',' + r1(yBusPE - 3) + '" fill="' + COR_PE + '"/>';
+    s += noFio(xDpsPe, yBusPE, COR_PE, 4.0);
+    s += texto(xDpsPe - 8, (yDpsBot + yBusPE) * 0.5 + 3, 'DPS → Barr. PE', { anchor: 'end', fs: 8.8, b: true, fill: COR_PE });
+
+    // 4) Barramentos Principais (PE, Neutro Geral, Fase Geral)
+    var busIni = qdcX + 78;
+    var busFim = qdcX + qdcW - 18;
+    s += fio(busIni, yBusPE, busFim, yBusPE, COR_PE, 3.6);
+    s += texto(busIni - 6, yBusPE + 3.5, 'Barr. PE', { anchor: 'end', fs: 9.2, b: true, fill: COR_PE });
+
+    if (temNeutro) {
+      s += fio(busIni, yBusN, busFim, yBusN, COR_N, 3.6);
+      s += texto(busIni - 6, yBusN + 3.5, 'Barr. N', { anchor: 'end', fs: 9.2, b: true, fill: COR_N });
+    }
+
+    for (var fb = 0; fb < nFases; fb++) {
+      var ybf2 = yBusF0 + fb * gapBusF;
+      s += fio(busIni, ybf2, busFim, ybf2, COR_FASES[fb], 3.4);
+      s += texto(busIni - 6, ybf2 + 3.5, 'Barr. ' + NOME_FASES[fb], { anchor: 'end', fs: 9.2, b: true, fill: COR_FASES[fb] });
+    }
+
+    if (!n) {
+      s += texto(cx, yAfterBusF + 48, 'Nenhum circuito: adicione cômodos ou TUEs.', { fs: 11 });
+      var HvM = yQdcBot + 24;
+      return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + r1(W) + ' ' + r1(HvM) +
+        '" width="100%" style="max-width:' + Math.round(W) + 'px;height:auto;display:block;margin:0 auto;" ' +
+        'role="img" aria-label="Diagrama multifilar do QDC">' + s + '</svg>';
+    }
+
+    // 5) Bloco IDR e Barramentos Pós-IDR (quando há circuitos protegidos por IDR)
+    if (temAlgumIdr) {
+      var idrMinX = Math.min.apply(null, idrCols);
+      var idrMaxX = Math.max.apply(null, idrCols);
+      var idrW = Math.max(185, nFases * 24 + 135);
+      var idrCx = clamp((idrMinX + idrMaxX) * 0.5, qdcX + 95 + idrW / 2, qdcX + qdcW - 24 - idrW / 2);
+      var idrX = idrCx - idrW / 2;
+
+      var idrFasesX = [];
+      for (var fi2 = 0; fi2 < nFases; fi2++) idrFasesX.push(idrX + 20 + fi2 * 22);
+      var idrNX = idrFasesX[nFases - 1] + 24;
+
+      // Conexão de entrada do IDR a partir dos barramentos gerais
+      for (var fi3 = 0; fi3 < nFases; fi3++) {
+        var ybfIn = yBusF0 + fi3 * gapBusF;
+        s += noFio(idrFasesX[fi3], ybfIn, COR_FASES[fi3], 3.2);
+        s += fio(idrFasesX[fi3], ybfIn, idrFasesX[fi3], yIdrTop, COR_FASES[fi3], 2.2);
+      }
+      if (temNeutro) {
+        s += noFio(idrNX, yBusN, COR_N, 3.2);
+        s += fio(idrNX, yBusN, idrNX, yIdrTop, COR_N, 2.2);
+      }
+
+      // Caixa do IDR com polos individuais
+      s += '<rect x="' + r1(idrX) + '" y="' + r1(yIdrTop) + '" width="' + r1(idrW) + '" height="' + r1(yIdrBot - yIdrTop) +
+        '" rx="6" fill="rgba(16,185,129,0.12)" stroke="#34d399" stroke-width="1.6"/>';
+      for (var fi4 = 0; fi4 < nFases; fi4++) {
+        s += simboloPoloDisj(idrFasesX[fi4], yIdrTop, yIdrBot, COR_FASES[fi4]);
+      }
+      if (temNeutro) {
+        s += simboloPoloDisj(idrNX, yIdrTop, yIdrBot, COR_N);
+      }
+      var idrLblX = (temNeutro ? idrNX : idrFasesX[nFases - 1]) + 14;
+      s += texto(idrLblX, yIdrTop + 18, 'IDR ' + (nFases + (temNeutro ? 1 : 0)) + 'P', { anchor: 'start', fs: 10, b: true, fill: '#34d399' });
+      s += texto(idrLblX, yIdrTop + 32, String(r.idr || '30 mA'), { anchor: 'start', fs: 9.2 });
+
+      // Barramentos Pós-IDR (isolados dos barramentos gerais conforme NBR 5410)
+      var idrBusIni = Math.min(idrMinX - 54, idrX);
+      var idrBusFim = Math.max(idrMaxX + 54, idrX + idrW);
+      for (var fi5 = 0; fi5 < nFases; fi5++) {
+        var ybfIdr = yBusFIdr0 + fi5 * 14;
+        s += fio(idrFasesX[fi5], yIdrBot, idrFasesX[fi5], ybfIdr, COR_FASES[fi5], 2.2);
+        s += noFio(idrFasesX[fi5], ybfIdr, COR_FASES[fi5], 3.2);
+        s += fio(idrBusIni, ybfIdr, idrBusFim, ybfIdr, COR_FASES[fi5], 3.0);
+      }
+      s += texto(idrBusIni - 6, yBusFIdr0 + 3, 'F (IDR)', { anchor: 'end', fs: 8.5, b: true, fill: COR_FASES[0] });
+      if (temNeutro) {
+        s += fio(idrNX, yIdrBot, idrNX, yBusNIdr, COR_N_IDR, 2.2);
+        s += noFio(idrNX, yBusNIdr, COR_N_IDR, 3.2);
+        s += fio(idrBusIni, yBusNIdr, idrBusFim, yBusNIdr, COR_N_IDR, 3.2);
+        s += texto(idrBusIni - 6, yBusNIdr + 3, 'N (IDR)', { anchor: 'end', fs: 8.5, b: true, fill: COR_N_IDR });
+      }
+    }
+
+    // 6) Disjuntores Divisionais e Saídas Fio a Fio de cada Circuito (C1, C2...)
+    var ySaidaBox = yQdcBot + 24;
+    var maxY = ySaidaBox;
+
+    circuitos.forEach(function (c, i) {
+      var x = x0 + i * colW;
+      var usaIdr = !!c.idr;
+      var eh2P = ehBifasicoSemNeutro;
+      var fIdx = eh2P ? 0 : (i % nFases);
+      var corF1 = COR_FASES[fIdx];
+      var nomeF1 = NOME_FASES[fIdx];
+
+      // Lê disjuntor e bitola diretamente da fonte única calculada em demanda-nbr5410.js
+      var disjExib = num(c.disj, 0);
+      var caboExib = num(c.cabo, 1.5);
+
+      var yOrigemF1 = usaIdr ? (yBusFIdr0 + fIdx * 14) : (yBusF0 + fIdx * gapBusF);
+      var yOrigemN = usaIdr ? yBusNIdr : yBusN;
+      var corNCirc = usaIdr ? COR_N_IDR : COR_N;
+
+      if (eh2P) {
+        // Circuito bifásico sem neutro (2P: F1 + F2 + PE)
+        var xF1 = x - 34;
+        var xF2 = x - 6;
+        var xPE = x + 42;
+        var yOrigemF2 = usaIdr ? (yBusFIdr0 + 14) : (yBusF0 + gapBusF);
+
+        // Alimentação dos 2 polos a partir dos barramentos
+        s += noFio(xF1, yOrigemF1, COR_FASES[0], 3.0);
+        s += fio(xF1, yOrigemF1, xF1, yDisjCirc, COR_FASES[0], 1.9);
+        s += noFio(xF2, yOrigemF2, COR_FASES[1], 3.0);
+        s += fio(xF2, yOrigemF2, xF2, yDisjCirc, COR_FASES[1], 1.9);
+
+        // Disjuntor Divisional 2P
+        var djBx2 = x - 52;
+        var djBw2 = 72;
+        s += '<rect x="' + r1(djBx2) + '" y="' + r1(yDisjCirc) + '" width="' + djBw2 + '" height="' + hDisjCirc +
+          '" rx="5" fill="' + FILL_CAIXA + '" stroke="' + (usaIdr ? '#34d399' : 'currentColor') + '" stroke-width="1.4"/>';
+        s += simboloPoloDisj(xF1, yDisjCirc, yDisjCirc + hDisjCirc, COR_FASES[0]);
+        s += simboloPoloDisj(xF2, yDisjCirc, yDisjCirc + hDisjCirc, COR_FASES[1]);
+        s += texto(x - 16, yDisjCirc - 5, fmt(disjExib, 0) + ' A • ' + (c.curva || 'C') + ' (2P)', { fs: 8.8, b: true });
+
+        // PE direto do Barramento PE
+        s += noFio(xPE, yBusPE, COR_PE, 3.0);
+        s += fio(xPE, yBusPE, xPE, ySaidaBox, COR_PE, 1.8);
+
+        // Saída dos fios após o disjuntor até a caixa do circuito
+        s += fio(xF1, yDisjCirc + hDisjCirc, xF1, ySaidaBox, COR_FASES[0], 1.9);
+        s += fio(xF2, yDisjCirc + hDisjCirc, xF2, ySaidaBox, COR_FASES[1], 1.9);
+
+        // Bornes na borda do QDC + identificação individual de cada fio
+        s += noFio(xF1, yQdcBot, COR_FASES[0], 2.5) + noFio(xF2, yQdcBot, COR_FASES[1], 2.5) + noFio(xPE, yQdcBot, COR_PE, 2.5);
+        s += texto(xF1, yQdcBot + 14, 'F1', { fs: 8.2, b: true, fill: COR_FASES[0] });
+        s += texto(xF2, yQdcBot + 14, 'F2', { fs: 8.2, b: true, fill: COR_FASES[1] });
+        s += texto(xPE, yQdcBot + 14, 'PE', { fs: 8.2, b: true, fill: COR_PE });
+      } else {
+        // Circuito monofásico (1P): APENAS Fase passa no disjuntor unipolar; Neutro e PE passam por fora/direto
+        var xF = x - 48;
+        var xN = x + 22;
+        var xPE1 = x + 46;
+
+        // Fase do barramento -> reta direto pelo polo do Disjuntor 1P -> carga
+        s += noFio(xF, yOrigemF1, corF1, 3.0);
+        s += fio(xF, yOrigemF1, xF, yDisjCirc, corF1, 1.9);
+
+        // Disjuntor Divisional Unipolar (1P) — totalmente à esquerda do fio Neutro
+        var djBx = x - 62;
+        var djBw = 62;
+        s += '<rect x="' + r1(djBx) + '" y="' + r1(yDisjCirc) + '" width="' + djBw + '" height="' + hDisjCirc +
+          '" rx="5" fill="' + FILL_CAIXA + '" stroke="' + (usaIdr ? '#34d399' : 'currentColor') + '" stroke-width="1.4"/>';
+        s += simboloPoloDisj(xF, yDisjCirc, yDisjCirc + hDisjCirc, corF1);
+        s += texto(x - 21, yDisjCirc + 18, fmt(disjExib, 0) + ' A (1P)', { anchor: 'middle', fs: 9.2, b: true });
+        s += texto(x - 21, yDisjCirc + 31, 'Curva ' + (c.curva || '—'), { anchor: 'middle', fs: 8.0 });
+
+        // Neutro (N) passa por fora do disjuntor unipolar: direto do barramento (Geral ou Pós-IDR) até a carga
+        if (temNeutro) {
+          s += noFio(xN, yOrigemN, corNCirc, 3.0);
+          s += fio(xN, yOrigemN, xN, ySaidaBox, corNCirc, 1.9);
+          s += texto(xN - 4, yDisjCirc + 24, 'N', { anchor: 'end', fs: 7.4, b: true, fill: corNCirc });
+        }
+        // Terra (PE) direto do Barramento PE até a carga
+        s += noFio(xPE1, yBusPE, COR_PE, 3.0);
+        s += fio(xPE1, yBusPE, xPE1, ySaidaBox, COR_PE, 1.8);
+
+        // Saída da Fase após o disjuntor até o borne e caixa do circuito
+        s += fio(xF, yDisjCirc + hDisjCirc, xF, ySaidaBox, corF1, 1.9);
+
+        // Bornes na saída do QDC + identificação fio a fio
+        s += noFio(xF, yQdcBot, corF1, 2.5);
+        s += texto(xF, yQdcBot + 14, nomeF1, { fs: 8.2, b: true, fill: corF1 });
+        if (temNeutro) {
+          s += noFio(xN, yQdcBot, corNCirc, 2.5);
+          s += texto(xN, yQdcBot + 14, 'N', { fs: 8.2, b: true, fill: corNCirc });
+        }
+        s += noFio(xPE1, yQdcBot, COR_PE, 2.5);
+        s += texto(xPE1, yQdcBot + 14, 'PE', { fs: 8.2, b: true, fill: COR_PE });
+      }
+
+      // Badge IDR posicionado sobre o disjuntor (nunca cruza o fio de Neutro)
+      if (usaIdr) {
+        var bxIdrTag = eh2P ? (x - 18) : (x - 32);
+        s += '<rect x="' + r1(bxIdrTag) + '" y="' + r1(yDisjCirc - 8) + '" width="28" height="12" rx="4" fill="#064e3b" stroke="#34d399" stroke-width="1"/>' +
+          texto(bxIdrTag + 14, yDisjCirc + 1, 'IDR', { fs: 8, b: true, fill: '#6ee7b7' });
+      }
+
+      // Caixa de Saída do Circuito (C1, C2..., seção mm², corrente nominal e carga)
+      var nomeL = quebrarTexto(c.nome, 18, 2);
+      var linhasSaida = [
+        { t: 'C' + fmt(c.num, 0) + ' • ' + fmt(disjExib, 0) + ' A • ' + fmt(caboExib, 1) + ' mm²', b: true, fs: 10.2, fill: '#ffd700' }
+      ];
+      nomeL.forEach(function (t) { linhasSaida.push({ t: t, fs: 9.2 }); });
+      linhasSaida.push({ t: fmt(c.va, 0) + ' VA • Ib ' + fmt(c.ib, 1) + ' A', fs: 10 });
+      linhasSaida.push({ t: (eh2P ? '2F + PE' : (temNeutro ? (nomeF1 + ' + N direto + PE') : (nomeF1 + ' + PE'))) + (usaIdr ? ' (IDR)' : ''), fs: 8.3 });
+      var hS = 13 * linhasSaida.length + 12;
+      s += caixa(x - 66, ySaidaBox, 132, hS, linhasSaida, usaIdr ? '#34d399' : 'currentColor');
+      maxY = Math.max(maxY, ySaidaBox + hS);
+    });
+
+    var H = maxY + 24;
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + r1(W) + ' ' + r1(H) +
+      '" width="100%" style="min-width:' + Math.round(Math.min(W, 1180) * 0.82) + 'px;max-width:' + Math.round(W) +
+      'px;height:auto;display:block;margin:0 auto;" role="img" aria-label="Diagrama multifilar do QDC">' + s + '</svg>';
+  }
+
+  /* ======================== ARRASTE LIVRE NA PLANTA ======================= */
+  function ligarArrastePlanta(container, r) {
+    var btnToggleInserir = container.querySelector('[data-planta-inserir-toggle]');
+    if (btnToggleInserir) {
+      btnToggleInserir.addEventListener('click', function () {
+        inserirPlantaAberto = !inserirPlantaAberto;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+
+    var btnReset = container.querySelector('[data-planta-reset]');
+    if (btnReset) {
+      btnReset.addEventListener('click', function () {
+        if (!resetConfirmPendente) {
+          resetConfirmPendente = true;
+          btnReset.textContent = 'Confirmar Reset?';
+          btnReset.classList.add('perigo');
+          btnReset.title = 'Clique novamente em até 4s para confirmar o reset (um snapshot será salvo antes de limpar)';
+          btnReset.setAttribute('aria-label', 'Confirmar reset da planta baixa');
+          if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+          resetConfirmTimer = setTimeout(function () {
+            resetConfirmPendente = false;
+            resetConfirmTimer = null;
+            if (btnReset && btnReset.isConnected) {
+              btnReset.textContent = '↺ Resetar';
+              btnReset.classList.remove('perigo');
+              btnReset.title = 'Voltar ao layout padrão (pede confirmação e salva backup)';
+              btnReset.setAttribute('aria-label', 'Resetar layout da planta baixa');
+            }
+          }, 4000);
+          return;
+        }
+        cancelarConfirmacaoReset();
+        var salvouBak = salvarBackupLayout(r);
+        limparLayout(r);
+        renderizarPlantaNoEl(container, r);
+        notificarPlanta(salvouBak
+          ? '↺ Planta resetada. Snapshot salvo — use ↩ Restaurar se precisar.'
+          : '↺ Planta resetada para o layout padrão.');
+      });
+    }
+
+    var btnRestaurarBak = container.querySelector('[data-planta-restaurar-backup]');
+    if (btnRestaurarBak) {
+      btnRestaurarBak.addEventListener('click', function () {
+        cancelarConfirmacaoReset();
+        if (restaurarBackupLayout(r)) {
+          renderizarPlantaNoEl(container, r);
+          notificarPlanta('↩ Layout anterior restaurado do backup!');
+        } else {
+          notificarPlanta('Nenhum backup válido encontrado para restaurar.');
+        }
+      });
+    }
+
+    var btnConduites = container.querySelector('[data-planta-conduites]');
+    if (btnConduites) {
+      btnConduites.addEventListener('click', function () {
+        mostrarConduites = !mostrarConduites;
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+
+    var btnFios = container.querySelector('[data-planta-fios]');
+    if (btnFios) {
+      btnFios.addEventListener('click', function () {
+        mostrarFios = !mostrarFios;
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+
+    var btnNomes = container.querySelector('[data-planta-nomes]');
+    if (btnNomes) {
+      btnNomes.addEventListener('click', function () {
+        mostrarNomes = !mostrarNomes;
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+
+    var btnsVisao = container.querySelectorAll('[data-planta-visao]');
+    for (var vi = 0; vi < btnsVisao.length; vi++) {
+      btnsVisao[vi].addEventListener('click', function () {
+        var nv = this.getAttribute('data-planta-visao');
+        if ((nv === 'iluminacao' || nv === 'tomadas' || nv === 'tudo') && nv !== visaoPlanta) {
+          visaoPlanta = nv;
+          renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
+
+    var selTipoEl = container.querySelector('[data-int-tipo]');
+    var inCmdEl = container.querySelector('[data-int-cmd]');
+    if (selTipoEl) {
+      selTipoEl.value = intTipoSel;
+      selTipoEl.addEventListener('change', function () {
+        intTipoSel = TIPOS_INT[selTipoEl.value] ? selTipoEl.value : 'simples';
+        if (intTipoSel === 'duplo' && intCmdSel.indexOf(',') < 0) intCmdSel = 'a,b';
+        else if (intTipoSel === 'triplo' && intCmdSel.split(',').length < 3) intCmdSel = 'a,b,c';
+        else if ((intTipoSel === 'simples' || intTipoSel === 'threeway' || intTipoSel === 'fourway') && intCmdSel.indexOf(',') >= 0) intCmdSel = intCmdSel.split(',')[0] || 'a';
+        if (inCmdEl) inCmdEl.value = intCmdSel;
+      });
+    }
+    if (inCmdEl) {
+      inCmdEl.value = intCmdSel;
+      inCmdEl.addEventListener('input', function () {
+        intCmdSel = inCmdEl.value.trim().slice(0, 10) || 'a';
+      });
+    }
+
+    var btnAddInt = container.querySelector('[data-int-add]');
+    if (btnAddInt) {
+      btnAddInt.addEventListener('click', function () {
+        var tipo = (selTipoEl && TIPOS_INT[selTipoEl.value]) ? selTipoEl.value : intTipoSel;
+        var cmd = (inCmdEl && inCmdEl.value.trim()) ? inCmdEl.value.trim().slice(0, 10) : (intCmdSel || 'a');
+        intTipoSel = tipo;
+        var mapaC = mapearCircuitos(r);
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        var idxNovo = listaI.length;
+        listaI.push({
+          tipo: tipo,
+          cmd: cmd,
+          circ: mapaC.ilum || 'C1',
+          x: +(0.3 + (idxNovo % 5) * 0.45).toFixed(2),
+          y: +(0.5 + Math.floor(idxNovo / 5) * 0.45).toFixed(2)
+        });
+        intCmdSel = (tipo === 'threeway' || tipo === 'fourway') ? cmd : proximaLetraCmd(cmd, tipo);
+        interruptoresMem = listaI;
+        if (r) r.interruptores = listaI;
+        itemSel = { tipo: 'int', idx: idxNovo };
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+
+    // Controles de Inserção rápida de Tomadas (TUG) e Pontos de Luz extras por cômodo
+    var selPtCom = container.querySelector('[data-pt-comodo]');
+    var btnAddTug = container.querySelector('[data-pt-add-tug]');
+    var btnAddLuz = container.querySelector('[data-pt-add-luz]');
+    if (selPtCom) {
+      selPtCom.value = String(abComodoSel);
+      selPtCom.addEventListener('change', function () {
+        abComodoSel = Math.max(0, parseInt(selPtCom.value, 10) || 0);
+      });
+    }
+    function recalcularComDemanda() {
+      salvarLayout(r);
+      if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.recalcular === 'function') {
+        root.DemandaNBR5410.recalcular();
+      } else {
+        renderizarPlantaNoEl(container, r);
+      }
+    }
+    if (btnAddTug) {
+      btnAddTug.addEventListener('click', function () {
+        var cIdx = selPtCom ? (parseInt(selPtCom.value, 10) || 0) : abComodoSel;
+        var itemC = (r && Array.isArray(r.comodos)) ? r.comodos[cIdx] : null;
+        if (!itemC || !itemC.orig) return;
+        abComodoSel = cIdx;
+        var atualQtd = (itemC.calc && isFinite(itemC.calc.qtdTugs)) ? itemC.calc.qtdTugs : 0;
+        var novaQtd = atualQtd + 1;
+        itemC.orig.tugsManual = String(novaQtd);
+        if (!Array.isArray(itemC.orig.tugsPos)) itemC.orig.tugsPos = [];
+        itemC.orig.tugsPos[novaQtd - 1] = {
+          rx: +(0.25 + ((novaQtd * 17) % 55) / 100).toFixed(3),
+          ry: 0.90,
+          alt: alturaPadraoTug(String(itemC.orig.tipo || 'sala').toLowerCase())
+        };
+        itemSel = { tipo: 'tug', origIdx: cIdx, tugIdx: novaQtd - 1 };
+        notificarPlanta('🔌 Tomada (TUG) adicionada em ' + (itemC.orig.nome || 'Cômodo') + ' (total: ' + novaQtd + ') — Módulos 4–7 atualizados!');
+        recalcularComDemanda();
+      });
+    }
+    if (btnAddLuz) {
+      btnAddLuz.addEventListener('click', function () {
+        var cIdx = selPtCom ? (parseInt(selPtCom.value, 10) || 0) : abComodoSel;
+        var itemC = (r && Array.isArray(r.comodos)) ? r.comodos[cIdx] : null;
+        if (!itemC || !itemC.orig) return;
+        abComodoSel = cIdx;
+        if (!Array.isArray(itemC.orig.luzExtras)) itemC.orig.luzExtras = [];
+        var nEx = itemC.orig.luzExtras.length;
+        var rxN = +(clamp(0.32 + ((nEx % 3) * 0.22), 0.18, 0.82)).toFixed(3);
+        var ryN = +(clamp(0.36 + (Math.floor(nEx / 3) * 0.22), 0.22, 0.78)).toFixed(3);
+        itemC.orig.luzExtras.push({ rx: rxN, ry: ryN, cmd: itemC.orig.luzCmd || String.fromCharCode(97 + (cIdx % 26)) });
+        itemSel = { tipo: 'luz', origIdx: cIdx, extraIdx: itemC.orig.luzExtras.length - 1 };
+        salvarLayout(r);
+        notificarPlanta('💡 Ponto de luz extra adicionado em ' + (itemC.orig.nome || 'Cômodo') + ' — arraste para posicionar!');
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+
+    // Controles de Portas e Janelas (vinculadas às paredes de cada cômodo)
+    var selAbCom = container.querySelector('[data-ab-comodo]');
+    var selAbTipo = container.querySelector('[data-ab-tipo]');
+    var selAbPar = container.querySelector('[data-ab-parede]');
+    var selAbLarg = container.querySelector('[data-ab-larg]');
+    var selAbLado = container.querySelector('[data-ab-lado]');
+    var btnAddAb = container.querySelector('[data-ab-add]');
+    if (selAbCom) {
+      selAbCom.value = String(abComodoSel);
+      selAbCom.addEventListener('change', function () {
+        abComodoSel = Math.max(0, parseInt(selAbCom.value, 10) || 0);
+      });
+    }
+    if (selAbTipo) {
+      selAbTipo.value = abTipoSel;
+      selAbTipo.addEventListener('change', function () {
+        abTipoSel = (selAbTipo.value === 'janela' || selAbTipo.value === 'vao' || selAbTipo.value === 'sanfonada' || selAbTipo.value === 'portao') ? selAbTipo.value : 'porta';
+        abLargSel = abTipoSel === 'portao' ? 2.5 : (abTipoSel === 'janela' ? 1.2 : (abTipoSel === 'vao' ? 1.0 : 0.8));
+        if (selAbLarg) {
+          selAbLarg.innerHTML = opcoesLargAberturaHtml(abTipoSel);
+          selAbLarg.value = String(abLargSel);
+        }
+        if (selAbLado) {
+          selAbLado.style.display = abTipoSel === 'sanfonada' ? '' : 'none';
+        }
+      });
+    }
+    if (selAbPar) {
+      selAbPar.value = abParedeSel;
+      selAbPar.addEventListener('change', function () {
+        abParedeSel = selAbPar.value || 'base';
+      });
+    }
+    if (selAbLarg) {
+      selAbLarg.value = String(abLargSel);
+      selAbLarg.addEventListener('change', function () {
+        abLargSel = clamp(parseFloat(selAbLarg.value) || 0.8, 0.4, 4.5);
+      });
+    }
+    if (selAbLado) {
+      selAbLado.value = String(abLadoSel);
+      selAbLado.addEventListener('change', function () {
+        abLadoSel = parseInt(selAbLado.value, 10) === -1 ? -1 : 1;
+      });
+    }
+    if (btnAddAb) {
+      btnAddAb.addEventListener('click', function () {
+        var cIdx = selAbCom ? (parseInt(selAbCom.value, 10) || 0) : abComodoSel;
+        var itemC = (r && Array.isArray(r.comodos)) ? r.comodos[cIdx] : null;
+        if (!itemC || !itemC.orig) return;
+        abComodoSel = cIdx;
+        if (!Array.isArray(itemC.orig.aberturas)) itemC.orig.aberturas = [];
+        var tipoNovo = selAbTipo ? selAbTipo.value : abTipoSel;
+        var sentidoNovo = (tipoNovo === 'sanfonada' && selAbLado)
+          ? (parseInt(selAbLado.value, 10) === -1 ? -1 : 1)
+          : 1;
+        var nova = normalizarAbertura({
+          tipo: tipoNovo,
+          parede: selAbPar ? selAbPar.value : abParedeSel,
+          pos: 0.5,
+          larg: selAbLarg ? parseFloat(selAbLarg.value) : abLargSel,
+          sentido: sentidoNovo
+        });
+        if (nova) {
+          itemC.orig.aberturas.push(nova);
+          itemSel = { tipo: 'abertura', origIdx: cIdx, abIdx: itemC.orig.aberturas.length - 1 };
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
+
+    // Barra contextual do item selecionado (porta, sanfonada, janela, vão ou interruptor)
+    var btnSelGirar = container.querySelector('[data-sel-girar]');
+    if (btnSelGirar) {
+      btnSelGirar.addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'abertura' || !r || !Array.isArray(r.comodos)) return;
+        var cm = r.comodos[itemSel.origIdx];
+        var ab = (cm && cm.orig && Array.isArray(cm.orig.aberturas)) ? cm.orig.aberturas[itemSel.abIdx] : null;
+        if (!ab || (ab.tipo !== 'porta' && ab.tipo !== 'sanfonada' && ab.tipo !== 'portao')) return;
+        if (ab.tipo === 'sanfonada') {
+          ab.sentido = parseInt(ab.sentido, 10) === -1 ? 1 : -1;
+        } else {
+          ciclarAberturaPorta(ab);
+        }
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnsSelMover = container.querySelectorAll('[data-sel-mover]');
+    for (var bmi = 0; bmi < btnsSelMover.length; bmi++) {
+      btnsSelMover[bmi].addEventListener('click', function (ev) {
+        if (!itemSel || itemSel.tipo !== 'abertura' || !r || !Array.isArray(r.comodos)) return;
+        var cm = r.comodos[itemSel.origIdx];
+        var ab = (cm && cm.orig && Array.isArray(cm.orig.aberturas)) ? cm.orig.aberturas[itemSel.abIdx] : null;
+        if (!ab) return;
+        var dirM = parseFloat(ev.currentTarget.getAttribute('data-sel-mover')) || 0;
+        var horizM = (ab.parede === 'topo' || ab.parede === 'base');
+        var parM = Math.max(0.6, horizM ? num(cm.orig.largura, 3) : num(cm.orig.comprimento, 3));
+        var largM = Math.min(num(ab.larg, 0.8), Math.max(0.4, parM - 0.1));
+        var halfFrac = Math.min(0.45, (largM / 2 + 0.05) / parM);
+        var passoFrac = 0.15 / parM;
+        var novoPos = clamp(num(ab.pos, 0.5) + dirM * passoFrac, halfFrac, 1 - halfFrac);
+        ab.pos = +novoPos.toFixed(3);
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnSelParede = container.querySelector('[data-sel-parede]');
+    if (btnSelParede) {
+      btnSelParede.addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'abertura' || !r || !Array.isArray(r.comodos)) return;
+        var cm = r.comodos[itemSel.origIdx];
+        var ab = (cm && cm.orig && Array.isArray(cm.orig.aberturas)) ? cm.orig.aberturas[itemSel.abIdx] : null;
+        if (!ab) return;
+        var ordemPar = ['topo', 'dir', 'base', 'esq'];
+        var idxP = ordemPar.indexOf(ab.parede);
+        ab.parede = ordemPar[(idxP + 1) % ordemPar.length];
+        ab.pos = 0.5;
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnSelLarg = container.querySelector('[data-sel-larg]');
+    if (btnSelLarg) {
+      btnSelLarg.addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'abertura' || !r || !Array.isArray(r.comodos)) return;
+        var cm = r.comodos[itemSel.origIdx];
+        var ab = (cm && cm.orig && Array.isArray(cm.orig.aberturas)) ? cm.orig.aberturas[itemSel.abIdx] : null;
+        if (!ab || (ab.tipo !== 'janela' && ab.tipo !== 'vao' && ab.tipo !== 'sanfonada' && ab.tipo !== 'portao')) return;
+        var largsJ = ab.tipo === 'portao' ? [2.0, 2.5, 3.0, 3.5, 4.0] : (ab.tipo === 'vao' ? [0.8, 1.0, 1.2, 1.5, 2.0, 2.5] : (ab.tipo === 'sanfonada' ? [0.6, 0.8, 1.0] : [0.6, 1.0, 1.2, 1.5]));
+        var curIdx = largsJ.indexOf(Number(ab.larg));
+        var proxL = largsJ[(curIdx + 1) % largsJ.length];
+        var horizJ = (ab.parede === 'topo' || ab.parede === 'base');
+        var parM = horizJ ? num(cm.orig.largura, 3) : num(cm.orig.comprimento, 3);
+        ab.larg = Math.min(proxL, Math.max(0.5, +(parM - 0.15).toFixed(2)));
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var inSelIntCmd = container.querySelector('[data-sel-int-cmd]');
+    if (inSelIntCmd) {
+      inSelIntCmd.addEventListener('change', function () {
+        if (!itemSel || itemSel.tipo !== 'int') return;
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        var it = listaI[itemSel.idx];
+        if (!it) return;
+        var novo = inSelIntCmd.value.trim().slice(0, 10) || 'a';
+        it.cmd = novo;
+        intCmdSel = novo;
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnSelIntProx = container.querySelector('[data-sel-int-prox]');
+    if (btnSelIntProx) {
+      btnSelIntProx.addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'int') return;
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        var it = listaI[itemSel.idx];
+        if (!it) return;
+        it.cmd = proximaLetraCmd(it.cmd, it.tipo);
+        intCmdSel = it.cmd;
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnSelAlt = container.querySelector('[data-sel-alt]');
+    if (btnSelAlt) {
+      btnSelAlt.addEventListener('click', function () {
+        if (!itemSel || !r) return;
+        if (itemSel.tipo === 'tug' && Array.isArray(r.comodos)) {
+          var cmA = r.comodos[itemSel.origIdx];
+          if (!cmA || !cmA.orig) return;
+          if (!Array.isArray(cmA.orig.tugsPos)) cmA.orig.tugsPos = [];
+          var tpA = cmA.orig.tugsPos[itemSel.tugIdx];
+          var curA = normAlturaTom(tpA && tpA.alt, alturaPadraoTug(String(cmA.orig.tipo || 'sala').toLowerCase()));
+          var proxA = ALTURAS_TOM[curA].prox;
+          if (!tpA || !isFinite(parseFloat(tpA.rx))) {
+            var elT = container.querySelector('.dem-pt-tug[data-orig-idx="' + itemSel.origIdx + '"][data-tug-idx="' + itemSel.tugIdx + '"]');
+            var salaT = elT && elT.closest('.dem-sala');
+            var wT = salaT ? (parseFloat(salaT.getAttribute('data-w')) || 120) : 120;
+            var hT = salaT ? (parseFloat(salaT.getAttribute('data-h')) || 120) : 120;
+            var pxT = elT ? (parseFloat(elT.getAttribute('data-px')) || wT / 2) : wT / 2;
+            var pyT = elT ? (parseFloat(elT.getAttribute('data-py')) || hT / 2) : hT / 2;
+            tpA = { rx: +(pxT / wT).toFixed(3), ry: +(pyT / hT).toFixed(3) };
+          }
+          tpA.alt = proxA;
+          cmA.orig.tugsPos[itemSel.tugIdx] = tpA;
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        } else if (itemSel.tipo === 'tue' && Array.isArray(r.tues)) {
+          var tuA = r.tues[itemSel.idx];
+          if (!tuA || !tuA.orig) return;
+          var curTu = normAlturaTom(tuA.orig.alt, alturaPadraoTue(tuA.orig.nome));
+          tuA.orig.alt = ALTURAS_TOM[curTu].prox;
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
+    var btnSelFechar = container.querySelector('[data-sel-fechar]');
+    if (btnSelFechar) {
+      btnSelFechar.addEventListener('click', function () {
+        if (!itemSel) return;
+        itemSel = null;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnSelApagar = container.querySelector('[data-sel-apagar]');
+    if (btnSelApagar) {
+      btnSelApagar.addEventListener('click', function () {
+        if (!itemSel) return;
+        if (itemSel.tipo === 'abertura' && r && Array.isArray(r.comodos)) {
+          var cm = r.comodos[itemSel.origIdx];
+          if (cm && cm.orig && Array.isArray(cm.orig.aberturas) && itemSel.abIdx >= 0 && itemSel.abIdx < cm.orig.aberturas.length) {
+            cm.orig.aberturas.splice(itemSel.abIdx, 1);
+          }
+        } else if (itemSel.tipo === 'int') {
+          var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+          if (itemSel.idx >= 0 && itemSel.idx < listaI.length) {
+            listaI.splice(itemSel.idx, 1);
+            interruptoresMem = listaI;
+            if (r) r.interruptores = listaI;
+          }
+        } else if (itemSel.tipo === 'tug' && r && Array.isArray(r.comodos)) {
+          var cmTug = r.comodos[itemSel.origIdx];
+          if (cmTug && cmTug.orig) {
+            var qtdT = (cmTug.calc && isFinite(cmTug.calc.qtdTugs)) ? cmTug.calc.qtdTugs : 0;
+            if (qtdT > 0) {
+              if (Array.isArray(cmTug.orig.tugsPos) && itemSel.tugIdx >= 0 && itemSel.tugIdx < cmTug.orig.tugsPos.length) {
+                cmTug.orig.tugsPos.splice(itemSel.tugIdx, 1);
+              }
+              cmTug.orig.tugsManual = String(Math.max(0, qtdT - 1));
+              itemSel = null;
+              notificarPlanta('🗑 Tomada (TUG) removida de ' + (cmTug.orig.nome || 'Cômodo') + ' — Módulos 4–7 atualizados!');
+              recalcularComDemanda();
+              return;
+            }
+          }
+        } else if (itemSel.tipo === 'luz' && itemSel.extraIdx >= 0 && r && Array.isArray(r.comodos)) {
+          var cmLz = r.comodos[itemSel.origIdx];
+          if (cmLz && cmLz.orig && Array.isArray(cmLz.orig.luzExtras) && itemSel.extraIdx < cmLz.orig.luzExtras.length) {
+            cmLz.orig.luzExtras.splice(itemSel.extraIdx, 1);
+          }
+        }
+        itemSel = null;
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnSelLuzProx = container.querySelector('[data-sel-luz-prox]');
+    if (btnSelLuzProx) {
+      btnSelLuzProx.addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'luz' || !r || !Array.isArray(r.comodos)) return;
+        var cmL = r.comodos[itemSel.origIdx];
+        if (!cmL || !cmL.orig) return;
+        if (itemSel.extraIdx >= 0 && Array.isArray(cmL.orig.luzExtras) && cmL.orig.luzExtras[itemSel.extraIdx]) {
+          cmL.orig.luzExtras[itemSel.extraIdx].cmd = proximaLetraCmd(cmL.orig.luzExtras[itemSel.extraIdx].cmd, 'simples');
+        } else {
+          cmL.orig.luzCmd = proximaLetraCmd(cmL.orig.luzCmd, 'simples');
+        }
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+
+    var svg = container.querySelector('svg[data-planta-svg]');
+    if (!svg || !r || !Array.isArray(r.comodos)) return;
+
+    var escala = parseFloat(svg.getAttribute('data-escala')) || 40;
+    var offX = parseFloat(svg.getAttribute('data-offx')) || 26;
+    var pad = parseFloat(svg.getAttribute('data-pad')) || 26;
+    var guiaXEl = svg.querySelector('[data-guia-x]');
+    var guiaYEl = svg.querySelector('[data-guia-y]');
+    var guiaCentroEl = svg.querySelector('[data-guia-centro]');
+    var guiaCentroPt = svg.querySelector('[data-guia-centro-pt]');
+    var drag = null;
+    var ultimoPointerType = 'mouse';
+    if (typeof container.__plantaDragCleanup === 'function') {
+      try { container.__plantaDragCleanup(); } catch (_) {}
+      container.__plantaDragCleanup = null;
+    }
+
+    function esconderGuias() {
+      if (guiaXEl) guiaXEl.style.display = 'none';
+      if (guiaYEl) guiaYEl.style.display = 'none';
+      if (guiaCentroEl) guiaCentroEl.style.display = 'none';
+    }
+
+    function coletarVizinhos(ignorarEl) {
+      var list = [];
+      var salas = svg.querySelectorAll('.dem-sala');
+      for (var i = 0; i < salas.length; i++) {
+        if (salas[i] === ignorarEl) continue;
+        list.push({
+          x: parseFloat(salas[i].getAttribute('data-x')) || 0,
+          y: parseFloat(salas[i].getAttribute('data-y')) || 0,
+          w: parseFloat(salas[i].getAttribute('data-w')) || 0,
+          h: parseFloat(salas[i].getAttribute('data-h')) || 0
+        });
+      }
+      return list;
+    }
+
+    // Encaixe magnético em paredes e quinas próximas (tolerância ~0,22 m; fallback grid 0,1 m)
+    function aplicarSnapMagnetico(rawX, rawY, dw, dh, vizinhos) {
+      var tol = clamp(escala * 0.22, 8, 16);
+      var passo = Math.max(2, escala * 0.1);
+      var bestDx = tol + 1, snapX = null, guiaX = null;
+      var bestDy = tol + 1, snapY = null, guiaY = null;
+
+      vizinhos.forEach(function (v) {
+        var alvosX = [
+          { cand: v.x,           linha: v.x },
+          { cand: v.x + v.w,     linha: v.x + v.w },
+          { cand: v.x - dw,      linha: v.x },
+          { cand: v.x + v.w - dw,linha: v.x + v.w }
+        ];
+        alvosX.forEach(function (a) {
+          var d = Math.abs(rawX - a.cand);
+          if (d <= tol && d < bestDx) { bestDx = d; snapX = a.cand; guiaX = a.linha; }
+        });
+
+        var alvosY = [
+          { cand: v.y,           linha: v.y },
+          { cand: v.y + v.h,     linha: v.y + v.h },
+          { cand: v.y - dh,      linha: v.y },
+          { cand: v.y + v.h - dh,linha: v.y + v.h }
+        ];
+        alvosY.forEach(function (a) {
+          var d = Math.abs(rawY - a.cand);
+          if (d <= tol && d < bestDy) { bestDy = d; snapY = a.cand; guiaY = a.linha; }
+        });
+      });
+
+      var nx = snapX !== null ? snapX : Math.round(rawX / passo) * passo;
+      var ny = snapY !== null ? snapY : Math.round(rawY / passo) * passo;
+      return {
+        x: Math.max(4, nx),
+        y: Math.max(4, ny),
+        guiaX: guiaX,
+        guiaY: guiaY
+      };
+    }
+
+    function clientParaSvg(ev) {
+      var rect = svg.getBoundingClientRect();
+      var vb = svg.viewBox && svg.viewBox.baseVal;
+      var vbW = (vb && vb.width) ? vb.width : (rect.width || 1);
+      var vbH = (vb && vb.height) ? vb.height : (rect.height || 1);
+      return {
+        x: ((ev.clientX - rect.left) / (rect.width || 1)) * vbW,
+        y: ((ev.clientY - rect.top) / (rect.height || 1)) * vbH
+      };
+    }
+
+    function removerElementoAlvo(tgt) {
+      if (!tgt || !tgt.closest) return false;
+      var abEl = tgt.closest('.dem-abertura');
+      if (abEl) {
+        var oIdx = parseInt(abEl.getAttribute('data-orig-idx'), 10);
+        var aIdx = parseInt(abEl.getAttribute('data-ab-idx'), 10);
+        var itemC = (r && Array.isArray(r.comodos)) ? r.comodos[oIdx] : null;
+        if (itemC && itemC.orig && Array.isArray(itemC.orig.aberturas) && aIdx >= 0 && aIdx < itemC.orig.aberturas.length) {
+          itemC.orig.aberturas.splice(aIdx, 1);
+          if (itemSel && itemSel.tipo === 'abertura' && itemSel.origIdx === oIdx) itemSel = null;
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+          return true;
+        }
+      }
+      var intEl = tgt.closest('.dem-int');
+      if (intEl) {
+        var iIdx = parseInt(intEl.getAttribute('data-int-idx'), 10);
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        if (iIdx >= 0 && iIdx < listaI.length) {
+          listaI.splice(iIdx, 1);
+          interruptoresMem = listaI;
+          if (r) r.interruptores = listaI;
+          if (itemSel && itemSel.tipo === 'int') itemSel = null;
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+          return true;
+        }
+      }
+      var tugEl = tgt.closest('.dem-pt-tug');
+      if (tugEl) {
+        var oIdxT = parseInt(tugEl.getAttribute('data-orig-idx'), 10);
+        var tIdxR = parseInt(tugEl.getAttribute('data-tug-idx'), 10);
+        var itemCT = (r && Array.isArray(r.comodos)) ? r.comodos[oIdxT] : null;
+        if (itemCT && itemCT.orig) {
+          var qtdAtualT = (itemCT.calc && isFinite(itemCT.calc.qtdTugs)) ? itemCT.calc.qtdTugs : 0;
+          if (qtdAtualT > 0) {
+            if (Array.isArray(itemCT.orig.tugsPos) && tIdxR >= 0 && tIdxR < itemCT.orig.tugsPos.length) {
+              itemCT.orig.tugsPos.splice(tIdxR, 1);
+            }
+            itemCT.orig.tugsManual = String(Math.max(0, qtdAtualT - 1));
+            if (itemSel && itemSel.tipo === 'tug') itemSel = null;
+            notificarPlanta('🗑 Tomada (TUG) removida de ' + (itemCT.orig.nome || 'Cômodo') + ' — Módulos 4–7 atualizados!');
+            recalcularComDemanda();
+            return true;
+          }
+        }
+      }
+      var luzExEl = tgt.closest('.dem-pt-luz[data-luz-extra-idx]');
+      if (luzExEl) {
+        var oIdxL = parseInt(luzExEl.getAttribute('data-orig-idx'), 10);
+        var leIdx = parseInt(luzExEl.getAttribute('data-luz-extra-idx'), 10);
+        var itemCL = (r && Array.isArray(r.comodos)) ? r.comodos[oIdxL] : null;
+        if (itemCL && itemCL.orig && Array.isArray(itemCL.orig.luzExtras) && leIdx >= 0 && leIdx < itemCL.orig.luzExtras.length) {
+          itemCL.orig.luzExtras.splice(leIdx, 1);
+          if (itemSel && itemSel.tipo === 'luz') itemSel = null;
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+          return true;
+        }
+      }
+      return false;
+    }
+
+    svg.addEventListener('pointerdown', function (ev) {
+      ultimoPointerType = ev.pointerType || 'mouse';
+      // No modo "Rolar Tela" (zoom > 100%), deixa o dedo rolar a planta livremente sem mover peças
+      if (zoomPlanta > 1 && modoNavegarPlanta) return;
+      // Ignora botão direito/meio para não interferir no contextmenu (deletar)
+      if (ev.button !== undefined && ev.button !== 0) return;
+      var tgt = ev.target;
+      if (!tgt || !tgt.closest) return;
+
+      var ptLuz = tgt.closest('.dem-pt-luz');
+      var ptTug = !ptLuz ? tgt.closest('.dem-pt-tug') : null;
+      var ptRotulo = (!ptLuz && !ptTug) ? tgt.closest('.dem-pt-rotulo') : null;
+      var ptAb = (!ptLuz && !ptTug && !ptRotulo) ? tgt.closest('.dem-abertura') : null;
+      var intEl = (!ptLuz && !ptTug && !ptRotulo && !ptAb) ? tgt.closest('.dem-int') : null;
+      var tuePin = (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl) ? tgt.closest('.dem-tue-pin') : null;
+      var qdcEl = (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin) ? tgt.closest('.dem-qdc') : null;
+      var legEl = (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl) ? tgt.closest('.dem-legenda') : null;
+      var sala = (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl) ? tgt.closest('.dem-sala') : null;
+
+      if (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl && !sala) {
+        if (itemSel) {
+          itemSel = null;
+          renderizarPlantaNoEl(container, r);
+        }
+        return;
+      }
+      ev.preventDefault();
+      var pt = clientParaSvg(ev);
+
+      // No toque em celular: se já há uma abertura selecionada e o dedo caiu bem perto dela (sobre a sala), prioriza arrastar a abertura
+      if (!ptAb && sala && ev.pointerType === 'touch' && itemSel && itemSel.tipo === 'abertura') {
+        var selAbEl = svg.querySelector('.dem-abertura[data-orig-idx="' + itemSel.origIdx + '"][data-ab-idx="' + itemSel.abIdx + '"]');
+        if (selAbEl) {
+          var selAx = parseFloat(selAbEl.getAttribute('data-ax'));
+          var selAy = parseFloat(selAbEl.getAttribute('data-ay'));
+          if (isFinite(selAx) && isFinite(selAy) && Math.hypot(pt.x - selAx, pt.y - selAy) <= 32) {
+            ptAb = selAbEl;
+            sala = null;
+          }
+        }
+      }
+
+      if (ptAb) {
+        var origAbIdx = parseInt(ptAb.getAttribute('data-orig-idx'), 10);
+        var abIdx = parseInt(ptAb.getAttribute('data-ab-idx'), 10);
+        var salaAb = svg.querySelector('.dem-sala[data-orig-idx="' + origAbIdx + '"]');
+        var itemAb = r.comodos[origAbIdx];
+        if (!itemAb || !itemAb.orig || !Array.isArray(itemAb.orig.aberturas) || !itemAb.orig.aberturas[abIdx] || !salaAb) return;
+        var sAbX = parseFloat(salaAb.getAttribute('data-x')) || 0;
+        var sAbY = parseFloat(salaAb.getAttribute('data-y')) || 0;
+        var sAbW = parseFloat(salaAb.getAttribute('data-w')) || 136;
+        var sAbH = parseFloat(salaAb.getAttribute('data-h')) || 118;
+        var gAb0 = geomAbertura(itemAb.orig.aberturas[abIdx], sAbW, sAbH, escala);
+        drag = {
+          tipo: 'abertura',
+          el: ptAb,
+          orig: itemAb.orig,
+          origIdx: origAbIdx,
+          abIdx: abIdx,
+          ab: itemAb.orig.aberturas[abIdx],
+          salaX: sAbX,
+          salaY: sAbY,
+          w: sAbW,
+          h: sAbH,
+          ax0: parseFloat(ptAb.getAttribute('data-ax')) || (sAbX + gAb0.cx),
+          ay0: parseFloat(ptAb.getAttribute('data-ay')) || (sAbY + gAb0.cy),
+          parede: itemAb.orig.aberturas[abIdx].parede,
+          pos: num(itemAb.orig.aberturas[abIdx].pos, 0.5),
+          pointerId: ev.pointerId,
+          startSvgX: pt.x, startSvgY: pt.y,
+          moveu: false
+        };
+      } else if (ptLuz || ptTug || ptRotulo) {
+        var elPt = ptLuz || ptTug || ptRotulo;
+        var salaPai = elPt.closest('.dem-sala');
+        var origIdx = parseInt(elPt.getAttribute('data-orig-idx'), 10);
+        var item = r.comodos[origIdx];
+        if (!item || !item.orig || !salaPai) return;
+        var w = parseFloat(salaPai.getAttribute('data-w')) || 136;
+        var h = parseFloat(salaPai.getAttribute('data-h')) || 118;
+        var salaX = parseFloat(salaPai.getAttribute('data-x')) || 0;
+        var salaY = parseFloat(salaPai.getAttribute('data-y')) || 0;
+        var largM = parseFloat(salaPai.getAttribute('data-lm')) || num(item.orig.largura, 3);
+        var compM = parseFloat(salaPai.getAttribute('data-cm')) || num(item.orig.comprimento, 3);
+        var px0 = parseFloat(elPt.getAttribute('data-px')) || (w / 2);
+        var py0 = parseFloat(elPt.getAttribute('data-py')) || (h / 2);
+        var rotWReal = ptRotulo ? (parseFloat(ptRotulo.getAttribute('data-rw')) || 60) : 0;
+        var rotHReal = ptRotulo ? (parseFloat(ptRotulo.getAttribute('data-rh')) || 24) : 0;
+        if (ptRotulo) {
+          try {
+            var txts = ptRotulo.querySelectorAll('text');
+            var maxTw = 0, maxTh = 0;
+            for (var ti = 0; ti < txts.length; ti++) {
+              var bb = txts[ti].getBBox();
+              if (bb) {
+                maxTw = Math.max(maxTw, bb.x + bb.width);
+                maxTh = Math.max(maxTh, bb.y + bb.height);
+              }
+            }
+            if (maxTw > 0) rotWReal = Math.ceil(maxTw);
+            if (maxTh > 0) rotHReal = Math.ceil(maxTh);
+          } catch (_) {}
+        }
+        drag = {
+          tipo: ptLuz ? 'luz' : (ptTug ? 'tug' : 'rotulo'),
+          el: elPt,
+          orig: item.orig,
+          origIdx: origIdx,
+          tugIdx: ptTug ? parseInt(ptTug.getAttribute('data-tug-idx'), 10) : -1,
+          luzExtraIdx: (ptLuz && ptLuz.hasAttribute('data-luz-extra-idx')) ? parseInt(ptLuz.getAttribute('data-luz-extra-idx'), 10) : -1,
+          w: w, h: h, salaX: salaX, salaY: salaY, largM: largM, compM: compM,
+          triEl: ptTug ? elPt.querySelector('[data-tug-tri]') : null,
+          txtEl: ptTug ? elPt.querySelector('[data-tug-txt]') : (ptLuz ? elPt.querySelector('[data-luz-txt]') : null),
+          hlx: ptTug ? (parseFloat(elPt.getAttribute('data-hlx')) || 22) : 0,
+          rad: ptLuz ? (parseFloat(elPt.getAttribute('data-rad')) || 16) : 0,
+          rw: rotWReal,
+          rh: rotHReal,
+          pointerId: ev.pointerId,
+          startSvgX: pt.x, startSvgY: pt.y,
+          x0: px0, y0: py0, nx: px0, ny: py0,
+          moveu: false
+        };
+      } else if (intEl) {
+        var iIdx = parseInt(intEl.getAttribute('data-int-idx'), 10);
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        var itObj = listaI[iIdx];
+        if (!itObj) return;
+        var ix0 = parseFloat(intEl.getAttribute('data-x')) || 0;
+        var iy0 = parseFloat(intEl.getAttribute('data-y')) || 0;
+        var salasInt = [];
+        var allS = svg.querySelectorAll('.dem-sala');
+        for (var si = 0; si < allS.length; si++) {
+          salasInt.push({
+            origIdx: parseInt(allS[si].getAttribute('data-orig-idx'), 10),
+            x: parseFloat(allS[si].getAttribute('data-x')) || 0,
+            y: parseFloat(allS[si].getAttribute('data-y')) || 0,
+            w: parseFloat(allS[si].getAttribute('data-w')) || 0,
+            h: parseFloat(allS[si].getAttribute('data-h')) || 0,
+            lm: parseFloat(allS[si].getAttribute('data-lm')) || 3,
+            cm: parseFloat(allS[si].getAttribute('data-cm')) || 3
+          });
+        }
+        drag = {
+          tipo: 'int',
+          el: intEl,
+          intIdx: iIdx,
+          orig: itObj,
+          txtEl: intEl.querySelector('[data-int-txt]'),
+          hlx: parseFloat(intEl.getAttribute('data-hlx')) || 22,
+          salas: salasInt,
+          pointerId: ev.pointerId,
+          startSvgX: pt.x, startSvgY: pt.y,
+          x0: ix0, y0: iy0, nx: ix0, ny: iy0,
+          moveu: false
+        };
+        if (intEl.parentNode) intEl.parentNode.appendChild(intEl);
+      } else if (tuePin) {
+        var tIdx = parseInt(tuePin.getAttribute('data-tue-idx'), 10);
+        var tItem = Array.isArray(r.tues) ? r.tues[tIdx] : null;
+        if (!tItem || !tItem.orig) return;
+        var tx0 = parseFloat(tuePin.getAttribute('data-x')) || 0;
+        var ty0 = parseFloat(tuePin.getAttribute('data-y')) || 0;
+        var salasTue = [];
+        var allSt = svg.querySelectorAll('.dem-sala');
+        for (var sti = 0; sti < allSt.length; sti++) {
+          salasTue.push({
+            x: parseFloat(allSt[sti].getAttribute('data-x')) || 0,
+            y: parseFloat(allSt[sti].getAttribute('data-y')) || 0,
+            w: parseFloat(allSt[sti].getAttribute('data-w')) || 0,
+            h: parseFloat(allSt[sti].getAttribute('data-h')) || 0,
+            lm: parseFloat(allSt[sti].getAttribute('data-lm')) || 3,
+            cm: parseFloat(allSt[sti].getAttribute('data-cm')) || 3
+          });
+        }
+        drag = {
+          tipo: 'tue',
+          el: tuePin,
+          tueIdx: tIdx,
+          orig: tItem.orig,
+          triEl: tuePin.querySelector('[data-tue-tri]'),
+          txtEl: tuePin.querySelector('[data-tue-txt]'),
+          hlx: parseFloat(tuePin.getAttribute('data-hlx')) || 16,
+          salas: salasTue,
+          pointerId: ev.pointerId,
+          startSvgX: pt.x, startSvgY: pt.y,
+          x0: tx0, y0: ty0, nx: tx0, ny: ty0,
+          moveu: false
+        };
+        if (tuePin.parentNode) tuePin.parentNode.appendChild(tuePin);
+      } else if (qdcEl) {
+        var qx0 = parseFloat(qdcEl.getAttribute('data-x')) || 0;
+        var qy0 = parseFloat(qdcEl.getAttribute('data-y')) || 0;
+        var salasQ = [];
+        var allSq = svg.querySelectorAll('.dem-sala');
+        for (var sqi = 0; sqi < allSq.length; sqi++) {
+          salasQ.push({
+            x: parseFloat(allSq[sqi].getAttribute('data-x')) || 0,
+            y: parseFloat(allSq[sqi].getAttribute('data-y')) || 0,
+            w: parseFloat(allSq[sqi].getAttribute('data-w')) || 0,
+            h: parseFloat(allSq[sqi].getAttribute('data-h')) || 0,
+            lm: parseFloat(allSq[sqi].getAttribute('data-lm')) || 3,
+            cm: parseFloat(allSq[sqi].getAttribute('data-cm')) || 3
+          });
+        }
+        drag = {
+          tipo: 'qdc',
+          el: qdcEl,
+          simbEl: qdcEl.querySelector('[data-qdc-simb]'),
+          txtEl: qdcEl.querySelector('[data-qdc-txt]'),
+          hlx: parseFloat(qdcEl.getAttribute('data-hlx')) || 22,
+          salas: salasQ,
+          pointerId: ev.pointerId,
+          startSvgX: pt.x, startSvgY: pt.y,
+          x0: qx0, y0: qy0, nx: qx0, ny: qy0,
+          moveu: false
+        };
+        if (qdcEl.parentNode) qdcEl.parentNode.appendChild(qdcEl);
+      } else if (legEl) {
+        var lx0 = parseFloat(legEl.getAttribute('data-x')) || 0;
+        var ly0 = parseFloat(legEl.getAttribute('data-y')) || 0;
+        drag = {
+          tipo: 'legenda',
+          el: legEl,
+          pointerId: ev.pointerId,
+          startSvgX: pt.x, startSvgY: pt.y,
+          x0: lx0, y0: ly0, nx: lx0, ny: ly0,
+          moveu: false
+        };
+        if (legEl.parentNode) legEl.parentNode.appendChild(legEl);
+      } else if (sala) {
+        var sIdx = parseInt(sala.getAttribute('data-orig-idx'), 10);
+        var sItem = r.comodos[sIdx];
+        if (!sItem || !sItem.orig) return;
+        var sx0 = parseFloat(sala.getAttribute('data-x')) || 0;
+        var sy0 = parseFloat(sala.getAttribute('data-y')) || 0;
+        var abElsSala = [];
+        var allAbS = svg.querySelectorAll('.dem-abertura[data-orig-idx="' + sIdx + '"]');
+        for (var abiS = 0; abiS < allAbS.length; abiS++) {
+          abElsSala.push({
+            el: allAbS[abiS],
+            ax0: parseFloat(allAbS[abiS].getAttribute('data-ax')) || 0,
+            ay0: parseFloat(allAbS[abiS].getAttribute('data-ay')) || 0,
+            ang: parseFloat(allAbS[abiS].getAttribute('data-ang')) || 0
+          });
+        }
+        drag = {
+          tipo: 'sala',
+          el: sala,
+          orig: sItem.orig,
+          abEls: abElsSala,
+          w: parseFloat(sala.getAttribute('data-w')) || 148,
+          h: parseFloat(sala.getAttribute('data-h')) || 122,
+          vizinhos: coletarVizinhos(sala),
+          pointerId: ev.pointerId,
+          startSvgX: pt.x, startSvgY: pt.y,
+          x0: sx0, y0: sy0, nx: sx0, ny: sy0,
+          moveu: false
+        };
+        if (sala.parentNode) sala.parentNode.appendChild(sala);
+      }
+
+      if (drag) {
+        drag.startClientX = ev.clientX;
+        drag.startClientY = ev.clientY;
+        drag.el.style.cursor = 'grabbing';
+        try { svg.setPointerCapture(ev.pointerId); } catch (_) {}
+        ligarWindowDrag();
+      }
+    });
+
+    function onTouchMoveDrag(ev) {
+      if (drag && ev.cancelable) ev.preventDefault();
+    }
+    svg.addEventListener('touchmove', onTouchMoveDrag, { passive: false });
+
+    function desligarWindowDrag() {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('pointermove', onPointerMoveDrag);
+        window.removeEventListener('pointerup', finalizarDrag);
+        window.removeEventListener('pointercancel', finalizarDrag);
+        window.removeEventListener('touchmove', onTouchMoveDrag);
+      }
+    }
+
+    function ligarWindowDrag() {
+      if (typeof window !== 'undefined') {
+        window.addEventListener('pointermove', onPointerMoveDrag);
+        window.addEventListener('pointerup', finalizarDrag);
+        window.addEventListener('pointercancel', finalizarDrag);
+        window.addEventListener('touchmove', onTouchMoveDrag, { passive: false });
+      }
+      container.__plantaDragCleanup = desligarWindowDrag;
+    }
+
+    function onPointerMoveDrag(ev) {
+      if (!drag || ev.pointerId !== drag.pointerId) return;
+      if (ev.cancelable) ev.preventDefault();
+      var pt = clientParaSvg(ev);
+      var dx = pt.x - drag.startSvgX;
+      var dy = pt.y - drag.startSvgY;
+      if (!drag.moveu) {
+        var tolPx = (ev.pointerType === 'touch') ? 4 : 3;
+        var distTela = Math.hypot(ev.clientX - (drag.startClientX || 0), ev.clientY - (drag.startClientY || 0));
+        if (distTela <= tolPx) return;
+        drag.moveu = true;
+      }
+
+      if (drag.tipo === 'abertura') {
+        var curAx = drag.ax0 + dx;
+        var curAy = drag.ay0 + dy;
+        var lxA = curAx - drag.salaX;
+        var lyA = curAy - drag.salaY;
+        var dT = Math.abs(lyA), dB = Math.abs(lyA - drag.h), dE = Math.abs(lxA), dD = Math.abs(lxA - drag.w);
+        var distsP = { topo: dT, base: dB, esq: dE, dir: dD };
+        var minP = Math.min(dT, dB, dE, dD);
+        var candPar = minP === dT ? 'topo' : (minP === dB ? 'base' : (minP === dE ? 'esq' : 'dir'));
+        var novaPar = drag.parede;
+        var distAtual = distsP[drag.parede];
+        if (candPar !== drag.parede && (distAtual === undefined || minP < distAtual - 18)) {
+          novaPar = candPar;
+        }
+        var horizA = (novaPar === 'topo' || novaPar === 'base');
+        var wallLenA = horizA ? drag.w : drag.h;
+        var passoA = Math.max(2, escala * 0.05);
+        var rawCoord = horizA ? lxA : lyA;
+        var coordSnap = Math.round(rawCoord / passoA) * passoA;
+        var Lpx = Math.max(12, Math.min(num(drag.ab.larg, 0.8) * escala, Math.max(12, wallLenA - 8)));
+        var centroA = clamp(coordSnap, Lpx / 2 + 4, Math.max(Lpx / 2 + 4, wallLenA - Lpx / 2 - 4));
+        drag.parede = novaPar;
+        drag.pos = +(centroA / Math.max(1, wallLenA)).toFixed(3);
+        var gTmp = geomAbertura({ parede: novaPar, pos: drag.pos, larg: drag.ab.larg }, drag.w, drag.h, escala);
+        drag.el.setAttribute('transform', 'translate(' + r1(drag.salaX + gTmp.cx) + ',' + r1(drag.salaY + gTmp.cy) + ') rotate(' + gTmp.ang + ')');
+        return;
+      }
+
+      var nx, ny;
+      if (drag.tipo === 'luz') {
+        var mLuz = (drag.rad || 16) + 2;
+        nx = clamp(drag.x0 + dx, mLuz, Math.max(mLuz, drag.w - mLuz));
+        ny = clamp(drag.y0 + dy, mLuz, Math.max(mLuz, drag.h - mLuz));
+        var cxSala = drag.w / 2;
+        var cySala = drag.h / 2;
+        var tolC = 10;
+        var snapCx = Math.abs(nx - cxSala) <= tolC;
+        var snapCy = Math.abs(ny - cySala) <= tolC;
+        if (snapCx) nx = cxSala;
+        if (snapCy) ny = cySala;
+        var absCx = (drag.salaX || 0) + cxSala;
+        var absCy = (drag.salaY || 0) + cySala;
+        if (guiaCentroEl) {
+          guiaCentroEl.setAttribute('transform', 'translate(' + r1(absCx) + ',' + r1(absCy) + ')');
+          guiaCentroEl.style.display = '';
+          if (guiaCentroPt) {
+            guiaCentroPt.setAttribute('fill', (snapCx && snapCy) ? '#22c55e' : '#38bdf8');
+            guiaCentroPt.setAttribute('r', (snapCx && snapCy) ? '4' : '3');
+          }
+        }
+        if (guiaXEl) {
+          if (snapCx) {
+            guiaXEl.setAttribute('x1', r1(absCx)); guiaXEl.setAttribute('x2', r1(absCx));
+            guiaXEl.setAttribute('y1', r1(drag.salaY || 0)); guiaXEl.setAttribute('y2', r1((drag.salaY || 0) + drag.h));
+            guiaXEl.style.display = '';
+          } else guiaXEl.style.display = 'none';
+        }
+        if (guiaYEl) {
+          if (snapCy) {
+            guiaYEl.setAttribute('y1', r1(absCy)); guiaYEl.setAttribute('y2', r1(absCy));
+            guiaYEl.setAttribute('x1', r1(drag.salaX || 0)); guiaYEl.setAttribute('x2', r1((drag.salaX || 0) + drag.w));
+            guiaYEl.style.display = '';
+          } else guiaYEl.style.display = 'none';
+        }
+      } else if (drag.tipo === 'tug') {
+        nx = clamp(drag.x0 + dx, 10, Math.max(10, drag.w - 10));
+        ny = clamp(drag.y0 + dy, 10, Math.max(10, drag.h - 10));
+        var oriT = orientacaoParede(nx / drag.w, ny / drag.h, drag.largM, drag.compM, drag.w, drag.h, drag.hlx || 20);
+        if (drag.triEl) drag.triEl.setAttribute('transform', 'rotate(' + oriT.ang + ')');
+        if (drag.txtEl) {
+          drag.txtEl.setAttribute('x', r1(oriT.lx));
+          drag.txtEl.setAttribute('y', r1(oriT.ly));
+          drag.txtEl.setAttribute('text-anchor', oriT.anchor);
+        }
+      } else if (drag.tipo === 'int') {
+        nx = Math.max(6, drag.x0 + dx);
+        ny = Math.max(6, drag.y0 + dy);
+        if (drag.txtEl && Array.isArray(drag.salas)) {
+          var slInt = null;
+          for (var ki0 = 0; ki0 < drag.salas.length; ki0++) {
+            var s0 = drag.salas[ki0];
+            if (nx >= s0.x && nx <= s0.x + s0.w && ny >= s0.y && ny <= s0.y + s0.h) { slInt = s0; break; }
+          }
+          if (!slInt) {
+            for (var ki = 0; ki < drag.salas.length; ki++) {
+              var sl = drag.salas[ki];
+              if (nx >= sl.x - 6 && nx <= sl.x + sl.w + 6 && ny >= sl.y - 6 && ny <= sl.y + sl.h + 6) { slInt = sl; break; }
+            }
+          }
+          var oriInt = { lx: 8.5, ly: 3, anchor: 'start' };
+          if (slInt) {
+            var oM = orientacaoParede((nx - slInt.x) / slInt.w, (ny - slInt.y) / slInt.h, slInt.lm, slInt.cm, slInt.w, slInt.h, drag.hlx || 14);
+            if (oM.parede === 'base')      oriInt = { lx: 0,    ly: -8.5, anchor: 'middle' };
+            else if (oM.parede === 'topo') oriInt = { lx: 0,    ly: 13.5, anchor: 'middle' };
+            else if (oM.parede === 'esq')  oriInt = { lx: 8.5,  ly: 3,    anchor: 'start'  };
+            else                           oriInt = { lx: -8.5, ly: 3,    anchor: 'end'    };
+          }
+          drag.txtEl.setAttribute('x', r1(oriInt.lx));
+          drag.txtEl.setAttribute('y', r1(oriInt.ly));
+          drag.txtEl.setAttribute('text-anchor', oriInt.anchor);
+        }
+      } else if (drag.tipo === 'rotulo') {
+        var margR = 6;
+        nx = clamp(drag.x0 + dx, margR, Math.max(margR, drag.w - drag.rw - margR));
+        ny = clamp(drag.y0 + dy, margR, Math.max(margR, drag.h - drag.rh - margR));
+      } else if (drag.tipo === 'legenda') {
+        var passoL = Math.max(2, escala * 0.1);
+        nx = Math.max(0, Math.round((drag.x0 + dx) / passoL) * passoL);
+        ny = Math.max(0, Math.round((drag.y0 + dy) / passoL) * passoL);
+      } else if (drag.tipo === 'qdc') {
+        // Encaixe magnético na face interna da parede (sem atravessar a linha da parede nem invadir o vizinho)
+        var sListQ = drag.salas || [];
+        var ajQ = ajustarQdcFaceInterna(drag.x0 + dx, drag.y0 + dy, sListQ, escala, true);
+        nx = ajQ.x;
+        ny = ajQ.y;
+        var vbQ = svg.viewBox && svg.viewBox.baseVal;
+        var vbWQ = (vbQ && vbQ.width) ? vbQ.width : 800;
+        var vbHQ = (vbQ && vbQ.height) ? vbQ.height : 600;
+        if (guiaXEl) {
+          if (ajQ.guiaX !== null) {
+            guiaXEl.setAttribute('x1', r1(ajQ.guiaX)); guiaXEl.setAttribute('x2', r1(ajQ.guiaX));
+            guiaXEl.setAttribute('y1', '0'); guiaXEl.setAttribute('y2', r1(vbHQ));
+            guiaXEl.style.display = '';
+          } else guiaXEl.style.display = 'none';
+        }
+        if (guiaYEl) {
+          if (ajQ.guiaY !== null) {
+            guiaYEl.setAttribute('y1', r1(ajQ.guiaY)); guiaYEl.setAttribute('y2', r1(ajQ.guiaY));
+            guiaYEl.setAttribute('x1', '0'); guiaYEl.setAttribute('x2', r1(vbWQ));
+            guiaYEl.style.display = '';
+          } else guiaYEl.style.display = 'none';
+        }
+        var oriQD = orientacaoQdc(nx, ny, sListQ, drag.hlx || 22);
+        if (drag.simbEl) drag.simbEl.setAttribute('transform', 'rotate(' + oriQD.ang + ')');
+        var badgeQEl = drag.el.querySelector('[data-qdc-badge]');
+        var hasteQEl = drag.el.querySelector('[data-qdc-haste]');
+        if (badgeQEl) {
+          var hlB = drag.hlx || 30;
+          var bcx = oriQD.anchor === 'start' ? (oriQD.lx + hlB + 4) : (oriQD.anchor === 'end' ? (oriQD.lx - hlB - 4) : oriQD.lx);
+          var bcy = oriQD.ly - 2;
+          badgeQEl.setAttribute('transform', 'translate(' + r1(bcx) + ',' + r1(bcy) + ')');
+          if (hasteQEl) hasteQEl.style.display = 'none';
+        } else if (drag.txtEl) {
+          drag.txtEl.setAttribute('x', r1(oriQD.lx));
+          drag.txtEl.setAttribute('y', r1(oriQD.ly));
+          drag.txtEl.setAttribute('text-anchor', oriQD.anchor);
+        }
+      } else if (drag.tipo === 'sala') {
+        var sn = aplicarSnapMagnetico(drag.x0 + dx, drag.y0 + dy, drag.w, drag.h, drag.vizinhos || []);
+        nx = sn.x;
+        ny = sn.y;
+        var vb = svg.viewBox && svg.viewBox.baseVal;
+        var vbW = (vb && vb.width) ? vb.width : 800;
+        var vbH = (vb && vb.height) ? vb.height : 600;
+        if (guiaXEl) {
+          if (sn.guiaX !== null) {
+            guiaXEl.setAttribute('x1', r1(sn.guiaX)); guiaXEl.setAttribute('x2', r1(sn.guiaX));
+            guiaXEl.setAttribute('y1', '0'); guiaXEl.setAttribute('y2', r1(vbH));
+            guiaXEl.style.display = '';
+          } else guiaXEl.style.display = 'none';
+        }
+        if (guiaYEl) {
+          if (sn.guiaY !== null) {
+            guiaYEl.setAttribute('y1', r1(sn.guiaY)); guiaYEl.setAttribute('y2', r1(sn.guiaY));
+            guiaYEl.setAttribute('x1', '0'); guiaYEl.setAttribute('x2', r1(vbW));
+            guiaYEl.style.display = '';
+          } else guiaYEl.style.display = 'none';
+        }
+      } else if (drag.tipo === 'tue') {
+        nx = Math.max(6, drag.x0 + dx);
+        ny = Math.max(6, drag.y0 + dy);
+        if (Array.isArray(drag.salas)) {
+          var oriTu = { ang: 90, lx: 8.5, ly: 2.8, anchor: 'start' };
+          for (var kt2 = 0; kt2 < drag.salas.length; kt2++) {
+            var slt = drag.salas[kt2];
+            if (nx >= slt.x - 6 && nx <= slt.x + slt.w + 6 && ny >= slt.y - 6 && ny <= slt.y + slt.h + 6) {
+              oriTu = orientacaoParede((nx - slt.x) / slt.w, (ny - slt.y) / slt.h, slt.lm, slt.cm, slt.w, slt.h, drag.hlx || 16);
+              break;
+            }
+          }
+          if (drag.triEl) drag.triEl.setAttribute('transform', 'rotate(' + oriTu.ang + ')');
+          if (drag.txtEl) {
+            drag.txtEl.setAttribute('x', r1(oriTu.lx));
+            drag.txtEl.setAttribute('y', r1(oriTu.ly));
+            drag.txtEl.setAttribute('text-anchor', oriTu.anchor);
+          }
+        }
+      } else {
+        var passo = Math.max(2, escala * 0.1);
+        nx = Math.max(4, Math.round((drag.x0 + dx) / passo) * passo);
+        ny = Math.max(4, Math.round((drag.y0 + dy) / passo) * passo);
+      }
+      drag.nx = nx;
+      drag.ny = ny;
+      drag.el.setAttribute('transform', 'translate(' + r1(nx) + ',' + r1(ny) + ')');
+      if (drag.tipo === 'sala' && Array.isArray(drag.abEls) && drag.abEls.length) {
+        var ddxS = nx - drag.x0, ddyS = ny - drag.y0;
+        for (var ks = 0; ks < drag.abEls.length; ks++) {
+          var ae = drag.abEls[ks];
+          ae.el.setAttribute('transform', 'translate(' + r1(ae.ax0 + ddxS) + ',' + r1(ae.ay0 + ddyS) + ') rotate(' + ae.ang + ')');
+        }
+      }
+    }
+
+    svg.addEventListener('pointermove', onPointerMoveDrag);
+
+    function finalizarDrag(ev) {
+      if (!drag || (ev && ev.pointerId !== drag.pointerId)) return;
+      var d = drag;
+      drag = null;
+      desligarWindowDrag();
+      esconderGuias();
+      d.el.style.cursor = (d.tipo === 'sala') ? 'grab' : 'move';
+      try { svg.releasePointerCapture(d.pointerId); } catch (_) {}
+      if (ev && ev.type === 'pointercancel' && !d.moveu) {
+        return;
+      }
+      if (!d.moveu) {
+        // Clique simples sem arrastar: troca a letra de comando do interruptor ou do ponto de luz
+        if (d.tipo === 'int' && d.orig) {
+          var jaIntSel = !!(itemSel && itemSel.tipo === 'int' && itemSel.idx === d.intIdx);
+          itemSel = { tipo: 'int', idx: d.intIdx };
+          if (jaIntSel) {
+            var oldCmd = String(d.orig.cmd || 'a').trim();
+            var newCmd = proximaLetraCmd(oldCmd, d.orig.tipo);
+            d.orig.cmd = newCmd;
+            intCmdSel = newCmd;
+            // Se o interruptor está dentro de um cômodo cujo ponto de luz tinha o mesmo comando, atualiza junto
+            if (Array.isArray(d.salas) && Array.isArray(r.comodos)) {
+              var oldBase = oldCmd.split(',')[0].trim();
+              var newBase = newCmd.split(',')[0].trim();
+              for (var si2 = 0; si2 < d.salas.length; si2++) {
+                var sl2 = d.salas[si2];
+                if (d.x0 >= sl2.x - 6 && d.x0 <= sl2.x + sl2.w + 6 && d.y0 >= sl2.y - 6 && d.y0 <= sl2.y + sl2.h + 6) {
+                  var com2 = (isFinite(sl2.origIdx) && sl2.origIdx >= 0) ? r.comodos[sl2.origIdx] : null;
+                  if (com2 && com2.orig && String(com2.orig.luzCmd || '').trim() === oldBase) {
+                    com2.orig.luzCmd = newBase;
+                  }
+                  break;
+                }
+              }
+            }
+          }
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        } else if (d.tipo === 'luz' && d.orig) {
+          var jaLuzSel = !!(itemSel && itemSel.tipo === 'luz' && itemSel.origIdx === d.origIdx && itemSel.extraIdx === d.luzExtraIdx);
+          itemSel = { tipo: 'luz', origIdx: d.origIdx, extraIdx: d.luzExtraIdx };
+          if (jaLuzSel || d.luzExtraIdx < 0) {
+            if (d.luzExtraIdx >= 0 && Array.isArray(d.orig.luzExtras) && d.orig.luzExtras[d.luzExtraIdx]) {
+              d.orig.luzExtras[d.luzExtraIdx].cmd = proximaLetraCmd(d.orig.luzExtras[d.luzExtraIdx].cmd, 'simples');
+            } else {
+              d.orig.luzCmd = proximaLetraCmd(d.orig.luzCmd, 'simples');
+            }
+          }
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        } else if (d.tipo === 'tug' && d.orig) {
+          var jaTugSel = !!(itemSel && itemSel.tipo === 'tug' && itemSel.origIdx === d.origIdx && itemSel.tugIdx === d.tugIdx);
+          itemSel = { tipo: 'tug', origIdx: d.origIdx, tugIdx: d.tugIdx };
+          if (jaTugSel) {
+            if (!Array.isArray(d.orig.tugsPos)) d.orig.tugsPos = [];
+            var tpC = d.orig.tugsPos[d.tugIdx];
+            var curC = normAlturaTom(tpC && tpC.alt, alturaPadraoTug(String(d.orig.tipo || 'sala').toLowerCase()));
+            if (!tpC || !isFinite(parseFloat(tpC.rx))) {
+              tpC = { rx: +(d.x0 / d.w).toFixed(3), ry: +(d.y0 / d.h).toFixed(3) };
+            }
+            tpC.alt = ALTURAS_TOM[curC].prox;
+            d.orig.tugsPos[d.tugIdx] = tpC;
+            salvarLayout(r);
+          }
+          renderizarPlantaNoEl(container, r);
+        } else if (d.tipo === 'tue' && d.orig) {
+          var jaTueSel = !!(itemSel && itemSel.tipo === 'tue' && itemSel.idx === d.tueIdx);
+          itemSel = { tipo: 'tue', idx: d.tueIdx };
+          if (jaTueSel) {
+            var curTuC = normAlturaTom(d.orig.alt, alturaPadraoTue(d.orig.nome));
+            d.orig.alt = ALTURAS_TOM[curTuC].prox;
+            salvarLayout(r);
+          }
+          renderizarPlantaNoEl(container, r);
+        } else if (d.tipo === 'abertura' && d.ab) {
+          var jaAbSel = !!(itemSel && itemSel.tipo === 'abertura' && itemSel.origIdx === d.origIdx && itemSel.abIdx === d.abIdx);
+          itemSel = { tipo: 'abertura', origIdx: d.origIdx, abIdx: d.abIdx };
+          if (jaAbSel) {
+            if (d.ab.tipo === 'porta' || d.ab.tipo === 'portao') {
+              ciclarAberturaPorta(d.ab);
+            } else if (d.ab.tipo === 'sanfonada') {
+              d.ab.sentido = parseInt(d.ab.sentido, 10) === -1 ? 1 : -1;
+            } else {
+              var largsJ = d.ab.tipo === 'vao' ? [0.8, 1.0, 1.2, 1.5, 2.0] : [0.6, 1.0, 1.2, 1.5];
+              var curIdx = largsJ.indexOf(Number(d.ab.larg));
+              var proxL = largsJ[(curIdx + 1) % largsJ.length];
+              var horizJ = (d.ab.parede === 'topo' || d.ab.parede === 'base');
+              var maxLM = Math.max(0.5, +((horizJ ? d.w : d.h) / escala - 0.15).toFixed(2));
+              d.ab.larg = Math.min(proxL, maxLM);
+            }
+          }
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        } else if (itemSel) {
+          // Toque simples em qualquer outro ponto (cômodo, rótulo, QDC, legenda) desmarca o item selecionado
+          itemSel = null;
+          renderizarPlantaNoEl(container, r);
+        }
+        return;
+      }
+
+      if (d.tipo === 'abertura' && d.ab) {
+        d.ab.parede = d.parede;
+        d.ab.pos = d.pos;
+        itemSel = { tipo: 'abertura', origIdx: d.origIdx, abIdx: d.abIdx };
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      } else if (d.tipo === 'luz') {
+        if (d.luzExtraIdx >= 0 && Array.isArray(d.orig.luzExtras) && d.orig.luzExtras[d.luzExtraIdx]) {
+          d.orig.luzExtras[d.luzExtraIdx].rx = +(d.nx / d.w).toFixed(3);
+          d.orig.luzExtras[d.luzExtraIdx].ry = +(d.ny / d.h).toFixed(3);
+          itemSel = { tipo: 'luz', origIdx: d.origIdx, extraIdx: d.luzExtraIdx };
+        } else {
+          d.orig.luzPos = { rx: +(d.nx / d.w).toFixed(3), ry: +(d.ny / d.h).toFixed(3) };
+          itemSel = { tipo: 'luz', origIdx: d.origIdx, extraIdx: -1 };
+        }
+        d.el.setAttribute('data-px', r1(d.nx));
+        d.el.setAttribute('data-py', r1(d.ny));
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      } else if (d.tipo === 'tug') {
+        if (!Array.isArray(d.orig.tugsPos)) d.orig.tugsPos = [];
+        var prevAlt = (d.orig.tugsPos[d.tugIdx] && ALTURAS_TOM[d.orig.tugsPos[d.tugIdx].alt]) ? d.orig.tugsPos[d.tugIdx].alt : null;
+        var novoTugPos = { rx: +(d.nx / d.w).toFixed(3), ry: +(d.ny / d.h).toFixed(3) };
+        if (prevAlt) novoTugPos.alt = prevAlt;
+        d.orig.tugsPos[d.tugIdx] = novoTugPos;
+        itemSel = { tipo: 'tug', origIdx: d.origIdx, tugIdx: d.tugIdx };
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      } else if (d.tipo === 'rotulo') {
+        d.orig.rotuloPos = { rx: +(d.nx / d.w).toFixed(3), ry: +(d.ny / d.h).toFixed(3) };
+        d.el.setAttribute('data-px', r1(d.nx));
+        d.el.setAttribute('data-py', r1(d.ny));
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      } else if (d.tipo === 'int') {
+        d.orig.x = Math.max(0, +((d.nx - offX) / escala).toFixed(3));
+        d.orig.y = Math.max(0, +((d.ny - pad) / escala).toFixed(3));
+        itemSel = { tipo: 'int', idx: d.intIdx };
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      } else if (d.tipo === 'tue') {
+        d.orig.x = Math.max(0, +((d.nx - offX) / escala).toFixed(3));
+        d.orig.y = Math.max(0, +((d.ny - pad) / escala).toFixed(3));
+        itemSel = { tipo: 'tue', idx: d.tueIdx };
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      } else if (d.tipo === 'qdc') {
+        qdcPosMem = {
+          x: Math.max(0, +((d.nx - offX) / escala).toFixed(2)),
+          y: Math.max(0, +((d.ny - pad) / escala).toFixed(2))
+        };
+        r.qdcPos = { x: qdcPosMem.x, y: qdcPosMem.y };
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      } else if (d.tipo === 'legenda') {
+        legendaPosMem = {
+          x: Math.max(0, +((d.nx - offX) / escala).toFixed(2)),
+          y: Math.max(0, +((d.ny - pad) / escala).toFixed(2))
+        };
+        r.legendaPos = { x: legendaPosMem.x, y: legendaPosMem.y };
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      } else if (d.tipo === 'sala') {
+        d.orig.x = Math.max(0, +((d.nx - offX) / escala).toFixed(2));
+        d.orig.y = Math.max(0, +((d.ny - pad) / escala).toFixed(2));
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      }
+    }
+
+    svg.addEventListener('pointerup', finalizarDrag);
+    svg.addEventListener('pointercancel', finalizarDrag);
+
+    // Botão direito (somente mouse) em interruptor ou abertura remove o elemento; no touch (segurar o dedo) apenas bloqueia o menu nativo
+    svg.addEventListener('contextmenu', function (ev) {
+      ev.preventDefault();
+      var ehTouch = (ev.pointerType === 'touch') ||
+        (ev.pointerType === 'pen') ||
+        (ultimoPointerType === 'touch') ||
+        !!drag ||
+        (ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents);
+      if (ehTouch) return;
+      removerElementoAlvo(ev.target);
+    });
+  }
+
+  function renderizarPlantaNoEl(elPlanta, r) {
+    var temComodos = r && Array.isArray(r.comodos) && r.comodos.some(function (c) {
+      return c && c.orig && num(c.orig.largura, 0) > 0 && num(c.orig.comprimento, 0) > 0;
+    });
+    if (r && Array.isArray(r.comodos) && r.comodos.length) {
+      abComodoSel = clamp(abComodoSel, 0, r.comodos.length - 1);
+    } else {
+      abComodoSel = 0;
+    }
+    var optsComodos = (r && Array.isArray(r.comodos)) ? r.comodos.map(function (c, idx) {
+      var nm = (c && c.orig && c.orig.nome) ? c.orig.nome : ('Cômodo ' + (idx + 1));
+      return '<option value="' + idx + '">' + esc(nm) + '</option>';
+    }).join('') : '';
+
+    // Linha 2 (contextual): aparece somente quando há uma porta, janela ou interruptor selecionado
+    var barraSel = '';
+    var btnFecharSel = '<button type="button" class="dem-btn" data-sel-fechar title="Fechar seleção" style="margin-left:auto;padding:3px 9px;font-size:11px;">✕</button>';
+    if (itemSel && itemSel.tipo === 'abertura' && r && Array.isArray(r.comodos)) {
+      var cmS = r.comodos[itemSel.origIdx];
+      var abS = (cmS && cmS.orig && Array.isArray(cmS.orig.aberturas)) ? cmS.orig.aberturas[itemSel.abIdx] : null;
+      if (abS) {
+        var nmS = cmS.orig.nome || ('Cômodo ' + (itemSel.origIdx + 1));
+        var horizSel = (abS.parede === 'topo' || abS.parede === 'base');
+        var btnsMoverSel =
+          '<button type="button" class="dem-btn" data-sel-mover="-1" style="padding:3px 9px;font-size:12px;">' + (horizSel ? '◀' : '▲') + '</button>' +
+          '<button type="button" class="dem-btn" data-sel-mover="1" style="padding:3px 9px;font-size:12px;">' + (horizSel ? '▶' : '▼') + '</button>' +
+          '<button type="button" class="dem-btn" data-sel-parede style="padding:3px 8px;font-size:11px;">🔁 Parede</button>';
+        if (abS.tipo === 'porta') {
+          var ldS = parseInt(abS.sentido, 10) === -1 ? 'Dir' : 'Esq';
+          var grS = parseInt(abS.giro, 10) === -1 ? 'Fora' : 'Dentro';
+          barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(250,204,21,0.1);border:1px solid rgba(250,204,21,0.35);color:#fde047;">' +
+            '<span>🚪 <b>' + esc(nmS) + '</b> (' + esc(abS.parede) + ' • ' + ldS + '/' + grS + ')</span>' +
+            btnsMoverSel +
+            '<button type="button" class="dem-btn ouro" data-sel-girar style="padding:3px 8px;font-size:11px;">↻ Girar abertura</button>' +
+            '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Apagar</button>' +
+            btnFecharSel +
+          '</div>';
+        } else if (abS.tipo === 'portao') {
+          var ldPt = parseInt(abS.sentido, 10) === -1 ? 'Esq' : 'Dir';
+          var grPt = parseInt(abS.giro, 10) === -1 ? 'Fora' : 'Dentro';
+          barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.45);color:#fcd34d;">' +
+            '<span>🚧 <b>' + esc(nmS) + '</b> (Portão de correr ' + fmt(abS.larg, 2) + ' m + social 0,80 m • ' + esc(abS.parede) + ' • Corre ' + ldPt + ' / Social ' + grPt + ')</span>' +
+            btnsMoverSel +
+            '<button type="button" class="dem-btn ouro" data-sel-girar style="padding:3px 8px;font-size:11px;">↻ Girar lado/social</button>' +
+            '<button type="button" class="dem-btn" data-sel-larg style="padding:3px 8px;font-size:11px;">↔ Largura</button>' +
+            '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Apagar</button>' +
+            btnFecharSel +
+          '</div>';
+        } else if (abS.tipo === 'sanfonada') {
+          var ldSf = parseInt(abS.sentido, 10) === -1 ? 'Dir' : 'Esq';
+          barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(250,204,21,0.1);border:1px solid rgba(250,204,21,0.35);color:#fde047;">' +
+            '<span>🚪 <b>' + esc(nmS) + '</b> (Sanfonada • ' + esc(abS.parede) + ' • ' + fmt(abS.larg, 2) + ' m • Recolhe ' + ldSf + ')</span>' +
+            btnsMoverSel +
+            '<button type="button" class="dem-btn ouro" data-sel-girar style="padding:3px 8px;font-size:11px;">⇄ Inverter lado (' + ldSf + ')</button>' +
+            '<button type="button" class="dem-btn" data-sel-larg style="padding:3px 8px;font-size:11px;">↔ Largura</button>' +
+            '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Apagar</button>' +
+            btnFecharSel +
+          '</div>';
+        } else if (abS.tipo === 'vao') {
+          barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(148,163,184,0.14);border:1px solid rgba(148,163,184,0.42);color:#e2e8f0;">' +
+            '<span>⬜ <b>' + esc(nmS) + '</b> (Vão livre • ' + esc(abS.parede) + ' • ' + fmt(abS.larg, 2) + ' m)</span>' +
+            btnsMoverSel +
+            '<button type="button" class="dem-btn" data-sel-larg style="padding:3px 8px;font-size:11px;">↔ Largura</button>' +
+            '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Apagar</button>' +
+            btnFecharSel +
+          '</div>';
+        } else {
+          barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(56,189,248,0.1);border:1px solid rgba(56,189,248,0.35);color:#7dd3fc;">' +
+            '<span>🪟 <b>' + esc(nmS) + '</b> (' + esc(abS.parede) + ' • ' + fmt(abS.larg, 2) + ' m)</span>' +
+            btnsMoverSel +
+            '<button type="button" class="dem-btn" data-sel-larg style="padding:3px 8px;font-size:11px;">↔ Largura</button>' +
+            '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Apagar</button>' +
+            btnFecharSel +
+          '</div>';
+        }
+      } else {
+        itemSel = null;
+      }
+    } else if (itemSel && itemSel.tipo === 'tug' && r && Array.isArray(r.comodos)) {
+      var cmT = r.comodos[itemSel.origIdx];
+      if (cmT && cmT.orig) {
+        var tipoT = String(cmT.orig.tipo || 'sala').toLowerCase();
+        var vaT = vaDaTug(tipoT, itemSel.tugIdx || 0);
+        var mcT = mapearCircuitos(r);
+        var circT = circuitoDoComodo(tipoT, mcT) || 'TUG';
+        var nmT = cmT.orig.nome || ('Cômodo ' + (itemSel.origIdx + 1));
+        var tpSel = (Array.isArray(cmT.orig.tugsPos) && cmT.orig.tugsPos[itemSel.tugIdx]) ? cmT.orig.tugsPos[itemSel.tugIdx] : null;
+        var altTInfo = ALTURAS_TOM[normAlturaTom(tpSel && tpSel.alt, alturaPadraoTug(tipoT))];
+        barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(14,165,233,0.12);border:1px solid rgba(14,165,233,0.38);color:#7dd3fc;">' +
+          '<span>🔌 <b>' + esc(nmT) + '</b> • TUG ' + fmt(vaT, 0) + ' VA • <b>' + esc(circT) + '</b> • ' + altTInfo.nome + ' (' + altTInfo.m + ')</span>' +
+          '<button type="button" class="dem-btn" data-sel-alt style="padding:3px 8px;font-size:11px;">↕ Altura (' + altTInfo.m + ')</button>' +
+          '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Remover TUG</button>' +
+          btnFecharSel +
+        '</div>';
+      } else {
+        itemSel = null;
+      }
+    } else if (itemSel && itemSel.tipo === 'luz' && r && Array.isArray(r.comodos)) {
+      var cmL = r.comodos[itemSel.origIdx];
+      if (cmL && cmL.orig) {
+        var ehExtraL = itemSel.extraIdx >= 0 && Array.isArray(cmL.orig.luzExtras) && cmL.orig.luzExtras[itemSel.extraIdx];
+        var cmdL = ehExtraL ? (cmL.orig.luzExtras[itemSel.extraIdx].cmd || 'a') : (cmL.orig.luzCmd || String.fromCharCode(97 + (itemSel.origIdx % 26)));
+        barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);color:#fde68a;">' +
+          '<span>💡 <b>' + esc(cmL.orig.nome || ('Cômodo ' + (itemSel.origIdx + 1))) + '</b> • ' + (ehExtraL ? 'Lâmpada extra' : 'Ponto de luz NBR 5410') + ' • Cmd <b>' + esc(cmdL) + '</b></span>' +
+          '<button type="button" class="dem-btn ouro" data-sel-luz-prox style="padding:3px 8px;font-size:11px;">↻ Letra</button>' +
+          (ehExtraL ? '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Apagar</button>' : '') +
+          btnFecharSel +
+        '</div>';
+      } else {
+        itemSel = null;
+      }
+    } else if (itemSel && itemSel.tipo === 'tue' && r && Array.isArray(r.tues)) {
+      var tuS = r.tues[itemSel.idx];
+      if (tuS && tuS.orig) {
+        var mcTu = mapearCircuitos(r);
+        var tagTu = (mcTu.tues[itemSel.idx] && mcTu.tues[itemSel.idx].tag) ? mcTu.tues[itemSel.idx].tag : ('TUE ' + (itemSel.idx + 1));
+        var wTu = num(tuS.w, 0) * num(tuS.qtd, 1);
+        var altTuInfo = ALTURAS_TOM[normAlturaTom(tuS.orig.alt, alturaPadraoTue(tuS.orig.nome))];
+        barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(251,146,60,0.14);border:1px solid rgba(251,146,60,0.42);color:#fed7aa;">' +
+          '<span>⚡ <b>TUE: ' + esc(tuS.orig.nome || 'Equipamento') + '</b> • ' +
+          (wTu > 0 ? (fmt(wTu, 0) + ' W (' + fmt(tuS.va, 0) + ' VA)') : (fmt(tuS.va, 0) + ' VA')) +
+          ' • <b>' + esc(tagTu) + '</b> • ' + altTuInfo.nome + ' (' + altTuInfo.m + ')</span>' +
+          '<button type="button" class="dem-btn ouro" data-sel-alt style="padding:3px 8px;font-size:11px;">↕ Altura (' + altTuInfo.m + ')</button>' +
+          btnFecharSel +
+        '</div>';
+      } else {
+        itemSel = null;
+      }
+    } else if (itemSel && itemSel.tipo === 'int') {
+      var listaIS = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+      var itS = listaIS[itemSel.idx];
+      if (itS) {
+        var infS = TIPOS_INT[itS.tipo] || TIPOS_INT.simples;
+        barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.38);color:#ddd6fe;">' +
+          '<span>○ <b>' + esc(infS.nome) + '</b> (' + esc(itS.circ || 'C1') + ')</span>' +
+          '<input type="text" class="dem-in" data-sel-int-cmd value="' + esc(itS.cmd || 'a') + '" maxlength="10" title="Letra do comando" style="width:52px;padding:2px 6px;font-size:11px;">' +
+          '<button type="button" class="dem-btn ouro" data-sel-int-prox style="padding:3px 8px;font-size:11px;">↻ Letra</button>' +
+          '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Apagar</button>' +
+          btnFecharSel +
+        '</div>';
+      } else {
+        itemSel = null;
+      }
+    }
+
+    var svgPlanta = desenharPlanta(r);
+    var metrosTxt = fmt(ultimoResumoConduites.metrosTotais || 0, 1) + ' m';
+    var bitolasTip = (ultimoResumoConduites.porBitola && ultimoResumoConduites.porBitola.length)
+      ? (' • NBR 5410 (≤40%): ' + ultimoResumoConduites.porBitola.map(function (b) { return 'DN ' + b.bitola + ' mm (' + b.pol + '): ' + fmt(b.metros, 1) + ' m'; }).join(' | '))
+      : '';
+    var tipMetros = 'Metragem estimada de eletrodutos em arco na escala 1:50' + bitolasTip +
+      (ultimoResumoConduites.porCircuito && ultimoResumoConduites.porCircuito.length
+        ? (' • ' + ultimoResumoConduites.porCircuito.map(function (c) { return c.tag + ': ' + fmt(c.metros, 1) + ' m'; }).join(' | '))
+        : '');
+
+    var temBackup = temBackupPlanta(r);
+    var painelInserirHtml =
+      '<div class="dem-planta-inserir-panel"' + (inserirPlantaAberto ? '' : ' hidden') + '>' +
+        '<div class="dem-planta-subgrupo">' +
+          '<select class="dem-in" data-pt-comodo aria-label="Cômodo para adicionar ponto" style="width:auto;padding:3px 6px;font-size:11px;">' + optsComodos + '</select>' +
+          '<button type="button" class="dem-btn primario" data-pt-add-tug style="padding:3px 8px;font-size:11px;" title="Acrescenta uma tomada (TUG) neste cômodo e recalcula os Módulos 4–7">+ 🔌 Tomada</button>' +
+          '<button type="button" class="dem-btn ouro" data-pt-add-luz style="padding:3px 8px;font-size:11px;" title="Acrescenta um ponto de luz extra neste cômodo">+ 💡 Lâmpada</button>' +
+        '</div>' +
+        '<div class="dem-planta-subgrupo">' +
+          '<select class="dem-in" data-int-tipo aria-label="Tipo de interruptor" style="width:auto;padding:3px 6px;font-size:11px;">' +
+            '<option value="simples">○ Simples (S)</option>' +
+            '<option value="duplo">⊘ Duplo (2S)</option>' +
+            '<option value="triplo">⊗ Triplo (3S)</option>' +
+            '<option value="threeway">● 3-Way (3W)</option>' +
+            '<option value="fourway">◐ 4-Way (4W)</option>' +
+          '</select>' +
+          '<input type="text" class="dem-in" data-int-cmd value="' + esc(intCmdSel) + '" maxlength="10" placeholder="a" title="Letra do comando" aria-label="Letra do comando" style="width:46px;padding:3px 6px;font-size:11px;">' +
+          '<button type="button" class="dem-btn ouro" data-int-add style="padding:3px 8px;font-size:11px;">+ Interruptor</button>' +
+        '</div>' +
+        '<div class="dem-planta-subgrupo">' +
+          '<select class="dem-in" data-ab-comodo aria-label="Cômodo da abertura" style="width:auto;padding:3px 6px;font-size:11px;">' + optsComodos + '</select>' +
+          '<select class="dem-in" data-ab-tipo aria-label="Tipo de abertura" style="width:auto;padding:3px 6px;font-size:11px;">' +
+            '<option value="porta">Porta</option>' +
+            '<option value="portao">Portão de correr (2,50m + social 0,80m)</option>' +
+            '<option value="sanfonada">Porta sanfonada</option>' +
+            '<option value="janela">Janela</option>' +
+            '<option value="vao">Vão livre</option>' +
+          '</select>' +
+          '<select class="dem-in" data-ab-parede aria-label="Parede da abertura" style="width:auto;padding:3px 6px;font-size:11px;">' +
+            '<option value="topo">Topo</option>' +
+            '<option value="base">Base</option>' +
+            '<option value="esq">Esq</option>' +
+            '<option value="dir">Dir</option>' +
+          '</select>' +
+          '<select class="dem-in" data-ab-larg aria-label="Largura da abertura" style="width:auto;padding:3px 6px;font-size:11px;">' +
+            opcoesLargAberturaHtml(abTipoSel) +
+          '</select>' +
+          '<select class="dem-in" data-ab-lado title="Lado de recolhimento da porta sanfonada" aria-label="Lado de recolhimento" style="width:auto;padding:3px 6px;font-size:11px;' + (abTipoSel === 'sanfonada' ? '' : 'display:none;') + '">' +
+            '<option value="1">Recolhe: Esq</option>' +
+            '<option value="-1">Recolhe: Dir</option>' +
+          '</select>' +
+          '<button type="button" class="dem-btn" data-ab-add style="padding:3px 8px;font-size:11px;">+ Abertura</button>' +
+        '</div>' +
+      '</div>';
+
+    var barra = temComodos
+      ? '<div class="no-print dem-planta-toolbar">' +
+          '<div class="dem-planta-grupos">' +
+            '<div class="dem-planta-grupo dem-planta-grupo-ver" role="group" aria-label="Camadas visíveis">' +
+              '<span class="dem-planta-grupo-lbl">Ver</span>' +
+              '<div class="dem-planta-seg" role="group" aria-label="Filtro de visão da planta">' +
+                '<button type="button" id="dem-visao-iluminacao" class="dem-btn' + (visaoPlanta === 'iluminacao' ? ' ouro' : '') + '" data-planta-visao="iluminacao" aria-pressed="' + (visaoPlanta === 'iluminacao' ? 'true' : 'false') + '" title="Mostrar somente iluminação (pontos de luz, interruptores e conduítes de iluminação)">💡 Iluminação</button>' +
+                '<button type="button" id="dem-visao-tomadas" class="dem-btn' + (visaoPlanta === 'tomadas' ? ' ouro' : '') + '" data-planta-visao="tomadas" aria-pressed="' + (visaoPlanta === 'tomadas' ? 'true' : 'false') + '" title="Mostrar somente tomadas (TUGs, TUEs e seus conduítes)">🔌 Tomadas</button>' +
+                '<button type="button" id="dem-visao-tudo" class="dem-btn' + (visaoPlanta === 'tudo' ? ' ouro' : '') + '" data-planta-visao="tudo" aria-pressed="' + (visaoPlanta === 'tudo' ? 'true' : 'false') + '" title="Mostrar iluminação e tomadas juntas">👁 Tudo</button>' +
+              '</div>' +
+              '<div class="dem-planta-seg">' +
+                '<button type="button" class="dem-btn' + (mostrarConduites ? ' ouro' : '') + '" data-planta-conduites title="Mostrar ou ocultar conduítes automáticos">' + (mostrarConduites ? '〰 Conduítes: ON' : '〰 Conduítes: OFF') + '</button>' +
+                '<button type="button" class="dem-btn' + (mostrarFios ? ' ouro' : '') + '" data-planta-fios title="Mostrar ou ocultar símbolos e legendas de condutores (fase, neutro, retorno e terra)">' + (mostrarFios ? '⚡ Fios (FNT): ON' : '⚡ Fios (FNT): OFF') + '</button>' +
+                '<button type="button" class="dem-btn' + (mostrarNomes ? ' ouro' : '') + '" data-planta-nomes title="Mostrar ou ocultar nomes e medidas dos cômodos">' + (mostrarNomes ? '🏷 Nomes: ON' : '🏷 Nomes: OFF') + '</button>' +
+              '</div>' +
+              (ultimoResumoConduites.metrosTotais > 0
+                ? '<span class="dem-planta-metros" data-conduites-metros title="' + esc(tipMetros) + '">📏 ~' + esc(metrosTxt) + '</span>'
+                : '') +
+            '</div>' +
+            '<div class="dem-planta-grupo dem-planta-grupo-zoom" role="group" aria-label="Zoom da planta">' +
+              '<span class="dem-planta-grupo-lbl">Zoom</span>' +
+              '<div class="dem-planta-seg">' +
+                '<button type="button" class="dem-btn" data-planta-zoom="-" title="Diminuir zoom da planta">🔍−</button>' +
+                '<button type="button" class="dem-btn' + (zoomPlanta > 1 ? ' ouro' : '') + '" data-planta-zoom="reset" title="Voltar zoom para 100%" style="min-width:44px;">' + Math.round(zoomPlanta * 100) + '%</button>' +
+                '<button type="button" class="dem-btn" data-planta-zoom="+" title="Aumentar zoom da planta para enxergar e selecionar melhor">🔍+</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="dem-planta-grupo dem-planta-grupo-editar" role="group" aria-label="Editar planta">' +
+              '<span class="dem-planta-grupo-lbl">Editar</span>' +
+              '<div class="dem-planta-seg">' +
+                '<button type="button" class="dem-btn' + (inserirPlantaAberto ? ' primario' : '') + '" data-planta-inserir-toggle aria-expanded="' + (inserirPlantaAberto ? 'true' : 'false') + '" title="Inserir interruptores, portas ou janelas na planta">➕ Inserir</button>' +
+                (zoomPlanta > 1
+                  ? '<button type="button" class="dem-btn' + (modoNavegarPlanta ? ' primario' : ' verde') + '" data-planta-pan title="Alternar entre arrastar peças e rolar a planta ampliada">' + (modoNavegarPlanta ? '🧭 Rolar Tela' : '✋ Mover Peças') + '</button>'
+                  : '') +
+                (temBackup
+                  ? '<button type="button" class="dem-btn verde" data-planta-restaurar-backup title="Restaurar o último snapshot salvo antes do reset">↩ Restaurar</button>'
+                  : '') +
+                '<button type="button" class="dem-btn' + (resetConfirmPendente ? ' perigo' : '') + '" data-planta-reset title="' + (resetConfirmPendente ? 'Clique novamente em até 4s para confirmar o reset (um snapshot será salvo antes de limpar)' : 'Voltar ao layout padrão (pede confirmação e salva backup)') + '" aria-label="' + (resetConfirmPendente ? 'Confirmar reset da planta baixa' : 'Resetar layout da planta baixa') + '">' + (resetConfirmPendente ? 'Confirmar Reset?' : '↺ Resetar') + '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          painelInserirHtml +
+          barraSel +
+        '</div>'
+      : '';
+    var blocoNotas = (temComodos && ultimasNotasPlantaHtml)
+      ? '<div class="dem-notas-acc' + (notasPlantaAbertas ? ' aberto' : '') + '" id="dem-notas-acc">' +
+          '<button type="button" class="dem-notas-btn" id="dem-notas-toggle" aria-expanded="' + (notasPlantaAbertas ? 'true' : 'false') + '" aria-controls="dem-notas-corpo">' +
+            '<span>ⓘ Alturas e eletrodutos — tocar para ver</span>' +
+            '<span class="dem-notas-seta" aria-hidden="true">▾</span>' +
+          '</button>' +
+          '<div class="dem-notas-corpo" id="dem-notas-corpo">' +
+            '<div class="dem-notas-inner">' + ultimasNotasPlantaHtml + '</div>' +
+          '</div>' +
+        '</div>'
+      : '';
+    var prevScrollEl = elPlanta.querySelector('.dem-planta-scroll');
+    var prevSL = prevScrollEl ? prevScrollEl.scrollLeft : 0;
+    var prevST = prevScrollEl ? prevScrollEl.scrollTop : 0;
+    var modoRolarPlanta = (zoomPlanta > 1 && modoNavegarPlanta);
+    var estiloScrollPlanta = zoomPlanta > 1
+      ? ('overflow:auto;' + (modoRolarPlanta ? '-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;' : 'touch-action:none;') + 'max-height:70vh;border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:4px;')
+      : 'overflow:hidden;touch-action:none;';
+    var wrapPlanta = temComodos
+      ? ('<div class="dem-planta-scroll" style="' + estiloScrollPlanta + '">' + svgPlanta + '</div>')
+      : svgPlanta;
+    elPlanta.innerHTML = barra + wrapPlanta + blocoNotas;
+    var newScrollEl = elPlanta.querySelector('.dem-planta-scroll');
+    if (newScrollEl && zoomPlanta > 1) {
+      newScrollEl.scrollLeft = prevSL;
+      newScrollEl.scrollTop = prevST;
+    }
+    // Fase 2 (Zoom Vetorial Nítido + Pan suave na Planta Elétrica):
+    // Ctrl + Roda do Mouse faz zoom centrado no cursor (100% a 400%); arrastar com botão do meio / Alt (ou modo Rolar Tela) faz pan suave.
+    if (newScrollEl) {
+      newScrollEl.addEventListener('wheel', function (e) {
+        if (!e.ctrlKey) return;
+        e.preventDefault();
+        var rect = newScrollEl.getBoundingClientRect();
+        var mx = e.clientX - rect.left;
+        var my = e.clientY - rect.top;
+        var oldZ = zoomPlanta;
+        var fator = e.deltaY < 0 ? 1.2 : (1 / 1.2);
+        var novoZ = Math.max(1, Math.min(4, +(oldZ * fator).toFixed(2)));
+        if (Math.abs(novoZ - oldZ) < 0.01) return;
+        var ratioX = (newScrollEl.scrollLeft + mx) / Math.max(1, newScrollEl.scrollWidth);
+        var ratioY = (newScrollEl.scrollTop + my) / Math.max(1, newScrollEl.scrollHeight);
+        zoomPlanta = novoZ;
+        if (zoomPlanta <= 1) modoNavegarPlanta = false;
+        renderizarPlantaNoEl(elPlanta, r);
+        var afterEl = elPlanta.querySelector('.dem-planta-scroll');
+        if (afterEl && zoomPlanta > 1) {
+          afterEl.scrollLeft = Math.max(0, ratioX * afterEl.scrollWidth - mx);
+          afterEl.scrollTop = Math.max(0, ratioY * afterEl.scrollHeight - my);
+        }
+      }, { passive: false });
+
+      var panPlanta = null;
+      newScrollEl.addEventListener('pointerdown', function (e) {
+        if (zoomPlanta <= 1) return;
+        var querPan = (e.button === 1) || (e.button === 0 && (e.altKey || modoNavegarPlanta));
+        if (!querPan) return;
+        panPlanta = { x: e.clientX, y: e.clientY, sl: newScrollEl.scrollLeft, st: newScrollEl.scrollTop };
+        newScrollEl.style.cursor = 'grabbing';
+        try { newScrollEl.setPointerCapture(e.pointerId); } catch (_) {}
+        e.preventDefault();
+      });
+      newScrollEl.addEventListener('pointermove', function (e) {
+        if (!panPlanta) return;
+        newScrollEl.scrollLeft = panPlanta.sl - (e.clientX - panPlanta.x);
+        newScrollEl.scrollTop = panPlanta.st - (e.clientY - panPlanta.y);
+      });
+      var fimPanPlanta = function () {
+        if (!panPlanta) return;
+        panPlanta = null;
+        newScrollEl.style.cursor = modoNavegarPlanta ? 'grab' : '';
+      };
+      newScrollEl.addEventListener('pointerup', fimPanPlanta);
+      newScrollEl.addEventListener('pointercancel', fimPanPlanta);
+      if (zoomPlanta > 1 && modoNavegarPlanta) newScrollEl.style.cursor = 'grab';
+    }
+    var zoomBtns = elPlanta.querySelectorAll('[data-planta-zoom]');
+    for (var zi = 0; zi < zoomBtns.length; zi++) {
+      zoomBtns[zi].addEventListener('click', function () {
+        var acao = this.getAttribute('data-planta-zoom');
+        var idxZ = 0;
+        for (var k = 0; k < ZOOM_NIVEIS.length; k++) {
+          if (Math.abs(ZOOM_NIVEIS[k] - zoomPlanta) < 0.05) { idxZ = k; break; }
+        }
+        if (acao === '+') zoomPlanta = ZOOM_NIVEIS[Math.min(ZOOM_NIVEIS.length - 1, idxZ + 1)];
+        else if (acao === '-') zoomPlanta = ZOOM_NIVEIS[Math.max(0, idxZ - 1)];
+        else zoomPlanta = 1;
+        if (zoomPlanta <= 1) modoNavegarPlanta = false;
+        renderizarPlantaNoEl(elPlanta, r);
+      });
+    }
+    var btnPan = elPlanta.querySelector('[data-planta-pan]');
+    if (btnPan) {
+      btnPan.addEventListener('click', function () {
+        modoNavegarPlanta = !modoNavegarPlanta;
+        renderizarPlantaNoEl(elPlanta, r);
+      });
+    }
+    var btnNotas = elPlanta.querySelector('#dem-notas-toggle');
+    var accNotas = elPlanta.querySelector('#dem-notas-acc');
+    if (btnNotas && accNotas) {
+      btnNotas.addEventListener('click', function () {
+        notasPlantaAbertas = !notasPlantaAbertas;
+        accNotas.classList.toggle('aberto', notasPlantaAbertas);
+        btnNotas.setAttribute('aria-expanded', notasPlantaAbertas ? 'true' : 'false');
+      });
+    }
+    if (temComodos) ligarArrastePlanta(elPlanta, r);
+  }
+
+  function instalarHookResumoTecnico() {
+    if (hookResumoInstalado) return;
+    hookResumoInstalado = true;
+    // Envolve DemandaNBR5410.gerarTextoResumo (se disponível) para incluir quantitativo de eletrodutos NBR 5410 (40%)
+    if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.gerarTextoResumo === 'function' && !root.DemandaNBR5410.gerarTextoResumo.__comEletrodutos) {
+      var origGerar = root.DemandaNBR5410.gerarTextoResumo;
+      var wrapped = function (res) {
+        var base = origGerar(res);
+        var bloco = formatarBlocoEletrodutosResumo(ultimoResumoConduites);
+        return bloco ? (base + '\n' + bloco) : base;
+      };
+      wrapped.__comEletrodutos = true;
+      root.DemandaNBR5410.gerarTextoResumo = wrapped;
+    }
+    // Intercepta o clique em "Copiar Resumo Técnico" (#dem-copiar) em fase de captura para copiar com o quantitativo de eletrodutos
+    if (typeof document !== 'undefined') {
+      var btnCopiar = document.getElementById('dem-copiar');
+      if (btnCopiar && !btnCopiar.__hookEletrodutos) {
+        btnCopiar.__hookEletrodutos = true;
+        btnCopiar.addEventListener('click', function (ev) {
+          if (!ultimoResultadoPlanta || !root.DemandaNBR5410 || typeof root.DemandaNBR5410.gerarTextoResumo !== 'function') return;
+          var txt = root.DemandaNBR5410.gerarTextoResumo(ultimoResultadoPlanta);
+          if (!txt) return;
+          ev.stopImmediatePropagation();
+          var toast = document.getElementById('dem-toast');
+          function avisarCop(msg) {
+            if (!toast) return;
+            toast.textContent = msg;
+            toast.classList.add('vis');
+            clearTimeout(avisarCop._t);
+            avisarCop._t = setTimeout(function () { toast.classList.remove('vis'); }, 2800);
+          }
+          if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(txt).then(function () {
+              avisarCop('📋 Resumo técnico (com eletrodutos) copiado!');
+            }, function () {
+              try {
+                var ta = document.createElement('textarea');
+                ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+                avisarCop('📋 Resumo técnico (com eletrodutos) copiado!');
+              } catch (_) {}
+            });
+          }
+        }, true);
+      }
+    }
+  }
+
+  /* ============================== API PÚBLICA ============================= */
+  function instalarListener2D() {
+    if (listener2DInstalado || typeof window === 'undefined') return;
+    listener2DInstalado = true;
+    window.addEventListener('message', function (ev) {
+      var msg = ev && ev.data;
+      if (!msg || msg.type !== 'QDG_2D_SNAPSHOT') return;
+      if (msg.svg2d) {
+        var printBox = document.getElementById('dem-qdc-2d-print');
+        if (printBox) {
+          printBox.innerHTML =
+            '<div style="font-size:11px;font-weight:800;margin:8px 0 4px;color:#0f172a;">Montagem Física 2D do Padrão + QDC</div>' +
+            msg.svg2d;
+        }
+      }
+      if (msg.dadosPrancha && Array.isArray(msg.dadosPrancha.circuitos) && msg.dadosPrancha.circuitos.length) {
+        ultimoDados2D = msg.dadosPrancha;
+        // Se o usuário estiver visualizando Unifilar ou Multifilar, atualiza na hora com as mudanças do 2D
+        if (modoDiagramaQdc !== '2d') {
+          var elU = document.getElementById('dem-unifilar');
+          if (elU && ultimoResultadoQdc) renderizarDiagramasQdcNoEl(elU, ultimoResultadoQdc, true);
+        }
+      }
+    });
+  }
+
+  function renderizarDiagramasQdcNoEl(elUnif, r, manterDados2D) {
+    if (!elUnif) return;
+    instalarListener2D();
+    ultimoResultadoQdc = r;
+    if (!manterDados2D) ultimoDados2D = null;
+    var dadosAtivos = ultimoDados2D || r;
+    var eh2d = (modoDiagramaQdc === '2d');
+    var ehMulti = (modoDiagramaQdc === 'multifilar');
+    var nCircs = (dadosAtivos && Array.isArray(dadosAtivos.circuitos)) ? dadosAtivos.circuitos.filter(Boolean).length : 0;
+    var demBarra = r ? obterDadosDemandaQdc(r) : null;
+    var infoTxt = r
+      ? (fmt(r.tensao, 0) + ' V • ' + String(r.sistema || 'F+N') + ' • FD ' + fmt(demBarra.fdVal, 2) + ' • ' + nCircs + (nCircs === 1 ? ' circuito' : ' circuitos'))
+      : '';
+    var barraQdc = '<div data-qdc-barra style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font-size:11px;">' +
+      '<button type="button" class="dem-btn' + (eh2d ? ' ouro' : '') + '" data-qdc-modo="2d" style="padding:4px 10px;font-size:11.5px;">⊞ 2D (Montar QDC)</button>' +
+      '<button type="button" class="dem-btn' + (!ehMulti && !eh2d ? ' ouro' : '') + '" data-qdc-modo="unifilar" style="padding:4px 10px;font-size:11.5px;">📐 Unifilar</button>' +
+      '<button type="button" class="dem-btn' + (ehMulti ? ' ouro' : '') + '" data-qdc-modo="multifilar" style="padding:4px 10px;font-size:11.5px;">🔌 Multifilar</button>' +
+      (!eh2d ? (
+        '<div class="dem-planta-seg" style="margin-left:4px;">' +
+          '<button type="button" class="dem-btn" data-qdc-zoom="-" title="Diminuir zoom da prancha" style="padding:3px 8px;">−</button>' +
+          '<button type="button" class="dem-btn' + (zoomQdc > 1 ? ' ouro' : '') + '" data-qdc-zoom="reset" title="Ajustar prancha" style="padding:3px 8px;">' + (zoomQdc > 1 ? Math.round(zoomQdc * 100) + '%' : 'Ajustar') + '</button>' +
+          '<button type="button" class="dem-btn" data-qdc-zoom="+" title="Ampliar prancha até 300%" style="padding:3px 8px;">+</button>' +
+        '</div>' +
+        '<div class="dem-planta-seg" style="margin-left:4px;">' +
+          '<button type="button" class="dem-btn verde" data-qdc-export="png" title="Baixar prancha em imagem PNG de alta resolução (2× HD)" style="padding:3px 9px;">🖼 PNG</button>' +
+          '<button type="button" class="dem-btn primario" data-qdc-export="svg" title="Baixar prancha vetorial em arquivo SVG" style="padding:3px 9px;">⬇ SVG</button>' +
+        '</div>'
+      ) : '') +
+      (infoTxt ? '<span style="margin-left:auto;opacity:0.78;font-size:11px;white-space:nowrap;">' + esc(infoTxt) + '</span>' : '') +
+      '</div>';
+    var svgUnif = (root.PranchaQDCPro && typeof root.PranchaQDCPro.gerarSvgUnifilarPro === 'function')
+      ? root.PranchaQDCPro.gerarSvgUnifilarPro(dadosAtivos, qdcSimboloSel)
+      : desenharUnifilar(dadosAtivos);
+    var svgMult = (root.PranchaQDCPro && typeof root.PranchaQDCPro.gerarSvgMultifilarPro === 'function')
+      ? root.PranchaQDCPro.gerarSvgMultifilarPro(dadosAtivos, qdcSimboloSel)
+      : desenharMultifilar(dadosAtivos);
+    var inspHtml = (!eh2d && root.PranchaQDCPro && typeof root.PranchaQDCPro.descreverSimbolo === 'function')
+      ? '<div id="dem-qdc-inspetor" class="no-print" style="margin:6px 0 8px;padding:7px 11px;border-radius:8px;background:rgba(15,23,42,0.88);border:1px solid ' + (qdcSimboloSel ? '#38bdf8' : 'rgba(148,163,184,0.28)') + ';color:#e2e8f0;font-size:11.5px;line-height:1.35;">' + esc(root.PranchaQDCPro.descreverSimbolo(dadosAtivos, qdcSimboloSel)) + '</div>'
+      : '';
+    var circsQdc = (dadosAtivos && Array.isArray(dadosAtivos.circuitos)) ? dadosAtivos.circuitos.filter(Boolean) : [];
+    var cardsQdcHtml = '';
+    if (!eh2d && circsQdc.length) {
+      cardsQdcHtml = '<div class="dem-qdc-cards" id="dem-qdc-cards">' +
+        circsQdc.map(function (c) {
+          var tagC = 'C' + fmt(c.num, 0);
+          return '<button type="button" class="dem-qdc-card' + (c.idr ? ' com-idr' : '') + '" data-qdc-card="' + esc(tagC) + '">' +
+            '<div class="dem-qdc-card-head">' +
+              '<span class="dem-qdc-card-tag">' + esc(tagC) + '</span>' +
+              (c.idr ? '<span class="dem-tag-idr">IDR</span>' : '') +
+            '</div>' +
+            '<div class="dem-qdc-card-nome">' + esc(c.nome || '') + '</div>' +
+            '<div class="dem-qdc-card-carga">' +
+              '<span class="dem-qdc-card-va">' + esc(fmt(c.va, 0) + ' VA') + '</span>' +
+              '<span class="dem-qdc-card-ib">' + esc('Ib ' + fmt(c.ib, 1) + ' A') + '</span>' +
+            '</div>' +
+            '<div class="dem-qdc-card-prot">' + esc(fmt(c.disj, 0) + ' A • Curva ' + (c.curva || '—') + ' • ' + fmt(c.cabo, 1) + ' mm²') + '</div>' +
+          '</button>';
+        }).join('') +
+        '</div>';
+    }
+    var estiloZoomQdc = zoomQdc > 1 ? ('width:' + Math.round(zoomQdc * 100) + '%;max-width:none;') : 'width:100%;';
+    elUnif.style.overflowX = 'visible';
+    elUnif.innerHTML = barraQdc +
+      '<div id="dem-qdc-unifilar" data-qdc-svg-wrap style="overflow:auto;max-height:72vh;' + ((ehMulti || eh2d) ? 'display:none;' : '') + '"><div style="' + estiloZoomQdc + '">' + svgUnif + '</div></div>' +
+      '<div id="dem-multifilar" data-qdc-svg-wrap style="overflow:auto;max-height:72vh;' + ((!ehMulti || eh2d) ? 'display:none;' : '') + '"><div style="' + estiloZoomQdc + '">' + svgMult + '</div></div>' +
+      inspHtml +
+      cardsQdcHtml;
+
+    var host2d = document.getElementById('dem-qdc-2d-host');
+    if (host2d) host2d.style.display = eh2d ? 'block' : 'none';
+
+    var btns = elUnif.querySelectorAll('[data-qdc-modo]');
+    for (var bi = 0; bi < btns.length; bi++) {
+      btns[bi].addEventListener('click', function () {
+        var m = this.getAttribute('data-qdc-modo');
+        var novoModo = (m === '2d' || m === 'multifilar') ? m : 'unifilar';
+        if (novoModo !== modoDiagramaQdc) {
+          modoDiagramaQdc = novoModo;
+          renderizarDiagramasQdcNoEl(elUnif, ultimoResultadoQdc || r, true);
+        }
+      });
+    }
+
+    var zQdcBtns = elUnif.querySelectorAll('[data-qdc-zoom]');
+    for (var zq = 0; zq < zQdcBtns.length; zq++) {
+      zQdcBtns[zq].addEventListener('click', function () {
+        var ac = this.getAttribute('data-qdc-zoom');
+        if (ac === '+') zoomQdc = Math.min(3, +(zoomQdc + 0.4).toFixed(2));
+        else if (ac === '-') zoomQdc = Math.max(1, +(zoomQdc - 0.4).toFixed(2));
+        else zoomQdc = 1;
+        renderizarDiagramasQdcNoEl(elUnif, ultimoResultadoQdc || r);
+      });
+    }
+
+    var expBtns = elUnif.querySelectorAll('[data-qdc-export]');
+    for (var ei = 0; ei < expBtns.length; ei++) {
+      expBtns[ei].addEventListener('click', function () {
+        if (!root.PranchaQDCPro) return;
+        var fmtExp = this.getAttribute('data-qdc-export');
+        var wrapAtivo = elUnif.querySelector(ehMulti ? '#dem-multifilar svg' : '#dem-qdc-unifilar svg');
+        var nomeBase = ehMulti ? 'diagrama-multifilar-qdc' : 'diagrama-unifilar-qdc';
+        if (fmtExp === 'svg') root.PranchaQDCPro.exportarSvg(wrapAtivo, nomeBase);
+        else if (fmtExp === 'png') root.PranchaQDCPro.exportarPng(wrapAtivo, nomeBase);
+      });
+    }
+
+    var symEls = elUnif.querySelectorAll('[data-qdc-sym]');
+    for (var si = 0; si < symEls.length; si++) {
+      symEls[si].addEventListener('click', function () {
+        var sid = this.getAttribute('data-qdc-sym');
+        qdcSimboloSel = (qdcSimboloSel === sid) ? null : sid;
+        renderizarDiagramasQdcNoEl(elUnif, ultimoResultadoQdc || r);
+      });
+    }
+
+    var qdcCards = elUnif.querySelectorAll('[data-qdc-card]');
+    for (var qi = 0; qi < qdcCards.length; qi++) {
+      qdcCards[qi].addEventListener('click', function () {
+        var cardEl = this;
+        cardEl.classList.add('destaque');
+        clearTimeout(cardEl._destTimer);
+        cardEl._destTimer = setTimeout(function () {
+          cardEl.classList.remove('destaque');
+        }, 1500);
+      });
+    }
+  }
+
+  function renderizarPlantaEUnifilar(r) {
+    if (typeof document === 'undefined') return;
+    instalarHookResumoTecnico();
+    var elPlanta = document.getElementById('dem-planta');
+    var elUnif = document.getElementById('dem-unifilar');
+
+    if (elPlanta) {
+      try {
+        renderizarPlantaNoEl(elPlanta, r);
+      } catch (e) {
+        elPlanta.innerHTML = vazio('Não foi possível desenhar a planta baixa.');
+      }
+    }
+    if (elUnif) {
+      try {
+        renderizarDiagramasQdcNoEl(elUnif, r);
+      } catch (e) {
+        elUnif.innerHTML = vazio('Não foi possível desenhar o diagrama do QDC.');
+      }
+    }
+  }
+
+  root.renderizarPlantaEUnifilar = renderizarPlantaEUnifilar;
+  root.PlantaDemandaLayout = {
+    getStorageKey: getStorageKey,
+    exportar: exportarLayout,
+    salvar: salvarLayout,
+    restaurar: restaurarLayout,
+    aplicar: aplicarLayout,
+    limpar: limparLayout,
+    salvarBackup: salvarBackupLayout,
+    restaurarBackup: restaurarBackupLayout,
+    temBackup: temBackupPlanta
+  };
+  root.__plantaDemanda = {
+    mapearCircuitos: mapearCircuitos,
+    desenharPlanta: desenharPlanta,
+    desenharUnifilar: desenharUnifilar,
+    desenharMultifilar: desenharMultifilar,
+    dimensionarEletrodutoTrecho: dimensionarEletrodutoTrecho,
+    obterResumoConduites: function () { return ultimoResumoConduites; },
+    formatarBlocoEletrodutosResumo: function () { return formatarBlocoEletrodutosResumo(ultimoResumoConduites); }
+  };
+})(typeof window !== 'undefined' ? window : globalThis);

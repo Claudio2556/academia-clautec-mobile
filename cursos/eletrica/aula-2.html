@@ -1,0 +1,618 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 2: Grandezas Elétricas, Resistividade e Circuitos (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="../../aulas-base.css">
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-aula-eletrica-2">
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 2 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 2 — GRANDEZAS ELÉTRICAS, RESISTIVIDADE E CIRCUITOS</div>
+        <div class="aula-sub-main">Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_2&amp;retorno=cursos/eletrica/aula-2.html'">🏆 AVALIAÇÃO DA AULA 2</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h45 (45 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Simulador Interativo">
+              <span class="btn-simulador-icon">📟</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Multímetro Digital</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+            <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Abrir Página da Apostila Eletricista Residencial" tabindex="0">
+              <span class="btn-apostila-icon">📖</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">APOSTILA OFICIAL</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Ver Página</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro do Instrutor Cláudio</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Aulas</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots"></div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-bancada-nav" id="btn-bancada-nav" onclick="abrirBancadaVirtual()" style="background:linear-gradient(135deg,#0891b2,#155e75);border-color:#22d3ee;color:#fff;">🔬 Bancada</button>
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_2&amp;retorno=cursos/eletrica/aula-2.html'">🏆 Avaliação da Aula 2</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Eletricista Residencial</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Eletricista Residencial">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO FOLHEÁVEL DA APOSTILA (PÁGS 1 A 31) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0b4f73, #073352); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">📖</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Eletricista Residencial</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 24 / 31</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [OK / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="apostila_paginas/pagina_24.jpg" alt="Página da Apostila Eletricista Residencial" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">⚡</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              📟 Abrir Simulador Interativo [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 2 (PÁGS. 24 A 31) -->
+<script>
+  const AULA_CONFIG = {
+    numero: 2,
+    id: 'eletrica-aula-2.html',
+    retornoUrl: 'cursos/eletrica/aula-2.html',
+    menuUrl: 'menu-aulas.html',
+    arquivosUrl: '../../arquivos.html',
+    quizUrl: '../../avaliacao-tv.html?modo=eletrica_aula_2&retorno=cursos/eletrica/aula-2.html',
+    titulo: 'AULA 2 — GRANDEZAS ELÉTRICAS, RESISTIVIDADE E CIRCUITOS',
+    subtitulo: 'Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    simuladorNomePadrao: 'Multímetro Digital LS-6200',
+    pastaImagensItens: null,
+    apostilaOficialBase: 'apostila_paginas/pagina_',
+    apostilaOficialExt: '.jpg',
+    apostilaOficialPad: 2,
+    totalPaginasOficial: 96,
+    tituloApostilaOficial: 'Apostila Eletricista Residencial — Instituto Maria da Hora / SPS',
+    tituloApostilaClautec: 'Apostila Eletricista Residencial'
+  };
+
+  const topicos = [
+    // ==================== MANHÃ (5 TÓPICOS) ====================
+    {
+      id: 0,
+      periodo: 'manha',
+      numero: 1,
+      titulo: '1. Panorama da Aula 2 & Elétrons nos Condutores',
+      subtitulo: 'Objetivo Prático do Dia 2 e Como Nasce a Corrente Elétrica nos Fios',
+      horario: '⏱️ 08h00 às 08h45 (45 min)',
+      paginaApostila: 'Págs. 24 e 25',
+      imagemApostila: 'apostila_paginas/pagina_24.jpg',
+      paginaOficial: 24,
+      rotuloOficial: 'Pág. 24 (Capa Aula 02)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🎯',
+          title: 'Objetivo Prático da Aula 2',
+          text: 'Compreender as 4 grandezas elétricas fundamentais (Tensão, Corrente, Resistência e Potência), calcular a corrente real de aparelhos pela Lei de Ohm e dominar circuitos série, paralelo e misto.'
+        },
+        {
+          tipo: 'normal',
+          icon: '⚛️',
+          title: 'Elétrons Livres nos Fios Metálicos',
+          text: 'Dentro dos fios de cobre existem partículas invisíveis chamadas elétrons. Sem uma força elétrica, eles se movem de forma desordenada; com tensão aplicada, passam a circular em fluxo ordenado.'
+        },
+        {
+          tipo: 'success',
+          icon: '📋',
+          title: 'Os 4 Pilares do Dia 2',
+          text: '1) Tensão (V), Corrente (A) e CC × CA; 2) Resistência (Ω), Potência (W) e Lei de Ohm; 3) Materiais condutores, isolantes e resistores; 4) Circuitos aberto/fechado, série, paralelo e misto.'
+        },
+        {
+          tipo: 'alert',
+          icon: '⚠️',
+          title: 'Segurança Antes de Medir',
+          text: 'Entender cada grandeza não é apenas teoria: saber qual escala escolher no multímetro evita leituras erradas em campo, curtos-circuitos nas pontas de prova e a queima imediata do aparelho.'
+        }
+      ],
+      dicaInstrutor: 'A Aula 2 é o coração da profissão! Quem entende Tensão, Corrente, Resistência e Potência nunca trabalha no achismo — calcula, mede e dimensiona qualquer circuito com segurança.'
+    },
+    {
+      id: 1,
+      periodo: 'manha',
+      numero: 2,
+      titulo: '2. Tensão Elétrica (V) e Corrente Elétrica (A)',
+      subtitulo: 'Diferença de Potencial (d.d.p.), Fluxo de Elétrons e Instrumentos',
+      horario: '⏱️ 08h45 às 09h35 (50 min)',
+      paginaApostila: 'Página 25',
+      imagemApostila: 'apostila_paginas/pagina_25.jpg',
+      paginaOficial: 25,
+      rotuloOficial: 'Pág. 25 (Tensão e Corrente)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Multímetro Digital LS-6200',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '⚡',
+          title: 'Tensão Elétrica (V)',
+          text: 'É a força elétrica (diferença de potencial — d.d.p.) que empurra os elétrons dentro do condutor. Sua unidade oficial é o Volt (V) e a medição é feita com o voltímetro na rede energizada (em paralelo).'
+        },
+        {
+          tipo: 'success',
+          icon: '🌊',
+          title: 'Corrente Elétrica (I — Ampères)',
+          text: 'É o movimento ordenado dos elétrons circulando pelo fio quando o circuito está fechado. Sua unidade oficial é o Ampère (A) e é medida com o amperímetro (ou alicate amperímetro).'
+        },
+        {
+          tipo: 'normal',
+          icon: '🚰',
+          title: 'Analogia Prática da Caixa d’Água',
+          text: 'Pense na água no cano: a Tensão (V) é a pressão que empurra a água, enquanto a Corrente (A) é a quantidade de água que realmente passa pelo cano a cada segundo!'
+        },
+        {
+          tipo: 'alert',
+          icon: '📟',
+          title: 'Voltímetro × Amperímetro na Bancada',
+          text: 'Na tomada da parede existe Tensão (127 V ou 220 V) mesmo sem nada ligado; mas só existe Corrente (A) circulando quando ligamos uma carga (lâmpada, chuveiro, furadeira) fechando o circuito.'
+        }
+      ],
+      dicaInstrutor: 'Guarde essa frase para sempre: Tensão (V) é a força que empurra; Corrente (A) é o fluxo de elétrons circulando no condutor! Use as setas até o botão Multímetro Digital acima e aperte OK para demonstrar as escalas.'
+    },
+    {
+      id: 2,
+      periodo: 'manha',
+      numero: 3,
+      titulo: '3. Corrente Contínua (CC) × Alternada (CA 60 Hz)',
+      subtitulo: 'Polaridade Fixa, Inversão da Rede Residencial e Escolha da Escala',
+      horario: '⏱️ 09h35 às 10h25 (50 min)',
+      paginaApostila: 'Página 25',
+      imagemApostila: 'apostila_paginas/pagina_25.jpg',
+      paginaOficial: 25,
+      rotuloOficial: 'Pág. 25 (CC × CA 60 Hz)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Multímetro Digital LS-6200',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🔋',
+          title: 'Corrente Contínua (CC ou DC)',
+          text: 'Os elétrons circulam sempre no mesmo sentido, com polaridade fixa: positivo (+) e negativo (−). Presente em pilhas, baterias de carro, painéis solares, carregadores de celular e placas eletrônicas.'
+        },
+        {
+          tipo: 'success',
+          icon: '〰️',
+          title: 'Corrente Alternada (CA ou AC — 60 Hz)',
+          text: 'É o padrão das tomadas residenciais no Brasil. Os elétrons invertem o sentido constantemente, completando 60 ciclos por segundo (60 Hz) — por isso falamos em Fase e Neutro (não positivo/negativo).'
+        },
+        {
+          tipo: 'alert',
+          icon: '🔥',
+          title: 'Cuidado ao Selecionar no Multímetro',
+          text: 'Antes de encostar as pontas de prova, confirme se a fonte é CC (símbolo V⎓) ou CA (símbolo V~) e escolha sempre uma escala superior à tensão esperada (ex.: 750 V~ para testar tomadas).'
+        },
+        {
+          tipo: 'normal',
+          icon: '🏠',
+          title: 'Onde Encontramos Cada Uma na Obra',
+          text: 'Rede da concessionária, QDC, tomadas, chuveiros e motores residenciais trabalham em CA (127 V / 220 V em 60 Hz). Já interfones, fitas de LED 12 V, alarmes e circuitos eletrônicos usam fontes CC.'
+        }
+      ],
+      dicaInstrutor: 'Saber diferenciar tensão contínua (V⎓) e alternada (V~) é obrigatório antes de posicionar o seletor do multímetro — isso evita leituras falsas e a queima imediata do instrumento!'
+    },
+    {
+      id: 3,
+      periodo: 'manha',
+      numero: 4,
+      titulo: '4. Resistência Elétrica (Ω) e Lei de Ohm',
+      subtitulo: 'Oposição à Corrente, Regra do Ohmímetro e Relação V = R × I',
+      horario: '⏱️ 10h25 às 11h15 (50 min)',
+      paginaApostila: 'Página 26',
+      imagemApostila: 'apostila_paginas/pagina_26.jpg',
+      paginaOficial: 26,
+      rotuloOficial: 'Pág. 26 (Lei de Ohm)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Multímetro Digital LS-6200',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🛑',
+          title: 'O Que é Resistência Elétrica (R em Ω)',
+          text: 'É a oposição (dificuldade) que um material ou componente oferece à passagem da corrente elétrica. Sua unidade oficial é o Ohm, representado pela letra grega Ômega (Ω).'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚫',
+          title: 'REGRA DE OURO DO OHMÍMETRO',
+          text: 'Medição de resistência (Ω) e continuidade é feita SOMENTE com o circuito DESLIGADO e desenergizado! Medir resistência com o disjuntor ligado queima o multímetro na hora e coloca você em risco.'
+        },
+        {
+          tipo: 'success',
+          icon: '📐',
+          title: 'Triângulo da Lei de Ohm (V = R × I)',
+          text: 'Relaciona as três grandezas básicas: Tensão (V = R × I), Corrente (I = V ÷ R) e Resistência (R = V ÷ I). Se a resistência cai muito (curto-circuito), a corrente dispara violentamente!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔧',
+          title: 'Uso Prático em Campo',
+          text: 'Com o ohmímetro (rede desligada), o eletricista testa se a resistência de um chuveiro está queimada (aberta), verifica fusíveis, confirma se um interruptor fecha contato e identifica cabos rompidos.'
+        }
+      ],
+      dicaInstrutor: 'Nunca meça resistência (Ω) em circuito energizado! Desligue o disjuntor e confirme ausência de tensão antes de virar a chave do multímetro para a escala Ôhmica.'
+    },
+    {
+      id: 4,
+      periodo: 'manha',
+      numero: 5,
+      titulo: '5. Potência Elétrica (W) e Cálculo Real de Cargas',
+      subtitulo: 'Fórmula P = V × I, Corrente de Chuveiros/Torneiras e Potência Ativa × Reativa',
+      horario: '⏱️ 11h15 às 12h00 (45 min)',
+      paginaApostila: 'Página 26',
+      imagemApostila: 'apostila_paginas/pagina_26.jpg',
+      paginaOficial: 26,
+      rotuloOficial: 'Pág. 26 (Potência e Fórmulas)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '💡',
+          title: 'Potência Elétrica (P = V × I)',
+          text: 'Representa o trabalho elétrico realizado por segundo, medido em Watts (W). Para descobrir a corrente que qualquer aparelho puxa da rede, usamos a fórmula prática: I = P ÷ V.'
+        },
+        {
+          tipo: 'success',
+          icon: '🧮',
+          title: 'Cálculos Reais na Obra (Teste na Calculadora)',
+          text: 'Chuveiro de 5.500 W em 220 V → I = 5.500 ÷ 220 = 25 A. Torneira elétrica de 3.300 W em 220 V → I = 3.300 ÷ 220 = 15 A. É assim que escolhemos a bitola do cabo e o disjuntor certos!'
+        },
+        {
+          tipo: 'normal',
+          icon: '⚙️',
+          title: 'Potência Ativa (W) × Reativa (VAr)',
+          text: 'A Potência Ativa (W) é a que realmente produz luz, calor e força útil (o que usamos). Já a Potência Reativa (VAr) serve para criar o campo magnético interno em motores, bobinas e reatores.'
+        },
+        {
+          tipo: 'alert',
+          icon: '📊',
+          title: 'Potência Aparente (VA) e Fator de Potência',
+          text: 'A combinação da ativa com a reativa forma a Potência Aparente (VA). A razão entre Potência Ativa (W) e Aparente (VA) define o Fator de Potência — essencial em projetos e dimensionamento.'
+        }
+      ],
+      dicaInstrutor: 'Dominar I = P ÷ V é o superpoder do eletricista! Use as setas até o botão CALC no topo e aperte OK para treinar com a turma o cálculo de corrente de chuveiros, micro-ondas e ar-condicionado.'
+    },
+
+    // ==================== TARDE (5 TÓPICOS) ====================
+    {
+      id: 5,
+      periodo: 'tarde',
+      numero: 6,
+      titulo: '6. Condutância, Resistividade e 3 Grupos de Materiais',
+      subtitulo: 'Condutores, Isolantes e Resistores nas Instalações Residenciais',
+      horario: '⏱️ 13h00 às 13h50 (50 min)',
+      paginaApostila: 'Página 27',
+      imagemApostila: 'apostila_paginas/pagina_27.jpg',
+      paginaOficial: 27,
+      rotuloOficial: 'Pág. 27 (Materiais Elétricos)',
+      cards: [
+        {
+          tipo: 'normal',
+          icon: '🔄',
+          title: 'Condutância (G) × Resistência (R)',
+          text: 'Cada material facilita ou dificulta a passagem da corrente conforme sua estrutura atômica. A facilidade chama-se Condutância (G) e a oposição chama-se Resistência (R), dividindo os materiais em 3 grupos.'
+        },
+        {
+          tipo: 'success',
+          icon: '🟠',
+          title: 'Condutores (Cobre e Alumínio)',
+          text: 'Possuem altíssima condutância (baixa resistência). O cobre domina os fios, tomadas e QDC residenciais pelo excelente custo-benefício; o alumínio é muito usado nas redes aéreas dos postes.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🧤',
+          title: 'Isolantes (PVC, Borracha, Porcelana, Mica)',
+          text: 'Possuem altíssima resistência, bloqueando a corrente. Revestem cabos (PVC), corpos de tomadas, luvas isolantes e cabos de ferramentas 1.000 V para proteger o eletricista contra choques.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🔥',
+          title: 'Resistores (Níquel-Cromo e Tungstênio)',
+          text: 'Possuem resistência média/controlada: transformam energia elétrica diretamente em calor útil dentro de chuveiros elétricos, torneiras aquecidas, fornos e ferros de passar.'
+        }
+      ],
+      dicaInstrutor: 'Na instalação residencial, a NBR 5410 exige condutores de cobre! Nunca substitua fios de cobre por alumínio dentro de tomadas e quadros residenciais.'
+    },
+    {
+      id: 6,
+      periodo: 'tarde',
+      numero: 7,
+      titulo: '7. Os 4 Fatores do Condutor e Queda de Tensão',
+      subtitulo: 'Por Que Material, Comprimento, Bitola (mm²) e Temperatura Importam',
+      horario: '⏱️ 13h50 às 14h40 (50 min)',
+      paginaApostila: 'Página 27',
+      imagemApostila: 'apostila_paginas/pagina_27.jpg',
+      paginaOficial: 27,
+      rotuloOficial: 'Pág. 27 (4 Fatores da Resistência)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🧪',
+          title: '1º Fator: Natureza do Material (Resistividade)',
+          text: 'Materiais diferentes conduzem de formas distintas: o cobre tem menor resistividade que o alumínio e o ferro, permitindo transportar mais corrente com menor perda de energia.'
+        },
+        {
+          tipo: 'alert',
+          icon: '📏',
+          title: '2º Fator: Comprimento do Condutor',
+          text: 'Quanto mais comprido for o circuito (ex.: do relógio da rua até um chuveiro nos fundos), maior será a resistência total do fio e maior a queda de tensão na ponta da carga.'
+        },
+        {
+          tipo: 'success',
+          icon: '⭕',
+          title: '3º Fator: Seção Transversal (Bitola em mm²)',
+          text: 'Quanto mais fino o fio, maior a resistência e o aquecimento! Por isso cabos de 1,5 mm² atendem iluminação, 2,5 mm² atendem tomadas comuns e 4 mm² ou 6 mm² atendem chuveiros.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🌡️',
+          title: '4º Fator: Temperatura do Condutor',
+          text: 'Nos metais como o cobre, o aumento da temperatura eleva ainda mais a resistência elétrica — criando um ciclo perigoso de superaquecimento, derretimento do PVC e risco de incêndio.'
+        }
+      ],
+      dicaInstrutor: 'Cabo fino ou longo demais aumenta a resistência, causa queda de tensão (chuveiro morno, luz piscando) e aquece perigosamente a instalação! Respeite sempre a bitola correta em mm².'
+    },
+    {
+      id: 7,
+      periodo: 'tarde',
+      numero: 8,
+      titulo: '8. Estrutura do Circuito: Aberto e Fechado',
+      subtitulo: 'Os 4 Elementos Básicos, Continuidade Elétrica e Falhas Acidentais',
+      horario: '⏱️ 14h40 às 15h30 (50 min)',
+      paginaApostila: 'Página 28',
+      imagemApostila: 'apostila_paginas/pagina_28.jpg',
+      paginaOficial: 28,
+      rotuloOficial: 'Pág. 28 (Circuito Aberto e Fechado)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🔌',
+          title: 'Fonte Geradora e Condutores',
+          text: 'Todo circuito funcional reúne 4 elementos: a Fonte Geradora (rede elétrica da rua ou bateria), que fornece a tensão, e os Condutores (fios de cobre), que transportam a corrente até a carga e de volta.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🎚️',
+          title: 'Manobra, Proteção e Consumidor (Carga)',
+          text: 'Completando os 4 elementos: os dispositivos de manobra e proteção (interruptores e disjuntores) abrem ou fecham a passagem com segurança; o Consumidor (lâmpada, chuveiro, motor, TV) transforma eletricidade em trabalho útil.'
+        },
+        {
+          tipo: 'success',
+          icon: '✅',
+          title: 'Circuito Fechado (Em Operação)',
+          text: 'Existe continuidade elétrica completa da fonte até a carga e de volta: o interruptor está ligado, os elétrons circulam normalmente e o aparelho entra em funcionamento.'
+        },
+        {
+          tipo: 'alert',
+          icon: '✂️',
+          title: 'Circuito Aberto (Intencional × Acidental)',
+          text: 'Quando o caminho está interrompido, não circula corrente. Pode ser intencional (interruptor desligado) ou acidental (cabo partido, borne frouxo ou disjuntor desarmado).'
+        }
+      ],
+      dicaInstrutor: 'Fio rompido ou borne frouxo cria um circuito aberto acidental: a tensão até chega perto do ponto, mas a corrente não consegue fechar o caminho! Só há corrente quando o circuito está fechado.'
+    },
+    {
+      id: 8,
+      periodo: 'tarde',
+      numero: 9,
+      titulo: '9. Circuitos em Série × Circuitos em Paralelo',
+      subtitulo: 'Comportamento da Tensão, da Corrente e Padrão das Residências',
+      horario: '⏱️ 15h30 às 16h15 (45 min)',
+      paginaApostila: 'Página 29',
+      imagemApostila: 'apostila_paginas/pagina_29.jpg',
+      paginaOficial: 29,
+      rotuloOficial: 'Pág. 29 (Série e Paralelo)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '⛓️',
+          title: 'Circuito em Série (Funcionamento Dependente)',
+          text: 'Os componentes são ligados um após o outro em um único caminho: a mesma corrente passa por todos, mas a tensão se divide. Se a 1ª lâmpada queimar, o circuito abre e a 2ª apaga na hora!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🚫',
+          title: 'Por Que Jamais Ligar Cargas em Série na Casa',
+          text: 'Se você ligar duas lâmpadas ou tomadas em série em 220 V, cada uma recebe tensão reduzida (brilho fraco) e desligar ou queimar um único equipamento derruba todo o restante do ramal.'
+        },
+        {
+          tipo: 'success',
+          icon: '🏠',
+          title: 'Circuito em Paralelo (Padrão Residencial)',
+          text: 'Cada tomada ou lâmpada é ligada diretamente entre Fase e Neutro (ou Fase-Fase), recebendo 100% da tensão nominal (127 V ou 220 V) com funcionamento totalmente independente.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '➕',
+          title: 'Independência e Soma das Correntes',
+          text: 'No paralelo, se uma lâmpada queima, todas as outras continuam acesas normalmente! Já a corrente total que sai do disjuntor é a soma das correntes de cada carga ligada naquele circuito.'
+        }
+      ],
+      dicaInstrutor: 'Guarde a diferença na prática: em SÉRIE, a tensão se divide e tudo depende de um só caminho; em PARALELO, todas as tomadas recebem tensão total e funcionam de forma independente!'
+    },
+    {
+      id: 9,
+      periodo: 'tarde',
+      numero: 10,
+      titulo: '10. Circuito Misto na Residência & Conclusão',
+      subtitulo: 'Como Série e Paralelo Trabalham Juntos na Prática + Quiz da Aula 2',
+      horario: '⏱️ 16h15 às 17h00 (45 min)',
+      paginaApostila: 'Página 29',
+      imagemApostila: 'apostila_paginas/pagina_29.jpg',
+      paginaOficial: 29,
+      rotuloOficial: 'Pág. 29 (Circuito Misto)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🔀',
+          title: 'O Que é o Circuito Misto?',
+          text: 'É a combinação inteligente de trechos em série e trechos em paralelo dentro da mesma instalação — exatamente como funciona toda residência bem projetada!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🛡️',
+          title: 'Proteção e Comando: SEMPRE em SÉRIE com a Fase',
+          text: 'Disjuntores, fusíveis e interruptores são ligados em SÉRIE no condutor Fase. Assim, quando o disjuntor desarma ou o interruptor desliga, corta a energia com segurança antes da carga.'
+        },
+        {
+          tipo: 'success',
+          icon: '💡',
+          title: 'Lâmpadas e Tomadas: SEMPRE em PARALELO',
+          text: 'Um único disjuntor (em série) e um interruptor (em série) podem comandar várias luminárias ligadas em PARALELO entre si — todas brilham forte e se uma queimar, as outras seguem acesas!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🏆',
+          title: 'Avaliação da Aula 2: Quiz Show do Milhão',
+          text: 'Fechamento interativo do Dia 2! Selecione o botão Avaliação da Aula 2 com as setas e aperte OK no controle remoto para desafiar a turma nas 10 perguntas oficiais de Grandezas, Lei de Ohm e Circuitos!'
+        }
+      ],
+      dicaInstrutor: 'Regra de ouro das instalações residenciais: proteção e interruptores entram em SÉRIE com a fase; cargas sempre em PARALELO! Agora vamos para o Quiz Show do Milhão da Aula 2!'
+    }
+  ];
+</script>
+<script src="../../aulas-engine.js"></script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>

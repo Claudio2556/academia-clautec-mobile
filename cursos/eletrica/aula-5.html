@@ -1,0 +1,612 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 5: Projeto Elétrico Residencial e Eletrodutos (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="../../aulas-base.css">
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-aula-eletrica-5">
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 5 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 5 — PROJETO ELÉTRICO RESIDENCIAL E ELETRODUTOS</div>
+        <div class="aula-sub-main">Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_5&amp;retorno=cursos/eletrica/aula-5.html'">🏆 AVALIAÇÃO DA AULA 5</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h45 (45 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Simulador Interativo">
+              <span class="btn-simulador-icon">📐</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Simulador</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+            <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Abrir Página da Apostila Eletricista Residencial" tabindex="0">
+              <span class="btn-apostila-icon">📖</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">APOSTILA OFICIAL</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Ver Página</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro do Instrutor Cláudio</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Aulas</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots"></div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-bancada-nav" id="btn-bancada-nav" onclick="abrirBancadaVirtual()" style="background:linear-gradient(135deg,#0891b2,#155e75);border-color:#22d3ee;color:#fff;">🔬 Bancada</button>
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_5&amp;retorno=cursos/eletrica/aula-5.html'">🏆 Avaliação da Aula 5</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Eletricista Residencial</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Eletricista Residencial">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO FOLHEÁVEL DA APOSTILA (PÁGS 1 A 55) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0b4f73, #073352); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">📖</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Eletricista Residencial</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 48 / 55</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [OK / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="apostila_paginas/pagina_48.jpg" alt="Página da Apostila Eletricista Residencial" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">📐</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              📐 Abrir Simulador Interativo [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 5 (PÁGS. 48 A 55) -->
+<script>
+  const AULA_CONFIG = {
+    numero: 5,
+    id: 'eletrica-aula-5.html',
+    retornoUrl: 'cursos/eletrica/aula-5.html',
+    menuUrl: 'menu-aulas.html',
+    arquivosUrl: '../../arquivos.html',
+    quizUrl: '../../avaliacao-tv.html?modo=eletrica_aula_5&retorno=cursos/eletrica/aula-5.html',
+    titulo: 'AULA 5 — PROJETO ELÉTRICO RESIDENCIAL E ELETRODUTOS',
+    subtitulo: 'Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    simuladorNomePadrao: 'Simulador',
+    pastaImagensItens: null,
+    apostilaOficialBase: 'apostila_paginas/pagina_',
+    apostilaOficialExt: '.jpg',
+    apostilaOficialPad: 2,
+    totalPaginasOficial: 96,
+    tituloApostilaOficial: 'Apostila Eletricista Residencial — Instituto Maria da Hora / SPS',
+    tituloApostilaClautec: 'Apostila Eletricista Residencial'
+  };
+
+  const topicos = [
+    // ==================== MANHÃ (5 TÓPICOS) ====================
+    {
+      id: 0,
+      periodo: 'manha',
+      numero: 1,
+      titulo: '1. Panorama da Aula 5 & Objetivo Prático',
+      subtitulo: 'Plantas Elétricas, Previsão de Cargas (NBR 5410), Circuitos e Eletrodutos',
+      horario: '⏱️ 08h00 às 08h45 (45 min)',
+      paginaApostila: 'Página 48',
+      imagemApostila: 'apostila_paginas/pagina_48.jpg',
+      paginaOficial: 48,
+      rotuloOficial: 'Pág. 48 (Capa Aula 05)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🎯',
+          title: 'Objetivo Prático da Aula 5',
+          text: 'Interpretar símbolos e plantas elétricas residenciais, calcular a previsão mínima de iluminação e tomadas pela NBR 5410, dividir circuitos com segurança e dimensionar eletrodutos sem gargalos.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🏠',
+          title: 'Entrada de Serviço e Simbologia NBR',
+          text: 'Níveis de tensão (EBT, BT e AT), ponto de entrega, ramal de ligação e entrada, símbolos de plantas elétricas (NBR 5444) e papel central do Quadro de Distribuição (QDC).'
+        },
+        {
+          tipo: 'success',
+          icon: '🧮',
+          title: 'Previsão de Cargas Residenciais',
+          text: 'Regras da NBR 5410 para calcular pontos mínimos de iluminação (por área em m²), Tomadas de Uso Geral (TUGs por perímetro) e Tomadas de Uso Específico (TUEs dedicadas).'
+        },
+        {
+          tipo: 'alert',
+          icon: '🌀',
+          title: 'Circuitos Terminais e Eletrodutos',
+          text: 'Divisão segura a partir do QDC no Centro de Cargas, tipos de eletrodutos (amarelo, laranja reforçado e rígido), taxa máxima de ocupação (53% / 31% / 40%) e limite de curvas.'
+        }
+      ],
+      dicaInstrutor: 'Um projeto bem planejado e eletrodutos bem dimensionados tornam a execução rápida, limpa e 100% segura — economizando cobre e evitando retrabalho em obra!'
+    },
+    {
+      id: 1,
+      periodo: 'manha',
+      numero: 2,
+      titulo: '2. Instalações Elétricas e Entrada de Serviço',
+      subtitulo: 'Níveis de Tensão, Ponto de Entrega, Ramais e Instalações Temporárias',
+      horario: '⏱️ 08h45 às 09h35 (50 min)',
+      paginaApostila: 'Página 49',
+      imagemApostila: 'apostila_paginas/pagina_49.jpg',
+      paginaOficial: 49,
+      rotuloOficial: 'Pág. 49 (Entrada de Serviço)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '⚡',
+          title: 'Classificação por Nível de Tensão Nominal',
+          text: 'Instalações elétricas dividem-se em Extrabaixa Tensão (EBT: até 50 V CA), Baixa Tensão (BT: acima de 50 V até 1.000 V CA — onde atua o eletricista residencial) e Alta Tensão (AT: acima de 1.000 V CA).'
+        },
+        {
+          tipo: 'success',
+          icon: '🗼',
+          title: 'Ramal de Ligação, Ponto de Entrega e Entrada',
+          text: 'O Ramal de Ligação sai do poste da concessionária até o Ponto de Entrega (limite de responsabilidade da concessionária); a partir dali até o medidor e proteção geral segue o Ramal de Entrada.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🏠',
+          title: 'Unidade Consumidora (Medidor kWh)',
+          text: 'É cada residência, apartamento ou ponto comercial individualizado pelo seu próprio medidor de energia elétrica. Consulte sempre o padrão técnico da concessionária local antes de montar a entrada!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚧',
+          title: 'Instalações Temporárias (NBR 5410)',
+          text: 'Subdividem-se em 3 tipos: de reparos (emergência rápida), de trabalho (manutenção sem desligar toda a edificação) e semipermanentes (canteiros de obras e eventos provisórios).'
+        }
+      ],
+      dicaInstrutor: 'Conhecer exatamente onde termina a responsabilidade da concessionária (Ponto de Entrega) e onde começa a entrada do cliente evita reprovações de padrão na vistoria!'
+    },
+    {
+      id: 2,
+      periodo: 'manha',
+      numero: 3,
+      titulo: '3. Elementos do Projeto e Simbologia NBR 5444',
+      subtitulo: 'Pontos Ativos, Comando, Alturas de Tomadas, QDC e Documentação',
+      horario: '⏱️ 09h35 às 10h25 (50 min)',
+      paginaApostila: 'Página 50',
+      imagemApostila: 'apostila_paginas/pagina_50.jpg',
+      paginaOficial: 50,
+      rotuloOficial: 'Pág. 50 (Simbologia NBR)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '💡',
+          title: 'Ponto Ativo × Ponto de Comando',
+          text: 'Pontos ativos consomem energia (lâmpadas e tomadas); pontos de comando acionam a carga (interruptores e dimmers). Na planta, letras minúsculas (a, b, c) indicam qual interruptor acende qual luminária!'
+        },
+        {
+          tipo: 'success',
+          icon: '🔺',
+          title: 'Símbolos de Tomadas por Altura (NBR 5444)',
+          text: 'Triângulo vazio = Tomada Baixa (30 cm do piso); triângulo meio preenchido = Tomada Média (1,30 m, bancadas/bancada cozinha); triângulo totalmente preenchido = Tomada Alta (2,00 m, chuveiro/ar).'
+        },
+        {
+          tipo: 'normal',
+          icon: '🧰',
+          title: 'QDC e Classificação dos Condutores',
+          text: 'O Quadro de Distribuição (QDC) é o centro nervoso da casa (recebe o alimentador e abriga disjuntores, DR e DPS). Os fios se classificam em diretos (fase/neutro), retornos e alternativos (paralelo/intermediário).'
+        },
+        {
+          tipo: 'alert',
+          icon: '📄',
+          title: 'Documentos do Projeto Elétrico Completo',
+          text: 'Inclui plantas com simbologia, diagramas unifilares, detalhes de montagem, memorial descritivo, memória de cálculo e ART/TRT emitida por profissional habilitado, prevendo reserva de carga.'
+        }
+      ],
+      dicaInstrutor: 'Luminária e interruptor são dois pontos distintos na planta! Procure sempre a letrinha minúscula (a, b, c) ao lado de cada símbolo para ligar o retorno certo na lâmpada certa.'
+    },
+    {
+      id: 3,
+      periodo: 'manha',
+      numero: 4,
+      titulo: '4. Previsão de Cargas: Iluminação (NBR 5410)',
+      subtitulo: 'Cálculo da Potência Mínima de Iluminação pela Área (m²) dos Cômodos',
+      horario: '⏱️ 10h25 às 11h15 (50 min)',
+      paginaApostila: 'Página 51',
+      imagemApostila: 'apostila_paginas/pagina_51.jpg',
+      paginaOficial: 51,
+      rotuloOficial: 'Pág. 51 (Previsão de Cargas)',
+      cards: [
+        {
+          tipo: 'normal',
+          icon: '📋',
+          title: 'Por Que Prever Cargas Antes da Compra',
+          text: 'A previsão de cargas define quantidade, posição e potência mínima de todos os pontos de luz e tomadas antes de comprar um único metro de fio — evitando sobrecargas e o uso perigoso de benjamins.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '📐',
+          title: 'Regra NBR 5410 — Primeiros 6 m² = 100 VA',
+          text: 'Todo cômodo ou dependência exige ao menos 1 ponto de luz no teto comandado por interruptor. Para áreas iguais ou inferiores a 6 m², atribui-se potência mínima de 100 VA.'
+        },
+        {
+          tipo: 'success',
+          icon: '➕',
+          title: 'Acima de 6 m²: +60 VA a Cada 4 m² Inteiros',
+          text: 'Se o cômodo ultrapassar 6 m², somamos 60 VA apenas para cada aumento de 4 m² INTEIROS (frações menores que 4 m² não entram no cálculo mínimo da norma!).'
+        },
+        {
+          tipo: 'alert',
+          icon: '🧮',
+          title: 'Exemplo Prático: Sala de 15 m²',
+          text: '15 m² = 6 m² (100 VA) + 4 m² (60 VA) + 4 m² (60 VA) + 1 m² restante (desprezado) → Total mínimo = 220 VA! Use as setas até o botão CALC no topo e aperte OK para praticar outros cômodos com a turma.'
+        }
+      ],
+      dicaInstrutor: 'Atenção na pegadinha clássica da NBR 5410: na iluminação só somamos 60 VA para cada 4 m² INTEIROS acima de 6 m²! Uma sala de 15 m² soma 100 + 60 + 60 = 220 VA.'
+    },
+    {
+      id: 4,
+      periodo: 'manha',
+      numero: 5,
+      titulo: '5. Previsão de Tomadas (TUGs e TUEs) por Cômodo',
+      subtitulo: 'Perímetro em Salas e Cozinhas, Regra do Banheiro e Circuitos Exclusivos',
+      horario: '⏱️ 11h15 às 12h00 (45 min)',
+      paginaApostila: 'Página 51',
+      imagemApostila: 'apostila_paginas/pagina_51.jpg',
+      paginaOficial: 51,
+      rotuloOficial: 'Pág. 51 (TUGs e TUEs)',
+      cards: [
+        {
+          tipo: 'normal',
+          icon: '🛋️',
+          title: 'TUGs em Salas e Dormitórios (1 a Cada 5 m)',
+          text: 'Prevê-se 1 tomada de uso geral (100 VA) para cada 5 m (ou fração) de perímetro, espaçadas de maneira uniforme. Em corredores e varandas, ao menos 1 ponto de 100 VA.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🍳',
+          title: 'TUGs em Cozinhas e Áreas de Serviço (600 VA)',
+          text: 'Prevê-se 1 tomada para cada 3,5 m (ou fração) de perímetro — sendo as 3 primeiras de 600 VA cada e as excedentes de 100 VA! Acima de bancadas com mais de 30 cm exige-se ao menos 1 tomada.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚿',
+          title: 'Regra de Segurança no Banheiro (60 cm do Box)',
+          text: 'No banheiro exige-se ao menos 1 tomada de 600 VA junto ao lavatório, respeitando distância mínima obrigatória de 60 cm do limite do box para evitar choques com água e vapor!'
+        },
+        {
+          tipo: 'success',
+          icon: '⚡',
+          title: 'Tomadas de Uso Específico (TUEs)',
+          text: 'Equipamentos fixos de alta potência (chuveiro, torneira elétrica, ar-condicionado, forno, máquina de lavar/secar) recebem ponto exclusivo dimensionado pela potência real da placa do fabricante.'
+        }
+      ],
+      dicaInstrutor: 'Prever tomadas suficientes na cozinha (ex.: 10,5 m ÷ 3,5 = 3 TUGs de 600 VA) e na sala elimina extensões improvisadas e previne sobrecargas perigosas!'
+    },
+
+    // ==================== TARDE (5 TÓPICOS) ====================
+    {
+      id: 5,
+      periodo: 'tarde',
+      numero: 6,
+      titulo: '6. Divisão em Circuitos Terminais Independentes',
+      subtitulo: 'Separação Obrigatória NBR 5410, Tensões e Posição do QDC no Centro de Cargas',
+      horario: '⏱️ 13h00 às 13h50 (50 min)',
+      paginaApostila: 'Página 52',
+      imagemApostila: 'apostila_paginas/pagina_52.jpg',
+      paginaOficial: 52,
+      rotuloOficial: 'Pág. 52 (Circuitos Terminais)',
+      cards: [
+        {
+          tipo: 'success',
+          icon: '🔀',
+          title: 'Por Que Dividir a Casa em Vários Circuitos',
+          text: 'Limita qualquer falha ou desarme a um único setor, reduz a queda de tensão nos fios, permite trabalhar com cabos mais manejáveis e facilita manutenções futuras sem apagar toda a residência.'
+        },
+        {
+          tipo: 'alert',
+          icon: '📘',
+          title: 'Separação Obrigatória pela NBR 5410',
+          text: 'Iluminação e tomadas ficam em circuitos distintos; cozinhas, copas e áreas de serviço precisam de circuitos próprios de tomadas; e cada TUE acima de 10 A exige circuito exclusivo dedicado!'
+        },
+        {
+          tipo: 'normal',
+          icon: '⚡',
+          title: 'Tensão de Cada Circuito',
+          text: 'Iluminação e TUGs trabalham geralmente em Fase–Neutro (menor tensão); já TUEs de alta potência (chuveiro, ar-condicionado grande) podem operar em Fase–Fase (220 V bifásico) para reduzir a corrente.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🎯',
+          title: 'QDC no Centro de Cargas da Residência',
+          text: 'Instale o Quadro de Distribuição em local seco, acessível e próximo ao Centro de Cargas (perto de cozinha/banheiro/área de serviço): isso economiza muito cobre, reduz queda de tensão e facilita o diagnóstico!'
+        }
+      ],
+      dicaInstrutor: 'Um QDC bem dividido e posicionado próximo ao Centro de Cargas economiza cobre na obra, reduz queda de tensão no chuveiro e torna qualquer manutenção rápida e segura!'
+    },
+    {
+      id: 6,
+      periodo: 'tarde',
+      numero: 7,
+      titulo: '7. Traçado de Tubulações e Fator de Agrupamento',
+      subtitulo: 'Caminhos Curtos, Limite de Tubos nas Caixas e Distribuição em Leque',
+      horario: '⏱️ 13h50 às 14h40 (50 min)',
+      paginaApostila: 'Página 52',
+      imagemApostila: 'apostila_paginas/pagina_52.jpg',
+      paginaOficial: 52,
+      rotuloOficial: 'Pág. 52 (Traçado e Agrupamento)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🗺️',
+          title: 'Inicie o Traçado Pelo QDC (Caminhos Curtos)',
+          text: 'Parta sempre do Quadro de Distribuição buscando trajetos curtos e lógicos pelos tetos e paredes, evitando zigue-zagues desnecessários que encarecem a fiação e travam o passa-fio.'
+        },
+        {
+          tipo: 'normal',
+          icon: '📦',
+          title: 'Limite de Eletrodutos por Caixa',
+          text: 'Para manter espaço interno seguro para emendas e evitar congestionamento, não ultrapasse 6 eletrodutos chegando em uma caixa octogonal no teto nem 4 eletrodutos em caixas 4×2 nas paredes.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🔥',
+          title: 'Fator de Agrupamento (Máx. 5 Circuitos)',
+          text: 'Evite passar mais de 5 circuitos dentro de um mesmo eletroduto! Cabos muito juntos trocam calor entre si (aquecimento mútuo), exigindo redução da capacidade de corrente pela tabela de agrupamento.'
+        },
+        {
+          tipo: 'success',
+          icon: '🌿',
+          title: 'Distribuição em Leque na Saída do QDC',
+          text: 'Em vez de jogar todos os fios da casa em um único conduíte grosso saindo do QDC, saia com vários eletrodutos separados "em leque" dividindo os setores (luz, quartos, cozinha, TUEs).'
+        }
+      ],
+      dicaInstrutor: 'Sair do QDC distribuindo os eletrodutos em leque evita entupimento, reduz o aquecimento mútuo dos cabos e deixa a passagem dos fios super leve na hora da enfiação!'
+    },
+    {
+      id: 7,
+      periodo: 'tarde',
+      numero: 8,
+      titulo: '8. Tipos de Eletrodutos e Escolha por Local',
+      subtitulo: 'PVC Corrugado Amarelo × Laranja Reforçado, Rígidos e Condutores Permitidos',
+      horario: '⏱️ 14h40 às 15h30 (50 min)',
+      paginaApostila: 'Página 53',
+      imagemApostila: 'apostila_paginas/pagina_53.jpg',
+      paginaOficial: 53,
+      rotuloOficial: 'Pág. 53 (Tipos de Eletrodutos)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🛡️',
+          title: 'Função Protetora dos Eletrodutos',
+          text: 'São tubulações rígidas ou flexíveis (PVC antichama ou metal) que protegem os fios contra impactos mecânicos, umidade, agentes químicos e propagação de fogo, além de permitir trocar cabos no futuro.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🧡',
+          title: 'Corrugado Amarelo × Laranja Reforçado',
+          text: 'O corrugado flexível AMARELO (leve) serve apenas para paredes de alvenaria. Em LAJES de concreto armado ou pisos, é obrigatório usar o corrugado LARANJA REFORÇADO (anti-esmagamento)!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔧',
+          title: 'Eletrodutos Rígidos (PVC e Metálicos)',
+          text: 'Eletrodutos rígidos de PVC (roscáveis ou soldáveis) e metálicos (aço galvanizado) são excelentes para instalações aparentes, oficinas, garagens, entradas de padrão e áreas com risco de impacto.'
+        },
+        {
+          tipo: 'success',
+          icon: '⚡',
+          title: 'O Que Pode Passar Dentro do Eletroduto',
+          text: 'Dentro de eletrodutos só podem passar condutores ISOLADOS (admite-se fio nu apenas para aterramento em duto isolante exclusivo). Jamais misture cabos elétricos com cabos de antena/internet no mesmo tubo!'
+        }
+      ],
+      dicaInstrutor: 'Nunca use conduíte amarelo em laje: o peso do concreto e das pisadas esmaga o tubo e impede a passagem dos fios! Em lajes, use sempre o corrugado laranja reforçado bem amarrado.'
+    },
+    {
+      id: 8,
+      periodo: 'tarde',
+      numero: 9,
+      titulo: '9. Taxa de Ocupação e Limite de Curvas (NBR 5410)',
+      subtitulo: 'Regra dos 53% / 31% / 40%, Distância de 15 m e Máximo de 3 Curvas de 90°',
+      horario: '⏱️ 15h30 às 16h15 (45 min)',
+      paginaApostila: 'Página 53',
+      imagemApostila: 'apostila_paginas/pagina_53.jpg',
+      paginaOficial: 53,
+      rotuloOficial: 'Pág. 53 (Ocupação e Curvas)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '📊',
+          title: 'Taxa Máxima de Ocupação (53% / 31% / 40%)',
+          text: 'A NBR 5410 limita rigorosamente a área interna ocupada pelos cabos: no máximo 53% para 1 cabo, 31% para 2 cabos e 40% para 3 ou mais cabos — garantindo 60% de folga para ventilação!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '📏',
+          title: 'Distância Máxima Entre Caixas (15 m Retos)',
+          text: 'Instale caixas de passagem a cada 15 metros em trechos retos. Para cada curva de 90° no trajeto, reduza 3 metros desse limite (1 curva = 12 m; 2 curvas = 9 m; 3 curvas = 6 m).'
+        },
+        {
+          tipo: 'alert',
+          icon: '↩️',
+          title: 'Limite Máximo de Curvas: 3 × 90° (270°)',
+          text: 'Entre duas caixas consecutivas jamais exceda 3 curvas de 90° (soma máxima de 270°). Mais curvas do que isso travam o passa-fio e exigem força excessiva que rasga a isolação do cobre!'
+        },
+        {
+          tipo: 'success',
+          icon: '🌬️',
+          title: 'Por Que Respeitar a Folga de 60%?',
+          text: 'Nunca enfie cabos à força até lotar o conduíte! A folga interna permite dissipar o calor gerado pela corrente elétrica e possibilita substituir ou passar um fio extra no futuro sem quebrar paredes.'
+        }
+      ],
+      dicaInstrutor: 'Guarde os dois números campeões de prova e de obra: máximo de 40% ocupado (para 3 ou mais fios) e no máximo 3 curvas de 90° (270°) entre duas caixas!'
+    },
+    {
+      id: 9,
+      periodo: 'tarde',
+      numero: 10,
+      titulo: '10. Execução Limpa de Eletrodutos & Conclusão',
+      subtitulo: 'Corte Sem Rebarbas, Amarração na Laje, Passa-Fio e Avaliação da Aula 5',
+      horario: '⏱️ 16h15 às 17h00 (45 min)',
+      paginaApostila: 'Página 53',
+      imagemApostila: 'apostila_paginas/pagina_53.jpg',
+      paginaOficial: 53,
+      rotuloOficial: 'Pág. 53 (Execução Segura)',
+      cards: [
+        {
+          tipo: 'normal',
+          icon: '🪚',
+          title: 'Corte e Acabamento de Eletrodutos Rígidos',
+          text: 'Ao cortar tubos rígidos na morsa com arco de serra, não aperte demais para não ovalizar o tubo e remova SEMPRE todas as rebarbas internas (com lima ou escareador) para não cortar o PVC dos fios!'
+        },
+        {
+          tipo: 'success',
+          icon: '🏗️',
+          title: 'Fixação e Proteção Antes da Concretagem',
+          text: 'Amarre firmemente o corrugado laranja à ferragem da laje, tampe as entradas das caixas com papelão/fita para não entrar nata de cimento e use sempre buchas e arruelas nas chegadas ao QDC.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🧵',
+          title: 'Enfiação Suave Sem Ferir a Isolação',
+          text: 'Enfie todos os cabos de um mesmo trecho juntos, sem dar nós, usando passa-fio em bom estado e lubrificante apropriado para cabos quando necessário (nunca use óleo de cozinha ou graxa!).'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🏆',
+          title: 'Avaliação da Aula 5: Quiz Show do Milhão',
+          text: 'Fechamento interativo do Dia 5! Use as setas até o botão Avaliação da Aula 5 e aperte OK no controle remoto para desafiar a turma nas 10 perguntas oficiais de Projeto Elétrico e Eletrodutos!'
+        }
+      ],
+      dicaInstrutor: 'Parabéns — chegamos à metade do curso! Dominar plantas, previsão de cargas e eletrodutos transforma você em um eletricista completo. Vamos ao Quiz Show do Milhão da Aula 5!'
+    }
+  ];
+</script>
+<script src="../../aulas-engine.js"></script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>

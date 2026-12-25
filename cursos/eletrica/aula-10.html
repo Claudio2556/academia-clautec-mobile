@@ -1,0 +1,616 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 10: EPIs, Primeiros Socorros, Normas ABNT e Obra Real (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="../../aulas-base.css">
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-aula-eletrica-10">
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 10 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 10 — EPIS, PRIMEIROS SOCORROS, NORMAS ABNT E OBRA REAL</div>
+        <div class="aula-sub-main">Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_10&amp;retorno=cursos/eletrica/aula-10.html'">🏆 AVALIAÇÃO DA AULA 10</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h45 (45 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Simulador Interativo">
+              <span class="btn-simulador-icon">📟</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Simulador</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+            <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Abrir Página da Apostila Eletricista Residencial" tabindex="0">
+              <span class="btn-apostila-icon">📖</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">APOSTILA OFICIAL</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Ver Página</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro do Instrutor Cláudio</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Aulas</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots"></div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-bancada-nav" id="btn-bancada-nav" onclick="abrirBancadaVirtual()" style="background:linear-gradient(135deg,#0891b2,#155e75);border-color:#22d3ee;color:#fff;">🔬 Bancada</button>
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_10&amp;retorno=cursos/eletrica/aula-10.html'">🏆 Avaliação da Aula 10</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Eletricista Residencial</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Eletricista Residencial">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO FOLHEÁVEL DA APOSTILA (PÁGS 1 A 96) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0b4f73, #073352); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">📖</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Eletricista Residencial</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 88 / 96</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [OK / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="apostila_paginas/pagina_88.jpg" alt="Página da Apostila Eletricista Residencial" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">🎓</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              📟 Abrir Simulador Interativo [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 10 (PÁGS. 88 A 96) -->
+<script>
+  const AULA_CONFIG = {
+    numero: 10,
+    id: 'eletrica-aula-10.html',
+    retornoUrl: 'cursos/eletrica/aula-10.html',
+    menuUrl: 'menu-aulas.html',
+    arquivosUrl: '../../arquivos.html',
+    quizUrl: '../../avaliacao-tv.html?modo=eletrica_aula_10&retorno=cursos/eletrica/aula-10.html',
+    titulo: 'AULA 10 — EPIS, PRIMEIROS SOCORROS, NORMAS ABNT E OBRA REAL',
+    subtitulo: 'Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    simuladorNomePadrao: 'Simulador',
+    pastaImagensItens: null,
+    apostilaOficialBase: 'apostila_paginas/pagina_',
+    apostilaOficialExt: '.jpg',
+    apostilaOficialPad: 2,
+    totalPaginasOficial: 96,
+    tituloApostilaOficial: 'Apostila Eletricista Residencial — Instituto Maria da Hora / SPS',
+    tituloApostilaClautec: 'Apostila Eletricista Residencial'
+  };
+
+  const topicos = [
+    // ==================== MANHÃ (5 TÓPICOS) ====================
+    {
+      id: 0,
+      periodo: 'manha',
+      numero: 1,
+      titulo: '1. Panorama da Aula 10 & Objetivo Prático',
+      subtitulo: 'EPIs Certificados (CA), Primeiros Socorros, Normas ABNT, Checklist de Obra e Carreira',
+      horario: '⏱️ 08h00 às 08h45 (45 min)',
+      paginaApostila: 'Página 88',
+      imagemApostila: 'apostila_paginas/pagina_88.jpg',
+      paginaOficial: 88,
+      rotuloOficial: 'Pág. 88 (Capa Aula 10)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🎯',
+          title: 'Objetivo Prático da Aula 10',
+          text: 'Aplicar rigorosamente o uso de EPIs certificados, saber agir com calma e precisão em emergências elétricas, consultar as normas ABNT vigentes e entregar obras residenciais com padrão de excelência.'
+        },
+        {
+          tipo: 'success',
+          icon: '🦺',
+          title: 'EPIs e Normas NR-6 / NR-10',
+          text: 'Capacete Classe B Tipo II, óculos de proteção, luvas isolantes (NBR 10622), calçado isolante sem metal, cinturão tipo paraquedista (> 2 m) e Certificado de Aprovação (CA).'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚑',
+          title: 'Primeiros Socorros em Acidentes Elétricos',
+          text: 'Segurança da cena antes de tocar a vítima, acionamento rápido do SAMU (192) e Bombeiros (193), massagem cardíaca (RCP), cuidados com queimaduras e fraturas por queda.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🎓',
+          title: 'Normas ABNT, Obra Real e Carreira',
+          text: 'Escopo da NBR 5410, NBR 5419 (raios), NBR 14136 (tomadas), checklist de entrega em 8 etapas, garantia por escrito, bibliografia oficial e trilha de especialização pós-curso!'
+        }
+      ],
+      dicaInstrutor: 'Chegamos ao 10º e último dia da nossa jornada de 80 horas! Hoje você fecha a sua formação com EPIs, Primeiros Socorros, Normas ABNT e o padrão ouro de entrega de obra real!'
+    },
+    {
+      id: 1,
+      periodo: 'manha',
+      numero: 2,
+      titulo: '2. EPIs Essenciais do Eletricista (NR-6 e NR-10)',
+      subtitulo: 'Certificado de Aprovação (CA), Capacete Classe B, Luvas Isolantes e Altura',
+      horario: '⏱️ 08h45 às 09h35 (50 min)',
+      paginaApostila: 'Página 89',
+      imagemApostila: 'apostila_paginas/pagina_89.jpg',
+      paginaOficial: 89,
+      rotuloOficial: 'Pág. 89 (EPIs NR-6)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '📜',
+          title: 'Certificado de Aprovação (CA) Obrigatório',
+          text: 'Todo EPI verdadeiro possui gravado no próprio equipamento o número do Certificado de Aprovação (CA), comprovando que foi testado em laboratório e aprovado pelo Ministério do Trabalho (MTE)!'
+        },
+        {
+          tipo: 'success',
+          icon: '⛑️',
+          title: 'Capacete Classe B Tipo II e Óculos de Segurança',
+          text: 'Para eletricidade use SEMPRE Capacete Classe B (alta isolação dielétrica — jamais metálico de alumínio!) com jugular firme e óculos de proteção contra faíscas, poeira e radiação UV de arco.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🧤',
+          title: 'Luvas Isolantes (NBR 10622) e Calçado Sem Metal',
+          text: 'Luvas de borracha isolante (protegidas por luva de cobertura) são classificadas por cor conforme a tensão de trabalho. Nos pés, use botina isolante elétrica SEM biqueira ou ilhós metálicos!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🧗',
+          title: 'Trabalho em Altura Acima de 2 Metros (NR-35)',
+          text: 'Qualquer serviço acima de 2 metros de altura com risco de queda (telhados, fachadas, postes ou andaimes) exige obrigatoriamente cinturão de segurança tipo PARAQUEDISTA ancorado em ponto resistente!'
+        }
+      ],
+      dicaInstrutor: 'EPI não é enfeite nem gasto à toa: é o escudo certificado (CA) que garante que você volte inteiro para casa e continue exercendo sua profissão por muitos anos!'
+    },
+    {
+      id: 2,
+      periodo: 'manha',
+      numero: 3,
+      titulo: '3. Obrigações Legais, Inspeção de EPIs e EPCs',
+      subtitulo: 'Direitos e Deveres (NR-6), Teste de Inflagem de Luvas e Hierarquia de Segurança',
+      horario: '⏱️ 09h35 às 10h25 (50 min)',
+      paginaApostila: 'Página 89',
+      imagemApostila: 'apostila_paginas/pagina_89.jpg',
+      paginaOficial: 89,
+      rotuloOficial: 'Pág. 89 (Conservação EPI)',
+      cards: [
+        {
+          tipo: 'normal',
+          icon: '⚖️',
+          title: 'Direitos e Deveres na Norma NR-6',
+          text: 'A empresa é obrigada por lei a fornecer gratuitamente EPIs adequados ao risco, com CA válido, e dar treinamento; cabe ao profissional usar corretamente, guardar limpo e avisar imediatamente se danificar.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '💨',
+          title: 'Inspeção Diária: Teste de Inflagem nas Luvas',
+          text: 'Antes de cada uso, enrole o punho da luva isolante prendendo ar dentro dela (teste de inflagem) para detectar microfuros invisíveis — um único furo elimina toda a isolação! Verifique também trincas em capacetes e botas.'
+        },
+        {
+          tipo: 'alert',
+          icon: '💍',
+          title: 'Proibição Expressa de Adornos Metálicos (NR-10)',
+          text: 'A NR-10 proíbe terminantemente o uso de anéis, alianças, relógios, pulseiras e correntes metálicas em serviços elétricos — eles facilitam choques, fecham curtos e provocam queimaduras gravíssimas!'
+        },
+        {
+          tipo: 'success',
+          icon: '🛡️',
+          title: 'Hierarquia: Desenergizar → EPC → EPI',
+          text: 'O EPI jamais substitui desligar o circuito nem as medidas de proteção coletiva (EPCs: barreiras, cones, bloqueios e DR) — ele forma a última barreira vital entre o seu corpo e um imprevisto!'
+        }
+      ],
+      dicaInstrutor: 'Faça do teste de inflagem das luvas e da retirada do relógio/aliança um ritual automático antes de começar qualquer serviço elétrico — disciplina diária evita tragédias!'
+    },
+    {
+      id: 3,
+      periodo: 'manha',
+      numero: 4,
+      titulo: '4. Primeiros Socorros: Segurança da Cena e Emergência',
+      subtitulo: 'Regra de Desligar Antes de Tocar, SAMU 192 / Bombeiros 193 e Janela de 5 Minutos',
+      horario: '⏱️ 10h25 às 11h15 (50 min)',
+      paginaApostila: 'Página 90',
+      imagemApostila: 'apostila_paginas/pagina_90.jpg',
+      paginaOficial: 90,
+      rotuloOficial: 'Pág. 90 (Primeiros Socorros)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '⚡',
+          title: '1º Passo Vital: Garanta a Cena e Desligue a Energia!',
+          text: 'NUNCA toque uma vítima ainda energizada nem puxe cabos vivos com as mãos nuas, metal ou madeira úmida — você viraria a segunda vítima! Desligue primeiro o disjuntor ou a chave geral!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '📞',
+          title: 'Acione o Socorro Imediatamente: 192 e 193',
+          text: 'Peça a alguém (ou ligue no viva-voz) imediatamente para o SAMU (192) em emergências médicas/paradas cardíacas e para o Corpo de Bombeiros (193) em incêndios, quedas de altura ou resgates complexos!'
+        },
+        {
+          tipo: 'alert',
+          icon: '⏱️',
+          title: 'A Janela Crítica de Menos de 5 Minutos',
+          text: 'A falta de oxigênio no cérebro provoca lesões neurológicas irreversíveis em menos de 5 minutos! Agir com calma, desligar rápido e iniciar o socorro sem atraso multiplica as chances de sobrevivência.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🩺',
+          title: 'Avaliação Rápida da Vítima em Segurança',
+          text: 'Com a energia garantidamente desligada, chame a vítima tocando nos ombros, observe se o tórax sobe e desce (respiração) e cheque sinais de pulso ou circulação para decidir se inicia a RCP.'
+        }
+      ],
+      dicaInstrutor: 'Em qualquer acidente elétrico, respire fundo por 2 segundos e lembre da ordem sagrada: 1) Garantir cena e desligar energia → 2) Ligar SAMU 192 → 3) Avaliar respiração e pulso!'
+    },
+    {
+      id: 4,
+      periodo: 'manha',
+      numero: 5,
+      titulo: '5. RCP (Massagem Cardíaca), Queimaduras e Fraturas',
+      subtitulo: 'Reanimação Cardiopulmonar, Imobilização em Quedas e O Que NUNCA Fazer',
+      horario: '⏱️ 11h15 às 12h00 (45 min)',
+      paginaApostila: 'Página 90',
+      imagemApostila: 'apostila_paginas/pagina_90.jpg',
+      paginaOficial: 90,
+      rotuloOficial: 'Pág. 90 (RCP e Traumas)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '❤️',
+          title: 'Parada Cardiorrespiratória → RCP Imediata!',
+          text: 'Se a vítima não responde e não respira normalmente, deite-a de costas em superfície firme e inicie compressões torácicas fortes e contínuas no centro do peito (100 a 120/min) até chegar o SAMU ou um desfibrilador (DEA)!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔥',
+          title: 'Cuidados Corretos Com Queimaduras Elétricas',
+          text: 'Não estoure bolhas, não arranque roupas grudadas na pele e JAMAIS aplique pomadas, manteiga, pó de café ou pasta de dente! Apenas proteja a área com pano limpo seco ou gaze estéril até o hospital.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🦴',
+          title: 'Suspeita de Fratura por Queda ou Hemorragia',
+          text: 'Mantenha a vítima imóvel protegendo pescoço e coluna! NUNCA tente puxar nem endireitar ossos deslocados — isso pode rasgar artérias ou agravar lesões na medula!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚫',
+          title: 'Proibição Absoluta: Nunca Dê Água ou Alimentos!',
+          text: 'Mesmo se a vítima pedir sede após um choque ou queda, JAMAIS ofereça água, leite ou alimentos: pode causar engasgo grave, aspiração pulmonar ou atrapalhar cirurgias de emergência!'
+        }
+      ],
+      dicaInstrutor: 'Memorize a frase-resumo da Página 90: Desligue a energia → Ligue SAMU 192 → Avalie respiração e pulso → Faça RCP se necessário → Nunca dê água nem endireite fraturas!'
+    },
+
+    // ==================== TARDE (5 TÓPICOS) ====================
+    {
+      id: 5,
+      periodo: 'tarde',
+      numero: 6,
+      titulo: '6. Normas Técnicas ABNT e NR-10 no Brasil',
+      subtitulo: 'Força Legal das NBRs, Escopo da NBR 5410, Exclusões e Padrão da Concessionária',
+      horario: '⏱️ 13h00 às 13h50 (50 min)',
+      paginaApostila: 'Página 91',
+      imagemApostila: 'apostila_paginas/pagina_91.jpg',
+      paginaOficial: 91,
+      rotuloOficial: 'Pág. 91 (Normas ABNT)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '📘',
+          title: 'Força Técnica e Legal das Normas NBR (ABNT)',
+          text: 'As Normas Brasileiras Registradas (NBR) são elaboradas pela ABNT (representante do Brasil na IEC internacional) e têm força legal via Código de Defesa do Consumidor como padrão mínimo obrigatório de segurança!'
+        },
+        {
+          tipo: 'success',
+          icon: '🏠',
+          title: 'Onde a ABNT NBR 5410 Se Aplica',
+          text: 'Rege instalações elétricas de baixa tensão (até 1.000 V CA) em residências, comércios, prédios públicos, indústrias, áreas externas, canteiros de obras, feiras e instalações temporárias.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚢',
+          title: 'Onde a NBR 5410 NÃO Se Aplica Diretamente',
+          text: 'Ela não rege instalações de tração elétrica, veículos automotores, embarcações/navios, aeronaves, equipamentos de minas ou redes públicas de distribuição da concessionária (que possuem normas próprias).'
+        },
+        {
+          tipo: 'normal',
+          icon: '🏢',
+          title: 'Manual Técnico da Concessionária Local',
+          text: 'Para montar postes, caixas de medição, ramais de entrada e aterramento do padrão, consulte SEMPRE a norma técnica atualizada da distribuidora local da sua cidade antes de comprar o material!'
+        }
+      ],
+      dicaInstrutor: 'Seguir a NBR 5410 e a NR-10 não é burocracia chata: é a garantia técnica e jurídica que protege o cliente e diferencia você de qualquer amador!'
+    },
+    {
+      id: 6,
+      periodo: 'tarde',
+      numero: 7,
+      titulo: '7. Mapa das Normas de Apoio do Eletricista',
+      subtitulo: 'NBR 5419 (Raios), NBR 14136 (Tomadas), NBR 13571 (Hastes) e NR-10',
+      horario: '⏱️ 13h50 às 14h40 (50 min)',
+      paginaApostila: 'Página 91',
+      imagemApostila: 'apostila_paginas/pagina_91.jpg',
+      paginaOficial: 91,
+      rotuloOficial: 'Pág. 91 (Normas de Apoio)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '⛈️',
+          title: 'ABNT NBR 5419 — Proteção Contra Raios (SPDA)',
+          text: 'Define as regras de projeto, instalação e manutenção de Sistemas de Proteção contra Descargas Atmosféricas (para-raios), equipotencialização e coordenação com DPS em edificações.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔌',
+          title: 'ABNT NBR 14136 — Plugues e Tomadas (10 A / 20 A)',
+          text: 'Estabelece o padrão brasileiro seguro com poço hexagonal rebaixado, 3º pino de aterramento (2P+T) e separação física de diâmetro entre pinos de 10 A (4,0 mm) e 20 A (4,8 mm).'
+        },
+        {
+          tipo: 'success',
+          icon: '🌍',
+          title: 'NBR 13571, NBR 5370 e IEC 60079-14',
+          text: 'NBR 13571 especifica hastes de aterramento cobreadas (Copperweld); NBR 5370 rege conectores de cobre para condutores; e a IEC 60079-14 trata de instalações em atmosferas explosivas (postos, gases e poeiras).'
+        },
+        {
+          tipo: 'alert',
+          icon: '🛡️',
+          title: 'NR-10 — Segurança em Instalações e Serviços',
+          text: 'Norma Regulamentadora obrigatória do MTE para todo profissional que atua com eletricidade: exige treinamento específico (40 h), reciclagem bienal, prontuário, desenergização e EPIs certificados!'
+        }
+      ],
+      dicaInstrutor: 'Anote no seu caderno as 4 campeãs de consulta na carreira: NBR 5410 (Baixa Tensão), NBR 5419 (Raios/SPDA), NBR 14136 (Tomadas) e NR-10 (Segurança do Trabalho)!'
+    },
+    {
+      id: 7,
+      periodo: 'tarde',
+      numero: 8,
+      titulo: '8. Obra Real: Checklist de Entrega em 8 Etapas',
+      subtitulo: 'Testes Elétricos Finais, Etiquetagem do QDC, Limpeza e Garantia Formal',
+      horario: '⏱️ 14h40 às 15h30 (50 min)',
+      paginaApostila: 'Página 92',
+      imagemApostila: 'apostila_paginas/pagina_92.jpg',
+      paginaOficial: 92,
+      rotuloOficial: 'Pág. 92 (Checklist de Obra)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Checklist de Tensões no Multímetro',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '📟',
+          title: 'Conferência Técnica Completa Antes de Fechar',
+          text: 'Meça todas as tensões (Fase–Neutro, Fase–Terra e ~0 V Neutro–Terra no Multímetro — abra o simulador no topo!), valide polaridade das tomadas, aperte o botão "T" do DR e reaperte todos os parafusos no QDC!'
+        },
+        {
+          tipo: 'success',
+          icon: '🏷️',
+          title: 'Demonstração Transparente ao Cliente',
+          text: 'Mostre o QDC organizado e 100% etiquetado (C1 Luz, C2 Cozinha, C3 Chuveiro...), ensine o cliente a apertar o botão "T" do DR todo mês e teste cada lâmpada, tomada e chuveiro na frente dele!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🧹',
+          title: 'Acabamento Visual e Limpeza Impecável',
+          text: 'Nivele todos os espelhos de tomadas e interruptores, varra poeira de parede e recolha 100% das sobras de cobre e PVC! O capricho visual é o que o cliente enxerga primeiro!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '📄',
+          title: 'Entrega Formal Com Recibo ou Nota MEI',
+          text: 'Entregue recibo ou Nota Fiscal MEI detalhando os serviços executados e o prazo claro de garantia. Serviço testado, etiquetado, limpo e garantido por escrito gera indicações o ano inteiro!'
+        }
+      ],
+      dicaInstrutor: 'Lembre da regra de ouro da fidelização: o acabamento visual conquista o elogio na hora; a segurança interna (cabos corretos, DR e aterramento) protege o seu nome por muitos anos!'
+    },
+    {
+      id: 8,
+      periodo: 'tarde',
+      numero: 9,
+      titulo: '9. Orçamento, Bibliografia e Continuidade na Carreira',
+      subtitulo: 'MEI (CNAE 4321-5/00), Fontes Oficiais e Trilha de Especialização Pós-Curso',
+      horario: '⏱️ 15h30 às 16h15 (45 min)',
+      paginaApostila: 'Página 93',
+      imagemApostila: 'apostila_paginas/pagina_93.jpg',
+      paginaOficial: 93,
+      rotuloOficial: 'Pág. 93 (Carreira e Bibliografia)',
+      simulador: '../../simulador-precificacao.html',
+      simuladorNome: 'Simulador de Precificação & MEI',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '💰',
+          title: 'Formalização MEI e Precificação Profissional',
+          text: 'Abra seu MEI gratuitamente em gov.br/mei (CNAE 4321-5/00 — Instalação e Manutenção Elétrica) e calcule sempre seu orçamento com lucro real! Abra o Simulador de Precificação no topo para revisar com a turma!'
+        },
+        {
+          tipo: 'success',
+          icon: '🚀',
+          title: 'Trilha de Especialização Pós-Curso',
+          text: 'Seus próximos degraus de valorização no mercado: 1) Certificação NR-10 (40 h); 2) Comandos Elétricos Industriais; 3) Energia Solar Fotovoltaica; 4) Automação Residencial e Climatização!'
+        },
+        {
+          tipo: 'normal',
+          icon: '📚',
+          title: 'Acervo Normativo e Autores de Referência',
+          text: 'Consulte o catálogo oficial da ABNT (abnt.org.br), as NRs atualizadas do MTE e obras de referência de Geraldo Kindermann, Bráulio Wilker Silva, Marcos André Mattos, Antonio Lucio Carnielli e Marcelo Leandro Ribeiro.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🧰',
+          title: 'Sua Apostila na Maleta de Campo',
+          text: 'Guarde esta apostila de 96 páginas como manual permanente de consulta rápida para tabelas de bitolas, cores NBR 5410, fechamento de motores 6 fios, esquemas de interruptores e checklist de entrega!'
+        }
+      ],
+      dicaInstrutor: 'O conhecimento técnico aliado a um orçamento profissional e à formalização MEI transforma o eletricista em um empreendedor respeitado e bem remunerado!'
+    },
+    {
+      id: 9,
+      periodo: 'tarde',
+      numero: 10,
+      titulo: '10. Encerramento do Curso (80h) & Grande Avaliação Final',
+      subtitulo: 'Parabéns Pelas 10 Aulas Concluídas — Programa Transformando Vidas (SPS Ceará)',
+      horario: '⏱️ 16h15 às 17h00 (45 min)',
+      paginaApostila: 'Página 93',
+      imagemApostila: 'apostila_paginas/pagina_93.jpg',
+      paginaOficial: 93,
+      rotuloOficial: 'Pág. 93 (Mensagem Final)',
+      cards: [
+        {
+          tipo: 'success',
+          icon: '🎓',
+          title: 'Jornada Completa de 80 Horas Concluída!',
+          text: 'Você percorreu todas as 10 aulas: Mercado e NBR 5410, Grandezas e Lei de Ohm, Capacitores/Cabos, Multímetro, Projetos/Eletrodutos, Aterramento/QDC/DR/DPS, Comandos/Tomadas/LED, Chuveiros/Motores/Boias, Riscos e Obra Real!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🤝',
+          title: 'Compromisso Ético do Eletricista Profissional',
+          text: 'Leve para cada casa que atender os 4 pilares do curso: técnica fiel às normas ABNT, segurança absoluta sem improvisos, honestidade no orçamento e capricho exemplar no acabamento!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🌟',
+          title: 'Mensagem do Instrutor Cláudio Barros',
+          text: 'Acredite no seu potencial! Com ética, segurança, estudo contínuo e orgulho em cada serviço entregue, você vai transformar a sua vida e a da sua família. Sucesso na profissão de Eletricista Residencial!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🏆',
+          title: 'Grande Avaliação Final: Quiz Show do Milhão — Aula 10',
+          text: 'Hora de fechar o curso com chave de ouro! Use as setas até o botão Avaliação da Aula 10 e aperte OK no controle remoto para o último desafio oficial de EPIs, Primeiros Socorros, Normas ABNT e Obra Real!'
+        }
+      ],
+      dicaInstrutor: 'Parabéns, turma! Programa Transformando Vidas — Instituto Maria da Hora / SPS Ceará. Vamos fechar com nota 10 no Grande Quiz Show do Milhão da Aula 10!'
+    }
+  ];
+</script>
+<script src="../../aulas-engine.js"></script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>

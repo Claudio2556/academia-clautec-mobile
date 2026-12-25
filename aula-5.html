@@ -1,0 +1,592 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 5: Sistema Mecânico e Análise de Desgaste (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="aulas-base.css">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body>
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 5 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 5 — SISTEMA MECÂNICO E ANÁLISE DE DESGASTE</div>
+        <div class="aula-sub-main">Instrutor: Claudio • Transmissão, Motor/Capacitor, Freio, Rolamentos, Cames e Diagnóstico Mecânico</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='avaliacao-tv.html?aula=5'">🏆 AVALIAÇÃO DA AULA 5</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO (2 COLUNAS: MENU LATERAL + SLIDE AMPLO) -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+      <!-- Itens gerados via JavaScript (aulas-engine.js) -->
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h50 (50 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Animação / Simulador Interativo">
+              <span class="btn-simulador-icon">⚙️</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Máquina de Lavar</div>
+              </div>
+              <span class="pill-shortcut">[S]</span>
+            </button>
+                        <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Supervisão Pedagógica (Instituto Maria da Hora / SPS) — Abrir Apostila Oficial" tabindex="0">
+              <span class="btn-apostila-icon">🏛️</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">SUPERVISÃO SPS</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Apostila Oficial</div>
+              </div>
+              <span class="pill-shortcut">[A]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro para o Aluno</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Menu</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots">
+      <!-- Pontos gerados via JS -->
+    </div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila Oficial</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='avaliacao-tv.html?aula=5'">🏆 Avaliação da Aula 5</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Oficial Clautec</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Oficial">
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA OFICIAL (SPS / MARIA DA HORA) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">🏛️</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Oficial SPS / Instituto Maria da Hora</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 1 / 46</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [ESC / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="" alt="Página da Apostila Oficial SPS" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <!-- Coluna da Foto do Ponto (exibida automaticamente quando houver foto) -->
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <!-- Coluna da Explicação Técnica -->
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">👤</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              ⚙️ Abrir Animação da Máquina [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 5 -->
+<script>
+  const AULA_CONFIG = {
+    "numero": 5,
+    "id": "aula-5.html",
+    "titulo": 'AULA 5 — SISTEMA MECÂNICO E ANÁLISE DE DESGASTE',
+    "subtitulo": 'Instrutor: Claudio • Transmissão, Motor/Capacitor, Freio, Rolamentos, Cames e Diagnóstico Mecânico',
+    "cargaHoraria": "8 HORAS",
+    "simuladorPadrao": null,
+    "pastaImagensItens": null
+};
+
+  const topicos = [
+    {
+        "id": 0,
+        "periodo": "manha",
+        "numero": 1,
+        "titulo": "1. Transmissão e Agitação: Correia e Polia",
+        "subtitulo": "Acoplamento do Motor ao Mecanismo, Tensão Correta e Desgaste",
+        "horario": "⏱️ 08h00 às 08h50 (50 min)",
+        "paginaApostila": "Página 24",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚙️",
+                "title": "Função da Correia",
+                "text": "Localizada na parte inferior da lavadora, interliga a polia do motor à polia do mecanismo de transmissão com alinhamento preciso."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚠️",
+                "title": "Sintomas de Correia Frouxa ou Rompida",
+                "text": "Se a correia estiver frouxa, ressecada, desfiando ou partida, o motor girará em falso livremente, mas a máquina não agitará nem centrifugará."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔄",
+                "title": "A Polia de Transmissão",
+                "text": "Transmite o torque e a rotação do motor diretamente para o conjunto mecânico com o auxílio da correia esticada na medida exata."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔧",
+                "title": "Regulagem da Tensão",
+                "text": "O esticamento correto permite uma leve deflexão de aproximadamente 1 cm ao pressionar com o dedo no meio do vão entre as polias."
+            }
+        ],
+        "dicaInstrutor": "Se o cliente disser que ouve o motor funcionando mas o cesto e o agitador não se movem, vá direto embaixo da máquina olhar a correia: ela pode estar arrebentada, frouxa ou engordurada por vazamento!",
+        "paginaOficial": 38,
+        "rotuloOficial": "2ª Num. Págs. 13–14 (Correia e Polia)"
+    },
+    {
+        "id": 1,
+        "periodo": "manha",
+        "numero": 2,
+        "titulo": "2. Mecanismo de Transmissão & Motor com Capacitor",
+        "subtitulo": "Alternância entre Agitação e Centrifugação e Partida do Motor",
+        "horario": "⏱️ 08h50 às 09h40 (50 min)",
+        "paginaApostila": "Página 24",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔩",
+                "title": "Conjunto do Mecanismo",
+                "text": "Conjunto central de engrenagens, eixo e tubo que controla os movimentos do cesto e do agitador, alternando agitação suave e centrifugação rápida."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚡",
+                "title": "Motor Elétrico de Indução",
+                "text": "Responsável por gerar o torque e a rotação para todo o ciclo de lavagem (movimento alternado de vai e vem) e rotação contínua na centrifugação."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔋",
+                "title": "Função Vital do Capacitor",
+                "text": "Fornece o desfasamento e impulso inicial (torque de partida) indispensável para o motor sair da inércia com carga pesada de água e roupas."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔍",
+                "title": "Identificação de Capacitor Esgotado",
+                "text": "Capacitor fraco faz o motor zumbir, esquentar e não conseguir girar com água dentro do tanque. O capacímetro confirma a perda de capacitância."
+            }
+        ],
+        "dicaInstrutor": "Motor roncando e sem força para começar a girar? Antes de desmontar o mecanismo ou trocar o motor, meça a capacitância com o capacímetro: em muitos casos é apenas o capacitor esgotado!",
+        "paginaOficial": 38,
+        "rotuloOficial": "2ª Num. Págs. 13–14 (Mecanismo e Motor)"
+    },
+    {
+        "id": 2,
+        "periodo": "manha",
+        "numero": 3,
+        "titulo": "3. Atuador de Freio & Kit Banda de Freio",
+        "subtitulo": "Acoplamento do Cesto, Frenagem Imediata e Ruídos Anormais",
+        "horario": "⏱️ 10h00 às 10h50 (50 min)",
+        "paginaApostila": "Página 25",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🎛️",
+                "title": "Comando do Atuador",
+                "text": "Dispositivo eletromecânico que puxa o braço do freio para liberar o mecanismo e travar o cesto na centrifugação sob comando da placa."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🛑",
+                "title": "Kit Banda de Freio",
+                "text": "Serve para frear e parar o cesto de inox rapidamente ao final da centrifugação ou imediatamente se o usuário abrir a tampa de segurança."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔊",
+                "title": "Freio Travado ou Desgastado",
+                "text": "Se a banda de freio travar ou a mola de retorno quebrar, a lavadora não conseguirá girar na centrifugação ou emitirá forte ruído de atrito e queima."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛡️",
+                "title": "Segurança Obrigatória",
+                "text": "Um sistema de freio eficiente é crucial para a integridade física do usuário, impedindo o acesso manual ao cesto em alta rotação."
+            }
+        ],
+        "dicaInstrutor": "Se ao abrir a tampa na centrifugação o cesto continuar girando solto por muito tempo sem parar rápido, a cinta ou mola de freio está desgastada e precisa de regulagem ou troca imediata!",
+        "paginaOficial": 38,
+        "rotuloOficial": "2ª Num. Págs. 13–14 (Atuador e Freio)"
+    },
+    {
+        "id": 3,
+        "periodo": "manha",
+        "numero": 4,
+        "titulo": "4. Rolamento & Kit Came de Transmissão",
+        "subtitulo": "Redução de Atrito, Came Articulado, Mola e Engrenamento",
+        "horario": "⏱️ 10h50 às 11h30 (40 min)",
+        "paginaApostila": "Página 25",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔘",
+                "title": "Papel do Rolamento",
+                "text": "Permite que o eixo e o tubo de centrifugação girem suavemente em alta velocidade, reduzindo o atrito mecânico e o esforço do motor."
+            },
+            {
+                "tipo": "alert",
+                "icon": "✈️",
+                "title": "Barulho de Turbina de Avião",
+                "text": "Rolamento oxidado por água que vazou pelo retentor produz um ronco ensurdecedor na centrifugação. É o sinal clássico de revisão mecânica completa."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚙️",
+                "title": "Composição do Kit Came",
+                "text": "Formado por Came Articulado, Anel Deslizante, Mola e Came Externo. Transforma a ação do atuador no engate mecânico da centrifugação."
+            },
+            {
+                "tipo": "normal",
+                "icon": "📐",
+                "title": "Desgaste dos Dentes do Came",
+                "text": "Dentes do came desgastados ou arredondados escapam na centrifugação, provocando fortes estalos plásticos metálicos (tec-tec-tec)."
+            }
+        ],
+        "dicaInstrutor": "Estalos secos na hora que a máquina vai começar a centrifugar? Verifique os dentes plásticos do kit came na polia: quando eles se desgastam, o cesto patina e estala feio!",
+        "paginaOficial": 38,
+        "rotuloOficial": "2ª Num. Págs. 13–14 (Rolamento e Came)"
+    },
+    {
+        "id": 4,
+        "periodo": "manha",
+        "numero": 5,
+        "titulo": "5. Sistema de Amortecimento e Suspensão",
+        "subtitulo": "Varetas de Suspensão, Molas, Tirantes e Centralização do Cesto",
+        "horario": "⏱️ 11h30 às 12h00 (30 min)",
+        "paginaApostila": "Página 25",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🏋️",
+                "title": "Varetas de Suspensão com Molas",
+                "text": "Quatro conjuntos de hastes metálicas com molas inferiores que sustentam todo o conjunto tanque/cesto suspenso no gabinete da máquina."
+            },
+            {
+                "tipo": "alert",
+                "icon": "💥",
+                "title": "Absorção de Impactos",
+                "text": "Amortecem as oscilações dinâmicas provocadas pelo movimento da água na agitação e pela centrifugação com distribuição desigual de roupas."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔗",
+                "title": "Tirantes de Borracha",
+                "text": "Quatro borrachas elásticas que interligam os quatro cantos do anel superior ao tanque, mantendo o cesto perfeitamente centralizado."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🚶‍♂️",
+                "title": "Máquina Andando e Batendo Tanque",
+                "text": "Tirantes rompidos ou molas de varetas cansadas fazem o tanque bater violentamente nas laterais do gabinete, fazendo a máquina pular e andar."
+            }
+        ],
+        "dicaInstrutor": "Máquina pulando, andando pela lavanderia e dando pancadas nas laterais? Abra a tampa superior e cheque os 4 tirantes de borracha: se um romper, o tanque perde o equilíbrio e desvia o centro!",
+        "paginaOficial": 39,
+        "rotuloOficial": "2ª Num. Pág. 14 (Suspensão e Tirantes)"
+    },
+    {
+        "id": 5,
+        "periodo": "tarde",
+        "numero": 6,
+        "titulo": "6. Folga no Eixo e no Conjunto do Cesto",
+        "subtitulo": "Inspeção de Folga, Interpretação e Identificação de Defeito",
+        "horario": "⏱️ 13h00 às 13h50 (50 min)",
+        "paginaApostila": "Página 26",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔍",
+                "title": "BLOCO 1 — O Que Observar Primeiro",
+                "text": "Com a máquina desenergizada e o capacitor descarregado, segure o cesto e movimente-o com calma para cima, para baixo e para os lados. Observe se o movimento é firme e uniforme ou se há jogo excessivo. Compare com uma máquina em bom estado na bancada."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚖️",
+                "title": "BLOCO 2 — Como Interpretar a Folga",
+                "text": "Folga pequena e uniforme pode indicar desgaste inicial. Folga grande, com batida ou deslocamento visível, indica desgaste avançado do conjunto. Anote onde a folga aparece: no eixo, na fixação do cesto ou na cruzeta. A localização muda a conduta."
+            },
+            {
+                "tipo": "warning",
+                "icon": "👂",
+                "title": "BLOCO 3 — Sinais Associados",
+                "text": "Observe ruído ao girar o cesto com a mão, raspagem, vibração excessiva na centrifugação e manchas de ferrugem ou graxa na região do eixo. Um sinal isolado pede atenção; vários sinais juntos reforçam a hipótese de comprometimento do conjunto."
+            },
+            {
+                "tipo": "success",
+                "icon": "📋",
+                "title": "BLOCO 4 — Decisão e Registro",
+                "text": "Registre o que foi observado, o que foi testado e a conclusão. Não condene o conjunto por um único sinal. Confirme com a inspeção dos tópicos seguintes (polias, agitador, ruídos e retentor) antes de orientar o cliente com clareza."
+            }
+        ],
+        "dicaInstrutor": "Folga não se adivinha: se mede com a mão, com o olho e com o ouvido. Inspecione com calma, compare e registre — técnico bom prova o que afirma.",
+        "paginaOficial": 38,
+        "rotuloOficial": "2ª Num. Págs. 13–15 (Folga no Eixo/Cesto)"
+    },
+    {
+        "id": 6,
+        "periodo": "tarde",
+        "numero": 7,
+        "titulo": "7. Desgaste de Polias e Estrias",
+        "subtitulo": "Inspeção Visual e Tátil, Interpretação e Identificação de Defeito",
+        "horario": "⏱️ 13h50 às 14h40 (50 min)",
+        "paginaApostila": "Página 26",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "👁️",
+                "title": "BLOCO 1 — Inspeção Visual da Polia",
+                "text": "Observe a polia com boa iluminação: marcas de atrito, bordas gastas, trincas, empeno e acúmulo de pó de correia. A correia gasta demais deixa sinais na polia — e a polia gasta demais destrói a correia nova."
+            },
+            {
+                "tipo": "primary",
+                "icon": "✋",
+                "title": "BLOCO 2 — Inspeção Tátil e das Estrias",
+                "text": "Passe o dedo com cuidado nas estrias e no encaixe do eixo. Estrias gastas, arredondadas ou com folga indicam que o encaixe já não trava como deveria. Gire a polia com a mão e perceba se há jogo, travamento ou giro irregular."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚠️",
+                "title": "BLOCO 3 — Sinais em Funcionamento",
+                "text": "Polia desgastada pode gerar chiado, patinação, cheiro de borracha queimada e agitação fraca. Relacione o que você viu na inspeção com o que o cliente relatou: sintoma + inspeção valem mais que um palpite isolado."
+            },
+            {
+                "tipo": "success",
+                "icon": "📋",
+                "title": "BLOCO 4 — Decisão e Registro",
+                "text": "Registre: estado da polia, estado das estrias, estado da correia e conclusão. Se a polia estiver comprometida, trocar só a correia não resolve — o defeito volta. Oriente o cliente com o que foi observado."
+            }
+        ],
+        "dicaInstrutor": "Correia nova em polia gasta é dinheiro jogado fora. Inspecione sempre o conjunto: polia, estrias e correia juntos.",
+        "paginaOficial": 38,
+        "rotuloOficial": "2ª Num. Págs. 13–15 (Desgaste de Polias)"
+    },
+    {
+        "id": 7,
+        "periodo": "tarde",
+        "numero": 8,
+        "titulo": "8. Inspeção do Agitador e Seus Encaixes",
+        "subtitulo": "Encaixes, Folga, Desgaste e Identificação de Defeito",
+        "horario": "⏱️ 15h00 às 15h50 (50 min)",
+        "paginaApostila": "Página 27",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔍",
+                "title": "BLOCO 1 — Inspeção Visual do Agitador",
+                "text": "Observe trincas, pás gastas, encaixe ressecado e acúmulo de sabão e fiapos nos encaixes. Um agitador trincado pode parecer firme parado e falhar sob carga de lavagem com tanque cheio."
+            },
+            {
+                "tipo": "alert",
+                "icon": "✋",
+                "title": "BLOCO 2 — Teste de Encaixe e Folga",
+                "text": "Com a máquina desenergizada, movimente o agitador com a mão: ele deve travar firme no encaixe. Folga excessiva, giro solto ou estalo indicam desgaste do encaixe ou do eixo da transmissão. Compare com agitador em bom estado."
+            },
+            {
+                "tipo": "warning",
+                "icon": "⚙️",
+                "title": "BLOCO 3 — Sinais em Funcionamento",
+                "text": "Agitador com encaixe gasto pode girar fraco, patinar na água, fazer barulho de catraca ou parar completamente sob carga de roupas. Relacione o sintoma relatado com o que a inspeção prática mostrou."
+            },
+            {
+                "tipo": "success",
+                "icon": "🧰",
+                "title": "BLOCO 4 — Decisão e Remoção Técnica",
+                "text": "Registre o estado do agitador, do encaixe e do eixo. Não force o agitador com martelo — use a ferramenta correta (saca-agitador da Aula 2) para soltar sem trincar o tanque ou quebrar peças caras."
+            }
+        ],
+        "dicaInstrutor": "Nunca use martelo no agitador para soltar na marreta: você racha o tanque ou quebra peças caras. Use o saca agitador.",
+        "paginaOficial": 38,
+        "rotuloOficial": "2ª Num. Págs. 13–15 (Inspeção do Agitador)"
+    },
+    {
+        "id": 8,
+        "periodo": "tarde",
+        "numero": 9,
+        "titulo": "9. Identificação e Interpretação de Ruídos na Transmissão",
+        "subtitulo": "Ouvir, Localizar, Interpretar e Identificar Defeito",
+        "horario": "⏱️ 15h50 às 16h40 (50 min)",
+        "paginaApostila": "Página 27",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "👂",
+                "title": "BLOCO 1 — Como Ouvir com Método",
+                "text": "Gire o conjunto com a mão, depois observe em funcionamento com carga leve e com carga normal. Anote quando o ruído aparece: só ao agitar, só ao centrifugar, o tempo todo ou só sob carga. O momento do ruído é a primeira pista."
+            },
+            {
+                "tipo": "primary",
+                "icon": "📍",
+                "title": "BLOCO 2 — Como Localizar a Origem",
+                "text": "Aproxime-se com segurança, sem tocar em partes móveis: o ruído vem da região da polia, da transmissão, do cesto ou da suspensão? Elimine uma região por vez para isolar o componente com precisão."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔊",
+                "title": "BLOCO 3 — Como Interpretar os Sons",
+                "text": "Ruído contínuo e áspero sugere atrito e rolamento estourado. Estalos ou batidas sugerem dentes de cames ou folga no eixo. Chiado sugere correia/polia. Rangido sob carga sugere esforço. Combine ruído + folga + inspeção visual."
+            },
+            {
+                "tipo": "success",
+                "icon": "📝",
+                "title": "BLOCO 4 — Decisão e Registro",
+                "text": "Registre: quando o ruído aparece, de onde parece vir e o que a inspeção mostrou. Leve esse registro para a Aula 9: lá o ruído será um sintoma a ser confirmado dentro do raciocínio diagnóstico integrado."
+            }
+        ],
+        "dicaInstrutor": "Ruído é sintoma, não diagnóstico. Anote quando, onde e como ele aparece — e só depois conclua.",
+        "paginaOficial": 38,
+        "rotuloOficial": "2ª Num. Págs. 13–15 (Ruídos de Transmissão)"
+    },
+    {
+        "id": 9,
+        "periodo": "tarde",
+        "numero": 10,
+        "titulo": "10. Inspeção do Retentor e Sinais de Comprometimento da Transmissão",
+        "subtitulo": "Sinais de Vazamento, Manchas e Comprometimento",
+        "horario": "⏱️ 16h40 às 17h00 (20 min)",
+        "paginaApostila": "Página 27",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔦",
+                "title": "BLOCO 1 — Onde e Como Olhar",
+                "text": "Inspecione a região do retentor e da base da transmissão: umidade, manchas escuras, graxa, óleo e ferrugem. Use boa iluminação e pano limpo para diferenciar vazamento recente de sujeira antiga."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚠️",
+                "title": "BLOCO 2 — Sinais de Comprometimento",
+                "text": "Manchas de óleo ou graxa em roupas, vazamento por baixo da máquina e ruído crescente juntos sugerem que o retentor já não veda como deveria e que a transmissão pode estar comprometida. Sinais combinados pedem confirmação."
+            },
+            {
+                "tipo": "warning",
+                "icon": "🛡️",
+                "title": "BLOCO 3 — O Que o Retentor Protege",
+                "text": "O retentor impede que água e sabão entrem na transmissão mecânica. Quando ele falha, a água cáustica acelera a oxidação dos rolamentos e engrenagens. Por isso, vazamento não é só sujeira: é aviso de colapso interno."
+            },
+            {
+                "tipo": "success",
+                "icon": "📋",
+                "title": "BLOCO 4 — Decisão e Registro",
+                "text": "Registre: local do vazamento, tipo de mancha, ruídos e folga observados. Oriente o cliente com o que foi visto — e não prometa que trocar só o retentor resolve um conjunto já comprometido sem confirmar na inspeção completa."
+            }
+        ],
+        "dicaInstrutor": "Vazamento de óleo ou graxa é aviso, não sujeira. Se o retentor falhou, a transmissão já sofreu — inspecione o conjunto inteiro.",
+        "paginaOficial": 38,
+        "rotuloOficial": "2ª Num. Págs. 13–15 (Retentor do Câmbio)"
+    }
+];
+</script>
+<script src="aulas-engine.js"></script>
+<script src="relogio_cronometro.js"></script>
+<script src="calculadora_global.js"></script>
+</body>
+</html>

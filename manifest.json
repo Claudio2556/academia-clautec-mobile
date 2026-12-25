@@ -1,0 +1,32 @@
+{
+  "name": "Academia Clautec Mobile",
+  "short_name": "Clautec",
+  "description": "Plataforma Multi-Cursos Clautec para celular: Máquina de Lavar, Eletricista Residencial, Simuladores, Quiz e Precificação.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070919",
+  "theme_color": "#070919",
+  "lang": "pt-BR",
+  "categories": ["education", "utilities"],
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

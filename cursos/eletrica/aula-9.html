@@ -1,0 +1,614 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 9: Riscos Elétricos, Choques, Arco e Acidentes (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="../../aulas-base.css">
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-aula-eletrica-9">
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 9 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 9 — RISCOS ELÉTRICOS, CHOQUES, ARCO E ACIDENTES</div>
+        <div class="aula-sub-main">Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_9&amp;retorno=cursos/eletrica/aula-9.html'">🏆 AVALIAÇÃO DA AULA 9</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h45 (45 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Simulador Interativo">
+              <span class="btn-simulador-icon">📟</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Multímetro Digital</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+            <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Abrir Página da Apostila Eletricista Residencial" tabindex="0">
+              <span class="btn-apostila-icon">📖</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">APOSTILA OFICIAL</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Ver Página</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro do Instrutor Cláudio</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Aulas</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots"></div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-bancada-nav" id="btn-bancada-nav" onclick="abrirBancadaVirtual()" style="background:linear-gradient(135deg,#0891b2,#155e75);border-color:#22d3ee;color:#fff;">🔬 Bancada</button>
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_9&amp;retorno=cursos/eletrica/aula-9.html'">🏆 Avaliação da Aula 9</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Eletricista Residencial</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Eletricista Residencial">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO FOLHEÁVEL DA APOSTILA (PÁGS 1 A 87) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0b4f73, #073352); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">📖</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Eletricista Residencial</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 80 / 87</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [OK / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="apostila_paginas/pagina_80.jpg" alt="Página da Apostila Eletricista Residencial" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">⚠️</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              📟 Abrir Simulador Interativo [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 9 (PÁGS. 80 A 87) -->
+<script>
+  const AULA_CONFIG = {
+    numero: 9,
+    id: 'eletrica-aula-9.html',
+    retornoUrl: 'cursos/eletrica/aula-9.html',
+    menuUrl: 'menu-aulas.html',
+    arquivosUrl: '../../arquivos.html',
+    quizUrl: '../../avaliacao-tv.html?modo=eletrica_aula_9&retorno=cursos/eletrica/aula-9.html',
+    titulo: 'AULA 9 — RISCOS ELÉTRICOS, CHOQUES, ARCO E ACIDENTES',
+    subtitulo: 'Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    simuladorNomePadrao: 'Multímetro Digital',
+    pastaImagensItens: null,
+    apostilaOficialBase: 'apostila_paginas/pagina_',
+    apostilaOficialExt: '.jpg',
+    apostilaOficialPad: 2,
+    totalPaginasOficial: 96,
+    tituloApostilaOficial: 'Apostila Eletricista Residencial — Instituto Maria da Hora / SPS',
+    tituloApostilaClautec: 'Apostila Eletricista Residencial'
+  };
+
+  const topicos = [
+    // ==================== MANHÃ (5 TÓPICOS) ====================
+    {
+      id: 0,
+      periodo: 'manha',
+      numero: 1,
+      titulo: '1. Panorama da Aula 9 & Objetivo Prático',
+      subtitulo: 'Choques, Efeitos no Corpo Humano (60 Hz), Queimaduras, Arco Voltaico e Prevenção',
+      horario: '⏱️ 08h00 às 08h45 (45 min)',
+      paginaApostila: 'Página 80',
+      imagemApostila: 'apostila_paginas/pagina_80.jpg',
+      paginaOficial: 80,
+      rotuloOficial: 'Pág. 80 (Capa Aula 09)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🎯',
+          title: 'Objetivo Prático da Aula 9',
+          text: 'Reconhecer os mecanismos físicos e biológicos dos acidentes com eletricidade para eliminar atos inseguros, prevenir choques, arcos voltaicos e queimaduras e atuar com cultura de segurança absoluta.'
+        },
+        {
+          tipo: 'alert',
+          icon: '⚡',
+          title: 'Choques Elétricos e Potenciais Perigosos',
+          text: 'Choque estático vs. choque dinâmico da rede elétrica, tensão de toque (mão–pé cruzando o coração) e tensão de passo (diferença de potencial de 1 metro no solo em áreas de falta).'
+        },
+        {
+          tipo: 'normal',
+          icon: '❤️',
+          title: 'Efeitos no Organismo (60 Hz) e Queimaduras',
+          text: 'Tetanização muscular, asfixia (> 30 mA), fibrilação ventricular, resistência da pele seca vs. molhada, os 4 tipos de queimaduras elétricas e os agentes que degradam a isolação dos cabos.'
+        },
+        {
+          tipo: 'success',
+          icon: '🛡️',
+          title: 'Arco Elétrico, Campos e Causas de Acidentes',
+          text: 'Perigos do arco voltaico (até 20.000 °C), tensões induzidas, proibição de adornos metálicos, contatos diretos/indiretos, raios e eliminação do excesso de confiança no dia a dia.'
+        }
+      ],
+      dicaInstrutor: 'Conhecer exatamente como a eletricidade age no corpo humano é a melhor vacina contra acidentes: disciplina e respeito à energia salvam sua vida todos os dias!'
+    },
+    {
+      id: 1,
+      periodo: 'manha',
+      numero: 2,
+      titulo: '2. Choques Elétricos: Estático vs. Dinâmico',
+      subtitulo: 'Diferença de Gravidade e Necessidade de Avaliação Médica Após Choques',
+      horario: '⏱️ 08h45 às 09h35 (50 min)',
+      paginaApostila: 'Página 81',
+      imagemApostila: 'apostila_paginas/pagina_81.jpg',
+      paginaOficial: 81,
+      rotuloOficial: 'Pág. 81 (Tipos de Choque)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '⚡',
+          title: 'O Que É o Choque Elétrico',
+          text: 'É a perturbação fisiológica provocada pela passagem da corrente elétrica através do organismo humano quando o corpo fecha caminho entre dois pontos com potenciais elétricos diferentes.'
+        },
+        {
+          tipo: 'normal',
+          icon: '✨',
+          title: 'Choque Estático (Descarga Rápida)',
+          text: 'Ocorre por acúmulo de cargas estáticas (como ao tocar a lataria de um carro ou roupas em dia seco). Apesar do susto, é uma descarga instantânea de curtíssima duração.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚨',
+          title: 'Choque Dinâmico (Contato Com a Rede Elétrica)',
+          text: 'É o mais perigoso e letal! Ao encostar em um condutor energizado da rede, a fonte mantém a corrente circulando continuamente pelo corpo, aquecendo órgãos internos, travando músculos e alterando o sangue!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🏥',
+          title: 'Regra Médica Vital: Sequelas Internas Tardias',
+          text: 'Muitos órgãos internos afetados por um choque elétrico (rins, coração e sistema nervoso) só manifestam lesões graves HORAS OU DIAS depois! Toda vítima de choque moderado ou forte DEVE passar por avaliação médica!'
+        }
+      ],
+      dicaInstrutor: 'Mesmo que a vítima diga "estou bem" após levar um choque forte da rede, encaminhe para avaliação médica (eletrocardiograma e exames) — os danos internos nem sempre aparecem na hora!'
+    },
+    {
+      id: 2,
+      periodo: 'manha',
+      numero: 3,
+      titulo: '3. Tensão de Toque e Tensão de Passo',
+      subtitulo: 'Risco Cardíaco no Contato Mão–Pé e Como Escapar de Área Com Cabo Caído',
+      horario: '⏱️ 09h35 às 10h25 (50 min)',
+      paginaApostila: 'Página 81',
+      imagemApostila: 'apostila_paginas/pagina_81.jpg',
+      paginaOficial: 81,
+      rotuloOficial: 'Pág. 81 (Toque e Passo)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '✋',
+          title: 'Tensão de Toque (Mão–Pé Cruzando o Coração)',
+          text: 'Acontece quando a pessoa encosta a mão em uma carcaça metálica ou poste energizado por falha enquanto seus pés estão apoiados no solo — fazendo a corrente elétrica cruzar diretamente a região do coração!'
+        },
+        {
+          tipo: 'alert',
+          icon: '👣',
+          title: 'Tensão de Passo (Diferença de Potencial no Solo)',
+          text: 'Quando um cabo de energia cai no chão ou um poste entra em curto, a tensão se espalha em anéis pelo solo. Ao dar uma passada larga (~1 m), cria-se perigosa diferença de potencial entre um pé e o outro!'
+        },
+        {
+          tipo: 'success',
+          icon: '🚶',
+          title: 'Como Sair Vivo de Área Com Cabo Rompido no Chão',
+          text: 'Mantenha distância segura e JAMAIS corra dando passadas largas! Se já estiver perto de um cabo caído, afaste-se arrastando os pés com PASSOS CURTÍSSIMOS (pés quase colados) mantendo equilíbrio para não cair!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🚧',
+          title: 'Isolamento da Área e Acionamento',
+          text: 'Ao encontrar fios partidos na rua ou sobre veículos, isole o local impedindo a aproximação de curiosos, não tente puxar o fio com madeira úmida e ligue imediatamente para a concessionária e Bombeiros (193).'
+        }
+      ],
+      dicaInstrutor: 'Guarde esta lição que salva vidas fora da obra também: diante de fio caído no chão após tempestade, nunca corra dando passadas grandes — afaste-se com passos minúsculos e pés quase juntos!'
+    },
+    {
+      id: 3,
+      periodo: 'manha',
+      numero: 4,
+      titulo: '4. Efeitos no Organismo (60 Hz): Tetanização e Fibrilação',
+      subtitulo: 'Por Que Poucos Miliamperes em 60 Hz Travam Músculos, Diafragma e Coração',
+      horario: '⏱️ 10h25 às 11h15 (50 min)',
+      paginaApostila: 'Página 82',
+      imagemApostila: 'apostila_paginas/pagina_82.jpg',
+      paginaOficial: 82,
+      rotuloOficial: 'Pág. 82 (Efeitos 60 Hz)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '〰️',
+          title: 'Por Que a Rede de 60 Hz Exige Rigor Extremo',
+          text: 'A frequência da rede elétrica brasileira (60 Hz) cai bem no meio da faixa mais perigosa para o corpo humano (20 a 100 Hz), onde correntes de apenas dezenas de miliamperes já podem causar parada cardíaca!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '✊',
+          title: 'Tetanização Muscular ("Ficar Preso no Fio")',
+          text: 'É a contração muscular rígida e involuntária causada pela corrente alternada: os dedos se fecham com força sobre o cabo energizado e a vítima perde o controle motor, não conseguindo soltar o fio sozinha!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🫁',
+          title: 'Asfixia Por Travamento do Diafragma (> 30 mA)',
+          text: 'Acima de cerca de 30 mA (exatamente o limite de disparo do DR!), a corrente pode paralisar os músculos respiratórios e o diafragma — causando sufocamento e lesão cerebral grave em menos de 3 minutos!'
+        },
+        {
+          tipo: 'alert',
+          icon: '💔',
+          title: 'Fibrilação Ventricular (Parada Cardíaca)',
+          text: 'A corrente desorganiza o ritmo elétrico do coração, que passa a tremer rapidamente sem bombear sangue ao cérebro. Só pode ser revertida com massagem cardíaca imediata (RCP) e desfibrilador (DEA)!'
+        }
+      ],
+      dicaInstrutor: 'Agora você entende a razão científica exata do DR de 30 mA estudado na Aula 6: acima de 30 miliamperes em 60 Hz começam a asfixia e o risco real de fibrilação cardíaca!'
+    },
+    {
+      id: 4,
+      periodo: 'manha',
+      numero: 5,
+      titulo: '5. Resistência da Pele (Seca vs. Molhada) e Quedas',
+      subtitulo: 'Fatores de Gravidade do Choque, Efeito da Umidade e Acidentes Secundários',
+      horario: '⏱️ 11h15 às 12h00 (45 min)',
+      paginaApostila: 'Página 82',
+      imagemApostila: 'apostila_paginas/pagina_82.jpg',
+      paginaOficial: 82,
+      rotuloOficial: 'Pág. 82 (Pele Seca vs. Molhada)',
+      cards: [
+        {
+          tipo: 'normal',
+          icon: '📊',
+          title: 'Os 3 Fatores Que Definem a Gravidade do Choque',
+          text: 'O risco real depende de: 1) Percurso da corrente no corpo (passar pelo tórax/coração é o pior); 2) Características da corrente (intensidade em mA, tempo de contato e frequência); 3) Resistência elétrica da pele.'
+        },
+        {
+          tipo: 'alert',
+          icon: '💧',
+          title: 'Pele Seca × Pele Molhada (Queda Brusca de Resistência)',
+          text: 'A pele seca oferece certa resistência natural; porém, quando está molhada, suada ou em piso úmido, sua resistência elétrica CAI DRASTICAMENTE — elevando muito a corrente que atravessa o corpo pela Lei de Ohm!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🪜',
+          title: 'Quedas e Batidas Indiretas (Acidentes Secundários)',
+          text: 'Mesmo um choque "leve" de poucos miliamperes provoca reação reflexa violenta e susto — arremessando o eletricista de escadas, telhados ou andaimes e causando fraturas ou traumatismos graves!'
+        },
+        {
+          tipo: 'success',
+          icon: '🧤',
+          title: 'Barreira Tripla de Proteção no Trabalho',
+          text: 'Jamais trabalhe com mãos úmidas, suor excessivo ou descalço em piso molhado! Combine sempre circuito desligado e testado, calçado isolante seco, ferramentas 1.000 V e proteção DR 30 mA.'
+        }
+      ],
+      dicaInstrutor: 'Lembre da Lei de Ohm (I = V ÷ R): na mesma tensão de 220 V, se a resistência da pele molhada despenca, a corrente que entra no coração multiplica! Mãos secas e energia desligada sempre!'
+    },
+
+    // ==================== TARDE (5 TÓPICOS) ====================
+    {
+      id: 5,
+      periodo: 'tarde',
+      numero: 6,
+      titulo: '6. Queimaduras Elétricas e Cargas Armazenadas',
+      subtitulo: 'Os 4 Tipos de Queimaduras, Danos Profundos e Perigo de Capacitores/Retorno',
+      horario: '⏱️ 13h00 às 13h50 (50 min)',
+      paginaApostila: 'Página 83',
+      imagemApostila: 'apostila_paginas/pagina_83.jpg',
+      paginaOficial: 83,
+      rotuloOficial: 'Pág. 83 (Queimaduras)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '🔥',
+          title: 'Os 4 Tipos de Queimaduras Elétricas',
+          text: 'Podem ocorrer por: 1) Contato direto (Efeito Joule ao longo do tecido); 2) Arco elétrico (calor extremo à distância); 3) Radiação ultravioleta (UV) do arco nos olhos e pele; 4) Respingos de vapor metálico fundido!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🩺',
+          title: 'Por Que Queimaduras Elétricas Enganam no Início',
+          text: 'A marca externa de entrada e saída pode parecer pequena e doer menos no primeiro momento porque a corrente destrói terminações nervosas — mas por dentro pode haver necrose profunda em músculos, vasos e ossos!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🔋',
+          title: 'Perigo Oculto: Cargas Armazenadas em Capacitores',
+          text: 'Capacitores de motores, bombas e micro-ondas permanecem carregados com alta tensão mesmo depois que o disjuntor ou plugue foi desligado — descarregue SEMPRE com segurança antes de encostar!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔄',
+          title: 'Retorno de Tensão em Transformadores e Geradores',
+          text: 'Ao desligar um circuito ou transformador, verifique se não existe gerador, nobreak ou inversor solar injetando tensão de volta pelo lado secundário! Teste ausência de tensão e use aterramento temporário.'
+        }
+      ],
+      dicaInstrutor: 'Nunca subestime uma pequena "manchinha escura" de queimadura elétrica no dedo: por dentro do braço o calor do Efeito Joule pode ter lesionado tecidos profundos — procure atendimento médico!'
+    },
+    {
+      id: 6,
+      periodo: 'tarde',
+      numero: 7,
+      titulo: '7. Agentes Que Destroem a Isolação dos Cabos',
+      subtitulo: 'Calor, Radiação UV, Umidade, Esforço Mecânico e Pragas — Prevenção na Obra',
+      horario: '⏱️ 13h50 às 14h40 (50 min)',
+      paginaApostila: 'Página 83',
+      imagemApostila: 'apostila_paginas/pagina_83.jpg',
+      paginaOficial: 83,
+      rotuloOficial: 'Pág. 83 (Falhas de Isolação)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '🌡️',
+          title: 'Calor Excessivo e Sobrecarga Constante',
+          text: 'Fios subdimensionados ou emendas frouxas superam o limite térmico do PVC (70 °C), ressecando e rachando a capa isolante até expor o cobre nu e disparar curtos-circuitos dentro das caixas!'
+        },
+        {
+          tipo: 'normal',
+          icon: '☀️',
+          title: 'Sol (Radiação UV), Chuva e Produtos Químicos',
+          text: 'Cabos comuns jogados soltos sobre lajes e telhados sob sol forte (raios UV), chuva, óleos ou solventes ficam quebradiços rapidamente, perdendo totalmente a capacidade de isolamento.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🐀',
+          title: 'Atrito Mecânico, Esmagamento e Roedores',
+          text: 'Puxar cabos sobre quinas cortantes, prensar fios atrás de móveis/portas ou deixar fiação exposta no forro ao alcance de ratos e insetos destrói o PVC e energiza estruturas metálicas inteiras!'
+        },
+        {
+          tipo: 'success',
+          icon: '🛡️',
+          title: 'Inspeção Preventiva e Eletrodutos Adequados',
+          text: 'Substitua imediatamente qualquer cabo ressecado, rachado ou com marca de mordida — nunca "remende" cabo podre com fita! Proteja 100% da fiação dentro de eletrodutos e caixas fechadas.'
+        }
+      ],
+      dicaInstrutor: 'Fio ressecado, rachado ou roído no forro é acidente anunciado! Na vistoria de casas antigas, mostre o estado real da isolação ao cliente e recomende a troca completa do circuito.'
+    },
+    {
+      id: 7,
+      periodo: 'tarde',
+      numero: 8,
+      titulo: '8. Arco Elétrico (20.000 °C) e Campos Eletromagnéticos',
+      subtitulo: 'Explosão Térmica em Curto-Circuito, Adornos Metálicos e Tensão Induzida',
+      horario: '⏱️ 14h40 às 15h30 (50 min)',
+      paginaApostila: 'Página 84',
+      imagemApostila: 'apostila_paginas/pagina_84.jpg',
+      paginaOficial: 84,
+      rotuloOficial: 'Pág. 84 (Arco e Campos)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Testar Ausência de Tensão',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '💥',
+          title: 'Arco Elétrico: Até 20.000 °C em Menos de 0,5 s!',
+          text: 'Esbarrar uma chave não isolada entre fases ou fase–terra num quadro energizado gera uma descarga explosiva pelo ar com calor de até 20.000 °C, onda de pressão, clarão UV e respingos de metal fundido!'
+        },
+        {
+          tipo: 'alert',
+          icon: '💍',
+          title: 'Proibição Absoluta: Adornos Metálicos e Roupas Sintéticas',
+          text: 'Retire SEMPRE anéis, alianças, relógios, pulseiras e correntes antes de abrir qualquer QDC: metal solto fecha curto direto na pele! E jamais use roupas sintéticas (poliéster/náilon), que derretem e grudam no corpo!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '📡',
+          title: 'Campos Eletromagnéticos e Tensão Induzida',
+          text: 'Cabos energizados próximos a circuitos desligados podem induzir tensão perigosa por campo eletromagnético! Por isso, teste SEMPRE ausência de tensão no Multímetro (abra o simulador no topo) após desligar o disjuntor!'
+        },
+        {
+          tipo: 'normal',
+          icon: '💓',
+          title: 'Restrição para Marca-Passo e Barreiras no QDC',
+          text: 'Campos eletromagnéticos intensos interferem em marca-passos cardíacos (respeite avisos e distâncias). No QDC, mantenha barreiras físicas isolantes sobre os barramentos e nunca abra conexões sob carga pesada.'
+        }
+      ],
+      dicaInstrutor: 'Regra de ouro antes de abrir a tampa de qualquer quadro elétrico: tire anel, relógio e corrente do corpo, use ferramenta isolada 1.000 V e confirme 0 V com o multímetro!'
+    },
+    {
+      id: 8,
+      periodo: 'tarde',
+      numero: 9,
+      titulo: '9. Causas Diretas e Indiretas de Acidentes',
+      subtitulo: 'Contato Direto × Indireto, Atos Inseguros e os 3 Grupos de Causas Indiretas',
+      horario: '⏱️ 15h30 às 16h15 (45 min)',
+      paginaApostila: 'Página 85',
+      imagemApostila: 'apostila_paginas/pagina_85.jpg',
+      paginaOficial: 85,
+      rotuloOficial: 'Pág. 85 (Causas de Acidentes)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '⚡',
+          title: 'Contato Direto × Contato Indireto',
+          text: 'Contato DIRETO ocorre ao tocar uma parte viva energizada (protege-se com isolação e barreiras). Contato INDIRETO ocorre ao tocar uma carcaça metálica que ficou energizada por falha (protege-se com aterramento PE e DR 30 mA!).'
+        },
+        {
+          tipo: 'alert',
+          icon: '🧠',
+          title: 'Atos Inseguros e Excesso de Confiança',
+          text: 'O maior inimigo do eletricista experiente é o excesso de confiança ("é rapidinho, nem precisa desligar")! Nunca trabalhe sob fadiga extrema, pressa, abalo emocional ou em meio a brincadeiras na obra.'
+        },
+        {
+          tipo: 'normal',
+          icon: '⛈️',
+          title: 'Os 3 Grandes Grupos de Causas INDIRETAS',
+          text: 'Mesmo longe do fio vivo, há 3 grandes causas indiretas de acidentes elétricos: 1) Raios (descargas atmosféricas); 2) Tensões Induzidas (por campos próximos); 3) Tensões Estáticas acumuladas!'
+        },
+        {
+          tipo: 'success',
+          icon: '🛡️',
+          title: 'Como Controlar Riscos Externos na Obra',
+          text: 'Suspenda imediatamente serviços externos, em telhados ou perto de redes durante tempestades com raios; instale DPS no QDC contra surtos; e drene cargas induzidas/estáticas com aterramento eficiente.'
+        }
+      ],
+      dicaInstrutor: 'A eletricidade não tem cheiro, não tem cor e não faz barulho antes de atacar — ela não perdoa um único segundo de distração ou excesso de confiança!'
+    },
+    {
+      id: 9,
+      periodo: 'tarde',
+      numero: 10,
+      titulo: '10. Cultura de Segurança Zero Acidentes & Conclusão',
+      subtitulo: 'Rotina Diária de Prevenção, Bloqueio de Disjuntores e Avaliação da Aula 9',
+      horario: '⏱️ 16h15 às 17h00 (45 min)',
+      paginaApostila: 'Página 85',
+      imagemApostila: 'apostila_paginas/pagina_85.jpg',
+      paginaOficial: 85,
+      rotuloOficial: 'Pág. 85 (Cultura de Segurança)',
+      cards: [
+        {
+          tipo: 'success',
+          icon: '🔒',
+          title: 'Desligar, Bloquear, Sinalizar e Testar',
+          text: 'Antes de mexer em qualquer circuito: 1) Desligue o disjuntor correspondente; 2) Trave ou sinalize com cadeado/etiqueta ("NÃO LIGUE — EM MANUTENÇÃO") para ninguém religar; 3) Confirme 0 V no multímetro!'
+        },
+        {
+          tipo: 'normal',
+          icon: '📋',
+          title: 'Planejamento Com Calma Evita Improvisos',
+          text: 'Separar ferramentas isoladas, revisar o diagrama e conferir os materiais antes de começar elimina a pressa — principal gatilho de curtos-circuitos, arcos elétricos e choques graves.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🏠',
+          title: 'O Verdadeiro Propósito da Segurança Elétrica',
+          text: 'Segurança no trabalho nunca é perda de tempo nem frescura: é o compromisso profissional e diário de voltar inteiro, saudável e orgulhoso para a sua família no fim de cada jornada!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🏆',
+          title: 'Avaliação da Aula 9: Quiz Show do Milhão',
+          text: 'Fechamento de Segurança do Dia 9! Use as setas até o botão Avaliação da Aula 9 e aperte OK no controle remoto para responder às 10 perguntas oficiais sobre Riscos Elétricos, Choques e Arco Voltaico!'
+        }
+      ],
+      dicaInstrutor: 'Parabéns por dominar todos os riscos elétricos! Na próxima e última aula (Aula 10) vamos ver EPIs, Primeiros Socorros, NR-10 e Obra Real. Agora vamos ao Quiz Show do Milhão da Aula 9!'
+    }
+  ];
+</script>
+<script src="../../aulas-engine.js"></script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aulas do Curso de Eletricista Residencial (1 a 10)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; user-select: none; }
+    *:focus { outline: 5px solid #ffd700 !important; outline-offset: 4px !important; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070919;
+      background-image: radial-gradient(circle at 50% 15%, #0e2e52 0%, #070919 75%);
+      color: #fff;
+    }
+    .title {
+      background: linear-gradient(180deg, #ffffff 40%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+    }
+    .btn-voltar {
+      background: #1e293b; border: 3px solid #64748b; color: #f1f5f9;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+    .btn-voltar:focus { background: #334155; border-color: #ffd700 !important; transform: scale(1.04); }
+    .pill { background: #1e293b; border: 1px solid #334155; border-radius: 6px; color: #cbd5e1; }
+    .top-controls { position: absolute; top: 1.4vh; right: 2.2vw; display: flex; align-items: center; gap: 0.6vw; z-index: 100; }
+    .btn-aula.futura { opacity: 0.68; filter: saturate(0.75); }
+    .btn-aula.futura:focus, .btn-aula.futura:hover { opacity: 1; filter: saturate(1); }
+  </style>
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-menu-aulas">
+
+<div class="container">
+  <div class="top-controls" id="top-controls">
+    <button class="btn-calc-top" id="btn-calc-global" onclick="window.ClautecCalc && window.ClautecCalc.abrir()" tabindex="0" title="Abrir Calculadora Clautec [K]">
+      🧮 CALC
+    </button>
+  </div>
+
+  <div class="header">
+    <div class="badge-top">Eletricista Residencial Básico • 80 Horas / 10 Dias de Aula</div>
+    <h1 class="title">AULAS DO CURSO DE ELETRICISTA RESIDENCIAL</h1>
+    <p class="subtitle">Escolha a aula com o controle remoto e aperte <b>OK</b> para abrir a tela de apresentação:</p>
+  </div>
+
+  <div class="aulas-grid">
+    <!-- Aula 1 (ATIVA) -->
+    <button class="btn-aula ativa fase-fundamentos" id="aula-1" data-aula="1" data-fase="fase-fundamentos" data-modulo="MÓDULO 1 • FUNDAMENTOS &amp; NORMA" data-paginas="Págs 4 a 23" data-icone="💼" data-titulo="Módulo Básico, NBR 5410 e Origem da Eletricidade" data-resumo="Mercado, Empregabilidade, Ética, Precificação, MEI, Sustentabilidade, Geração/Transmissão/Distribuição (SEP) e fundamentos da ABNT NBR 5410." onclick="window.location.href='aula-1.html'">
+      <span class="aula-watermark" aria-hidden="true">01</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 1</span>
+        <span class="aula-icon" aria-hidden="true">💼</span>
+      </div>
+      <div class="aula-title">Módulo Básico, NBR 5410 e Origem da Eletricidade</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 4–23 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+
+    <!-- Aula 2 (ATIVA) -->
+    <button class="btn-aula ativa fase-fundamentos" id="aula-2" data-aula="2" data-fase="fase-fundamentos" data-modulo="MÓDULO 1 • FUNDAMENTOS ELÉTRICOS" data-paginas="Págs 24 a 31" data-icone="⚡" data-titulo="Grandezas Elétricas, Resistividade e Circuitos" data-resumo="Tensão (V), Corrente (A), Resistência (Ω), Potência (W), Lei de Ohm, Condutores, Isolantes e Circuitos Série, Paralelo e Misto." onclick="window.location.href='aula-2.html'">
+      <span class="aula-watermark" aria-hidden="true">02</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 2</span>
+        <span class="aula-icon" aria-hidden="true">⚡</span>
+      </div>
+      <div class="aula-title">Grandezas Elétricas, Resistividade e Circuitos</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 24–31 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+
+    <!-- Aula 3 (ATIVA) -->
+    <button class="btn-aula ativa fase-fundamentos" id="aula-3" data-aula="3" data-fase="fase-fundamentos" data-modulo="MÓDULO 1 • COMPONENTES &amp; CABOS" data-paginas="Págs 32 a 39" data-icone="🔌" data-titulo="Capacitores, Transformadores e Condutores" data-resumo="Função de Capacitores e Transformadores, Tipos e Classes de Condutores de Cobre e padrão oficial de cores da NBR 5410." onclick="window.location.href='aula-3.html'">
+      <span class="aula-watermark" aria-hidden="true">03</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 3</span>
+        <span class="aula-icon" aria-hidden="true">🔌</span>
+      </div>
+      <div class="aula-title">Capacitores, Transformadores e Condutores</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 32–39 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+
+    <!-- Aula 4 (ATIVA) -->
+    <button class="btn-aula ativa fase-sistemas" id="aula-4" data-aula="4" data-fase="fase-sistemas" data-modulo="MÓDULO 2 • BANCADA &amp; MEDIÇÃO" data-paginas="Págs 40 a 47" data-icone="📟" data-titulo="Ferramentas do Eletricista e Uso do Multímetro" data-resumo="Ferramentas Isoladas 1000V, Alicates, Chaves, Decapadores e leitura prática de medições de tensão, corrente e resistência no Multímetro." onclick="window.location.href='aula-4.html'">
+      <span class="aula-watermark" aria-hidden="true">04</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 4</span>
+        <span class="aula-icon" aria-hidden="true">📟</span>
+      </div>
+      <div class="aula-title">Ferramentas do Eletricista e Uso do Multímetro</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 40–47 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+
+    <!-- Aula 5 (ATIVA) -->
+    <button class="btn-aula ativa fase-sistemas" id="aula-5" data-aula="5" data-fase="fase-sistemas" data-modulo="MÓDULO 2 • PROJETO &amp; INFRAESTRUTURA" data-paginas="Págs 48 a 55" data-icone="📐" data-titulo="Projeto Elétrico Residencial e Eletrodutos" data-resumo="Definições de Alimentação, Elementos do Projeto, Previsão de Cargas (TUGs e TUEs), simbologia e dimensionamento de eletrodutos." onclick="window.location.href='aula-5.html'">
+      <span class="aula-watermark" aria-hidden="true">05</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 5</span>
+        <span class="aula-icon" aria-hidden="true">📐</span>
+      </div>
+      <div class="aula-title">Projeto Elétrico Residencial e Eletrodutos</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 48–55 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+
+    <!-- Aula 6 (ATIVA) -->
+    <button class="btn-aula ativa fase-diagnostico" id="aula-6" data-aula="6" data-fase="fase-diagnostico" data-modulo="MÓDULO 3 • PROTEÇÃO &amp; QDC" data-paginas="Págs 56 a 63" data-icone="🛡️" data-titulo="Aterramento Elétrico e Disjuntores no QDC" data-resumo="Tipos e dimensionamento de Aterramento, Disjuntores Termomagnéticos, Interruptor Diferencial Residual (DR) e DPS no QDC." onclick="window.location.href='aula-6.html'">
+      <span class="aula-watermark" aria-hidden="true">06</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 6</span>
+        <span class="aula-icon" aria-hidden="true">🛡️</span>
+      </div>
+      <div class="aula-title">Aterramento Elétrico e Disjuntores no QDC</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 56–63 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+
+    <!-- Aula 7 (ATIVA) -->
+    <button class="btn-aula ativa fase-diagnostico" id="aula-7" data-aula="7" data-fase="fase-diagnostico" data-modulo="MÓDULO 3 • INSTALAÇÃO PRÁTICA" data-paginas="Págs 64 a 71" data-icone="💡" data-titulo="Emendas, Interruptores, Tomadas e Iluminação" data-resumo="Emendas seguras de fios, interruptores simples/paralelo/intermediário, dimmers, minuterias, tomadas NBR 14136 e lâmpadas." onclick="window.location.href='aula-7.html'">
+      <span class="aula-watermark" aria-hidden="true">07</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 7</span>
+        <span class="aula-icon" aria-hidden="true">💡</span>
+      </div>
+      <div class="aula-title">Emendas, Interruptores, Tomadas e Iluminação</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 64–71 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+
+    <!-- Aula 8 (ATIVA) -->
+    <button class="btn-aula ativa fase-diagnostico" id="aula-8" data-aula="8" data-fase="fase-diagnostico" data-modulo="MÓDULO 3 • CARGAS ESPECIAIS" data-paginas="Págs 72 a 79" data-icone="🚿" data-titulo="Chuveiros, Torneiras e Motores Monofásicos" data-resumo="Instalação segura de chuveiros e torneiras elétricas, fechamento de motores monofásicos, motor bomba e chave boia." onclick="window.location.href='aula-8.html'">
+      <span class="aula-watermark" aria-hidden="true">08</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 8</span>
+        <span class="aula-icon" aria-hidden="true">🚿</span>
+      </div>
+      <div class="aula-title">Chuveiros, Torneiras e Motores Monofásicos</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 72–79 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+
+    <!-- Aula 9 (ATIVA) -->
+    <button class="btn-aula ativa fase-diagnostico" id="aula-9" data-aula="9" data-fase="fase-diagnostico" data-modulo="MÓDULO 3 • SEGURANÇA ELÉTRICA" data-paginas="Págs 80 a 87" data-icone="⚠️" data-titulo="Riscos Elétricos, Choques, Arco e Acidentes" data-resumo="Tipos e efeitos do choque elétrico no corpo humano, queimaduras, arco voltaico, campos eletromagnéticos e prevenção de acidentes." onclick="window.location.href='aula-9.html'">
+      <span class="aula-watermark" aria-hidden="true">09</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 9</span>
+        <span class="aula-icon" aria-hidden="true">⚠️</span>
+      </div>
+      <div class="aula-title">Riscos Elétricos, Choques, Arco e Acidentes</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 80–87 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+
+    <!-- Aula 10 (ATIVA) -->
+    <button class="btn-aula ativa fase-conclusao" id="aula-10" data-aula="10" data-fase="fase-conclusao" data-modulo="MÓDULO 4 • CONCLUSÃO &amp; OBRA REAL" data-paginas="Págs 88 a 96" data-icone="🎓" data-titulo="EPIs, Primeiros Socorros, Normas e Obra Real" data-resumo="Equipamentos de Proteção (EPIs), Primeiros Socorros em choques, Normas ABNT/NR-10, Checklist de Entrega e Orçamento Final." onclick="window.location.href='aula-10.html'">
+      <span class="aula-watermark" aria-hidden="true">10</span>
+      <div class="aula-head">
+        <span class="aula-num">AULA 10</span>
+        <span class="aula-icon" aria-hidden="true">🎓</span>
+      </div>
+      <div class="aula-title">EPIs, Primeiros Socorros, Normas e Obra Real</div>
+      <div class="aula-meta">
+        <span class="aula-pages">Págs 88–96 • 8h</span>
+        <span class="aula-go">ABRIR ▸</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- FAIXA DINÂMICA DE PRÉVIA DA AULA SELECIONADA -->
+  <div class="aula-preview-bar fase-fundamentos" id="aula-preview-bar" aria-live="polite">
+    <div class="preview-left">
+      <span class="preview-icon" id="preview-icon" aria-hidden="true">💼</span>
+      <div class="preview-badge-text">
+        <span class="preview-num" id="preview-num">AULA 1</span>
+        <span class="preview-meta" id="preview-meta">8H • Págs 4 a 23</span>
+      </div>
+    </div>
+    <div class="preview-center">
+      <div class="preview-modulo" id="preview-modulo">MÓDULO 1 • FUNDAMENTOS &amp; NORMA — Módulo Básico, NBR 5410 e Origem da Eletricidade</div>
+      <div class="preview-desc" id="preview-desc">Mercado, Empregabilidade, Ética, Precificação, MEI, Sustentabilidade, Geração/Transmissão/Distribuição (SEP) e fundamentos da ABNT NBR 5410.</div>
+    </div>
+    <div class="preview-cta" aria-hidden="true">
+      <span class="preview-ok">OK</span>
+      <span>Abrir Aula ▶</span>
+    </div>
+  </div>
+
+  <div class="bottom-bar">
+    <div class="footer-actions">
+      <button class="btn-voltar" id="btn-voltar" onclick="window.location.href='menu.html'">⬅️ Voltar<span class="txt-extra"> ao Curso</span></button>
+      <button class="btn-voltar" id="btn-hub" onclick="window.location.href='../../index.html'" style="background:linear-gradient(135deg,#0284c7,#075985);border-color:#38bdf8;color:#fff;">🏠 4 Cursos</button>
+      <button class="btn-voltar" id="btn-arquivos" onclick="abrirCentralArquivos()" style="background:linear-gradient(135deg,#b45309,#78350f);border-color:#fbbf24;color:#fff;">📂 Pasta Arquivos<span class="txt-extra"> (USB)</span></button>
+    </div>
+    <div class="hints">
+      <span>Navegação: <span class="pill">Setas ◀ ▶ ▲ ▼</span> • Abrir: <span class="pill">OK</span> • Voltar: <span class="pill">ESC</span></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  var __loadedAt = Date.now();
+  var __navigating = false;
+
+  function atualizarPreviewAula(btn) {
+    if (!btn || !btn.dataset) return;
+    var bar = document.getElementById('aula-preview-bar');
+    if (!bar) return;
+    bar.classList.remove('fase-fundamentos', 'fase-sistemas', 'fase-diagnostico', 'fase-conclusao');
+    bar.classList.add(btn.dataset.fase || 'fase-fundamentos');
+    var elIcon = document.getElementById('preview-icon');
+    var elNum = document.getElementById('preview-num');
+    var elMeta = document.getElementById('preview-meta');
+    var elMod = document.getElementById('preview-modulo');
+    var elDesc = document.getElementById('preview-desc');
+    if (elIcon) elIcon.textContent = btn.dataset.icone || '⚡';
+    if (elNum) elNum.textContent = 'AULA ' + (btn.dataset.aula || '');
+    if (elMeta) elMeta.textContent = '8H • ' + (btn.dataset.paginas || '');
+    if (elMod) elMod.textContent = (btn.dataset.modulo || '') + ' — ' + (btn.dataset.titulo || '');
+    if (elDesc) elDesc.textContent = btn.dataset.resumo || '';
+  }
+
+  function avisarAulaFutura(numAula) {
+    var toast = document.getElementById('tv-toast-aviso');
+    if (!toast) {
+      toast = document.createElement('div');
+      toast.id = 'tv-toast-aviso';
+      toast.style.cssText = 'position:fixed;bottom:10vh;left:50%;transform:translateX(-50%);background:linear-gradient(135deg,#0369a1,#0c4a6e);border:3px solid #ffd700;color:#fff;padding:1.2vh 2.2vw;border-radius:14px;font-size:clamp(14px,1.15vw,20px);font-weight:900;box-shadow:0 15px 40px rgba(0,0,0,0.85);z-index:99999;pointer-events:none;transition:opacity 0.25s;white-space:nowrap;';
+      document.body.appendChild(toast);
+    }
+    toast.textContent = '⏳ Aula ' + numAula + ' será criada logo após a aprovação da aula anterior!';
+    toast.style.opacity = '1';
+    clearTimeout(window.__timerToastAula);
+    window.__timerToastAula = setTimeout(function() { toast.style.opacity = '0'; }, 2600);
+  }
+
+  function abrirCentralArquivos() {
+    try {
+      sessionStorage.setItem('arquivos_retorno_url', 'cursos/eletrica/menu-aulas.html');
+      sessionStorage.setItem('arquivos_retorno_titulo', 'Aulas de Eletricista Residencial');
+    } catch (e) {}
+    window.location.href = '../../arquivos.html';
+  }
+
+  function voltar() {
+    if (window.ClautecCalc && window.ClautecCalc.isAberto()) { window.ClautecCalc.fechar(); return true; }
+    var arenaModal = document.getElementById('clautec-arena-modal');
+    if (window.ClautecArena && arenaModal && arenaModal.classList.contains('aberto')) { window.ClautecArena.alternar(false); return true; }
+    window.location.href = 'menu.html';
+    return true;
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    __loadedAt = Date.now();
+    var botoes = document.querySelectorAll('.btn-aula');
+    botoes.forEach(function(btn) {
+      btn.addEventListener('focus', function() { atualizarPreviewAula(btn); });
+      btn.addEventListener('mouseenter', function() { atualizarPreviewAula(btn); });
+    });
+    var b1 = document.getElementById('aula-1');
+    if (b1) { atualizarPreviewAula(b1); b1.focus(); }
+  });
+
+  document.onkeydown = function(e) {
+    var k = e.key || '', code = e.keyCode || 0;
+    var aulas = Array.from(document.querySelectorAll('.btn-aula'));
+    var footerBtns = [document.getElementById('btn-voltar'), document.getElementById('btn-hub'), document.getElementById('btn-arquivos')].filter(Boolean);
+    var bWidget = document.getElementById('clautec-top-widget');
+    var bCalc = document.getElementById('btn-calc-global');
+    var active = document.activeElement;
+    var cur = aulas.indexOf(active);
+    var footIdx = footerBtns.indexOf(active);
+
+    if (k === 'Escape' || k === 'Backspace' || code === 4 || code === 27 || code === 8) { e.preventDefault(); voltar(); return; }
+    if (k === 'k' || k === 'K') { e.preventDefault(); if (window.ClautecCalc) window.ClautecCalc.abrir(); return; }
+    if (k === 'c' || k === 'C') { e.preventDefault(); if (window.ClautecArena) window.ClautecArena.alternar(true); return; }
+    if (k === 'Enter' || k === 'Select' || code === 13 || code === 23 || code === 66) {
+      e.preventDefault();
+      if (e.repeat || __navigating || (Date.now() - __loadedAt) < 280) return;
+      if (active && typeof active.click === 'function') {
+        var ehLocal = active.id === 'btn-calc-global' || active.id === 'clautec-top-widget' || (active.classList && active.classList.contains('futura'));
+        if (!ehLocal) { __navigating = true; setTimeout(function() { __navigating = false; }, 1200); }
+        active.click();
+      }
+      return;
+    }
+
+    var isRight = k === 'ArrowRight' || code === 39 || code === 22;
+    var isLeft  = k === 'ArrowLeft'  || code === 37 || code === 21;
+    var isDown  = k === 'ArrowDown'  || code === 40 || code === 20;
+    var isUp    = k === 'ArrowUp'    || code === 38 || code === 19;
+
+    if (active === bCalc || active === bWidget) {
+      if (isLeft) { e.preventDefault(); (active === bCalc && bWidget ? bWidget : bCalc).focus(); }
+      else if (isRight) { e.preventDefault(); (active === bWidget && bCalc ? bCalc : bWidget).focus(); }
+      else if (isDown) { e.preventDefault(); aulas[4].focus(); }
+      else if (isUp) { e.preventDefault(); footerBtns[0].focus(); }
+      return;
+    }
+
+    if (cur !== -1) {
+      if (isRight) { e.preventDefault(); aulas[(cur + 1) % aulas.length].focus(); }
+      else if (isLeft) { e.preventDefault(); aulas[(cur - 1 + aulas.length) % aulas.length].focus(); }
+      else if (isDown) {
+        e.preventDefault();
+        if (cur < 5) aulas[cur + 5].focus();
+        else footerBtns[Math.min(cur - 5, footerBtns.length - 1)].focus();
+      } else if (isUp) {
+        e.preventDefault();
+        if (cur >= 5) aulas[cur - 5].focus();
+        else if (bCalc) bCalc.focus();
+        else if (bWidget) bWidget.focus();
+      }
+    } else if (footIdx !== -1) {
+      if (isUp) { e.preventDefault(); aulas[5 + Math.min(footIdx, 4)].focus(); }
+      else if (isDown) { e.preventDefault(); aulas[Math.min(footIdx, 4)].focus(); }
+      else if (isRight) { e.preventDefault(); footerBtns[(footIdx + 1) % footerBtns.length].focus(); }
+      else if (isLeft) { e.preventDefault(); footerBtns[(footIdx - 1 + footerBtns.length) % footerBtns.length].focus(); }
+    } else if (isRight || isLeft || isUp || isDown) {
+      e.preventDefault(); aulas[0].focus();
+    }
+  };
+</script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>

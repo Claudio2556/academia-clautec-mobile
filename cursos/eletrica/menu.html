@@ -1,0 +1,244 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Curso de Eletricista Residencial — Menu Principal</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; user-select: none; }
+    *:focus { outline: 5px solid #ffd700 !important; outline-offset: 4px !important; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070919;
+      background-image: radial-gradient(circle at 50% 18%, #0d3254 0%, #070919 75%);
+      color: #fff;
+    }
+    .container {
+      width: 100vw; height: 100vh;
+      display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+      padding: 2.2vh 3.6vw 2.4vh;
+    }
+    .header { text-align: center; }
+    .badge-top {
+      display: inline-block;
+      background: rgba(56, 189, 248, 0.16);
+      border: 2px solid #38bdf8;
+      color: #7dd3fc;
+      padding: 0.5vh 1.8vw;
+      border-radius: 999px;
+      font-size: clamp(11px, 0.95vw, 18px);
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 0.8vh;
+    }
+    .title {
+      font-size: clamp(26px, 3.2vw, 60px);
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      line-height: 1.08;
+      text-shadow: 0 4px 20px rgba(0,0,0,0.7);
+      background: linear-gradient(180deg, #ffffff 40%, #cbd5e1 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle { color: #94a3b8; font-size: clamp(13px, 1.05vw, 20px); margin-top: 0.6vh; }
+    .menu-grid {
+      display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.6vh 1.8vw;
+      width: 100%; max-width: 1680px; flex: 1 1 auto; max-height: 62vh; align-items: stretch;
+    }
+    .card-btn {
+      display: flex; flex-direction: row; align-items: center; justify-content: flex-start;
+      gap: 1.5vw; padding: 2vh 2vw; border-radius: 22px; cursor: pointer; text-align: left;
+      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+    .card-btn-text { display: flex; flex-direction: column; gap: 0.6vh; min-width: 0; }
+    .card-btn.aulas {
+      background: linear-gradient(160deg, #0b5d47 0%, #05362a 60%, #021c16 100%);
+      border: 4px solid #34d399; box-shadow: 0 14px 40px rgba(16,185,129,0.28);
+    }
+    .card-btn.bancada {
+      background: linear-gradient(160deg, #0e7490 0%, #155e75 55%, #083344 100%);
+      border: 4px solid #22d3ee; box-shadow: 0 14px 40px rgba(6,182,212,0.32);
+    }
+    .card-btn.multimetro {
+      background: linear-gradient(160deg, #0b4f73 0%, #06314f 60%, #031829 100%);
+      border: 4px solid #38bdf8; box-shadow: 0 14px 40px rgba(14,165,233,0.28);
+    }
+    .card-btn.precificacao {
+      background: linear-gradient(160deg, #2d2a78 0%, #1d1c54 60%, #0e0e2e 100%);
+      border: 4px solid #818cf8; box-shadow: 0 14px 40px rgba(99,102,241,0.28);
+    }
+    .card-btn:focus, .card-btn:hover {
+      transform: scale(1.03); border-color: #ffd700 !important;
+      box-shadow: 0 0 50px rgba(255,215,0,0.75) !important; z-index: 10;
+    }
+    .btn-icon { font-size: clamp(38px, 4.2vw, 78px); line-height: 1; flex: 0 0 auto; }
+    .btn-title { font-size: clamp(16px, 1.65vw, 30px); font-weight: 900; color: #fff; }
+    .btn-desc { font-size: clamp(11.5px, 0.96vw, 18px); color: rgba(255,255,255,0.88); line-height: 1.3; }
+    .footer-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      width: 100%; max-width: 1720px; gap: 1.2vw; flex-wrap: nowrap;
+    }
+    .footer-left { display: flex; align-items: center; gap: 0.9vw; flex-wrap: nowrap; }
+    .btn-foot {
+      height: clamp(36px, 4.8vh, 52px); padding: 0 1.3vw; border-radius: 12px;
+      font-size: clamp(11.5px, 0.88vw, 17px); font-weight: 800; color: #fff;
+      cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center;
+    }
+    .btn-foot-hub { background: #1e293b; border: 3px solid #64748b; }
+    .btn-foot-arq { background: linear-gradient(135deg, #b45309, #78350f); border: 3px solid #fbbf24; }
+    .btn-foot:focus { border-color: #ffd700 !important; transform: scale(1.04); }
+    .hints { color: #64748b; font-size: clamp(11px, 0.85vw, 16px); font-weight: bold; white-space: nowrap; }
+    .pill { background: #1e293b; border: 1px solid #334155; padding: 0.3vh 0.7vw; border-radius: 6px; color: #cbd5e1; }
+    .top-controls { position: absolute; top: 1.4vh; right: 2.2vw; display: flex; align-items: center; gap: 0.6vw; z-index: 100; }
+  </style>
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-eletrica-menu">
+<div class="container">
+  <div class="top-controls" id="top-controls">
+    <button class="btn-calc-top" id="btn-calc-global" onclick="window.ClautecCalc && window.ClautecCalc.abrir()" tabindex="0">🧮 CALC</button>
+  </div>
+
+  <div class="header">
+    <div class="badge-top">CURSO 03 • ELETRICISTA RESIDENCIAL BÁSICO (80 HORAS)</div>
+    <h1 class="title">ELETRICISTA RESIDENCIAL</h1>
+    <p class="subtitle">Instituto Maria da Hora / SPS Ceará • Da teoria à prática segura na ABNT NBR 5410</p>
+  </div>
+
+  <div class="menu-grid">
+    <button class="card-btn aulas" id="btn-1" onclick="window.location.href='menu-aulas.html'">
+      <div class="btn-icon">📚</div>
+      <div class="card-btn-text">
+        <div class="btn-title">AULAS (1 A 10)</div>
+        <div class="btn-desc">Cronograma Completo de 80h • Todas as 10 Aulas prontas com apostila e Quiz Show do Milhão!</div>
+      </div>
+    </button>
+
+    <button class="card-btn bancada" id="btn-2" onclick="window.location.href='../../bancada-eletrica.html?retorno=cursos/eletrica/menu.html'">
+      <div class="btn-icon">🔬</div>
+      <div class="card-btn-text">
+        <div class="btn-title">BANCADA VIRTUAL</div>
+        <div class="btn-desc">Simulador Elétrico Real • Monte e teste QDC, DR 30 mA, DPS, Tomadas, 3-Way, Motor e Raio-X!</div>
+      </div>
+    </button>
+
+    <button class="card-btn multimetro" id="btn-3" onclick="abrirMultimetro()">
+      <div class="btn-icon">📟</div>
+      <div class="card-btn-text">
+        <div class="btn-title">MULTÍMETRO DIGITAL</div>
+        <div class="btn-desc">Simulador de Bancada LS-6200 • Meça tensão, resistência e continuidade na TV</div>
+      </div>
+    </button>
+
+    <button class="card-btn precificacao" id="btn-4" onclick="abrirPrecificacao()">
+      <div class="btn-icon">💰</div>
+      <div class="card-btn-text">
+        <div class="btn-title">PRECIFICAÇÃO &amp; MEI</div>
+        <div class="btn-desc">Simulador de Orçamentos Elétricos • Calcule mão de obra, custos e lucro real</div>
+      </div>
+    </button>
+  </div>
+
+  <div class="footer-bar">
+    <div class="footer-left">
+      <button class="btn-foot btn-foot-hub" id="btn-hub" onclick="window.location.href='../../index.html'">⬅️ Trocar Curso (4 Cursos)</button>
+      <button class="btn-foot btn-foot-arq" id="btn-arquivos" onclick="abrirArquivos()">📂 Pasta Arquivos (USB)</button>
+    </div>
+    <div class="hints">
+      <span>Navegação: <span class="pill">Setas ◀ ▶ ▲ ▼</span> • Abrir: <span class="pill">OK</span> • Hub: <span class="pill">Voltar</span></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  var __loadedAt = Date.now();
+  var __navigating = false;
+
+  function abrirMultimetro() {
+    try {
+      sessionStorage.setItem('multimetro_retorno_url', 'cursos/eletrica/menu.html');
+      sessionStorage.setItem('multimetro_retorno_titulo', 'Eletricista Residencial');
+    } catch (e) {}
+    window.location.href = '../../multimetro.html';
+  }
+  function abrirPrecificacao() {
+    try { sessionStorage.setItem('precificacao_retorno_url', 'cursos/eletrica/menu.html'); } catch (e) {}
+    window.location.href = '../../simulador-precificacao.html';
+  }
+  function abrirArquivos() {
+    try {
+      sessionStorage.setItem('arquivos_retorno_url', 'cursos/eletrica/menu.html');
+      sessionStorage.setItem('arquivos_retorno_titulo', 'Eletricista Residencial');
+    } catch (e) {}
+    window.location.href = '../../arquivos.html';
+  }
+  function voltar() {
+    if (window.ClautecCalc && window.ClautecCalc.isAberto()) { window.ClautecCalc.fechar(); return true; }
+    window.location.href = '../../index.html';
+    return true;
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    __loadedAt = Date.now();
+    var b = document.getElementById('btn-1');
+    if (b) b.focus();
+  });
+
+  document.onkeydown = function(e) {
+    var k = e.key || '', code = e.keyCode || 0;
+    var cards = [document.getElementById('btn-1'), document.getElementById('btn-2'), document.getElementById('btn-3'), document.getElementById('btn-4')];
+    var foot  = [document.getElementById('btn-hub'), document.getElementById('btn-arquivos')];
+    var active = document.activeElement;
+    var isRight = k === 'ArrowRight' || code === 39 || code === 22;
+    var isLeft  = k === 'ArrowLeft'  || code === 37 || code === 21;
+    var isDown  = k === 'ArrowDown'  || code === 40 || code === 20;
+    var isUp    = k === 'ArrowUp'    || code === 38 || code === 19;
+    var isOk    = k === 'Enter' || k === 'Select' || code === 13 || code === 23 || code === 66;
+
+    if (k === 'Escape' || k === 'Backspace' || code === 27 || code === 8 || code === 4) {
+      e.preventDefault();
+      if (e.repeat || __navigating || (Date.now() - __loadedAt) < 380) return;
+      __navigating = true;
+      voltar();
+      return;
+    }
+    if (isOk) {
+      e.preventDefault();
+      if (e.repeat || __navigating || (Date.now() - __loadedAt) < 280) return;
+      if (active && active.click) {
+        var ehLocal = active.id === 'btn-calc-global' || active.id === 'clautec-top-widget';
+        if (!ehLocal) { __navigating = true; setTimeout(function() { __navigating = false; }, 1200); }
+        active.click();
+      }
+      return;
+    }
+
+    var ci = cards.indexOf(active);
+    var fi = foot.indexOf(active);
+    if (ci !== -1) {
+      if (isRight) { e.preventDefault(); cards[(ci + 1) % 4].focus(); }
+      else if (isLeft) { e.preventDefault(); cards[(ci + 3) % 4].focus(); }
+      else if (isDown) { e.preventDefault(); if (ci < 2) cards[ci + 2].focus(); else foot[ci - 2].focus(); }
+      else if (isUp) { e.preventDefault(); if (ci >= 2) cards[ci - 2].focus(); else foot[ci].focus(); }
+    } else if (fi !== -1) {
+      if (isRight || isLeft) { e.preventDefault(); foot[(fi + 1) % 2].focus(); }
+      else if (isUp) { e.preventDefault(); cards[2 + fi].focus(); }
+      else if (isDown) { e.preventDefault(); cards[fi].focus(); }
+    } else if (isRight || isLeft || isDown || isUp) {
+      e.preventDefault(); cards[0].focus();
+    }
+  };
+</script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>

@@ -1,0 +1,8897 @@
+﻿<!DOCTYPE html>
+
+
+
+<html lang="pt-BR">
+
+
+
+<head>
+
+
+
+  <meta charset="UTF-8">
+
+
+
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+
+
+
+  <title>Clautec Quiz Master — Avaliação TV 1920x1080</title>
+
+
+
+  <style>
+
+
+
+    :root {
+
+
+
+      --bg-dark: #031815;
+
+
+
+      --bg-card: rgba(5, 33, 28, 0.94);
+
+
+
+      --mint-primary: #1de9b6;
+
+
+
+      --mint-bright: #64ffda;
+
+
+
+      --gold-1: #ffd700;
+
+
+
+      --gold-2: #ffb300;
+
+
+
+      --gold-glow: rgba(255, 215, 0, 0.45);
+
+
+
+      --red-fail: #ff5252;
+
+
+
+      --text-white: #ffffff;
+
+
+
+      --text-light: #e0f2f1;
+
+
+
+      --text-dim: #80cbc4;
+
+
+
+    }
+
+
+
+
+
+
+
+    * {
+
+
+
+      box-sizing: border-box;
+
+
+
+      margin: 0;
+
+
+
+      padding: 0;
+
+
+
+      font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+
+
+
+      user-select: none;
+
+
+
+      -webkit-user-select: none;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* DESTAQUE DE FOCO EM OURO PARA O CONTROLE REMOTO DA TV */
+
+
+
+    *:focus, .focado {
+
+
+
+      outline: 5px solid var(--gold-1) !important;
+
+
+
+      outline-offset: 4px !important;
+
+
+
+      box-shadow: 0 0 35px var(--gold-glow) !important;
+
+
+
+      transform: scale(1.025);
+
+
+
+    }
+
+
+
+
+
+
+
+    html, body {
+
+
+
+      width: 100%;
+
+
+
+      height: 100%;
+
+
+
+      overflow: hidden;
+
+
+
+      background: #02110e;
+
+
+
+      background-image: radial-gradient(circle at 50% 18%, #093b32 0%, #031815 65%, #010a08 100%);
+
+
+
+      color: var(--text-white);
+
+
+
+      display: flex;
+
+
+
+      justify-content: center;
+
+
+
+      align-items: center;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* CONTAINER PRINCIPAL WIDESCREEN 16:9 */
+
+
+
+    .tv-app {
+
+
+
+      width: 100vw;
+
+
+
+      height: 100vh;
+
+
+
+      max-width: 1920px;
+
+
+
+      max-height: 1080px;
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      justify-content: space-between;
+
+
+
+      padding: 2.2vh 3.5vw 2.5vh 3.5vw;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* =========================================================================
+
+
+
+       BARRA DE TOPO (HEADER TV)
+
+
+
+       ========================================================================= */
+
+
+
+    .top-bar {
+
+
+
+      display: flex;
+
+
+
+      justify-content: space-between;
+
+
+
+      align-items: center;
+
+
+
+      width: 100%;
+
+
+
+      height: 60px;
+
+
+
+      z-index: 10;
+
+
+
+    }
+
+
+
+
+
+
+
+    .brand-section {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 16px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .brand-badge {
+
+
+
+      background: linear-gradient(135deg, rgba(29, 233, 182, 0.18), rgba(255, 215, 0, 0.15));
+
+
+
+      border: 2px solid var(--gold-1);
+
+
+
+      border-radius: 999px;
+
+
+
+      padding: 8px 24px;
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 10px;
+
+
+
+      font-size: clamp(14px, 1.0vw, 19px);
+
+
+
+      font-weight: 900;
+
+
+
+      color: var(--gold-1);
+
+
+
+      letter-spacing: 0.08em;
+
+
+
+      text-transform: uppercase;
+
+
+
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4);
+
+
+
+    }
+
+
+
+
+
+
+
+    .course-title-top {
+
+
+
+      font-size: clamp(14px, 1.0vw, 18px);
+
+
+
+      font-weight: 700;
+
+
+
+      color: var(--mint-bright);
+
+
+
+      letter-spacing: 0.05em;
+
+
+
+      text-transform: uppercase;
+
+
+
+    }
+
+
+
+
+
+
+
+    .top-controls {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 12px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .top-btn {
+
+
+
+      background: rgba(4, 30, 26, 0.85);
+
+
+
+      border: 2px solid rgba(29, 233, 182, 0.4);
+
+
+
+      color: var(--text-light);
+
+
+
+      border-radius: 999px;
+
+
+
+      padding: 8px 18px;
+
+
+
+      font-size: clamp(13px, 0.9vw, 16px);
+
+
+
+      font-weight: 800;
+
+
+
+      cursor: pointer;
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 8px;
+
+
+
+      transition: all 0.2s;
+
+
+
+    }
+
+
+
+
+
+
+
+    .top-btn.voltar {
+
+
+
+      border-color: rgba(255, 215, 0, 0.6);
+
+
+
+      color: var(--gold-1);
+
+
+
+    }
+
+
+
+
+
+
+
+    .top-btn:hover {
+
+
+
+      background: var(--gold-1);
+
+
+
+      color: #031412;
+
+
+
+      border-color: #ffffff;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* =========================================================================
+
+
+
+       PALCO PRINCIPAL DOS AVATARES E CRONÔMETRO (LAYOUT 16:9)
+
+
+
+       ========================================================================= */
+
+
+
+    .stage-row {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: space-between;
+
+
+
+      width: 100%;
+
+
+
+      height: 120px;
+
+
+
+      position: relative;
+
+
+
+      padding: 0 4vw;
+
+
+
+      margin-top: 0.5vh;
+
+
+
+    }
+
+
+
+
+
+
+
+    .avatar-wrapper {
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      align-items: center;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .avatar-graphic {
+
+
+
+      width: clamp(90px, 6.5vw, 130px);
+
+
+
+      height: clamp(95px, 7.0vw, 140px);
+
+
+
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.6));
+
+
+
+      transition: transform 0.2s;
+
+
+
+    }
+
+
+
+
+
+
+
+    .avatar-label {
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(0, 0, 0, 0.85);
+      border: 1.5px solid var(--gold-1);
+      color: var(--gold-1);
+      font-size: clamp(10px, 0.72vw, 13px);
+      font-weight: 900;
+      padding: 2.5px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+      white-space: nowrap;
+      z-index: 10;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+    }
+
+
+
+
+
+
+
+    /* CRONÔMETRO CENTRAL */
+
+
+
+    .timer-ring-container {
+
+
+
+      width: clamp(80px, 5.5vw, 105px);
+
+
+
+      height: clamp(80px, 5.5vw, 105px);
+
+
+
+      border-radius: 50%;
+
+
+
+      background: radial-gradient(circle, #09332c 0%, #031815 100%);
+
+
+
+      border: 4px solid var(--mint-bright);
+
+
+
+      box-shadow: 0 0 25px rgba(29, 233, 182, 0.5);
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      cursor: pointer;
+
+
+
+      transition: all 0.2s;
+
+
+
+    }
+
+
+
+
+
+
+
+    .timer-ring-container.alerta {
+
+
+
+      border-color: var(--red-fail);
+
+
+
+      box-shadow: 0 0 30px rgba(255, 82, 82, 0.8);
+
+
+
+      animation: pulse-timer 1s infinite alternate;
+
+
+
+    }
+
+
+
+
+
+
+
+    @keyframes pulse-timer {
+
+
+
+      from { transform: scale(1); }
+
+
+
+      to { transform: scale(1.08); }
+
+
+
+    }
+
+
+
+
+
+
+
+    .timer-circle {
+
+
+
+      font-size: clamp(32px, 2.5vw, 50px);
+
+
+
+      font-weight: 900;
+
+
+
+      color: #ffffff;
+
+
+
+      line-height: 1;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* =========================================================================
+
+
+
+       CARD DA PERGUNTA (ENUNCIADO)
+
+
+
+       ========================================================================= */
+
+
+
+    .question-card {
+
+
+
+      width: 100%;
+
+
+
+      background: linear-gradient(180deg, rgba(7, 43, 37, 0.95) 0%, rgba(4, 25, 21, 0.98) 100%);
+
+
+
+      border: 3px solid var(--gold-1);
+
+
+
+      border-radius: 24px;
+
+
+
+      padding: 2.2vh 3vw;
+
+
+
+      text-align: center;
+
+
+
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      min-height: 17vh;
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .q-tag {
+
+
+
+      display: inline-block;
+
+
+
+      color: var(--mint-bright);
+
+
+
+      font-size: clamp(13px, 0.92vw, 17px);
+
+
+
+      font-weight: 900;
+
+
+
+      letter-spacing: 0.12em;
+
+
+
+      text-transform: uppercase;
+
+
+
+      margin-bottom: 1.0vh;
+
+
+
+      background: rgba(29, 233, 182, 0.12);
+
+
+
+      border: 1.5px solid rgba(29, 233, 182, 0.35);
+
+
+
+      padding: 4px 18px;
+
+
+
+      border-radius: 999px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .q-text {
+
+
+
+      font-size: clamp(18px, 1.6vw, 30px);
+
+
+
+      font-weight: 800;
+
+
+
+      line-height: 1.35;
+
+
+
+      color: #ffffff;
+
+
+
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+
+
+
+      max-width: 1600px;
+
+
+
+      display: -webkit-box;
+
+
+
+      -webkit-line-clamp: 3;
+
+
+
+      -webkit-box-orient: vertical;
+
+
+
+      overflow: hidden;
+
+
+
+      text-overflow: ellipsis;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* =========================================================================
+
+
+
+       GRADE DE ALTERNATIVAS (2 COLUNAS X 2 LINHAS NO WIDESCREEN)
+
+
+
+       ========================================================================= */
+
+
+
+    .answers-grid {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: 1fr 1fr;
+
+
+
+      gap: 1.8vh 2.0vw;
+
+
+
+      width: 100%;
+
+
+
+      margin: 1.0vh 0;
+
+
+
+    }
+
+
+
+
+
+
+
+    .answer-btn {
+
+
+
+      height: clamp(65px, 8.2vh, 95px);
+
+
+
+      background: linear-gradient(180deg, #093830 0%, #05231e 100%);
+
+
+
+      border: 3px solid #14594c;
+
+
+
+      border-radius: 999px;
+
+
+
+      padding: 0 24px;
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 18px;
+
+
+
+      cursor: pointer;
+
+
+
+      text-align: left;
+
+
+
+      transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+
+
+
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+
+
+
+      position: relative;
+
+
+
+      overflow: hidden;
+
+
+
+    }
+
+
+
+
+
+
+
+    .answer-btn:hover {
+
+
+
+      border-color: var(--mint-bright);
+
+
+
+      background: linear-gradient(180deg, #0d4a40 0%, #07312a 100%);
+
+
+
+    }
+
+
+
+
+
+
+
+    .answer-btn.selecionado {
+
+
+
+      border-color: var(--gold-1) !important;
+
+
+
+      background: linear-gradient(180deg, #d97706 0%, #b45309 100%) !important;
+
+
+
+      box-shadow: 0 0 35px rgba(255, 215, 0, 0.75) !important;
+
+
+
+    }
+
+
+
+
+
+
+
+    .answer-btn.correta {
+
+
+
+      border-color: #00e676 !important;
+
+
+
+      background: linear-gradient(180deg, #059669 0%, #047857 100%) !important;
+
+
+
+      box-shadow: 0 0 40px rgba(0, 230, 118, 0.85) !important;
+
+
+
+    }
+
+
+
+
+
+
+
+    .answer-btn.errada {
+
+
+
+      border-color: var(--red-fail) !important;
+
+
+
+      background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%) !important;
+
+
+
+      box-shadow: 0 0 35px rgba(239, 68, 68, 0.75) !important;
+
+
+
+    }
+
+
+
+
+
+
+
+    .answer-btn.eliminada {
+
+
+
+      opacity: 0.25 !important;
+
+
+
+      pointer-events: none;
+
+
+
+      filter: grayscale(80%);
+
+
+
+    }
+
+
+
+
+
+
+
+    
+    /* BARRA DE CONFIRMAÇÃO: ESTÁ CERTO DISSO? */
+    .confirm-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      background: linear-gradient(90deg, #d97706 0%, #b45309 50%, #d97706 100%);
+      color: #ffffff;
+      padding: 0.9vh 1.6vw;
+      border-radius: 14px;
+      margin: 0.8vh 0;
+      font-weight: 800;
+      border: 2px solid var(--gold-1);
+      box-shadow: 0 0 25px rgba(255, 215, 0, 0.75);
+      flex-shrink: 0;
+      font-size: clamp(14px, 1.05vw, 19px);
+      gap: 14px;
+      box-sizing: border-box;
+      animation: pulseConfirmBar 1.8s infinite alternate ease-in-out;
+    }
+    @keyframes pulseConfirmBar {
+      0% { box-shadow: 0 0 15px rgba(255, 215, 0, 0.5); }
+      100% { box-shadow: 0 0 32px rgba(255, 215, 0, 0.95); }
+    }
+    .confirm-bar.visible {
+      display: flex;
+    }
+    .confirm-bar-text {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-shadow: 0 2px 4px rgba(0,0,0,0.6);
+      flex: 1;
+    }
+    .confirm-bar-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+    .btn-confirm-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0.7vh 1.3vw;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: clamp(13px, 0.95vw, 16px);
+      cursor: pointer;
+      transition: all 0.18s ease;
+      font-family: inherit;
+    }
+    .btn-confirm-action.sim {
+      background: #059669;
+      color: #ffffff;
+      border: 2px solid #34d399;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+    .btn-confirm-action.sim:hover, .btn-confirm-action.sim:focus {
+      background: #10b981;
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(52, 211, 153, 0.85);
+      outline: none;
+    }
+    .btn-confirm-action.mudar {
+      background: #1f2937;
+      color: #f3f4f6;
+      border: 2px solid #9ca3af;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+    }
+    .btn-confirm-action.mudar:hover, .btn-confirm-action.mudar:focus {
+      background: #374151;
+      border-color: #e5e7eb;
+      transform: scale(1.05);
+      box-shadow: 0 0 15px rgba(255,255,255,0.45);
+      outline: none;
+    }
+
+    .answer-num {
+
+
+
+      width: clamp(38px, 2.7vw, 50px);
+
+
+
+      height: clamp(38px, 2.7vw, 50px);
+
+
+
+      min-width: clamp(38px, 2.7vw, 50px);
+
+
+
+      background: radial-gradient(circle, #02231e 0%, #011411 100%);
+
+
+
+      border: 2px solid var(--mint-bright);
+
+
+
+      border-radius: 50%;
+
+
+
+      color: var(--mint-bright);
+
+
+
+      font-size: clamp(16px, 1.25vw, 24px);
+
+
+
+      font-weight: 900;
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      transition: all 0.2s;
+
+
+
+    }
+
+
+
+
+
+
+
+    .answer-btn.selecionado .answer-num {
+
+
+
+      background: var(--gold-1);
+
+
+
+      color: #031412;
+
+
+
+      border-color: #ffffff;
+
+
+
+    }
+
+
+
+
+
+
+
+    .answer-text {
+
+
+
+      font-size: clamp(15px, 1.15vw, 23px);
+
+
+
+      font-weight: 800;
+
+
+
+      color: #ffffff;
+
+
+
+      line-height: 1.25;
+
+
+
+      text-transform: uppercase;
+
+
+
+      letter-spacing: 0.02em;
+
+
+
+      display: -webkit-box;
+
+
+
+      -webkit-line-clamp: 2;
+
+
+
+      -webkit-box-orient: vertical;
+
+
+
+      overflow: hidden;
+
+
+
+      text-overflow: ellipsis;
+
+
+
+      word-break: break-word;
+
+
+
+    }
+
+
+
+
+
+
+
+    .answer-text.compact-text {
+
+
+
+      font-size: clamp(13px, 0.95vw, 18px) !important;
+
+
+
+      line-height: 1.18 !important;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* =========================================================================
+
+
+
+       BARRA INFERIOR: AJUDAS (ESQUERDA) + ESCADA DE PRÊMIOS (DIREITA)
+
+
+
+       ========================================================================= */
+
+
+
+    .bottom-bar {
+
+
+
+      display: flex;
+
+
+
+      justify-content: space-between;
+
+
+
+      align-items: center;
+
+
+
+      width: 100%;
+
+
+
+      height: 75px;
+
+
+
+      gap: 2vw;
+
+
+
+      margin-top: 0.5vh;
+
+
+
+    }
+
+
+
+
+
+
+
+    .lifelines-group {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 1.2vw;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-help {
+
+
+
+      background: linear-gradient(180deg, #09332c 0%, #051d19 100%);
+
+
+
+      border: 2.5px solid #14594c;
+
+
+
+      border-radius: 16px;
+
+
+
+      padding: 8px 18px;
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      gap: 4px;
+
+
+
+      cursor: pointer;
+
+
+
+      transition: all 0.15s;
+
+
+
+      min-width: clamp(90px, 6.5vw, 135px);
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-help:hover {
+
+
+
+      border-color: var(--mint-bright);
+
+
+
+      transform: translateY(-2px);
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-help:disabled {
+
+
+
+      opacity: 0.35;
+
+
+
+      pointer-events: none;
+
+
+
+      filter: grayscale(80%);
+
+
+
+    }
+
+
+
+
+
+
+
+    .help-icon {
+
+
+
+      font-size: clamp(18px, 1.3vw, 26px);
+
+
+
+      line-height: 1;
+
+
+
+    }
+
+
+
+
+
+
+
+    .help-label {
+
+
+
+      font-size: clamp(11px, 0.75vw, 14px);
+
+
+
+      font-weight: 900;
+
+
+
+      color: var(--mint-bright);
+
+
+
+      letter-spacing: 0.05em;
+
+
+
+      text-transform: uppercase;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-help.parar {
+
+
+
+      border-color: rgba(255, 82, 82, 0.5);
+
+
+
+    }
+
+
+
+    .btn-help.parar .help-label {
+
+
+
+      color: var(--red-fail);
+
+
+
+    }
+
+
+
+
+
+
+
+    /* ESCADA DE PRÊMIOS RESUMIDA NA TV */
+
+
+
+    .prize-pills-row {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 1.0vw;
+
+
+
+    }
+
+
+
+
+
+
+
+    .prize-pill {
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      padding: 6px 20px;
+
+
+
+      border-radius: 14px;
+
+
+
+      min-width: clamp(110px, 8.5vw, 180px);
+
+
+
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.35);
+
+
+
+    }
+
+
+
+
+
+
+
+    .prize-pill.errar {
+
+
+
+      background: linear-gradient(180deg, #8a2424 0%, #521414 100%);
+
+
+
+      border: 2px solid #ef4444;
+
+
+
+    }
+
+
+
+
+
+
+
+    .prize-pill.parar {
+
+
+
+      background: linear-gradient(180deg, #8a5814 0%, #4a2f09 100%);
+
+
+
+      border: 2px solid #f59e0b;
+
+
+
+    }
+
+
+
+
+
+
+
+    .prize-pill.acertar {
+
+
+
+      background: linear-gradient(180deg, #12634d 0%, #06382b 100%);
+
+
+
+      border: 2px solid var(--gold-1);
+
+
+
+    }
+
+
+
+
+
+
+
+    .prize-title {
+
+
+
+      font-size: clamp(10px, 0.68vw, 13px);
+
+
+
+      font-weight: 900;
+
+
+
+      letter-spacing: 0.08em;
+
+
+
+      text-transform: uppercase;
+
+
+
+      opacity: 0.9;
+
+
+
+    }
+
+
+
+
+
+
+
+    .prize-val {
+
+
+
+      font-size: clamp(14px, 1.1vw, 22px);
+
+
+
+      font-weight: 900;
+
+
+
+      color: #ffffff;
+
+
+
+      margin-top: 2px;
+
+
+
+    }
+
+
+
+    .prize-pill.acertar .prize-val {
+
+
+
+      color: var(--gold-1);
+
+
+
+    }
+
+
+
+
+
+
+
+    /* =========================================================================
+
+
+
+       TELA INICIAL: SELETOR DE AULA / MODO
+
+
+
+       ========================================================================= */
+
+
+
+    .start-screen-overlay {
+
+
+
+      position: absolute;
+
+
+
+      top: 0; left: 0; right: 0; bottom: 0;
+
+
+
+      background: radial-gradient(circle at 50% 25%, #08332b 0%, #02120e 75%);
+
+
+
+      z-index: 100;
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      padding: 3vh 4vw;
+
+
+
+    }
+
+
+
+
+
+
+
+    .start-screen-overlay.hidden {
+
+
+
+      display: none !important;
+
+
+
+    }
+
+
+
+
+
+
+
+    .start-host-avatar {
+
+
+
+      width: clamp(110px, 8.5vw, 160px);
+
+
+
+      height: clamp(110px, 8.5vw, 160px);
+
+
+
+      border-radius: 50%;
+
+
+
+      background: radial-gradient(circle, #0b453a 0%, #031c17 100%);
+
+
+
+      border: 4px solid var(--gold-1);
+
+
+
+      box-shadow: 0 0 35px rgba(255, 215, 0, 0.5);
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      position: relative;
+
+
+
+      margin-bottom: 2vh;
+
+
+
+    }
+
+
+
+
+
+
+
+    .start-host-banner {
+
+
+
+      position: absolute;
+
+
+
+      bottom: -12px;
+
+
+
+      background: linear-gradient(180deg, #ffd700 0%, #d97706 100%);
+
+
+
+      color: #031412;
+
+
+
+      font-size: clamp(12px, 0.85vw, 16px);
+
+
+
+      font-weight: 900;
+
+
+
+      padding: 3px 20px;
+
+
+
+      border-radius: 999px;
+
+
+
+      letter-spacing: 0.1em;
+
+
+
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+
+
+
+    }
+
+
+
+
+
+
+
+    .start-main-title {
+
+
+
+      font-size: clamp(34px, 3.6vw, 66px);
+
+
+
+      font-weight: 900;
+
+
+
+      letter-spacing: 0.03em;
+
+
+
+      line-height: 1.1;
+
+
+
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.7);
+
+
+
+      background: linear-gradient(180deg, #ffd700 30%, #f59e0b 100%);
+
+
+
+      -webkit-background-clip: text;
+
+
+
+      -webkit-text-fill-color: transparent;
+
+
+
+      margin-bottom: 0.5vh;
+
+
+
+      text-align: center;
+
+
+
+    }
+
+
+
+
+
+
+
+    .start-sub {
+
+
+
+      color: var(--mint-bright);
+
+
+
+      font-size: clamp(15px, 1.15vw, 22px);
+
+
+
+      font-weight: 700;
+
+
+
+      letter-spacing: 0.05em;
+
+
+
+      margin-bottom: 2.5vh;
+
+
+
+      text-align: center;
+
+
+
+    }
+
+
+
+
+
+
+
+    .quiz-selector-grid {
+
+
+
+      display: grid;
+
+
+
+      grid-template-columns: repeat(4, 1fr);
+
+
+
+      gap: 1.1vh 1.1vw;
+
+
+
+      width: 100%;
+
+
+
+      max-width: 1720px;
+
+
+
+      margin-bottom: 2.2vh;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-select-aula {
+
+
+
+      background: linear-gradient(180deg, #093830 0%, #05241f 100%);
+
+
+
+      border: 3px solid #14594c;
+
+
+
+      border-radius: 16px;
+
+
+
+      padding: 1.3vh 1.1vw;
+
+
+
+      min-height: 80px;
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      align-items: flex-start;
+
+
+
+      justify-content: center;
+
+
+
+      gap: 4px;
+
+
+
+      cursor: pointer;
+
+
+
+      text-align: left;
+
+
+
+      transition: all 0.18s;
+
+
+
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-select-aula:hover,
+
+
+
+    .btn-select-aula:focus {
+
+
+
+      border-color: var(--mint-bright);
+
+
+
+      outline: none;
+
+
+
+      transform: scale(1.03);
+
+
+
+      box-shadow: 0 0 25px rgba(29, 233, 182, 0.6);
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-select-aula.especial {
+
+
+
+      background: linear-gradient(165deg, #1e3a8a 0%, #0f172a 100%);
+
+
+
+      border-color: #38bdf8;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-select-aula.especial:hover,
+
+
+
+    .btn-select-aula.especial:focus {
+
+
+
+      border-color: #7dd3fc;
+
+
+
+      outline: none;
+
+
+
+      transform: scale(1.03);
+
+
+
+      box-shadow: 0 0 25px rgba(56, 189, 248, 0.6);
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-select-aula.especial-gold {
+
+
+
+      background: linear-gradient(165deg, #451a03 0%, #1c0a00 100%);
+
+
+
+      border-color: var(--gold-1);
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-select-aula.especial-gold:hover,
+
+
+
+    .btn-select-aula.especial-gold:focus {
+
+
+
+      border-color: #fde047;
+
+
+
+      outline: none;
+
+
+
+      transform: scale(1.03);
+
+
+
+      box-shadow: 0 0 25px rgba(255, 215, 0, 0.6);
+
+
+
+    }
+
+
+
+
+
+
+
+    .aula-pill-num {
+
+
+
+      background: rgba(29, 233, 182, 0.18);
+
+
+
+      border: 1px solid var(--mint-bright);
+
+
+
+      color: var(--mint-bright);
+
+
+
+      font-size: clamp(11px, 0.75vw, 14px);
+
+
+
+      font-weight: 900;
+
+
+
+      padding: 2px 10px;
+
+
+
+      border-radius: 6px;
+
+
+
+      letter-spacing: 0.05em;
+
+
+
+    }
+
+
+
+
+
+
+
+    .aula-pill-name {
+
+
+
+      font-size: clamp(14px, 1.0vw, 19px);
+
+
+
+      font-weight: 800;
+
+
+
+      color: #ffffff;
+
+
+
+      line-height: 1.25;
+
+
+
+    }
+
+
+
+
+
+
+
+    .aula-pill-sub {
+
+
+
+      font-size: clamp(11px, 0.75vw, 14px);
+
+
+
+      color: #94a3b8;
+
+
+
+    }
+
+
+
+
+
+
+
+    .start-bottom-actions {
+
+
+
+      display: flex;
+
+
+
+      align-items: center;
+
+
+
+      gap: 1.5vw;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-start-voltar {
+
+
+
+      background: #1e293b;
+
+
+
+      border: 2px solid #64748b;
+
+
+
+      color: #f1f5f9;
+
+
+
+      padding: 12px 30px;
+
+
+
+      border-radius: 999px;
+
+
+
+      font-size: clamp(14px, 1.0vw, 18px);
+
+
+
+      font-weight: 800;
+
+
+
+      cursor: pointer;
+
+
+
+      transition: all 0.15s;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* =========================================================================
+
+
+
+       MODAIS (AJUDAS, FEEDBACK, GAMEOVER)
+
+
+
+       ========================================================================= */
+
+
+
+    .modal-overlay, .gameover-modal-overlay, .feedback-overlay {
+
+
+
+      position: absolute;
+
+
+
+      top: 0; left: 0; right: 0; bottom: 0;
+
+
+
+      background: rgba(2, 14, 12, 0.94);
+
+      /* backdrop-filter removido para performance fluida em Smart TV */
+
+
+
+      z-index: 120;
+
+
+
+      display: none;
+
+
+
+      align-items: center;
+
+
+
+      justify-content: center;
+
+
+
+      padding: 20px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .modal-overlay.active, .gameover-modal-overlay.active, .feedback-overlay.active {
+
+
+
+      display: flex !important;
+
+
+
+    }
+
+
+
+
+
+
+
+    .modal-card, .gameover-card {
+
+
+
+      width: 100%;
+
+
+
+      max-width: 580px;
+
+
+
+      background: linear-gradient(180deg, #093830 0%, #041f1a 100%);
+
+
+
+      border: 3px solid var(--gold-1);
+
+
+
+      border-radius: 28px;
+
+
+
+      padding: 32px 36px;
+
+
+
+      text-align: center;
+
+
+
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7);
+
+
+
+      position: relative;
+
+
+
+    }
+
+
+
+
+
+
+
+    .modal-title {
+
+
+
+      font-size: clamp(24px, 1.8vw, 34px);
+
+
+
+      font-weight: 900;
+
+
+
+      color: var(--gold-1);
+
+
+
+      margin-bottom: 12px;
+
+
+
+      letter-spacing: 0.05em;
+
+
+
+    }
+
+
+
+
+
+
+
+    .modal-body-text {
+
+
+
+      font-size: clamp(15px, 1.1vw, 20px);
+
+
+
+      color: #e0f2f1;
+
+
+
+      line-height: 1.4;
+
+
+
+      margin-bottom: 24px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .modal-actions-row {
+
+
+
+      display: flex;
+
+
+
+      gap: 16px;
+
+
+
+      justify-content: center;
+
+
+
+      width: 100%;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-modal-action {
+
+
+
+      padding: 14px 32px;
+
+
+
+      border-radius: 999px;
+
+
+
+      font-size: clamp(15px, 1.1vw, 20px);
+
+
+
+      font-weight: 900;
+
+
+
+      cursor: pointer;
+
+
+
+      border: none;
+
+
+
+      transition: all 0.15s;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-modal-action.yes {
+
+
+
+      background: linear-gradient(180deg, #ffd700 0%, #d97706 100%);
+
+
+
+      color: #031412;
+
+
+
+      border: 2px solid #ffffff;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-modal-action.no {
+
+
+
+      background: #1e293b;
+
+
+
+      border: 2px solid #64748b;
+
+
+
+      color: #ffffff;
+
+
+
+    }
+
+
+
+
+
+
+
+    .btn-modal-action.exit {
+
+
+
+      background: linear-gradient(180deg, #dc2626 0%, #991b1b 100%);
+
+
+
+      border: 2px solid #ffffff;
+
+
+
+      color: #ffffff;
+
+
+
+    }
+
+
+
+
+
+
+
+    /* FEEDBACK OVERLAY (ACERTOU / ERROU) */
+
+
+
+    .feedback-card {
+
+
+
+      background: linear-gradient(180deg, #093830 0%, #031c17 100%);
+
+
+
+      border: 4px solid var(--gold-1);
+
+
+
+      border-radius: 32px;
+
+
+
+      padding: 36px 48px;
+
+
+
+      text-align: center;
+
+
+
+      max-width: 650px;
+
+
+
+      width: 100%;
+
+
+
+      box-shadow: 0 25px 70px rgba(0, 0, 0, 0.8);
+
+
+
+      display: flex;
+
+
+
+      flex-direction: column;
+
+
+
+      align-items: center;
+
+
+
+      gap: 16px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feedback-avatar-container {
+
+
+
+      width: 160px;
+
+
+
+      height: 160px;
+
+
+
+      margin-bottom: 8px;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feedback-title {
+
+
+
+      font-size: clamp(30px, 2.5vw, 48px);
+
+
+
+      font-weight: 900;
+
+
+
+      letter-spacing: 0.05em;
+
+
+
+    }
+
+
+
+    .feedback-title.certa { color: #00e676; }
+
+
+
+    .feedback-title.errada { color: var(--red-fail); }
+
+
+
+
+
+
+
+    .feedback-msg {
+
+
+
+      font-size: clamp(16px, 1.2vw, 22px);
+
+
+
+      color: #e0f2f1;
+
+
+
+      line-height: 1.4;
+
+
+
+    }
+
+
+
+
+
+
+
+    .feedback-btn-ok {
+
+
+
+      background: linear-gradient(180deg, #ffd700 0%, #d97706 100%);
+
+
+
+      border: 3px solid #ffffff;
+
+
+
+      color: #031412;
+
+
+
+      font-size: clamp(18px, 1.35vw, 24px);
+
+
+
+      font-weight: 900;
+
+
+
+      padding: 14px 50px;
+
+
+
+      border-radius: 999px;
+
+
+
+      cursor: pointer;
+
+
+
+      margin-top: 10px;
+
+
+
+      transition: all 0.15s;
+
+
+
+    }
+
+
+
+  </style>
+<link rel="stylesheet" href="ui-improvements.css?v=11">
+
+
+
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+
+
+
+<body class="pg-avaliacao-tv">
+
+
+
+
+
+
+
+<div class="tv-app" id="tvApp">
+
+
+
+
+
+
+
+  <!-- =========================================================================
+
+
+
+       1. BARRA DE TOPO
+
+
+
+       ========================================================================= -->
+
+
+
+  <header class="top-bar">
+
+
+
+    <div class="brand-section">
+
+
+
+      <div class="brand-badge" id="brandBadgeTop">⚡ CLAUTEC QUIZ MASTER</div>
+
+
+
+      <div class="course-title-top" id="topCourseLine">CURSO DE MÁQUINA DE LAVAR • AVALIAÇÃO DA AULA 1</div>
+
+
+
+    </div>
+
+
+
+    <div class="top-controls">
+
+
+
+      <button class="top-btn" id="btnSomTop" onclick="alternarSom()" title="Ativar/Desativar Efeitos Sonoros" aria-label="Som">🔊</button>
+
+
+
+      <button class="top-btn" id="btnVozTop" onclick="alternarVoz()" title="Ativar/Desativar Narração de Voz" aria-label="Narração de Voz">🗣️</button>
+
+
+
+      <button class="top-btn" id="btnPausarTop" onclick="pausarTempoToggle()" title="Pausar / Retomar Cronômetro" aria-label="Pausar ou Retomar">⏸️</button>
+
+
+
+      <button class="top-btn" id="btnArquivosTop" onclick="abrirCentralArquivos()" style="border-color:#fbbf24;color:#ffd700;" title="Abrir Pasta de Arquivos Extras" aria-label="Pasta de Arquivos">📁</button>
+
+      <button class="top-btn voltar" id="btnMenuCursoTop" onclick="confirmarSaidaAoMenu()" title="Voltar ao Menu do Curso" aria-label="Menu do Curso">🏠</button>
+
+
+
+    </div>
+
+
+
+  </header>
+
+
+
+
+
+
+
+  <!-- =========================================================================
+
+
+
+       2. PALCO: ALUNO (ESQUERDA) + CRONÔMETRO (CENTRO) + APRESENTADOR CLAUTEC (DIREITA)
+
+
+
+       ========================================================================= -->
+
+
+
+  <div class="stage-row">
+
+
+
+    <!-- PARTICIPANTE JOGADOR -->
+
+
+
+    <div class="avatar-wrapper">
+
+
+
+      <svg class="avatar-graphic" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+
+
+        <path d="M15 110C15 88 28 82 50 82C72 82 85 88 85 110H15Z" fill="#1545b8"/>
+
+
+
+        <path d="M40 82L50 94L60 82H40Z" fill="#e2b997"/>
+
+
+
+        <circle cx="50" cy="52" r="26" fill="#f0c29d"/>
+
+
+
+        <path d="M24 50C24 34 33 22 50 22C67 22 76 34 76 50C76 40 70 30 50 30C30 30 24 40 24 50Z" fill="#211812"/>
+
+
+
+        <ellipse cx="41" cy="50" rx="3" ry="4" fill="#2b1b17"/>
+
+
+
+        <ellipse cx="59" cy="50" rx="3" ry="4" fill="#2b1b17"/>
+
+
+
+        <circle cx="42" cy="49" r="1" fill="#ffffff"/>
+
+
+
+        <circle cx="60" cy="49" r="1" fill="#ffffff"/>
+
+
+
+        <path d="M44 63C47 66 53 66 56 63" stroke="#9c5b36" stroke-width="2.5" stroke-linecap="round"/>
+
+
+
+      </svg>
+
+
+
+      <div class="avatar-label">JOGADOR</div>
+
+
+
+    </div>
+
+
+
+
+
+
+
+    <!-- CRONÔMETRO CENTRAL -->
+
+
+
+    <div class="timer-ring-container" id="timerContainer" onclick="pausarTempoToggle()" title="Clique para Pausar/Retomar">
+
+
+
+      <div class="timer-circle" id="timerDigital">45</div>
+
+
+
+    </div>
+
+
+
+
+
+
+
+    <!-- APRESENTADOR CLAUTEC -->
+
+
+
+    <div class="avatar-wrapper">
+
+
+
+      <svg class="avatar-graphic" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+
+
+        <!-- Terno / Blazer do Apresentador Clautec -->
+
+
+
+        <path d="M12 110 C12 84 26 78 50 78 C74 78 88 84 88 110 Z" fill="#0d2847"/>
+
+
+
+        <!-- Camisa Branca e Gravata Dourada -->
+
+
+
+        <path d="M42 78 L50 94 L58 78 Z" fill="#ffffff"/>
+
+
+
+        <path d="M48 82 L50 100 L52 82 Z" fill="#ffd700"/>
+
+
+
+        <path d="M47 80 L53 80 L52 84 L48 84 Z" fill="#f59e0b"/>
+
+
+
+        <!-- Gola do Blazer -->
+
+
+
+        <path d="M36 78 L46 98 L42 99 L32 82 Z" fill="#1e3a5f"/>
+
+
+
+        <path d="M64 78 L54 98 L58 99 L68 82 Z" fill="#1e3a5f"/>
+
+
+
+        <!-- Cabeça e Rosto Masculino -->
+
+
+
+        <circle cx="50" cy="49" r="24" fill="#f0c29d"/>
+
+
+
+        <!-- Cabelo Masculino Moderno -->
+
+
+
+        <path d="M25 44 C24 26 36 17 50 17 C64 17 76 26 75 44 C75 30 65 23 50 23 C35 23 25 30 25 44 Z" fill="#1f1610"/>
+
+
+
+        <path d="M28 35 C32 20 48 16 66 20 C72 23 75 29 74 36 C69 25 56 22 42 24 C34 26 30 30 28 35 Z" fill="#2e1f16"/>
+
+
+
+        <!-- Sobrancelhas Masculinas Marcadas -->
+
+
+
+        <path d="M37 42 C41 40 46 41 48 43" stroke="#1f1610" stroke-width="2.5" stroke-linecap="round"/>
+
+
+
+        <path d="M52 43 C54 41 59 40 63 42" stroke="#1f1610" stroke-width="2.5" stroke-linecap="round"/>
+
+
+
+        <!-- Olhos com Brilho -->
+
+
+
+        <ellipse cx="42" cy="49" rx="3.2" ry="3.8" fill="#261b14"/>
+
+
+
+        <ellipse cx="58" cy="49" rx="3.2" ry="3.8" fill="#261b14"/>
+
+
+
+        <circle cx="43" cy="48" r="1.1" fill="#ffffff"/>
+
+
+
+        <circle cx="59" cy="48" r="1.1" fill="#ffffff"/>
+
+
+
+        <!-- Nariz Sutil -->
+
+
+
+        <path d="M49 51 L48 56 L52 56" stroke="#d49372" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+
+
+
+        <!-- Sorriso Confiante -->
+
+
+
+        <path d="M43 62 C46 66 54 66 57 62" stroke="#993838" stroke-width="2.6" stroke-linecap="round"/>
+
+
+
+        <!-- Microfone Headset Profissional -->
+
+
+
+        <path d="M71 52 C71 65 62 69 55 69" stroke="#94a3b8" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+
+
+
+        <circle cx="54" cy="69" r="2.8" fill="#1e293b"/>
+
+
+
+      </svg>
+
+
+
+      <div class="avatar-label" style="background: linear-gradient(180deg, #ffd700 0%, #d97706 100%); color: #031412; font-weight: 900; border: 2px solid #ffffff; box-shadow: 0 4px 14px rgba(0,0,0,0.85), 0 0 10px rgba(255, 215, 0, 0.5);">CLAUTEC</div>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- =========================================================================
+
+
+
+       3. CARD DA PERGUNTA (ENUNCIADO)
+
+
+
+       ========================================================================= -->
+
+
+
+  <div class="question-card" id="questionCard">
+
+
+
+    <div class="q-tag" id="qTag">AULA 1 • PERGUNTA 1 DE 10</div>
+
+
+
+    <div class="q-text" id="qText">Carregando pergunta da avaliação...</div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- =========================================================================
+
+
+
+       4. ALTERNATIVAS (2x2 WIDESCREEN)
+
+
+
+       ========================================================================= -->
+
+
+
+    <!-- BARRA DE CONFIRMAÇÃO: ESTÁ CERTO DISSO? -->
+  <div class="confirm-bar" id="confirmBar">
+    <div class="confirm-bar-text">
+      <span style="font-size:1.3em;">🎙️</span>
+      <span id="confirmText"><strong>"Você está certo disso?!"</strong> — Pressione [OK] para confirmar ou escolha outra opção</span>
+    </div>
+    <div class="confirm-bar-actions">
+      <button type="button" class="btn-confirm-action sim" id="btnConfirmarSim" onclick="confirmarRespostaFinal()">
+        ✅ SIM, CONFIRMAR [OK]
+      </button>
+      <button type="button" class="btn-confirm-action mudar" id="btnConfirmarMudar" onclick="cancelarSelecao()">
+        ↩️ MUDAR RESPOSTA [Voltar]
+      </button>
+    </div>
+  </div>
+
+  <div class="answers-grid" id="answersGrid">
+
+
+
+    <button class="answer-btn" id="ansBtn_0" onclick="selecionarAlternativa(0)">
+
+
+
+      <div class="answer-num" id="ansNum_0">1</div>
+
+
+
+      <div class="answer-text" id="ansText_0">Carregando alternativa 1...</div>
+
+
+
+    </button>
+
+
+
+    <button class="answer-btn" id="ansBtn_1" onclick="selecionarAlternativa(1)">
+
+
+
+      <div class="answer-num" id="ansNum_1">2</div>
+
+
+
+      <div class="answer-text" id="ansText_1">Carregando alternativa 2...</div>
+
+
+
+    </button>
+
+
+
+    <button class="answer-btn" id="ansBtn_2" onclick="selecionarAlternativa(2)">
+
+
+
+      <div class="answer-num" id="ansNum_2">3</div>
+
+
+
+      <div class="answer-text" id="ansText_2">Carregando alternativa 3...</div>
+
+
+
+    </button>
+
+
+
+    <button class="answer-btn" id="ansBtn_3" onclick="selecionarAlternativa(3)">
+
+
+
+      <div class="answer-num" id="ansNum_3">4</div>
+
+
+
+      <div class="answer-text" id="ansText_3">Carregando alternativa 4...</div>
+
+
+
+    </button>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- =========================================================================
+
+
+
+       5. BARRA INFERIOR: AJUDAS + PRÊMIOS
+
+
+
+       ========================================================================= -->
+
+
+
+  <footer class="bottom-bar">
+
+
+
+    <div class="lifelines-group">
+
+
+
+      <button class="btn-help" id="btnHelpCartas" onclick="usarCartas()">
+
+
+
+        <span class="help-icon">🃏</span>
+
+
+
+        <span class="help-label" id="lblCartas">CARTAS (1x)</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-help" id="btnHelpAvaliador" onclick="usarAvaliador()">
+
+
+
+        <span class="help-icon">💬</span>
+
+
+
+        <span class="help-label" id="lblAvaliador">AVALIADOR</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-help" id="btnHelpUniv" onclick="usarUniversitarios()">
+
+
+
+        <span class="help-icon">🎓</span>
+
+
+
+        <span class="help-label" id="lblUniv">UNIV. (1x)</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-help" id="btnHelpPular" onclick="usarPulo()">
+
+
+
+        <span class="help-icon">🏃</span>
+
+
+
+        <span class="help-label" id="lblPular">PULAR (3x)</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-help parar" id="btnHelpParar" onclick="abrirModalParar()">
+
+
+
+        <span class="help-icon">🛑</span>
+
+
+
+        <span class="help-label">PARAR</span>
+
+
+
+      </button>
+
+
+
+    </div>
+
+
+
+
+
+
+
+    <div class="prize-pills-row">
+
+
+
+      <div class="prize-pill errar">
+
+
+
+        <span class="prize-title">👑 ERRAR</span>
+
+
+
+        <span class="prize-val" id="valErrar">PERDE TUDO</span>
+
+
+
+      </div>
+
+
+
+      <div class="prize-pill parar">
+
+
+
+        <span class="prize-title">👑 PARAR</span>
+
+
+
+        <span class="prize-val" id="valParar">R$ 0</span>
+
+
+
+      </div>
+
+
+
+      <div class="prize-pill acertar">
+
+
+
+        <span class="prize-title">👑 ACERTAR</span>
+
+
+
+        <span class="prize-val" id="valAcertar">R$ 1.000</span>
+
+
+
+      </div>
+
+
+
+    </div>
+
+
+
+  </footer>
+
+
+
+
+
+
+
+  <!-- =========================================================================
+
+
+
+       6. TELA INICIAL (SELETOR DE AULA / MODO DE JOGO)
+
+
+
+       ========================================================================= -->
+
+
+
+  <div class="start-screen-overlay" id="startScreen">
+
+
+
+    <div class="start-host-avatar">
+
+
+
+      <svg class="avatar-graphic" viewBox="0 0 100 110" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+
+
+        <!-- Terno / Blazer do Apresentador Clautec -->
+
+
+
+        <path d="M12 110 C12 84 26 78 50 78 C74 78 88 84 88 110 Z" fill="#0d2847"/>
+
+
+
+        <!-- Camisa Branca e Gravata Dourada -->
+
+
+
+        <path d="M42 78 L50 94 L58 78 Z" fill="#ffffff"/>
+
+
+
+        <path d="M48 82 L50 100 L52 82 Z" fill="#ffd700"/>
+
+
+
+        <path d="M47 80 L53 80 L52 84 L48 84 Z" fill="#f59e0b"/>
+
+
+
+        <!-- Gola do Blazer -->
+
+
+
+        <path d="M36 78 L46 98 L42 99 L32 82 Z" fill="#1e3a5f"/>
+
+
+
+        <path d="M64 78 L54 98 L58 99 L68 82 Z" fill="#1e3a5f"/>
+
+
+
+        <!-- Cabeça e Rosto Masculino -->
+
+
+
+        <circle cx="50" cy="49" r="24" fill="#f0c29d"/>
+
+
+
+        <!-- Cabelo Masculino Moderno -->
+
+
+
+        <path d="M25 44 C24 26 36 17 50 17 C64 17 76 26 75 44 C75 30 65 23 50 23 C35 23 25 30 25 44 Z" fill="#1f1610"/>
+
+
+
+        <path d="M28 35 C32 20 48 16 66 20 C72 23 75 29 74 36 C69 25 56 22 42 24 C34 26 30 30 28 35 Z" fill="#2e1f16"/>
+
+
+
+        <!-- Sobrancelhas Masculinas Marcadas -->
+
+
+
+        <path d="M37 42 C41 40 46 41 48 43" stroke="#1f1610" stroke-width="2.5" stroke-linecap="round"/>
+
+
+
+        <path d="M52 43 C54 41 59 40 63 42" stroke="#1f1610" stroke-width="2.5" stroke-linecap="round"/>
+
+
+
+        <!-- Olhos com Brilho -->
+
+
+
+        <ellipse cx="42" cy="49" rx="3.2" ry="3.8" fill="#261b14"/>
+
+
+
+        <ellipse cx="58" cy="49" rx="3.2" ry="3.8" fill="#261b14"/>
+
+
+
+        <circle cx="43" cy="48" r="1.1" fill="#ffffff"/>
+
+
+
+        <circle cx="59" cy="48" r="1.1" fill="#ffffff"/>
+
+
+
+        <!-- Nariz Sutil -->
+
+
+
+        <path d="M49 51 L48 56 L52 56" stroke="#d49372" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+
+
+
+        <!-- Sorriso Confiante -->
+
+
+
+        <path d="M43 62 C46 66 54 66 57 62" stroke="#993838" stroke-width="2.6" stroke-linecap="round"/>
+
+
+
+        <!-- Microfone Headset Profissional -->
+
+
+
+        <path d="M71 52 C71 65 62 69 55 69" stroke="#94a3b8" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+
+
+
+        <circle cx="54" cy="69" r="2.8" fill="#1e293b"/>
+
+
+
+      </svg>
+
+
+
+      <div class="start-host-banner">CLAUTEC</div>
+
+
+
+    </div>
+
+
+
+    <h1 class="start-main-title">CLAUTEC QUIZ MASTER • TV</h1>
+
+
+
+    <p class="start-sub">Escolha a Avaliação da Aula desejada com as setas do controle remoto:</p>
+
+
+
+
+
+
+
+    <div class="quiz-selector-grid">
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_1')">
+
+
+
+        <span class="aula-pill-num">AULA 1</span>
+
+
+
+        <span class="aula-pill-name">Introdução & Diretrizes</span>
+
+
+
+        <span class="aula-pill-sub">História, Remição & Mercado</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_2')">
+
+
+
+        <span class="aula-pill-num">AULA 2</span>
+
+
+
+        <span class="aula-pill-name">Fundamentos & Ferramentas</span>
+
+
+
+        <span class="aula-pill-sub">EPIs, Multímetro & Elétrica</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_3')">
+
+
+
+        <span class="aula-pill-num">AULA 3</span>
+
+
+
+        <span class="aula-pill-name">Sistema Hidráulico</span>
+
+
+
+        <span class="aula-pill-sub">Válvulas, Pressostato & Mangueiras</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_4')">
+
+
+
+        <span class="aula-pill-num">AULA 4</span>
+
+
+
+        <span class="aula-pill-name">Eletromecânica & Placa</span>
+
+
+
+        <span class="aula-pill-sub">Motor, Capacitor, Placa & Chicote</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_5')">
+
+
+
+        <span class="aula-pill-num">AULA 5</span>
+
+
+
+        <span class="aula-pill-name">Sensores & Mecânica</span>
+
+
+
+        <span class="aula-pill-sub">Trava de Tampa, Bomba & Atuador</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_6')">
+
+
+
+        <span class="aula-pill-num">AULA 6</span>
+
+
+
+        <span class="aula-pill-name">Testes & Diagnóstico</span>
+
+
+
+        <span class="aula-pill-sub">Não Enche, Transborda, Não Agita</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_7')">
+
+
+
+        <span class="aula-pill-num">AULA 7</span>
+
+
+
+        <span class="aula-pill-name">Oficina & Desmontagem</span>
+
+
+
+        <span class="aula-pill-sub">Mecanismo, Retentor & Rolamento</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_8')">
+
+
+
+        <span class="aula-pill-num">AULA 8</span>
+
+
+
+        <span class="aula-pill-name">Sistema Hidráulico & Bomba</span>
+        <span class="aula-pill-sub">Eletrobomba, Vedação & Prática Mecânica</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_9')">
+
+
+
+        <span class="aula-pill-num">AULA 9</span>
+
+
+
+        <span class="aula-pill-name">Diagnóstico de Falhas</span>
+
+
+
+        <span class="aula-pill-sub">Árvore de Testes & Soluções</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula" onclick="iniciarQuizPorModo('aula_10')">
+
+
+
+        <span class="aula-pill-num">AULA 10</span>
+
+
+
+        <span class="aula-pill-name">Oficina & Avaliação</span>
+
+
+
+        <span class="aula-pill-sub">Montagem, Desmontagem & OS</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula especial" onclick="iniciarQuizPorModo('geral_lavadora')">
+
+
+
+        <span class="aula-pill-num" style="background:#38bdf8; color:#031412;">DESAFIO GERAL</span>
+
+
+
+        <span class="aula-pill-name">🧺 Banco Completo (150 Q)</span>
+
+
+
+        <span class="aula-pill-sub">Todas as fases de lavadoras</span>
+
+
+
+      </button>
+
+
+
+      <button class="btn-select-aula especial-gold" onclick="iniciarQuizPorModo('eletrica')">
+
+
+
+        <span class="aula-pill-num" style="background:var(--gold-1); color:#031412;">ELETRICISTA</span>
+
+
+
+        <span class="aula-pill-name">⚡ Elétrica Residencial</span>
+
+
+
+        <span class="aula-pill-sub">NBR 5410, NR-10 & Circuitos</span>
+
+
+
+      </button>
+
+
+
+    </div>
+
+
+
+
+
+
+
+    <div class="start-bottom-actions">
+
+
+
+      <button class="btn-start-voltar" onclick="irParaMenuCurso()">🏠 Menu Principal</button>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- =========================================================================
+
+
+
+       7. MODAIS DE AJUDA
+
+
+
+       ========================================================================= -->
+
+
+
+  <!-- MODAL CARTAS -->
+
+
+
+  <div class="modal-overlay" id="modalCartas">
+
+
+
+    <div class="modal-card">
+
+
+
+      <div class="modal-title">🃏 AS CARTAS DO MILHÃO</div>
+
+
+
+      <div class="modal-body-text" id="msgCartas">Selecione uma das 4 cartas para eliminar até 3 alternativas erradas:</div>
+
+
+
+      <div style="display:flex; justify-content:center; gap:16px; margin-bottom:20px;">
+
+
+
+        <button class="top-btn" style="padding:16px 24px; font-size:24px;" onclick="abrirCarta(1)">🂠</button>
+
+
+
+        <button class="top-btn" style="padding:16px 24px; font-size:24px;" onclick="abrirCarta(2)">🂠</button>
+
+
+
+        <button class="top-btn" style="padding:16px 24px; font-size:24px;" onclick="abrirCarta(3)">🂠</button>
+
+
+
+        <button class="top-btn" style="padding:16px 24px; font-size:24px;" onclick="abrirCarta(4)">🂠</button>
+
+
+
+      </div>
+
+
+
+      <button class="btn-modal-action no" onclick="fecharTodosModais()">VOLTAR</button>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- MODAL AVALIADOR -->
+
+
+
+  <div class="modal-overlay" id="modalAvaliador">
+
+
+
+    <div class="modal-card">
+
+
+
+      <div class="modal-title">💬 DICA DO INSTRUTOR</div>
+
+
+
+      <div class="modal-body-text" id="msgAvaliador">Analisando a questão...</div>
+
+
+
+      <button class="btn-modal-action yes" onclick="fecharTodosModais()">ENTENDI!</button>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- MODAL UNIVERSITÁRIOS -->
+
+
+
+  <div class="modal-overlay" id="modalUniv">
+
+
+
+    <div class="modal-card">
+
+
+
+      <div class="modal-title">🎓 OS UNIVERSITÁRIOS</div>
+
+
+
+      <div class="modal-body-text" id="msgUniv">Opinião dos universitários consultados:</div>
+
+
+
+      <button class="btn-modal-action yes" onclick="fecharTodosModais()">CONTINUAR</button>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- MODAL PULO -->
+
+
+
+  <div class="modal-overlay" id="modalPulo">
+
+
+
+    <div class="modal-card">
+
+
+
+      <div class="modal-title">🏃 PULAR PERGUNTA</div>
+
+
+
+      <div class="modal-body-text" id="msgPulo">Deseja realmente pular esta pergunta? Você ainda tem <b id="pulosRestantesModal">3</b> pulos.</div>
+
+
+
+      <div class="modal-actions-row">
+
+
+
+        <button class="btn-modal-action no" onclick="fecharTodosModais()">CANCELAR</button>
+
+
+
+        <button class="btn-modal-action yes" onclick="confirmarPulo()">SIM, PULAR</button>
+
+
+
+      </div>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- MODAL PARAR -->
+
+
+
+  <div class="modal-overlay" id="modalParar">
+
+
+
+    <div class="modal-card">
+
+
+
+      <div class="modal-title">🛑 PARAR O JOGO</div>
+
+
+
+      <div class="modal-body-text">Deseja parar o jogo agora e garantir o prêmio acumulado de <b id="txtPremioPararModal" style="color:var(--gold-1)">R$ 0</b>?</div>
+
+
+
+      <div class="modal-actions-row">
+
+
+
+        <button class="btn-modal-action no" onclick="fecharTodosModais()">CONTINUAR JOGANDO</button>
+
+
+
+        <button class="btn-modal-action exit" onclick="confirmarParada()">PARAR AGORA</button>
+
+
+
+      </div>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- MODAL CONFIRMAR SAÍDA -->
+
+
+
+  <div class="modal-overlay" id="modalConfirmarSaida">
+
+
+
+    <div class="modal-card">
+
+
+
+      <div class="modal-title">🚪 SAIR DA AVALIAÇÃO</div>
+
+
+
+      <div class="modal-body-text">Deseja realmente sair da avaliação e retornar ao menu do curso? A pontuação atual será cancelada.</div>
+
+
+
+      <div class="modal-actions-row">
+
+
+
+        <button class="btn-modal-action no" onclick="fecharTodosModais()">CONTINUAR JOGANDO</button>
+
+
+
+        <button class="btn-modal-action yes" onclick="irParaMenuCurso()">SIM, SAIR</button>
+
+
+
+      </div>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- =========================================================================
+
+
+
+       8. FEEDBACK DE RESPOSTA (ACERTOU / ERROU)
+
+
+
+       ========================================================================= -->
+
+
+
+  <div class="feedback-overlay" id="feedbackOverlay">
+
+
+
+    <div class="feedback-card">
+
+
+
+      <div class="feedback-avatar-container">
+
+
+
+        <div id="avatarFeedbackCerta" style="display:none; width:100%; height:100%; align-items:flex-end; justify-content:center;">
+
+
+
+            <svg viewBox="0 0 160 170" width="150" height="158" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+
+
+              <!-- Terno do Apresentador Clautec -->
+
+
+
+              <path d="M22 170 C22 130 44 122 80 122 C116 122 138 130 138 170 Z" fill="#0d2847"/>
+
+
+
+              <path d="M68 122 L80 146 L92 122 Z" fill="#ffffff"/>
+
+
+
+              <path d="M77 128 L80 156 L83 128 Z" fill="#ffd700"/>
+
+
+
+              <path d="M75 124 L85 124 L84 130 L76 130 Z" fill="#f59e0b"/>
+
+
+
+              <path d="M58 122 L74 152 L68 154 L52 128 Z" fill="#1e3a5f"/>
+
+
+
+              <path d="M102 122 L86 152 L92 154 L108 128 Z" fill="#1e3a5f"/>
+
+
+
+              <!-- Rosto -->
+
+
+
+              <ellipse cx="80" cy="76" rx="36" ry="38" fill="#f0c29d"/>
+
+
+
+              <!-- Cabelo Masculino Estiloso -->
+
+
+
+              <path d="M42 68 C40 40 58 24 80 24 C102 24 120 40 118 68 C118 46 104 34 80 34 C56 34 42 46 42 68 Z" fill="#1f1610"/>
+
+
+
+              <path d="M46 54 C52 30 76 22 106 28 C115 32 120 42 118 52 C110 36 90 32 68 35 C56 38 50 45 46 54 Z" fill="#2e1f16"/>
+
+
+
+              <!-- Sobrancelhas Animadas -->
+
+
+
+              <path d="M60 65 C66 61 74 62 77 65" stroke="#1f1610" stroke-width="3.5" stroke-linecap="round"/>
+
+
+
+              <path d="M83 65 C86 62 94 61 100 65" stroke="#1f1610" stroke-width="3.5" stroke-linecap="round"/>
+
+
+
+              <!-- Olhos Sorridentes de Alegria -->
+
+
+
+              <ellipse cx="68" cy="75" rx="5" ry="6" fill="#261b14"/>
+
+
+
+              <ellipse cx="92" cy="75" rx="5" ry="6" fill="#261b14"/>
+
+
+
+              <circle cx="70" cy="73" r="1.8" fill="#ffffff"/>
+
+
+
+              <circle cx="94" cy="73" r="1.8" fill="#ffffff"/>
+
+
+
+              <!-- Nariz -->
+
+
+
+              <path d="M78 78 L77 86 L83 86" stroke="#d49372" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+
+
+
+              <!-- Grande Sorriso Aberto / Vitória -->
+
+
+
+              <path d="M66 94 C70 108 90 108 94 94 Z" fill="#ffffff"/>
+
+
+
+              <path d="M64 94 C70 110 90 110 96 94" stroke="#a82323" stroke-width="3" stroke-linecap="round"/>
+
+
+
+              <!-- Headset Profissional -->
+
+
+
+              <path d="M114 80 C114 102 100 108 88 108" stroke="#94a3b8" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+
+
+
+              <circle cx="86" cy="108" r="4.2" fill="#1e293b"/>
+
+
+
+            </svg>
+
+
+
+          </div>
+
+
+
+        <div id="avatarFeedbackErrada" style="display:none; width:100%; height:100%; align-items:flex-end; justify-content:center;">
+
+
+
+            <svg viewBox="0 0 160 170" width="150" height="158" fill="none" xmlns="http://www.w3.org/2000/svg">
+
+
+
+              <!-- Terno do Apresentador Clautec -->
+
+
+
+              <path d="M22 170 C22 130 44 122 80 122 C116 122 138 130 138 170 Z" fill="#0d2847"/>
+
+
+
+              <path d="M68 122 L80 146 L92 122 Z" fill="#ffffff"/>
+
+
+
+              <path d="M77 128 L80 156 L83 128 Z" fill="#ffd700"/>
+
+
+
+              <path d="M75 124 L85 124 L84 130 L76 130 Z" fill="#f59e0b"/>
+
+
+
+              <path d="M58 122 L74 152 L68 154 L52 128 Z" fill="#1e3a5f"/>
+
+
+
+              <path d="M102 122 L86 152 L92 154 L108 128 Z" fill="#1e3a5f"/>
+
+
+
+              <!-- Rosto -->
+
+
+
+              <ellipse cx="80" cy="76" rx="36" ry="38" fill="#f0c29d"/>
+
+
+
+              <!-- Cabelo Masculino -->
+
+
+
+              <path d="M42 68 C40 40 58 24 80 24 C102 24 120 40 118 68 C118 46 104 34 80 34 C56 34 42 46 42 68 Z" fill="#1f1610"/>
+
+
+
+              <path d="M46 54 C52 30 76 22 106 28 C115 32 120 42 118 52 C110 36 90 32 68 35 C56 38 50 45 46 54 Z" fill="#2e1f16"/>
+
+
+
+              <!-- Sobrancelhas de Empatia / Preocupação -->
+
+
+
+              <path d="M59 64 C64 67 72 66 76 63" stroke="#1f1610" stroke-width="3" stroke-linecap="round"/>
+
+
+
+              <path d="M84 63 C88 66 96 67 101 64" stroke="#1f1610" stroke-width="3" stroke-linecap="round"/>
+
+
+
+              <!-- Olhos Fechados de Lamento (Traços Suaves) -->
+
+
+
+              <path d="M61 74 C66 79 73 79 77 74" stroke="#261b14" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+
+
+
+              <path d="M83 74 C87 79 94 79 99 74" stroke="#261b14" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+
+
+
+              <!-- Nariz -->
+
+
+
+              <path d="M78 78 L77 86 L83 86" stroke="#d49372" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+
+
+
+              <!-- Boca Expressão de 'Que Pena' -->
+
+
+
+              <path d="M71 99 C76 95 84 95 89 99" stroke="#993838" stroke-width="3" stroke-linecap="round" fill="none"/>
+
+
+
+              <!-- Headset Profissional -->
+
+
+
+              <path d="M114 80 C114 102 100 108 88 108" stroke="#94a3b8" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+
+
+
+              <circle cx="86" cy="108" r="4.2" fill="#1e293b"/>
+
+
+
+            </svg>
+
+
+
+          </div>
+
+
+
+      </div>
+
+
+
+      <h2 class="feedback-title" id="feedbackTitle">RESPOSTA CERTA!</h2>
+
+
+
+      <p class="feedback-msg" id="feedbackMsg">Muito bem! Você acertou e garantiu o prêmio desta rodada!</p>
+
+
+
+      <button class="feedback-btn-ok" id="btnFeedbackAvancar" onclick="avancarAposFeedback()">AVANÇAR ▶</button>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- =========================================================================
+
+
+
+       9. MODAL DE FIM DE JOGO (VITÓRIA / DERROTA / PARADA)
+
+
+
+       ========================================================================= -->
+
+
+
+  <div class="gameover-modal-overlay" id="gameoverModal">
+
+
+
+    <div class="gameover-card">
+
+
+
+      <div style="font-size:54px; margin-bottom:8px;" id="gameoverIcon">🏆</div>
+
+
+
+      <h2 style="font-size:32px; color:var(--gold-1); font-weight:900; margin-bottom:8px;" id="gameoverTitle">PARABÉNS! CAMPEÃO!</h2>
+
+
+
+      <p style="font-size:18px; color:#b0d4cf; margin-bottom:18px;" id="gameoverMsg">Você acertou todas as 10 perguntas da avaliação!</p>
+
+
+
+
+
+
+
+      <div style="background:rgba(0,0,0,0.4); border:2px solid var(--gold-1); border-radius:16px; padding:16px; margin-bottom:24px;">
+
+
+
+        <div style="font-size:13px; color:var(--gold-1); font-weight:900; letter-spacing:0.1em;">PONTUAÇÃO FINAL</div>
+
+
+
+        <div style="font-size:36px; font-weight:900; color:#fff;" id="gameoverPontos">1 MILHÃO DE PONTOS</div>
+
+
+
+      </div>
+
+
+
+
+
+
+
+      <div style="display:flex; flex-direction:column; gap:12px; width:100%;">
+
+
+
+        <button class="btn-modal-action yes" style="width:100%;" onclick="reiniciarPartida()">🔄 JOGAR NOVAMENTE</button>
+
+
+
+        <button class="btn-modal-action no" style="width:100%;" onclick="abrirSeletorAulas()">📚 ESCOLHER OUTRA AULA</button>
+
+
+
+        <button class="btn-modal-action exit" style="width:100%;" onclick="irParaMenuCurso()">🏠 VOLTAR AO MENU PRINCIPAL</button>
+
+
+
+      </div>
+
+
+
+    </div>
+
+
+
+  </div>
+
+
+
+
+
+
+
+  <!-- ÁUDIOS -->
+
+
+
+  <audio id="audioSuspense"  preload="auto" loop></audio>
+
+
+
+  <audio id="audioCerta"  preload="auto"></audio>
+
+
+
+  <audio id="audioErro"  preload="auto"></audio>
+
+
+
+  <audio id="audioTempo"  preload="auto"></audio>
+
+
+
+  <audio id="audioVozNarrador" preload="auto"></audio>
+
+
+
+
+
+
+
+</div>
+
+
+
+
+
+
+
+<!-- BANCOS DE QUESTÕES UNIFICADOS -->
+
+
+
+<script src="banco_questoes_tv.js"></script>
+<script src="cursos/eletrica/banco_questoes_eletrica.js?v=11"></script>
+
+
+
+
+
+
+
+<script>
+
+
+
+// =========================================================================
+
+
+
+// TABELA OFICIAL DE PRÊMIOS DO SHOW DO MILHÃO (10 DEGRAUS)
+
+
+
+// =========================================================================
+
+
+
+const TABELA_PREMIOS = [
+
+
+
+  { nivel: 1, acertar: 1000,    parar: 0,      errar: 0 },
+
+
+
+  { nivel: 2, acertar: 2000,    parar: 1000,   errar: 500 },
+
+
+
+  { nivel: 3, acertar: 3000,    parar: 2000,   errar: 1000 },
+
+
+
+  { nivel: 4, acertar: 4000,    parar: 3000,   errar: 1500 },
+
+
+
+  { nivel: 5, acertar: 5000,    parar: 4000,   errar: 2000 },
+
+
+
+  { nivel: 6, acertar: 10000,   parar: 5000,   errar: 2500 },
+
+
+
+  { nivel: 7, acertar: 20000,   parar: 10000,  errar: 5000 },
+
+
+
+  { nivel: 8, acertar: 30000,   parar: 20000,  errar: 10000 },
+
+
+
+  { nivel: 9, acertar: 50000,   parar: 30000,  errar: 15000 },
+
+
+
+  { nivel: 10, acertar: 1000000, parar: 50000, errar: 0 }
+
+
+
+];
+
+
+
+
+
+
+
+// ESTADO GLOBAL DO JOGO
+
+
+
+let modoAtual = 'aula_1';
+
+
+
+let listaQuestoesPartida = [];
+
+
+
+let listaReservasPartida = [];
+
+
+
+let perguntaAtual = null;
+
+
+
+let nivelPremio = 0;
+
+
+
+let indiceSelecionado = null;
+
+
+
+let jogoIniciado = false;
+
+
+
+let jogoEncerrado = false;
+
+
+
+let tempoRestante = 45;
+
+
+
+let timerId = null;
+
+
+
+let timerPausado = false;
+
+
+
+let somAtivo = true;
+
+
+
+let vozAtiva = true;
+
+
+
+let chancesExtrasDisponiveis = 1;
+
+
+
+let ajudas = { cartas: 1, avaliador: 1, universitarios: 1, pular: 3 };
+
+
+
+
+
+
+
+// Elementos de áudio
+
+
+
+const audioSuspense = document.getElementById('audioSuspense');
+
+
+
+const audioCerta = document.getElementById('audioCerta');
+
+
+
+const audioErro = document.getElementById('audioErro');
+
+
+
+const audioTempo = document.getElementById('audioTempo');
+
+
+
+const audioVoz = document.getElementById('audioVozNarrador');
+
+
+
+
+
+
+
+// =========================================================================
+
+
+
+// INICIALIZAÇÃO E PARÂMETROS DE URL (?aula=1, ?aula=2, etc.)
+
+
+
+// =========================================================================
+
+
+
+window.addEventListener('DOMContentLoaded', () => {
+
+
+
+  const urlParams = new URLSearchParams(window.location.search);
+
+
+
+  const paramAula = urlParams.get('aula');
+
+
+
+  const paramModo = urlParams.get('modo');
+
+  const paramRetorno = urlParams.get('retorno');
+  if (paramRetorno) {
+    window.__QUIZ_RETORNO_URL = paramRetorno;
+    try { sessionStorage.setItem('quiz_retorno_url', paramRetorno); } catch (e) {}
+  } else {
+    window.__QUIZ_RETORNO_URL = '';
+    try { sessionStorage.removeItem('quiz_retorno_url'); } catch (e) {}
+  }
+
+
+
+
+
+
+
+  if (paramAula) {
+
+
+
+    const modoAlvo = 'aula_' + paramAula;
+
+
+
+    if (window.BANCOS_QUESTOES_TV && window.BANCOS_QUESTOES_TV[modoAlvo]) {
+
+
+
+      iniciarQuizPorModo(modoAlvo);
+
+
+
+      return;
+
+
+
+    }
+
+
+
+  } else if (paramModo && window.BANCOS_QUESTOES_TV && window.BANCOS_QUESTOES_TV[paramModo]) {
+
+
+
+    iniciarQuizPorModo(paramModo);
+
+
+
+    return;
+
+
+
+  }
+
+
+
+
+
+
+
+  // Caso padrão: Abre a tela inicial com seletor de aulas
+
+
+
+  abrirSeletorAulas();
+
+
+
+});
+
+
+
+
+
+
+
+function obterNomeModo(modo) {
+
+  if (modo && modo.startsWith('eletrica_aula_')) {
+    const n = modo.replace('eletrica_aula_', '');
+    return 'ELETRICISTA RESIDENCIAL • AVALIAÇÃO DA AULA ' + n;
+  }
+
+  const nomes = {
+
+
+
+    'aula_1': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 1',
+
+
+
+    'aula_2': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 2',
+
+
+
+    'aula_3': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 3',
+
+
+
+    'aula_4': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 4',
+
+
+
+    'aula_5': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 5',
+
+
+
+    'aula_6': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 6',
+
+
+
+    'aula_7': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 7',
+
+
+
+    'aula_8': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 8 (SISTEMA HIDRÁULICO & BOMBA)',
+
+
+
+    'aula_9': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 9 (DIAGNÓSTICO)',
+
+
+
+    'aula_10': 'CURSO DE LAVADORA • AVALIAÇÃO DA AULA 10 (OFICINA & PRÁTICA)',
+
+
+
+    'geral_lavadora': 'CURSO DE LAVADORA • DESAFIO GERAL (150 QUESTÕES)',
+
+
+
+    'eletrica': 'CLAUTEC QUIZ MASTER • ELETRICISTA RESIDENCIAL'
+
+
+
+  };
+
+
+
+  return nomes[modo] || 'CLAUTEC QUIZ MASTER';
+
+
+
+}
+
+
+
+
+
+
+
+// =========================================================================
+
+
+
+// EMBARALHAMENTO (FISHER-YATES)
+
+
+
+// =========================================================================
+
+
+
+function embaralharArray(arr) {
+
+
+
+  const copia = [...arr];
+
+
+
+  for (let i = copia.length - 1; i > 0; i--) {
+
+
+
+    const j = Math.floor(Math.random() * (i + 1));
+
+
+
+    [copia[i], copia[j]] = [copia[j], copia[i]];
+
+
+
+  }
+
+
+
+  return copia;
+
+
+
+}
+
+
+
+
+
+
+
+function embaralharAlternativasDaQuestao(q) {
+
+
+
+  const opcoesOrig = q.opcoes || q.alternativas || [];
+
+
+
+  const idxOrig = (q.correta !== undefined) ? q.correta : (q.indice_correto !== undefined ? q.indice_correto : 0);
+
+
+
+  const textoCorreta = opcoesOrig[idxOrig] || opcoesOrig[0] || '';
+
+
+
+  const opcoesEmbaralhadas = embaralharArray(opcoesOrig);
+
+
+
+  const novoIndiceCorreto = opcoesEmbaralhadas.indexOf(textoCorreta);
+
+
+
+  return {
+
+
+
+    pergunta: q.pergunta,
+
+
+
+    opcoes: opcoesEmbaralhadas,
+
+
+
+    correta: novoIndiceCorreto >= 0 ? novoIndiceCorreto : 0,
+
+
+
+    audioEnunciado: q.audioEnunciado || null
+
+
+
+  };
+
+
+
+}
+
+
+
+
+
+
+
+function prepararBancoPartida(modo) {
+
+
+
+  modoAtual = modo;
+
+
+
+  const bancoOrigem = window.BANCOS_QUESTOES_TV[modo] || [];
+
+
+
+  
+
+
+
+  if (bancoOrigem.length === 0) {
+
+    console.warn('Banco de questões não encontrado para o modo: ' + modo);
+
+    return;
+
+  }
+
+
+
+
+
+
+
+  // Embaralha as alternativas de cada pergunta
+
+
+
+  const bancoComAlternativasEmbaralhadas = bancoOrigem.map(q => embaralharAlternativasDaQuestao(q));
+
+
+
+
+
+
+
+  if (modo.startsWith('aula_')) {
+
+
+
+    // Nas aulas, embaralhamos as perguntas normais (níveis 1 a 9) e a pergunta 10
+
+
+
+    // Se tiver 10 perguntas:
+
+
+
+    const copia = embaralharArray(bancoComAlternativasEmbaralhadas);
+
+
+
+    listaQuestoesPartida = copia.slice(0, 10);
+
+
+
+    // Cria reservas repetindo aleatoriamente
+
+
+
+    listaReservasPartida = embaralharArray(bancoComAlternativasEmbaralhadas);
+
+
+
+  } else {
+
+
+
+    // Modo geral (150 questões)
+
+
+
+    const copia = embaralharArray(bancoComAlternativasEmbaralhadas);
+
+
+
+    listaQuestoesPartida = copia.slice(0, 10);
+
+
+
+    listaReservasPartida = copia.slice(10);
+
+
+
+  }
+
+
+
+}
+
+
+
+
+
+
+
+// =========================================================================
+
+
+
+// FLUXO DO JOGO
+
+
+
+// =========================================================================
+
+
+
+function iniciarQuizPorModo(modo) {
+
+
+
+  modoAtual = modo;
+
+
+
+  document.getElementById('topCourseLine').textContent = obterNomeModo(modo);
+
+
+
+  document.getElementById('startScreen').classList.add('hidden');
+
+
+
+  
+
+
+
+  resetarEstadoPartida();
+
+
+
+  jogoIniciado = true;
+
+
+
+  carregarPerguntaAtual();
+
+
+
+  desbloquearAudioBrowser();
+
+
+
+}
+
+
+
+
+
+
+
+function abrirSeletorAulas() {
+
+
+
+  fecharTodosModais();
+
+
+
+  pararTodosAudios();
+
+
+
+  jogoIniciado = false;
+
+
+
+  jogoEncerrado = false;
+
+
+
+  document.getElementById('startScreen').classList.remove('hidden');
+
+
+
+  const btn1 = document.querySelector('.btn-select-aula');
+
+
+
+  if (btn1) btn1.focus();
+
+
+
+}
+
+
+
+
+
+
+
+function resetarEstadoPartida() {
+
+
+
+  jogoEncerrado = false;
+
+
+
+  nivelPremio = 0;
+
+
+
+  indiceSelecionado = null;
+
+
+
+  ajudas = { cartas: 1, avaliador: 1, universitarios: 1, pular: 3 };
+
+
+
+  chancesExtrasDisponiveis = 1;
+
+
+
+  prepararBancoPartida(modoAtual);
+
+
+
+  atualizarBotoesAjuda();
+
+
+
+}
+
+
+
+
+
+
+
+function reiniciarPartida() {
+
+
+
+  fecharTodosModais();
+
+
+
+  pararTodosAudios();
+
+
+
+  resetarEstadoPartida();
+
+
+
+  jogoIniciado = true;
+
+
+
+  document.getElementById('startScreen').classList.add('hidden');
+
+
+
+  carregarPerguntaAtual();
+
+
+
+}
+
+
+
+
+
+
+
+function carregarPerguntaAtual() {
+
+
+
+  if (nivelPremio >= 10 || listaQuestoesPartida.length === 0) {
+
+
+
+    concluirComVitoria();
+
+
+
+    return;
+
+
+
+  }
+
+
+
+
+
+
+
+  perguntaAtual = listaQuestoesPartida[nivelPremio];
+
+
+
+  indiceSelecionado = null;
+
+
+
+  fecharTodosModais();
+
+
+
+
+
+
+
+  const numExibicao = nivelPremio + 1;
+
+
+
+  const ehPerguntaMilhao = (nivelPremio === 9);
+
+
+
+
+
+
+
+  let tagTexto = `${obterNomeModo(modoAtual)} • PERGUNTA ${numExibicao} DE 10`;
+
+
+
+  if (ehPerguntaMilhao) {
+
+
+
+    tagTexto = '🏆 PERGUNTA FINAL • VALENDO 1 MILHÃO DE PONTOS';
+
+
+
+  }
+
+
+
+  document.getElementById('qTag').textContent = tagTexto;
+
+
+
+  document.getElementById('qText').textContent = perguntaAtual.pergunta;
+
+
+
+
+
+
+
+  // Atualiza valores dos degraus de prêmio
+
+
+
+  const escala = TABELA_PREMIOS[nivelPremio];
+
+
+
+  document.getElementById('valAcertar').textContent = formatarPontos(escala.acertar);
+
+
+
+  document.getElementById('valParar').textContent = formatarPontos(escala.parar);
+
+
+
+  document.getElementById('valErrar').textContent = escala.errar > 0 ? formatarPontos(escala.errar) : 'PERDE TUDO';
+
+
+
+
+
+
+
+  // Carrega as 4 alternativas e aplica ajuste inteligente de caracteres
+
+
+
+  for (let i = 0; i < 4; i++) {
+
+
+
+    const btn = document.getElementById(`ansBtn_${i}`);
+
+
+
+    const txt = document.getElementById(`ansText_${i}`);
+
+
+
+    btn.className = 'answer-btn';
+
+
+
+    btn.disabled = false;
+
+
+
+    const textoOpc = perguntaAtual.opcoes[i] || '';
+
+
+
+    txt.textContent = textoOpc;
+
+
+
+    if (textoOpc.length > 40) {
+
+
+
+      txt.classList.add('compact-text');
+
+
+
+    } else {
+
+
+
+      txt.classList.remove('compact-text');
+
+
+
+    }
+
+
+
+  }
+
+
+
+
+
+
+
+  atualizarBotoesAjuda();
+
+
+
+  iniciarCronometro();
+
+
+
+  tocarSuspense();
+
+
+
+  falarPergunta();
+
+
+
+
+
+
+
+  // Foco inicial no primeiro botão de resposta para controle remoto
+
+
+
+  const b0 = document.getElementById('ansBtn_0');
+
+
+
+  if (b0) b0.focus();
+
+
+
+}
+
+
+
+
+
+
+
+function formatarPontos(val) {
+
+
+
+  if (val >= 1000000) return '1 MILHÃO';
+
+
+
+  return 'R$ ' + val.toLocaleString('pt-BR');
+
+
+
+}
+
+
+
+
+
+
+
+// =========================================================================
+
+
+
+// SELEÇÃO E VERIFICAÇÃO DE ALTERNATIVAS
+
+
+
+// =========================================================================
+
+
+
+// =========================================================================
+// SELEÇÃO E CONFIRMAÇÃO DE ALTERNATIVAS COM "ESTÁ CERTO DISSO?"
+// =========================================================================
+
+let timeoutVerificacaoResposta = null;
+
+function selecionarAlternativa(indice) {
+  if (jogoEncerrado) return;
+
+  const btn = document.getElementById(`ansBtn_${indice}`);
+  if (!btn || btn.disabled || btn.classList.contains('eliminada')) return;
+
+  // Se clicou na mesma alternativa que já estava selecionada -> Confirma diretamente!
+  if (indiceSelecionado === indice) {
+    confirmarRespostaFinal();
+    return;
+  }
+
+  // Se clicou em outra alternativa: desmarca a anterior e seleciona a nova
+  limparSelecaoVisual();
+
+  if (timeoutVerificacaoResposta) {
+    clearTimeout(timeoutVerificacaoResposta);
+    timeoutVerificacaoResposta = null;
+  }
+
+  indiceSelecionado = indice;
+  pararCronometro();
+
+  btn.classList.add('selecionado');
+
+  // Atualiza e exibe a barra de confirmação
+  const confirmBar = document.getElementById('confirmBar');
+  if (confirmBar) {
+    const confirmText = document.getElementById('confirmText');
+    if (confirmText) {
+      confirmText.innerHTML = `<strong>"Você está certo da Alternativa ${indice + 1}?"</strong> — Pressione [OK] para confirmar ou escolha outra`;
+    }
+    confirmBar.classList.add('visible');
+    const btnSim = document.getElementById('btnConfirmarSim');
+    if (btnSim) btnSim.focus();
+  }
+
+  falarTexto("Está certo disso?", "audios_voz/frase_esta_certo_disso.mp3");
+}
+
+function cancelarSelecao() {
+  if (timeoutVerificacaoResposta) {
+    clearTimeout(timeoutVerificacaoResposta);
+    timeoutVerificacaoResposta = null;
+  }
+  if (indiceSelecionado === null) return;
+  pararVozNarrador();
+  const prevIdx = indiceSelecionado;
+  limparSelecaoVisual();
+  indiceSelecionado = null;
+  const confirmBar = document.getElementById('confirmBar');
+  if (confirmBar) confirmBar.classList.remove('visible');
+  retomarCronometro();
+  const b = document.getElementById(`ansBtn_${prevIdx}`);
+  if (b) b.focus();
+}
+
+function limparSelecaoVisual() {
+  for (let i = 0; i < 4; i++) {
+    const b = document.getElementById(`ansBtn_${i}`);
+    if (b) b.classList.remove('selecionado');
+  }
+}
+
+function confirmarRespostaFinal() {
+  if (timeoutVerificacaoResposta) {
+    clearTimeout(timeoutVerificacaoResposta);
+    timeoutVerificacaoResposta = null;
+  }
+  if (indiceSelecionado === null || jogoEncerrado) return;
+  const idx = indiceSelecionado;
+  const confirmBar = document.getElementById('confirmBar');
+  if (confirmBar) confirmBar.classList.remove('visible');
+  verificarResposta(idx);
+}
+
+function retomarCronometro() {
+  if (timerId || timerPausado || tempoRestante <= 0) return;
+  timerId = setInterval(() => {
+    try {
+      if (timerPausado) return;
+      tempoRestante--;
+      atualizarDisplayTimer();
+      if (tempoRestante <= 0) {
+        pararCronometro();
+        tempoEsgotado();
+      }
+    } catch (e) {
+      console.warn("Erro no cronometro:", e);
+    }
+  }, 1000);
+}
+
+function verificarResposta(indice) {
+  const correta = perguntaAtual.correta;
+  const btnEscolhido = document.getElementById(`ansBtn_${indice}`);
+  const btnCorreto = document.getElementById(`ansBtn_${correta}`);
+
+  if (indice === correta) {
+    // ACERTOU
+    if (btnEscolhido) btnEscolhido.classList.add('correta');
+    tocarSomCerta();
+    falarTexto("Certa resposta!", "audios_voz/frase_certa_resposta.mp3");
+    exibirFeedback(true);
+  } else {
+    // ERROU
+    if (btnEscolhido) btnEscolhido.classList.add('errada');
+    tocarSomErro();
+    falarTexto("Você errou!", "audios_voz/frase_voce_errou.mp3");
+
+    if (chancesExtrasDisponiveis > 0 && nivelPremio < 9) {
+      // Tem segunda chance: NÃO revela a resposta correta ainda para manter o desafio!
+      exibirFeedback(false, true);
+    } else {
+      // Fim de jogo definitivo: revela a resposta correta em verde
+      if (btnCorreto) btnCorreto.classList.add('correta');
+      exibirFeedback(false, false);
+    }
+  }
+}
+
+
+
+function exibirFeedback(acertou, temSegundaChance = false) {
+
+
+
+  const overlay = document.getElementById('feedbackOverlay');
+
+
+
+  const tit = document.getElementById('feedbackTitle');
+
+
+
+  const msg = document.getElementById('feedbackMsg');
+
+
+
+  const btnAvancar = document.getElementById('btnFeedbackAvancar');
+
+
+
+  const avCerta = document.getElementById('avatarFeedbackCerta');
+
+
+
+  const avErrada = document.getElementById('avatarFeedbackErrada');
+
+
+
+
+
+
+
+  if (acertou) {
+
+
+
+    tit.textContent = "RESPOSTA CERTA!";
+
+
+
+    tit.className = "feedback-title certa";
+
+
+
+    msg.textContent = `Parabéns! Você acertou a pergunta número ${nivelPremio + 1} e garantiu ${formatarPontos(TABELA_PREMIOS[nivelPremio].acertar)}!`;
+
+
+
+    if (avCerta) avCerta.style.display = 'block';
+
+
+
+    if (avErrada) avErrada.style.display = 'none';
+
+
+
+    btnAvancar.textContent = "PRÓXIMA PERGUNTA ▶";
+
+
+
+    btnAvancar.onclick = proximaPergunta;
+
+
+
+  } else {
+
+
+
+    tit.textContent = "RESPOSTA ERRADA!";
+
+
+
+    tit.className = "feedback-title errada";
+
+
+
+    if (avCerta) avCerta.style.display = 'none';
+
+
+
+    if (avErrada) avErrada.style.display = 'block';
+
+
+
+
+
+
+
+    if (temSegundaChance) {
+
+
+
+      msg.textContent = "Que pena, você errou! Mas o Clautec lhe concede 1 SEGUNDA CHANCE para continuar no jogo!";
+
+
+
+      btnAvancar.textContent = "USAR 2ª CHANCE ⚡";
+
+
+
+      btnAvancar.onclick = usarSegundaChance;
+
+
+
+    } else {
+
+
+
+      msg.textContent = "Infelizmente você errou a resposta. Fim de jogo!";
+
+
+
+      btnAvancar.textContent = "VER RESULTADO 🏁";
+
+
+
+      btnAvancar.onclick = concluirComDerrota;
+
+
+
+    }
+
+
+
+  }
+
+
+
+
+
+
+
+  overlay.classList.add('active');
+
+
+
+  btnAvancar.focus();
+
+
+
+}
+
+
+
+
+
+
+
+function proximaPergunta() {
+
+
+
+  fecharTodosModais();
+
+
+
+  pararSomCerta();
+
+
+
+  nivelPremio++;
+
+
+
+  if (nivelPremio >= 10) {
+
+
+
+    concluirComVitoria();
+
+
+
+  } else {
+
+
+
+    carregarPerguntaAtual();
+
+
+
+  }
+
+
+
+}
+
+
+
+
+
+
+
+function avancarAposFeedback() {
+  const btn = document.getElementById('btnFeedbackAvancar');
+  if (btn && typeof btn.onclick === 'function' && btn.onclick !== avancarAposFeedback) {
+    btn.onclick();
+  } else {
+    proximaPergunta();
+  }
+}
+
+function usarSegundaChance() {
+  chancesExtrasDisponiveis--;
+  fecharTodosModais();
+  try { audioErro.pause(); audioErro.currentTime = 0; } catch(e){}
+
+  const idxErrado = indiceSelecionado;
+
+  // 1. Marca a alternativa errada como eliminada e limpa todas as cores
+  for (let i = 0; i < 4; i++) {
+    const b = document.getElementById(`ansBtn_${i}`);
+    if (b) {
+      b.classList.remove('selecionado', 'errada', 'correta');
+      if (i === idxErrado) {
+        b.classList.add('eliminada');
+        b.disabled = true;
+      } else if (!b.classList.contains('eliminada')) {
+        b.disabled = false;
+      }
+    }
+  }
+
+  // 2. Libera para que o jogador possa escolher livremente a nova alternativa
+  indiceSelecionado = null;
+
+  // 3. Reinicia cronômetro e suspense para a 2ª chance
+  iniciarCronometro();
+  tocarSuspense();
+  falarTexto("Você ganhou uma segunda chance! Escolha a alternativa correta!", "audios_voz/frase_segunda_chance.mp3");
+
+  // 4. Foca na primeira alternativa válida disponível
+  const primeiraValida = [0, 1, 2, 3]
+    .map(i => document.getElementById('ansBtn_' + i))
+    .find(el => el && !el.disabled && !el.classList.contains('eliminada'));
+  if (primeiraValida) {
+    primeiraValida.focus();
+  }
+}
+
+
+
+
+
+
+
+function concluirComVitoria() {
+
+
+
+  fecharTodosModais();
+
+
+
+  pararTodosAudios();
+
+
+
+  jogoEncerrado = true;
+
+
+
+  document.getElementById('gameoverIcon').textContent = '🏆';
+
+
+
+  document.getElementById('gameoverTitle').textContent = 'PARABÉNS! CAMPEÃO!';
+
+
+
+  document.getElementById('gameoverMsg').textContent = `Sensacional! Você acertou todas as 10 perguntas e conquistou o prêmio máximo!`;
+
+
+
+  document.getElementById('gameoverPontos').textContent = '1 MILHÃO DE PONTOS';
+
+
+
+  const gm = document.getElementById('gameoverModal');
+
+
+
+  gm.classList.add('active');
+
+
+
+  const gBtn = gm.querySelector('button');
+
+
+
+  if (gBtn) gBtn.focus();
+
+
+
+  tocarSomCerta();
+
+
+
+  falarTexto("Parabéns! Você respondeu tudo e é o novo campeão do Clautec Quiz Master!", "audios_voz/frase_campeao.mp3");
+
+
+
+}
+
+
+
+
+
+
+
+function concluirComDerrota() {
+
+
+
+  fecharTodosModais();
+
+
+
+  pararTodosAudios();
+
+
+
+  jogoEncerrado = true;
+
+
+
+  const escala = TABELA_PREMIOS[nivelPremio];
+
+
+
+  document.getElementById('gameoverIcon').textContent = '❌';
+
+
+
+  document.getElementById('gameoverTitle').textContent = 'FIM DE JOGO';
+
+
+
+  document.getElementById('gameoverMsg').textContent = 'Infelizmente você errou a pergunta.';
+
+
+
+  document.getElementById('gameoverPontos').textContent = escala.errar > 0 ? formatarPontos(escala.errar) : '0 PONTOS';
+
+
+
+  const gm = document.getElementById('gameoverModal');
+
+
+
+  gm.classList.add('active');
+
+
+
+  const gBtn = gm.querySelector('button');
+
+
+
+  if (gBtn) gBtn.focus();
+
+  // Sem voz dissonante na tela de pontuação final
+
+}
+
+
+
+
+
+
+
+function confirmarParada() {
+
+
+
+  fecharTodosModais();
+
+
+
+  pararTodosAudios();
+
+
+
+  jogoEncerrado = true;
+
+
+
+  const escala = TABELA_PREMIOS[nivelPremio];
+
+
+
+  document.getElementById('gameoverIcon').textContent = '🛑';
+
+
+
+  document.getElementById('gameoverTitle').textContent = 'VOCÊ PAROU!';
+
+
+
+  document.getElementById('gameoverMsg').textContent = 'Você decidiu parar e garantiu sua pontuação com segurança.';
+
+
+
+  document.getElementById('gameoverPontos').textContent = formatarPontos(escala.parar);
+
+
+
+  const gm = document.getElementById('gameoverModal');
+
+
+
+  gm.classList.add('active');
+
+
+
+  const gBtn = gm.querySelector('button');
+
+
+
+  if (gBtn) gBtn.focus();
+
+
+
+  falarTexto(`Você parou o jogo e garantiu ${formatarPontos(escala.parar)}!`, "audios_voz/frase_parou.mp3");
+
+
+
+}
+
+
+
+
+
+
+
+// =========================================================================
+
+
+
+// AJUDAS: CARTAS, AVALIADOR, UNIVERSITÁRIOS, PULO, PARAR
+
+
+
+// =========================================================================
+
+
+
+function atualizarBotoesAjuda() {
+
+
+
+  const ehPerguntaMilhao = (nivelPremio >= 9);
+
+
+
+
+
+
+
+  const bCartas = document.getElementById('btnHelpCartas');
+
+
+
+  const bAvaliador = document.getElementById('btnHelpAvaliador');
+
+
+
+  const bUniv = document.getElementById('btnHelpUniv');
+
+
+
+  const bPular = document.getElementById('btnHelpPular');
+
+
+
+
+
+
+
+  if (bCartas) {
+
+
+
+    bCartas.disabled = ehPerguntaMilhao || (ajudas.cartas <= 0);
+
+
+
+    document.getElementById('lblCartas').textContent = ehPerguntaMilhao ? 'BLOQ.' : `CARTAS (${ajudas.cartas}x)`;
+
+
+
+  }
+
+
+
+  if (bAvaliador) {
+
+
+
+    bAvaliador.disabled = ehPerguntaMilhao || (ajudas.avaliador <= 0);
+
+
+
+  }
+
+
+
+  if (bUniv) {
+
+
+
+    bUniv.disabled = ehPerguntaMilhao || (ajudas.universitarios <= 0);
+
+
+
+    document.getElementById('lblUniv').textContent = ehPerguntaMilhao ? 'BLOQ.' : `UNIV. (${ajudas.universitarios}x)`;
+
+
+
+  }
+
+
+
+  if (bPular) {
+
+
+
+    bPular.disabled = ehPerguntaMilhao || (ajudas.pular <= 0);
+
+
+
+    document.getElementById('lblPular').textContent = ehPerguntaMilhao ? 'BLOQ.' : `PULAR (${ajudas.pular}x)`;
+
+
+
+  }
+
+
+
+}
+
+
+
+
+
+
+
+function usarCartas() {
+
+
+
+  if (ajudas.cartas <= 0 || nivelPremio >= 9) return;
+
+
+
+  const m = document.getElementById('modalCartas');
+
+
+
+  m.classList.add('active');
+
+
+
+  const firstBtn = m.querySelector('button');
+
+
+
+  if (firstBtn) firstBtn.focus();
+
+
+
+}
+
+
+
+
+
+
+
+function abrirCarta(num) {
+
+
+
+  ajudas.cartas--;
+
+
+
+  atualizarBotoesAjuda();
+
+
+
+  const eliminacoes = [1, 2, 3, 2];
+
+
+
+  const qtdEliminar = eliminacoes[(num - 1) % 4];
+
+
+
+
+
+
+
+  const correta = perguntaAtual.correta;
+
+
+
+  let erradas = [0, 1, 2, 3].filter(i => i !== correta);
+
+
+
+  erradas = embaralharArray(erradas).slice(0, qtdEliminar);
+
+
+
+
+
+
+
+  erradas.forEach(idx => {
+
+
+
+    const btn = document.getElementById(`ansBtn_${idx}`);
+
+
+
+    if (btn) btn.classList.add('eliminada');
+
+
+
+  });
+
+
+
+
+
+
+
+  fecharTodosModais();
+
+
+
+  falarTexto("As cartas eliminaram alternativas erradas!", "audios_voz/frase_cartas.mp3");
+
+
+
+}
+
+
+
+
+
+
+
+function usarAvaliador() {
+
+
+
+  if (ajudas.avaliador <= 0 || nivelPremio >= 9) return;
+
+
+
+  ajudas.avaliador--;
+
+
+
+  atualizarBotoesAjuda();
+
+
+
+
+
+
+
+  const correta = perguntaAtual.correta;
+
+
+
+  const textoDica = `O Instrutor Clautec avaliou esta questão e recomenda muita atenção à Alternativa ${correta + 1}!`;
+
+
+
+  document.getElementById('msgAvaliador').textContent = textoDica;
+
+
+
+  const m = document.getElementById('modalAvaliador');
+
+
+
+  m.classList.add('active');
+
+
+
+  const btn = m.querySelector('button');
+
+
+
+  if (btn) btn.focus();
+
+
+
+  falarTexto(textoDica);
+
+
+
+}
+
+
+
+
+
+
+
+function usarUniversitarios() {
+
+
+
+  if (ajudas.universitarios <= 0 || nivelPremio >= 9) return;
+
+
+
+  ajudas.universitarios--;
+
+
+
+  atualizarBotoesAjuda();
+
+
+
+
+
+
+
+  const correta = perguntaAtual.correta;
+
+
+
+  const porcentagens = [15, 10, 10, 10];
+
+
+
+  porcentagens[correta] += 55; // Garante a maioria para a correta
+
+
+
+
+
+
+
+  const msg = `Votos dos Universitários:
+
+
+
+` +
+
+
+
+    `• Alt. 1: ${porcentagens[0]}%
+
+
+
+` +
+
+
+
+    `• Alt. 2: ${porcentagens[1]}%
+
+
+
+` +
+
+
+
+    `• Alt. 3: ${porcentagens[2]}%
+
+
+
+` +
+
+
+
+    `• Alt. 4: ${porcentagens[3]}%`;
+
+
+
+
+
+
+
+  document.getElementById('msgUniv').innerText = msg;
+
+
+
+  const m = document.getElementById('modalUniv');
+
+
+
+  m.classList.add('active');
+
+
+
+  const btn = m.querySelector('button');
+
+
+
+  if (btn) btn.focus();
+
+
+
+  falarTexto("Os universitários votaram!", "audios_voz/frase_universitarios.mp3");
+
+
+
+}
+
+
+
+
+
+
+
+function usarPulo() {
+
+
+
+  if (ajudas.pular <= 0 || nivelPremio >= 9) return;
+
+
+
+  document.getElementById('pulosRestantesModal').textContent = ajudas.pular;
+
+
+
+  const m = document.getElementById('modalPulo');
+
+
+
+  m.classList.add('active');
+
+
+
+  const btnYes = m.querySelector('.btn-modal-action.yes') || m.querySelector('button');
+
+
+
+  if (btnYes) btnYes.focus();
+
+
+
+}
+
+
+
+
+
+
+
+function confirmarPulo() {
+
+
+
+  ajudas.pular--;
+
+
+
+  fecharTodosModais();
+
+
+
+  if (listaReservasPartida.length > 0) {
+
+
+
+    listaQuestoesPartida[nivelPremio] = listaReservasPartida.shift();
+
+
+
+  }
+
+
+
+  falarTexto("Você pulou a pergunta!", "audios_voz/frase_pulo.mp3");
+
+
+
+  carregarPerguntaAtual();
+
+
+
+}
+
+
+
+
+
+
+
+function abrirModalParar() {
+
+
+
+  const escala = TABELA_PREMIOS[nivelPremio];
+
+
+
+  document.getElementById('txtPremioPararModal').textContent = formatarPontos(escala.parar);
+
+
+
+  const m = document.getElementById('modalParar');
+
+
+
+  m.classList.add('active');
+
+
+
+  const btnNo = m.querySelector('.btn-modal-action.no') || m.querySelector('button');
+
+
+
+  if (btnNo) btnNo.focus();
+
+
+
+}
+
+
+
+
+
+
+
+function confirmarSaidaAoMenu() {
+
+
+
+  const m = document.getElementById('modalConfirmarSaida');
+
+
+
+  m.classList.add('active');
+
+
+
+  const btnNo = m.querySelector('.btn-modal-action.no') || m.querySelector('button');
+
+
+
+  if (btnNo) btnNo.focus();
+
+
+
+}
+
+
+
+
+
+
+
+function abrirCentralArquivos() {
+
+  pararTodosAudios();
+
+  try {
+
+    sessionStorage.setItem('arquivos_retorno_url', 'avaliacao-tv.html' + window.location.search);
+
+    sessionStorage.setItem('arquivos_retorno_titulo', 'Avaliação Quiz Master');
+
+    sessionStorage.removeItem('arquivos_retorno_topico');
+
+    sessionStorage.removeItem('arquivos_retorno_card');
+
+  } catch(e) {}
+
+  window.location.href = 'arquivos.html';
+
+}
+
+
+
+function obterDestinoRetornoQuiz() {
+  if (window.__QUIZ_RETORNO_URL) return window.__QUIZ_RETORNO_URL;
+  try {
+    const saved = sessionStorage.getItem('quiz_retorno_url');
+    if (saved) return saved;
+  } catch (e) {}
+  return 'menu-curso.html';
+}
+
+function irParaMenuCurso() {
+
+
+
+  pararTodosAudios();
+
+
+
+  window.location.href = obterDestinoRetornoQuiz();
+
+
+
+}
+
+
+
+
+
+
+
+// =========================================================================
+
+
+
+// UTILITÁRIO GERAL DE MODAIS
+
+
+
+// =========================================================================
+
+
+
+function fecharTodosModais() {
+
+
+
+  const confirmBar = document.getElementById('confirmBar');
+  if (confirmBar) confirmBar.classList.remove('visible');
+
+  const overlays = document.querySelectorAll('.modal-overlay, .gameover-modal-overlay, .feedback-overlay');
+
+
+
+  overlays.forEach(el => {
+
+
+
+    el.classList.remove('active');
+
+
+
+  });
+
+
+
+  if (!jogoEncerrado && document.getElementById('startScreen').classList.contains('hidden')) {
+
+
+
+    const b0 = document.querySelector('.answer-btn:not(.eliminada)') || document.getElementById('ansBtn_0');
+
+
+
+    if (b0) b0.focus();
+
+
+
+  }
+
+
+
+}
+
+
+
+
+
+
+
+// =========================================================================
+
+
+
+// CRONÔMETRO
+
+
+
+// =========================================================================
+
+
+
+function iniciarCronometro() {
+
+
+
+  pararCronometro();
+
+
+
+  tempoRestante = 45;
+
+
+
+  timerPausado = false;
+
+
+
+  atualizarDisplayTimer();
+
+
+
+
+
+
+
+  timerId = setInterval(() => {
+    try {
+      if (timerPausado) return;
+      tempoRestante--;
+      atualizarDisplayTimer();
+
+      if (tempoRestante <= 10 && tempoRestante > 0) {
+        tocarSomTempoTick();
+      }
+
+      if (tempoRestante <= 0) {
+        pararCronometro();
+        tempoEsgotado();
+      }
+    } catch (e) {
+      console.warn("Erro no cronometro:", e);
+    }
+  }, 1000);
+
+
+
+}
+
+
+
+
+
+
+
+function pararCronometro() {
+
+
+
+  if (timerId) {
+
+
+
+    clearInterval(timerId);
+
+
+
+    timerId = null;
+
+
+
+  }
+
+
+
+  try { audioTempo.pause(); audioTempo.currentTime = 0; } catch(e){}
+
+
+
+}
+
+
+
+
+
+
+
+function pausarTempoToggle() {
+
+
+
+  timerPausado = !timerPausado;
+
+
+
+  const btn = document.getElementById('btnPausarTop');
+
+
+
+  if (btn) { btn.textContent = timerPausado ? '▶️' : '⏸️'; btn.setAttribute('aria-label', timerPausado ? 'Retomar Cronômetro' : 'Pausar Cronômetro'); btn.title = timerPausado ? 'Retomar Cronômetro' : 'Pausar Cronômetro'; }
+
+
+
+}
+
+
+
+
+
+
+
+function atualizarDisplayTimer() {
+  try {
+    const el = document.getElementById('timerDigital');
+    const box = document.getElementById('timerContainer');
+    if (el) el.textContent = tempoRestante;
+    if (box) {
+      if (tempoRestante <= 10) box.classList.add('alerta');
+      else box.classList.remove('alerta');
+    }
+  } catch (e) {}
+}
+
+
+
+
+
+
+
+function tempoEsgotado() {
+
+
+
+  falarTexto("Tempo esgotado!", "audios_voz/frase_tempo_esgotado.mp3");
+
+
+
+  concluirComDerrota();
+
+
+
+}
+
+
+
+
+
+
+
+// =========================================================================
+
+
+
+// ÁUDIOS E NARRADOR
+
+
+
+// =========================================================================
+
+
+
+function alternarSom() {
+
+
+
+  somAtivo = !somAtivo;
+
+
+
+  const btn = document.getElementById('btnSomTop');
+
+
+
+  if (btn) { btn.textContent = somAtivo ? '🔊' : '🔇'; btn.setAttribute('aria-label', somAtivo ? 'Som Ativado' : 'Som Mudo'); btn.title = somAtivo ? 'Som Ativado' : 'Som Mudo'; }
+
+
+
+  if (!somAtivo) pararTodosAudios();
+
+
+
+}
+
+
+
+
+
+
+
+function alternarVoz() {
+
+
+
+  vozAtiva = !vozAtiva;
+
+
+
+  const btn = document.getElementById('btnVozTop');
+
+
+
+  if (btn) btn.textContent = vozAtiva ? '🎙️ Voz' : '🤐 Sem Voz';
+
+
+
+  if (!vozAtiva) pararVozNarrador();
+
+
+
+}
+
+
+
+
+
+
+
+function tocarSuspense() {
+
+
+
+  if (!somAtivo) return;
+
+
+
+  try {
+
+
+
+    audioSuspense.volume = 0.25;
+
+
+
+    audioSuspense.play().catch(() => {});
+
+
+
+  } catch(e){}
+
+
+
+}
+
+
+
+
+
+
+
+function pararSuspense() {
+
+
+
+  try { audioSuspense.pause(); audioSuspense.currentTime = 0; } catch(e){}
+
+
+
+}
+
+
+
+
+
+
+
+function tocarSomCerta() {
+
+
+
+  if (!somAtivo) return;
+
+
+
+  pararSuspense();
+
+
+
+  try {
+
+
+
+    audioCerta.currentTime = 0;
+
+
+
+    audioCerta.volume = 0.85;
+
+
+
+    audioCerta.play().catch(() => {});
+
+
+
+  } catch(e){}
+
+
+
+}
+
+
+
+
+
+
+
+function pararSomCerta() {
+
+
+
+  try { audioCerta.pause(); audioCerta.currentTime = 0; } catch(e){}
+
+
+
+}
+
+
+
+
+
+
+
+function tocarSomErro() {
+
+
+
+  if (!somAtivo) return;
+
+
+
+  pararSuspense();
+
+
+
+  try {
+
+
+
+    audioErro.currentTime = 0;
+
+
+
+    audioErro.volume = 0.85;
+
+
+
+    audioErro.play().catch(() => {});
+
+
+
+  } catch(e){}
+
+
+
+}
+
+
+
+
+
+
+
+function tocarSomTempoTick() {
+
+
+
+  if (!somAtivo) return;
+
+
+
+  try {
+
+
+
+    audioTempo.currentTime = 0;
+
+
+
+    audioTempo.volume = 0.5;
+
+
+
+    audioTempo.play().catch(() => {});
+
+
+
+  } catch(e){}
+
+
+
+}
+
+
+
+
+
+
+
+let ttsWatchdogTimer = null;
+let ttsDelayTimer = null;
+let vozesCarregadas = [];
+
+function carregarVozesDisponiveis() {
+  if (!('speechSynthesis' in window)) return [];
+  try {
+    vozesCarregadas = window.speechSynthesis.getVoices() || [];
+  } catch (e) {
+    vozesCarregadas = [];
+  }
+  return vozesCarregadas;
+}
+
+if ('speechSynthesis' in window) {
+  carregarVozesDisponiveis();
+  if (typeof window.speechSynthesis.onvoiceschanged !== 'undefined') {
+    window.speechSynthesis.onvoiceschanged = carregarVozesDisponiveis;
+  }
+}
+
+function obterVozPtBr() {
+  const lista = vozesCarregadas.length ? vozesCarregadas : carregarVozesDisponiveis();
+  if (!lista || lista.length === 0) return null;
+  const vozesPt = lista.filter(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+  if (vozesPt.length === 0) return null;
+
+  // 1ª Prioridade: Antonio (ex: Microsoft Antonio, pt-BR-AntonioNeural)
+  const vozAntonio = vozesPt.find(v => /antonio/i.test(v.name));
+  if (vozAntonio) return vozAntonio;
+
+  // 2ª Prioridade: Daniel (ex: Microsoft Daniel)
+  const vozDaniel = vozesPt.find(v => /daniel/i.test(v.name));
+  if (vozDaniel) return vozDaniel;
+
+  // 3ª Prioridade (Fallback Técnico): voz padrão pt-BR do sistema (sem preferência por vozes femininas)
+  return vozesPt.find(v => v.lang.toLowerCase().replace('_', '-') === 'pt-br') || vozesPt[0];
+}
+
+function restaurarVolumeSuspense() {
+  if (ttsWatchdogTimer) {
+    clearTimeout(ttsWatchdogTimer);
+    ttsWatchdogTimer = null;
+  }
+  if (audioSuspense && !audioSuspense.paused) {
+    audioSuspense.volume = 0.25;
+  }
+}
+
+function falarTexto(texto, audioUrl = null) {
+  if (!vozAtiva) return;
+  pararVozNarrador();
+
+  if (audioSuspense && !audioSuspense.paused) {
+    audioSuspense.volume = 0.08;
+  }
+
+  if (!window.CLAUTEC_MOBILE && audioUrl && audioVoz) {
+    audioVoz.onended = restaurarVolumeSuspense;
+    audioVoz.onerror = () => falarWebSpeech(texto);
+    audioVoz.src = audioUrl;
+    audioVoz.play().catch(() => {
+      falarWebSpeech(texto);
+    });
+  } else {
+    falarWebSpeech(texto);
+  }
+}
+
+
+
+
+
+
+
+function normalizarTextoParaFala(texto) {
+
+
+
+  if (!texto) return '';
+
+
+
+  let t = texto;
+
+
+
+  // Substitui sequências de sublinhados por pausa suave para NUNCA falar 'underline'
+
+
+
+  t = t.replace(/_{2,}/g, ' ... ');
+
+
+
+  t = t.replace(/_/g, '');
+
+
+
+  // Corrige pronúncia de Complete para Complete a frase
+
+
+
+  t = t.replace(/^\s*Complete\s*:\s*/i, 'Complete a frase: ');
+
+
+
+  t = t.replace(/["']/g, '');
+
+
+
+  return t.replace(/\s+/g, ' ').trim();
+
+
+
+}
+
+
+
+
+
+
+
+function aplicarDicionarioFoneticoJs(texto) {
+
+
+
+      if (!texto) return '';
+
+
+
+      let t = String(texto);
+
+
+
+      t = t.replace(/_{2,}/g, ' ... ').replace(/_/g, '');
+
+
+
+      t = t.replace(/^\s*Complete\s*:\s*/i, 'Preencha a frase: ');
+
+
+
+      t = t.replace(/\bComplete\s+a\s+frase\b/gi, 'Preencha a frase');
+
+
+
+      t = t.replace(/\bComplete\s+a\s+lacuna\b/gi, 'Preencha a lacuna');
+
+
+
+      t = t.replace(/\bComplete\b/gi, 'Preencha');
+
+
+
+      t = t.replace(/\bV\s*=\s*R\s*\*\s*I\b/g, 'V igual a R vezes I');
+
+
+
+      t = t.replace(/\bV\s*=\s*R\s*\/\s*I\b/g, 'V igual a R dividido por I');
+
+
+
+      t = t.replace(/\bV\s*=\s*I\s*\/\s*R\b/g, 'V igual a I dividido por R');
+
+
+
+      t = t.replace(/\bV\s*=\s*R\s*\+\s*I\b/g, 'V igual a R mais I');
+
+
+
+      t = t.replace(/\bP\s*=\s*V\s*\*\s*I\b/g, 'P igual a V vezes I');
+
+
+
+      t = t.replace(/\bDPS\b/g, 'D. P. S.');
+
+
+
+      t = t.replace(/\bDR\b/g, 'D. R.');
+
+
+
+      t = t.replace(/\bIDR\b/g, 'I. D. R.');
+
+
+
+      t = t.replace(/\bDDR\b/g, 'D. D. R.');
+
+
+
+      t = t.replace(/\bDTM\b/g, 'D. T. M.');
+
+
+
+      t = t.replace(/\bQDC\b/g, 'Q. D. C.');
+
+
+
+      t = t.replace(/\bDDP\b/g, 'D. D. P.');
+
+
+
+      t = t.replace(/\bMEI\b/g, 'M. E. I.');
+
+
+
+      t = t.replace(/\bCNPJ\b/g, 'C. N. P. J.');
+
+
+
+      t = t.replace(/\bCCMEI\b/g, 'C. C. M. E. I.');
+
+
+
+      t = t.replace(/\bCNAE\b/g, 'C. N. A. E.');
+
+
+
+      t = t.replace(/\bCPF\b/g, 'C. P. F.');
+
+
+
+      t = t.replace(/\bRG\b/g, 'R. G.');
+
+
+
+      t = t.replace(/\bIBGE\b/g, 'I. B. G. E.');
+
+
+
+      t = t.replace(/\bINSS\b/g, 'I. N. S. S.');
+
+
+
+      t = t.replace(/\bCLT\b/g, 'C. L. T.');
+
+
+
+      t = t.replace(/\bEPI\b/g, 'E. P. I.');
+
+
+
+      t = t.replace(/\bEPC\b/g, 'E. P. C.');
+
+
+
+      t = t.replace(/\bRPM\b/g, 'R. P. M.');
+
+
+
+      t = t.replace(/\bPCB\b/g, 'P. C. B.');
+
+
+
+      t = t.replace(/\bPEA\b/g, 'P. E. A.');
+
+
+
+      t = t.replace(/\b4\s*Ps\b/g, 'quatro Pês');
+
+
+
+      t = t.replace(/\bNBR\s*5410\b/gi, 'N. B. R. cinquenta e quatro dez');
+
+
+
+      t = t.replace(/\bNR-?10\b/gi, 'N. R. dez');
+
+
+
+      t = t.replace(/\bNR-?6\b/gi, 'N. R. seis');
+
+
+
+      t = t.replace(/\bNR-?12\b/gi, 'N. R. doze');
+
+
+
+      t = t.replace(/\bNR-?35\b/gi, 'N. R. trinta e cinco');
+
+
+
+      t = t.replace(/\bNR-?(\d+)\b/gi, 'N. R. $1');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*mm[²2]\b/g, '$1 milímetros quadrados');
+
+
+
+      t = t.replace(/\bmm[²2]\b/g, 'milímetros quadrados');
+
+
+
+      t = t.replace(/\bOhm\s*\([ΩΩ]\)/g, 'Ohm');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*k[ΩΩ]/gi, '$1 quilo-ohms ');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*[ΩΩ]/g, '$1 ohms ');
+
+
+
+      t = t.replace(/[ΩΩ]/g, ' ohms ');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*[µu]F\b/g, '$1 microfarads');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*Hz\b/g, '$1 Hertz');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*VCA\b/g, '$1 Volts de corrente alternada');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*VCC\b/g, '$1 Volts de corrente contínua');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*kVA\b/g, '$1 quilovolt-ampères');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*k[Ww]\b/g, '$1 quilowatts');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*k[Vv]\b/g, '$1 quilovolts');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*V\b/g, '$1 Volts');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*W\b/g, '$1 Watts');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*A\b/g, '$1 Ampères');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*mA\b/g, '$1 miliampères');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*cv\b/g, '$1 cavalos vapor');
+
+
+
+      t = t.replace(/(\d+[\d,.]*)\s*HP\b/g, '$1 H. P.');
+
+
+
+      return t.replace(/["']/g, '').replace(/\s+/g, ' ').trim();
+
+
+
+    }
+
+
+
+
+
+
+
+function falarWebSpeech(texto) {
+  if (!vozAtiva || !texto) {
+    restaurarVolumeSuspense();
+    return;
+  }
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    restaurarVolumeSuspense();
+    return;
+  }
+
+  try {
+    window.speechSynthesis.cancel();
+  } catch (e) {
+    restaurarVolumeSuspense();
+    return;
+  }
+
+  const textoPronto = aplicarDicionarioFoneticoJs(normalizarTextoParaFala(texto));
+  if (!textoPronto) {
+    restaurarVolumeSuspense();
+    return;
+  }
+
+  // Watchdog: garante que o volume do suspense volte mesmo se a Smart TV travar o evento onend do TTS
+  const tempoMaximoMs = Math.min(18000, Math.max(3500, textoPronto.length * 95));
+  if (ttsWatchdogTimer) clearTimeout(ttsWatchdogTimer);
+  ttsWatchdogTimer = setTimeout(restaurarVolumeSuspense, tempoMaximoMs);
+
+  // Pequeno atraso após cancel() evita bug clássico de fila travada no Android WebView
+  if (ttsDelayTimer) clearTimeout(ttsDelayTimer);
+  ttsDelayTimer = setTimeout(() => {
+    try {
+      const u = new SpeechSynthesisUtterance(textoPronto);
+      const vozPt = obterVozPtBr();
+      if (vozPt) {
+        u.voice = vozPt;
+        const isAntonioOuDaniel = vozPt.name && /antonio|daniel/i.test(vozPt.name);
+        u.pitch = isAntonioOuDaniel ? 1.0 : 0.92;
+      } else {
+        u.pitch = 0.92;
+      }
+      u.lang = 'pt-BR';
+      u.rate = 1.05;
+      u.onend = restaurarVolumeSuspense;
+      u.onerror = restaurarVolumeSuspense;
+      window.speechSynthesis.speak(u);
+    } catch (e) {
+      restaurarVolumeSuspense();
+    }
+  }, 45);
+}
+
+function falarPergunta() {
+  if (!vozAtiva || !perguntaAtual) return;
+  pararVozNarrador();
+
+  if (audioSuspense && !audioSuspense.paused) {
+    audioSuspense.volume = 0.08;
+  }
+
+  const numDegrau = nivelPremio + 1;
+  const introAudioUrl = `audios_voz/intro_nivel_${numDegrau}.mp3`;
+  const enunAudioUrl = perguntaAtual.audioEnunciado || null;
+
+  const tocarEnunciado = () => {
+    if (!vozAtiva || !perguntaAtual) {
+      restaurarVolumeSuspense();
+      return;
+    }
+    if (!window.CLAUTEC_MOBILE && enunAudioUrl && audioVoz) {
+      audioVoz.onended = restaurarVolumeSuspense;
+      audioVoz.onerror = () => falarWebSpeech(perguntaAtual.pergunta);
+      audioVoz.src = enunAudioUrl;
+      audioVoz.play().catch(() => falarWebSpeech(perguntaAtual.pergunta));
+    } else {
+      falarWebSpeech(perguntaAtual.pergunta);
+    }
+  };
+
+  if (!window.CLAUTEC_MOBILE && audioVoz) {
+    audioVoz.onended = tocarEnunciado;
+    audioVoz.onerror = tocarEnunciado;
+    audioVoz.src = introAudioUrl;
+    audioVoz.play().catch(tocarEnunciado);
+  } else {
+    tocarEnunciado();
+  }
+}
+
+function pararVozNarrador() {
+  if (ttsDelayTimer) {
+    clearTimeout(ttsDelayTimer);
+    ttsDelayTimer = null;
+  }
+  if (ttsWatchdogTimer) {
+    clearTimeout(ttsWatchdogTimer);
+    ttsWatchdogTimer = null;
+  }
+  try {
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  } catch (e) {}
+  try {
+    if (!window.CLAUTEC_MOBILE && audioVoz) {
+      audioVoz.onended = null;
+      audioVoz.onerror = null;
+      audioVoz.pause();
+    }
+  } catch (e) {}
+}
+
+function pararTodosAudios() {
+  if (timeoutVerificacaoResposta) {
+    clearTimeout(timeoutVerificacaoResposta);
+    timeoutVerificacaoResposta = null;
+  }
+  pararSuspense();
+  pararSomCerta();
+  try { audioErro.pause(); } catch(e){}
+  try { audioTempo.pause(); } catch(e){}
+  pararVozNarrador();
+}
+
+
+
+
+
+
+
+function desbloquearAudioBrowser() {
+
+
+
+  try {
+
+
+
+    audioSuspense.play().then(() => audioSuspense.pause()).catch(() => {});
+
+
+
+  } catch(e){}
+
+
+
+}
+
+
+
+
+
+
+
+// =========================================================================
+
+
+
+// NAVEGAÇÃO COMPLETA PELO CONTROLE REMOTO DA TV (D-PAD / SETAS E OK)
+
+
+
+// =========================================================================
+
+
+
+function voltar() {
+  const modalAtivo = document.querySelector('.modal-overlay.active, .feedback-overlay.active, .gameover-modal-overlay.active');
+  if (modalAtivo) {
+    if (modalAtivo.id === 'feedbackOverlay') {
+      const btnAv = document.getElementById('btnFeedbackAvancar');
+      if (btnAv) btnAv.click();
+    } else if (modalAtivo.id === 'gameoverModal') {
+      abrirSeletorAulas();
+    } else {
+      fecharTodosModais();
+    }
+    return true;
+  }
+
+  if (document.getElementById('startScreen').classList.contains('hidden')) {
+    confirmarSaidaAoMenu();
+    return true;
+  }
+
+  window.location.href = obterDestinoRetornoQuiz();
+  return true;
+}
+
+document.onkeydown = function(e) {
+  const k = e.key;
+  const code = e.keyCode;
+  const isBack = (k === 'Escape' || k === 'Backspace' || k === 'GoBack' || code === 27 || code === 8 || code === 4);
+  const isOk = (k === 'Enter' || k === ' ' || k === 'Select' || k === 'Ok' || code === 13 || code === 23 || code === 66);
+
+  // 1. SE HOUVER ALGUM MODAL ABERTO (Feedback, GameOver, Cartas, Pulo, Parar, Avaliador, Univ, Saída)
+  const modalAtivo = document.querySelector('.modal-overlay.active, .feedback-overlay.active, .gameover-modal-overlay.active');
+  if (modalAtivo) {
+    if (isBack) {
+      e.preventDefault();
+      if (modalAtivo.id === 'feedbackOverlay') {
+        const btnAv = document.getElementById('btnFeedbackAvancar');
+        if (btnAv) btnAv.click();
+      } else if (modalAtivo.id === 'gameoverModal') {
+        abrirSeletorAulas();
+      } else {
+        fecharTodosModais();
+      }
+      return;
+    }
+
+    // TECLA OK DENTRO DO MODAL (DPAD_CENTER 23, ENTER 13/66)
+    if (isOk) {
+      e.preventDefault();
+      const activeBtn = document.activeElement;
+      if (activeBtn && typeof activeBtn.click === 'function' && modalAtivo.contains(activeBtn)) {
+        activeBtn.click();
+      } else {
+        const firstBtn = modalAtivo.querySelector('button:not(:disabled)');
+        if (firstBtn) firstBtn.click();
+      }
+      return;
+    }
+
+    const modalBtns = Array.from(modalAtivo.querySelectorAll('button:not(:disabled)'));
+    if (modalBtns.length > 0) {
+      const mIdx = modalBtns.indexOf(document.activeElement);
+      if (k === 'ArrowRight' || k === 'ArrowDown') {
+        e.preventDefault();
+        const nextM = (mIdx === -1 || mIdx >= modalBtns.length - 1) ? 0 : mIdx + 1;
+        modalBtns[nextM].focus();
+        return;
+      } else if (k === 'ArrowLeft' || k === 'ArrowUp') {
+        e.preventDefault();
+        const prevM = (mIdx <= 0) ? modalBtns.length - 1 : mIdx - 1;
+        modalBtns[prevM].focus();
+        return;
+      }
+    }
+    return;
+  }
+
+  // 2. TECLA VOLTAR FORA DE MODAIS (SE HOUVER RESPOSTA SELECIONADA, CANCELA A SELEÇÃO)
+  if (isBack) {
+    e.preventDefault();
+    if (indiceSelecionado !== null) {
+      cancelarSelecao();
+      return;
+    }
+    voltar();
+    return;
+  }
+
+  // 2A. TECLA OK (KEYCODE 13, 23 DPAD_CENTER, 66 ENTER) EM QUALQUER ELEMENTO FORA DE MODAIS
+  if (isOk) {
+    const confirmBar = document.getElementById('confirmBar');
+    if (confirmBar && confirmBar.classList.contains('visible') && indiceSelecionado !== null) {
+      e.preventDefault();
+      const active = document.activeElement;
+      if (active && active.id === 'btnConfirmarMudar') {
+        cancelarSelecao();
+      } else {
+        confirmarRespostaFinal();
+      }
+      return;
+    }
+    const active = document.activeElement;
+    if (active && active !== document.body && active !== document.documentElement) {
+      const btn = active.closest('button, a, [role="button"]') || (typeof active.click === 'function' ? active : null);
+      if (btn && typeof btn.click === 'function') {
+        e.preventDefault();
+        btn.click();
+        return;
+      }
+    }
+  }
+
+  // 3. SELETOR DE AULAS INICIAL (12 cards + botão Menu Principal)
+  if (!document.getElementById('startScreen').classList.contains('hidden')) {
+    const botoes = Array.from(document.querySelectorAll('.quiz-selector-grid .btn-select-aula'));
+    const btnVoltarStart = document.querySelector('.btn-start-voltar');
+    const active = document.activeElement;
+    const targetCard = active ? (active.closest('.btn-select-aula, .btn-start-voltar') || active) : null;
+    const idx = targetCard ? botoes.indexOf(targetCard) : -1;
+
+    // Ação da tecla OK na tela de seleção de avaliação
+    if (isOk) {
+      e.preventDefault();
+      if (targetCard && typeof targetCard.click === 'function' && targetCard !== document.body) {
+        targetCard.click();
+      } else if (botoes.length > 0) {
+        botoes[0].focus();
+        botoes[0].click();
+      }
+      return;
+    }
+
+    if (targetCard === btnVoltarStart || active === btnVoltarStart) {
+
+
+
+      if (k === 'ArrowUp' || k === 'ArrowLeft') {
+
+
+
+        e.preventDefault();
+
+
+
+        botoes[8].focus();
+
+
+
+      } else if (k === 'ArrowRight') {
+
+
+
+        e.preventDefault();
+
+
+
+        botoes[11].focus();
+
+
+
+      } else if (k === 'ArrowDown') {
+
+
+
+        e.preventDefault();
+
+
+
+        botoes[0].focus();
+
+
+
+      }
+
+
+
+      return;
+
+
+
+    }
+
+
+
+
+
+
+
+    if (k === 'ArrowRight') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (idx === botoes.length - 1 && btnVoltarStart) btnVoltarStart.focus();
+
+
+
+      else {
+
+
+
+        const prox = (idx === -1 || idx >= botoes.length - 1) ? 0 : idx + 1;
+
+
+
+        botoes[prox].focus();
+
+
+
+      }
+
+
+
+      return;
+
+
+
+    } else if (k === 'ArrowLeft') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (idx === 0 && btnVoltarStart) btnVoltarStart.focus();
+
+
+
+      else {
+
+
+
+        const ant = (idx <= 0) ? botoes.length - 1 : idx - 1;
+
+
+
+        botoes[ant].focus();
+
+
+
+      }
+
+
+
+      return;
+
+
+
+    } else if (k === 'ArrowDown') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (idx !== -1) {
+
+
+
+        if (idx + 4 < botoes.length) {
+
+
+
+          botoes[idx + 4].focus();
+
+
+
+        } else if (btnVoltarStart) {
+
+
+
+          btnVoltarStart.focus();
+
+
+
+        } else {
+
+
+
+          botoes[idx % 4].focus();
+
+
+
+        }
+
+
+
+      } else {
+
+
+
+        botoes[0].focus();
+
+
+
+      }
+
+
+
+      return;
+
+
+
+    } else if (k === 'ArrowUp') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (idx !== -1) {
+
+
+
+        if (idx - 4 >= 0) {
+
+
+
+          botoes[idx - 4].focus();
+
+
+
+        } else if (btnVoltarStart) {
+
+
+
+          btnVoltarStart.focus();
+
+
+
+        } else {
+
+
+
+          botoes[Math.min(botoes.length - 1, idx + 8)].focus();
+
+
+
+        }
+
+
+
+      } else {
+
+
+
+        botoes[0].focus();
+
+
+
+      }
+
+
+
+      return;
+
+
+
+    }
+
+
+
+    return;
+
+
+
+  }
+
+
+
+
+
+
+
+  const idAtivo = document.activeElement ? document.activeElement.id : '';
+
+  // Atalhos de teclado direto: 1, 2, 3, 4 para escolher ou mudar a alternativa
+  if (!jogoEncerrado && document.getElementById('startScreen').classList.contains('hidden')) {
+    if (['1', '2', '3', '4'].includes(k)) {
+      e.preventDefault();
+      selecionarAlternativa(parseInt(k) - 1);
+      return;
+    }
+  }
+
+  // Se o foco estiver nos botões da barra de confirmação
+  if (idAtivo === 'btnConfirmarSim' || idAtivo === 'btnConfirmarMudar') {
+    if (k === 'ArrowRight' || k === 'ArrowLeft') {
+      e.preventDefault();
+      const outro = (idAtivo === 'btnConfirmarSim') ? document.getElementById('btnConfirmarMudar') : document.getElementById('btnConfirmarSim');
+      if (outro) outro.focus();
+      return;
+    } else if (k === 'ArrowDown') {
+      e.preventDefault();
+      const targetAns = document.getElementById(`ansBtn_${indiceSelecionado !== null ? indiceSelecionado : 0}`);
+      if (targetAns) targetAns.focus();
+      return;
+    } else if (k === 'ArrowUp') {
+      e.preventDefault();
+      const topBtn = document.getElementById('clautec-top-widget') || document.getElementById('btnMenuCursoTop');
+      if (topBtn) topBtn.focus();
+      return;
+    }
+  }
+
+  // 4. NAVEGAÇÃO DURANTE A PARTIDA (Topo <-> 4 Alternativas <-> Ajudas Ativas)
+
+
+
+// idAtivo ja declarado acima
+
+
+
+  const topBtns = ['clautec-top-widget', 'btnSomTop', 'btnVozTop', 'btnPausarTop', 'btnArquivosTop', 'btnMenuCursoTop'].map(id => document.getElementById(id)).filter(Boolean);
+
+
+
+  const ansBtns = [0, 1, 2, 3].map(i => document.getElementById('ansBtn_' + i)).filter(el => el && !el.disabled && !el.classList.contains('eliminada'));
+
+
+
+  const helpBtns = ['btnHelpCartas', 'btnHelpAvaliador', 'btnHelpUniv', 'btnHelpPular', 'btnHelpParar'].map(id => document.getElementById(id)).filter(el => el && !el.disabled);
+
+
+
+
+
+
+
+  const focarAltValida = (preferencias) => {
+
+
+
+    for (const i of preferencias) {
+
+
+
+      const b = document.getElementById('ansBtn_' + i);
+
+
+
+      if (b && !b.disabled && !b.classList.contains('eliminada')) {
+
+
+
+        b.focus();
+
+
+
+        return true;
+
+
+
+      }
+
+
+
+    }
+
+
+
+    if (ansBtns.length > 0) { ansBtns[0].focus(); return true; }
+
+
+
+    return false;
+
+
+
+  };
+
+
+
+
+
+
+
+  // A) SE O FOCO ESTIVER NAS ALTERNATIVAS (1 -> 2 -> 3 -> 4 -> AJUDAS)
+
+
+
+  if (idAtivo.startsWith('ansBtn_')) {
+
+
+
+    const idx = parseInt(idAtivo.split('_')[1]);
+
+
+
+    if (k === 'ArrowRight') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (idx === 0) focarAltValida([1, 2, 3]);
+
+
+
+      else if (idx === 1) focarAltValida([2, 3, 0]);
+
+
+
+      else if (idx === 2) focarAltValida([3, 0, 1]);
+
+
+
+      else if (idx === 3) {
+
+
+
+        if (helpBtns.length > 0) helpBtns[0].focus();
+
+
+
+        else focarAltValida([0, 1, 2]);
+
+
+
+      }
+
+
+
+    } else if (k === 'ArrowLeft') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (idx === 3) focarAltValida([2, 1, 0]);
+
+
+
+      else if (idx === 2) focarAltValida([1, 0, 3]);
+
+
+
+      else if (idx === 1) focarAltValida([0, 2, 3]);
+
+
+
+      else if (idx === 0) {
+
+
+
+        if (topBtns.length > 0) topBtns[topBtns.length - 1].focus();
+
+
+
+        else focarAltValida([3, 2, 1]);
+
+
+
+      }
+
+
+
+    } else if (k === 'ArrowDown') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (idx === 0) {
+
+
+
+        if (!focarAltValida([2, 3])) { if (helpBtns.length > 0) helpBtns[0].focus(); }
+
+
+
+      } else if (idx === 1) {
+
+
+
+        if (!focarAltValida([3, 2])) { if (helpBtns.length > 0) helpBtns[0].focus(); }
+
+
+
+      } else {
+
+
+
+        if (helpBtns.length > 0) helpBtns[0].focus();
+
+
+
+      }
+
+
+
+    } else if (k === 'ArrowUp') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (idx === 2) {
+
+
+
+        if (!focarAltValida([0, 1])) { if (topBtns.length > 0) topBtns[topBtns.length - 1].focus(); }
+
+
+
+      } else if (idx === 3) {
+
+
+
+        if (!focarAltValida([1, 0])) { if (topBtns.length > 0) topBtns[topBtns.length - 1].focus(); }
+
+
+
+      } else {
+
+
+
+        if (topBtns.length > 0) topBtns[topBtns.length - 1].focus();
+
+
+
+      }
+
+
+
+    }
+
+
+
+    return;
+
+
+
+  }
+
+
+
+
+
+
+
+  // B) SE O FOCO ESTIVER NOS BOTÕES DE AJUDA INFERIORES
+
+
+
+  if (idAtivo.startsWith('btnHelp')) {
+
+
+
+    const curIdx = helpBtns.indexOf(document.activeElement);
+
+
+
+    if (k === 'ArrowRight') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (curIdx >= 0 && curIdx < helpBtns.length - 1) helpBtns[curIdx + 1].focus();
+
+
+
+      else if (topBtns.length > 0) topBtns[0].focus();
+
+
+
+    } else if (k === 'ArrowLeft') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (curIdx > 0) helpBtns[curIdx - 1].focus();
+
+
+
+      else focarAltValida([3, 2, 1, 0]);
+
+
+
+    } else if (k === 'ArrowUp') {
+
+
+
+      e.preventDefault();
+
+
+
+      focarAltValida([2, 3, 0, 1]);
+
+
+
+    } else if (k === 'ArrowDown') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (topBtns.length > 0) topBtns[0].focus();
+
+
+
+    }
+
+
+
+    return;
+
+
+
+  }
+
+
+
+
+
+
+
+  // C) SE O FOCO ESTIVER NA BARRA DE TOPO (Som, Voz, Pausar, Menu do Curso)
+
+
+
+  if (topBtns.includes(document.activeElement)) {
+
+
+
+    const tIdx = topBtns.indexOf(document.activeElement);
+
+
+
+    if (k === 'ArrowRight') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (tIdx < topBtns.length - 1) topBtns[tIdx + 1].focus();
+
+
+
+      else focarAltValida([0, 1, 2, 3]);
+
+
+
+    } else if (k === 'ArrowLeft') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (tIdx > 0) topBtns[tIdx - 1].focus();
+
+
+
+      else if (helpBtns.length > 0) helpBtns[helpBtns.length - 1].focus();
+
+
+
+    } else if (k === 'ArrowDown') {
+
+
+
+      e.preventDefault();
+
+
+
+      focarAltValida([0, 1, 2, 3]);
+
+
+
+    } else if (k === 'ArrowUp') {
+
+
+
+      e.preventDefault();
+
+
+
+      if (helpBtns.length > 0) helpBtns[0].focus();
+
+
+
+    }
+
+
+
+    return;
+
+
+
+  }
+
+
+
+
+
+
+
+  // D) FALLBACK SE NENHUM BOTÃO ESTIVER FOCADO
+
+
+
+  if (['ArrowRight', 'ArrowLeft', 'ArrowUp', 'ArrowDown'].includes(k)) {
+
+
+
+    e.preventDefault();
+
+
+
+    focarAltValida([0, 1, 2, 3]);
+
+
+
+  }
+
+
+
+};
+
+
+
+</script>
+
+
+
+  <script src="relogio_cronometro.js"></script>
+</body>
+
+
+
+</html>

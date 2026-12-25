@@ -1,0 +1,592 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 6: Diagnóstico I — Não Liga & Não Enche (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="aulas-base.css">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body>
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 6 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 6 — DIAGNÓSTICO I: NÃO LIGA E NÃO ENCHE</div>
+        <div class="aula-sub-main">Instrutor: Claudio • Árvore Lógica de Raciocínio Diagnóstico: "Não Liga" & "Liga Mas Não Enche"</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='avaliacao-tv.html?aula=6'">🏆 AVALIAÇÃO DA AULA 6</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO (2 COLUNAS: MENU LATERAL + SLIDE AMPLO) -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+      <!-- Itens gerados via JavaScript (aulas-engine.js) -->
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h50 (50 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Animação / Simulador Interativo">
+              <span class="btn-simulador-icon">⚙️</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Máquina de Lavar</div>
+              </div>
+              <span class="pill-shortcut">[S]</span>
+            </button>
+                        <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Supervisão Pedagógica (Instituto Maria da Hora / SPS) — Abrir Apostila Oficial" tabindex="0">
+              <span class="btn-apostila-icon">🏛️</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">SUPERVISÃO SPS</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Apostila Oficial</div>
+              </div>
+              <span class="pill-shortcut">[A]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro para o Aluno</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Menu</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots">
+      <!-- Pontos gerados via JS -->
+    </div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila Oficial</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='avaliacao-tv.html?aula=6'">🏆 Avaliação da Aula 6</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Oficial Clautec</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Oficial">
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA OFICIAL (SPS / MARIA DA HORA) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">🏛️</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Oficial SPS / Instituto Maria da Hora</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 1 / 46</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [ESC / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="" alt="Página da Apostila Oficial SPS" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <!-- Coluna da Foto do Ponto (exibida automaticamente quando houver foto) -->
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <!-- Coluna da Explicação Técnica -->
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">👤</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              ⚙️ Abrir Animação da Máquina [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 6 -->
+<script>
+    const AULA_CONFIG = {
+    "numero": 6,
+    "id": "aula-6.html",
+    "titulo": "AULA 6 — DIAGNÓSTICO I: NÃO LIGA E NÃO ENCHE",
+    "subtitulo": "Instrutor: Claudio • Árvore Lógica de Raciocínio Diagnóstico: 'Não Liga' & 'Liga Mas Não Enche'",
+    "cargaHoraria": "8 HORAS",
+    "simuladorPadrao": "defeito-nao-liga.html",
+    "pastaImagensItens": null
+};
+
+  const topicos = [
+    {
+        "id": 0,
+        "periodo": "manha",
+        "numero": 1,
+        "titulo": "1. Diagrama Elétrico Geral como Guia Diagnóstico (Modelo BWJ09)",
+        "subtitulo": "Mapeamento das Linhas de Alimentação, Comum e Saídas de Potência nos Conectores",
+        "horario": "⏱️ 08h00 às 08h50 (50 min)",
+        "paginaApostila": "Página 29",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚡",
+                "title": "Fio Comum de Referência (Azul)",
+                "text": "O condutor azul atua como neutro/comum geral para todos os atuadores. Ao realizar testes lógicos no chicote, uma das pontas do multímetro sempre é referenciada no azul."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔌",
+                "title": "Mapeamento dos Sensores (PRS/Tampa)",
+                "text": "O borne PRS recebe o sinal de comutação do pressostato e o conector da tampa traz o intertravamento. Sem esses sinais de entrada, a placa inibe as etapas do ciclo."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔄",
+                "title": "Saídas Chaveadas de Potência (BOM/MTH)",
+                "text": "Os bornes BOM (bomba/atuador) e MTH/MAH (motor nos dois sentidos) recebem tensão comandada por triacs. O técnico mapeia essas saídas para isolar a falha em minutos."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛡️",
+                "title": "Proteção de Aterramento e Carcaça",
+                "text": "O condutor verde interliga o chassi ao pino de terra da tomada. Testar o chassi elimina o risco de fuga de corrente antes de iniciar os testes sob tensão."
+            }
+        ],
+        "dicaInstrutor": "Use o diagrama como mapa de atalho: em vez de desmontar a máquina inteira, faça as medições de teste direto nos conectores da placa superior. O fio azul é a sua referência de Neutro geral!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Diagrama BWJ09)"
+    },
+    {
+        "id": 1,
+        "periodo": "manha",
+        "numero": 2,
+        "titulo": "2. Árvore Lógica de Diagnóstico: O Sintoma \"Não Liga\"",
+        "subtitulo": "A Sequência Exata de Eliminação de Defeitos na Casa do Cliente em 3 Etapas",
+        "horario": "⏱️ 08h50 às 09h40 (50 min)",
+        "paginaApostila": "Página 29",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔍",
+                "title": "Princípio diagnóstico do Técnico",
+                "text": "Painel totalmente apagado, sem bips e sem resposta aos botões. Nunca troque a placa por palpite: siga rigorosamente a ordem da tomada para a placa."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🚪",
+                "title": "O Fator 40% (Falha Externa)",
+                "text": "Mais de 40% dos chamados de 'não liga' são problemas na tomada do cliente, disjuntores desarmados ou mau contato no plugue residencial."
+            },
+            {
+                "tipo": "success",
+                "icon": "📋",
+                "title": "A Sequência Oficial em 3 Passos",
+                "text": "Passo 1: Validar tensão real na tomada sob carga. Passo 2: Testar integridade do chicote do cabo de força. Passo 3: Medir tensão na entrada AC da placa."
+            },
+            {
+                "tipo": "normal",
+                "icon": "💡",
+                "title": "Regra Anti-Erro de Bancada",
+                "text": "Seguir essa árvore elimina diagnósticos errados, preserva a reputação do técnico e evita compras inúteis de placas que não estavam com defeito."
+            }
+        ],
+        "dicaInstrutor": "Antes de pegar a chave canhão para abrir o console, pergunte ao cliente se o disjuntor desarmou ou se outro aparelho funciona na mesma tomada. Comece sempre do mais simples para o mais complexo!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Não Liga: Roteiro)"
+    },
+    {
+        "id": 2,
+        "periodo": "manha",
+        "numero": 3,
+        "titulo": "3. Raciocínio Diagnóstico: Validação da Rede Elétrica Externa",
+        "subtitulo": "Detecção de Tensão Fantasma, Queda de Tensão sob Carga e Bornes Frouxos",
+        "horario": "⏱️ 10h00 às 10h50 (50 min)",
+        "paginaApostila": "Página 30",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚡",
+                "title": "O Perigo da Tensão Fantasma",
+                "text": "Tomadas antigas com bornes soltos podem marcar 220V no multímetro em vazio, mas no milissegundo em que a carga tenta ligar, a voltagem cai a zero."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔌",
+                "title": "Teste Rápido com Carga no Ponto",
+                "text": "Ligue um aparelho de consumo conhecido (secador ou lâmpada de teste) na tomada do cliente para confirmar se a rede sustenta corrente com estabilidade."
+            },
+            {
+                "tipo": "success",
+                "icon": "📊",
+                "title": "Fuga ou Perda de Neutro Residencial",
+                "text": "Neutro interrompido no quadro de disjuntores pode injetar retorno de outra fase ou subtensão severa, impedindo o circuito da lavadora de inicializar."
+            },
+            {
+                "tipo": "normal",
+                "icon": "⚠️",
+                "title": "Comunicação Transparente com o Cliente",
+                "text": "Constatada falha na tomada da residência, informe o cliente com clareza antes de abrir a máquina. O problema é predial e não do eletrodoméstico."
+            }
+        ],
+        "dicaInstrutor": "Tomadas antigas com terminais oxidados marcam 220V em repouso, mas quando a máquina exige corrente para armar a fonte, a voltagem desmorona para zero. Valide a tomada sob carga!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Teste 1: Tomada)"
+    },
+    {
+        "id": 3,
+        "periodo": "manha",
+        "numero": 4,
+        "titulo": "4. Raciocínio Diagnóstico: Rastreamento do Cabo de Força e Filtro",
+        "subtitulo": "Identificação de Condutor Partido por Roedores, Dobras no Gabinete e Proteção",
+        "horario": "⏱️ 10h50 às 11h40 (50 min)",
+        "paginaApostila": "Página 30",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "📌",
+                "title": "Mapeamento dos Pontos Críticos",
+                "text": "Condutores costumam se romper na saída do plugue injetado ou no passa-fio de borracha na entrada traseira do chassi devido a prensas contra a parede."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🐭",
+                "title": "Fios Mastigados por Roedores",
+                "text": "Na parte inferior traseira, ratos frequentemente roem o chicote principal. Uma inspeção visual com lanterna no trajeto do cabo poupa desmontagens desnecessárias."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚡",
+                "title": "Rastreio Rápido de Fase e Neutro",
+                "text": "Verifique a continuidade de cada pino do plugue até os terminais de entrada da máquina. Se um dos pinos não conduzir sinal, o cabo está fraturado internamente."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛡️",
+                "title": "Filtro de Linha RFI Aberto",
+                "text": "Em modelos que possuem filtro antiparasita (filtro RFI na entrada), picos de raio podem queimar o fusível interno do filtro, barrando a passagem da rede."
+            }
+        ],
+        "dicaInstrutor": "Mexa e estique o cabo de força enquanto faz o teste: rompimentos de cobre na curva da tomada ou na entrada do passa-fio do gabinete costumam falhar de forma intermitente!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Teste 2: Cabo)"
+    },
+    {
+        "id": 4,
+        "periodo": "manha",
+        "numero": 5,
+        "titulo": "5. Raciocínio Diagnóstico: Decisão Crítica de Placa Inoperante",
+        "subtitulo": "Validação nos Bornes AC1 e AC2 e Critérios Irrefutáveis para Troca da Placa",
+        "horario": "⏱️ 11h40 às 12h00 (20 min)",
+        "paginaApostila": "Página 30",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔌",
+                "title": "Confirmação de Chegada de Energia",
+                "text": "Com a máquina conectada, meça a presença da tensão nominal cravada diretamente nos terminais AC1 e AC2 na placa de controle."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔥",
+                "title": "Inspeção de Fusível e Varistor",
+                "text": "Se há tensão nos bornes mas a placa não dá sinal, o varistor explodiu por descarga atmosférica ou o fusor térmico da fonte chaveada abriu."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚡",
+                "title": "Ausência das Tensões DC Baixas (5V/12V)",
+                "text": "A queima do circuito oscilador primário (CI LNK/TNY) impede a criação dos 5V que alimentam o microcontrolador e os LEDs do painel."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛠️",
+                "title": "Veredito Seguro e Troca da Placa",
+                "text": "Energia chega aos bornes AC da placa e o painel permanece inerte? O diagnóstico de placa queimada é 100% irrefutável. Proceda à substituição."
+            }
+        ],
+        "dicaInstrutor": "Se a tensão de 220V/127V estiver cravada nos bornes AC1 e AC2 e nada acender, não tem dúvida: a fonte interna da placa queimou e ela precisa ser trocada!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Teste 3: Placa)"
+    },
+    {
+        "id": 5,
+        "periodo": "tarde",
+        "numero": 6,
+        "titulo": "6. Árvore Lógica de Diagnóstico: \"Liga Mas Não Enche\"",
+        "subtitulo": "Fluxograma diagnóstico de Eliminação: Rede de Água, Filtros, Sensores e Válvula",
+        "horario": "⏱️ 13h00 às 13h50 (50 min)",
+        "paginaApostila": "Página 31",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "💧",
+                "title": "A Lógica de Liberação de Água",
+                "text": "Ao pressionar Início, o microcontrolador faz a checagem de segurança (tampa fechada e nível vazio) para só então disparar o triac da válvula solenoide."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📋",
+                "title": "As 4 Causas Raiz em Cascata",
+                "text": "1. Falha hidráulica externa (registro fechado/filtro entupido). 2. Sensor de tampa aberto. 3. Pressostato travado em cheio. 4. Bobina aberta ou triac da placa."
+            },
+            {
+                "tipo": "success",
+                "icon": "⏱️",
+                "title": "Evitando Condenar Peças Boas",
+                "text": "Mais de 50% dos casos de lavadora que não enche são resolvidos sem trocar nenhuma peça: apenas limpando a telinha de entrada ou alinhando o ímã da porta."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🧠",
+                "title": "raciocínio diagnóstico Objetivo",
+                "text": "O bom técnico não chuta peças: ele testa cada elo da cadeia na ordem exata e descobre a causa raiz em menos de 10 minutos de atendimento."
+            }
+        ],
+        "dicaInstrutor": "Se a máquina liga o painel mas não entra água, siga o caminho da água e do sinal elétrico na ordem: torneira e filtro -> sensor de tampa -> pressostato -> saída da placa para a válvula!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Não Enche: Diagnóstico)"
+    },
+    {
+        "id": 6,
+        "periodo": "tarde",
+        "numero": 7,
+        "titulo": "7. Raciocínio Diagnóstico: Falha Hidráulica Externa vs Falha na Válvula",
+        "subtitulo": "Diagnóstico Rápido por Escuta Magnética, Filtro Obstruído e Válvula Queimada",
+        "horario": "⏱️ 13h50 às 14h40 (50 min)",
+        "paginaApostila": "Página 31",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "👂",
+                "title": "Escuta do Zumbido Magnético",
+                "text": "Encoste o ouvido no console: se a válvula faz o zumbido típico de energização ('hummm') mas não entra água, a elétrica está perfeita e a falha é hidráulica."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🏖️",
+                "title": "Telinha de Filtro Saturada de Areia",
+                "text": "Obras na rede pública jogam areia e barro na tubulação, entupindo a telinha de náilon da válvula. Retire com alicate de bico e lave na pia."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚡",
+                "title": "Ausência Total de Zumbido",
+                "text": "Se a válvula fica em silêncio absoluto ao dar partida no ciclo, o enrolamento da bobina pode ter rompido ou a placa não está enviando sinal de tensão."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🚰",
+                "title": "Pressão Mínima de Rede da Concessionária",
+                "text": "Lavadoras exigem pressão mínima de água para vencer a mola do diafragma da válvula. Caixas d'água muito baixas sem pressurizador impedem o fluxo."
+            }
+        ],
+        "dicaInstrutor": "Aproxime o ouvido da válvula de entrada: se ela emitir aquele zumbido magnético contínuo ('hummm') mas não passar água, o problema é puramente hidráulico (torneira fechada ou filtro entupido de areia)!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Teste Válvula)"
+    },
+    {
+        "id": 7,
+        "periodo": "tarde",
+        "numero": 8,
+        "titulo": "8. Raciocínio Diagnóstico: O Sensor de Tampa Travando o Enchimento",
+        "subtitulo": "Por Que Modelos Modernos Bloqueiam a Água e Como Descartar a Trava sem Abrir Tudo",
+        "horario": "⏱️ 15h00 às 15h50 (50 min)",
+        "paginaApostila": "Página 32",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🚪",
+                "title": "Intertravamento de Segurança Atual",
+                "text": "Nas lavadoras modernas com placa microcontrolada, se a tampa móvel estiver aberta ou desregulada, o ciclo não inicia e a válvula não é energizada."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🧲",
+                "title": "Ímã da Aba Plástica Deslocado",
+                "text": "Em Brastemp e Consul, o ímã embutido no bico plástico da tampa cai ou enferruja. A tampa fecha fisicamente, mas o sensor magnético não recebe campo."
+            },
+            {
+                "tipo": "success",
+                "icon": "📟",
+                "title": "Códigos de Alerta no Visor",
+                "text": "Se o painel piscar LEDs em padrão de alerta ou exibir código como 'dE' / 'dL', a placa está avisando expressamente que o erro é na tampa."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔍",
+                "title": "Checagem Rápida no Conector Superior",
+                "text": "Acesse os dois fios do sensor no conector do console e valide se o contato fecha ao fechar a porta, descartando o componente antes de mexer na válvula."
+            }
+        ],
+        "dicaInstrutor": "Em lavadoras modernas com sensor magnético reed switch, a válvula só abre se a placa receber sinal de tampa fechada! Antes de culpar a válvula, feche bem a tampa e teste o sensor!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Tensão na Válvula)"
+    },
+    {
+        "id": 8,
+        "periodo": "tarde",
+        "numero": 9,
+        "titulo": "9. Raciocínio Diagnóstico: Pressostato Travado em Sinal de Cheio",
+        "subtitulo": "Como o Sensor de Nível Congelado Inibe a Válvula de Encher e Engana o Técnico",
+        "horario": "⏱️ 15h50 às 16h30 (40 min)",
+        "paginaApostila": "Página 32",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🎈",
+                "title": "A Armadilha do Tanque Falsamente Cheio",
+                "text": "Se o diafragma do pressostato travar mecanicamente na posição de nível cheio, a placa eletrônica entende que já há água no tanque e não liga a válvula."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔄",
+                "title": "Sintoma da Máquina que Tenta Bater a Seco",
+                "text": "Sinal clássico de pressostato travado: ao apertar Início, a máquina nem tenta encher e já parte direto para o motor agitar a seco sem nenhuma água dentro!"
+            },
+            {
+                "tipo": "success",
+                "icon": "🌬️",
+                "title": "Teste Rápido de Alívio Pneumático",
+                "text": "Desconecte a mangueirinha transparente na ponta do pressostato: se a válvula começar a encher imediatamente após a despressurização, o defeito é na câmara de ar."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛠️",
+                "title": "Limpeza da Almofada de Ar",
+                "text": "Sabão e amaciante secam e formam uma crosta impermeável no bico inferior do tanque, retendo pressão de ar mesmo após esvaziar a lavadora."
+            }
+        ],
+        "dicaInstrutor": "Se a lavadora está com o tanque totalmente vazio mas já tenta agitar ou recusa ligar a válvula, solte a mangueirinha do pressostato: se a válvula abrir na hora, o pressostato estava com ar preso!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Sensor da Tampa)"
+    },
+    {
+        "id": 9,
+        "periodo": "tarde",
+        "numero": 10,
+        "titulo": "10. Raciocínio Diagnóstico: Confirmação de Falha do Triac na Placa",
+        "subtitulo": "Como Isolar se a Placa Não Envia o Sinal para a Válvula e Fechar o Orçamento",
+        "horario": "⏱️ 16h30 às 17h00 (30 min)",
+        "paginaApostila": "Página 33",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚡",
+                "title": "Validação de Tensão de Comando em Carga",
+                "text": "Com tampa fechada e pressostato em nível vazio, verifique se a placa entrega os 127V/220V no borne de saída da válvula solenoide (V1)."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔥",
+                "title": "Queima do Triac de Disparo da Válvula",
+                "text": "Se a bobina da válvula sofreu um curto anterior, ela queima o semicondutor Triac correspondente na placa de potência, deixando a saída permanentemente em 0V."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔍",
+                "title": "Isolamento Conclusivo da Causa Raiz",
+                "text": "Se a válvula tem bobina boa, tampa fecha e pressostato comuta, mas não sai tensão do borne V1 da placa, o defeito está 100% comprovado na placa."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🏆",
+                "title": "Apresentação Segura do Laudo ao Cliente",
+                "text": "Explique com clareza ao cliente: a bobina da válvula operou em sobrecorrente e abriu o chaveador da placa. Apresente o orçamento com segurança total."
+            }
+        ],
+        "dicaInstrutor": "Sensores OK, tampa fechada, pressostato em nível vazio e mesmo assim não sai tensão no terminal V1 da placa? A saída de válvula da placa de potência queimou. Placa condenada com autoridade!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 12 e 16 (Pressostato de Nível)"
+    }
+];
+</script>
+<script src="aulas-engine.js"></script>
+<script src="relogio_cronometro.js"></script>
+<script src="calculadora_global.js"></script>
+</body>
+</html>

@@ -1,0 +1,592 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 7: Diagnóstico II — Transborda & Não Agita (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="aulas-base.css">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body>
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 7 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 7 — DIAGNÓSTICO II: TRANSBORDAMENTO E NÃO AGITA</div>
+        <div class="aula-sub-main">Instrutor: Claudio • Árvore Lógica de Raciocínio Diagnóstico: "Transborda" & "Enche Mas Não Agita"</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='avaliacao-tv.html?aula=7'">🏆 AVALIAÇÃO DA AULA 7</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO (2 COLUNAS: MENU LATERAL + SLIDE AMPLO) -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+      <!-- Itens gerados via JavaScript (aulas-engine.js) -->
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h50 (50 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Animação / Simulador Interativo">
+              <span class="btn-simulador-icon">⚙️</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Máquina de Lavar</div>
+              </div>
+              <span class="pill-shortcut">[S]</span>
+            </button>
+                        <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Supervisão Pedagógica (Instituto Maria da Hora / SPS) — Abrir Apostila Oficial" tabindex="0">
+              <span class="btn-apostila-icon">🏛️</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">SUPERVISÃO SPS</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Apostila Oficial</div>
+              </div>
+              <span class="pill-shortcut">[A]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro para o Aluno</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Menu</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots">
+      <!-- Pontos gerados via JS -->
+    </div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila Oficial</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='avaliacao-tv.html?aula=7'">🏆 Avaliação da Aula 7</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Oficial Clautec</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Oficial">
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA OFICIAL (SPS / MARIA DA HORA) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">🏛️</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Oficial SPS / Instituto Maria da Hora</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 1 / 46</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [ESC / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="" alt="Página da Apostila Oficial SPS" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <!-- Coluna da Foto do Ponto (exibida automaticamente quando houver foto) -->
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <!-- Coluna da Explicação Técnica -->
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">👤</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              ⚙️ Abrir Animação da Máquina [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 7 -->
+<script>
+    const AULA_CONFIG = {
+    "numero": 7,
+    "id": "aula-7.html",
+    "titulo": "AULA 7 — DIAGNÓSTICO II: TRANSBORDAMENTO E NÃO AGITA",
+    "subtitulo": "Instrutor: Claudio • Árvore Lógica de Raciocínio Diagnóstico: 'Transborda' & 'Enche Mas Não Agita'",
+    "cargaHoraria": "8 HORAS",
+    "simuladorPadrao": "defeito-transbordando.html",
+    "pastaImagensItens": null
+};
+
+  const topicos = [
+    {
+        "id": 0,
+        "periodo": "manha",
+        "numero": 1,
+        "titulo": "1. Árvore Lógica: Transbordamento (Válvula Mecânica vs Falha de Nível)",
+        "subtitulo": "O Teste Divisor de Águas na Tomada e Raciocínio Diagnóstico Imediato",
+        "horario": "⏱️ 08h00 às 08h50 (50 min)",
+        "paginaApostila": "Página 34",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🌊",
+                "title": "O Perigo Crítico de Inundação",
+                "text": "A máquina continua enchendo indefinidamente além do nível máximo selecionado, transbordando pelo gabinete com risco grave de curto e choque elétrico."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔌",
+                "title": "O Teste Infalível do Plugue na Tomada",
+                "text": "Com a água jorrando e torneira aberta, retire o plugue da tomada. Esse ato simples divide o defeito em dois ramos diagnósticos instantâneos."
+            },
+            {
+                "tipo": "success",
+                "icon": "🛑",
+                "title": "Ramo 1: Água Continua Entrando sem Energia",
+                "text": "Se ao puxar da tomada a água continuar jorrando para o cesto, o defeito é 100% mecânico na válvula solenoide (haste/diafragma travado aberto)."
+            },
+            {
+                "tipo": "normal",
+                "icon": "⚡",
+                "title": "Ramo 2: Água Corta na Hora",
+                "text": "Se a água cessar imediatamente ao desligar da tomada, a válvula mecanicamente veda e a falha está no sistema de controle de nível (pressostato ou placa)."
+            }
+        ],
+        "dicaInstrutor": "Máquina transbordando? Puxe o plugue da tomada com a torneira aberta! Se a água continuar entrando, a válvula travou mecanicamente aberta. Se a água parar no mesmo instante, o defeito é na linha do pressostato ou na placa!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Transbordamento)"
+    },
+    {
+        "id": 1,
+        "periodo": "manha",
+        "numero": 2,
+        "titulo": "2. Raciocínio Diagnóstico: Almofada de Ar e Câmara de Pressão",
+        "subtitulo": "Entupimento por Sabão Empedrado, Desobstrução e Rastreio da Coluna de Ar",
+        "horario": "⏱️ 08h50 às 09h40 (50 min)",
+        "paginaApostila": "Página 34",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🧼",
+                "title": "A Causa Nº 1 de Transbordamento em Campo",
+                "text": "Em mais de 70% dos chamados de máquina transbordando, o pressostato elétrico está perfeito. O defeito é apenas sabão empedrado tampando a câmara de ar."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🧱",
+                "title": "Bloqueio do Bico no Fundo do Tanque",
+                "text": "Resíduos acumulados de sabão em pó e amaciante concentrado vedam a entrada de ar. A água sobe no cesto, mas o ar não sobe até o sensor de nível."
+            },
+            {
+                "tipo": "success",
+                "icon": "🛠️",
+                "title": "Técnica de Desobstrução Clautec",
+                "text": "Desconecte a mangueira inferior, desobstrua o bico plástico com arame flexível e sopre vigorosamente até ouvir o borbulhar livre no fundo do tanque."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🧴",
+                "title": "Prevenção de Retornos em Garantia",
+                "text": "Sempre realize uma lavagem preventiva com água quente na câmara de nível ao concluir o atendimento para garantir fluxo de ar desimpedido."
+            }
+        ],
+        "dicaInstrutor": "Em 70% dos casos de transbordamento, o pressostato está perfeito e o defeito é apenas sabão empedrado na almofada de ar no fundo do tanque! Desobstrua o bico e economize a peça do cliente!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Mangueira Pressostato)"
+    },
+    {
+        "id": 2,
+        "periodo": "manha",
+        "numero": 3,
+        "titulo": "3. Raciocínio Diagnóstico: Microfuros na Mangueira e Perda de Pressão",
+        "subtitulo": "Fissuras por Atrito no Gabinete, Envelhecimento do Silicone e Conexões Frouxas",
+        "horario": "⏱️ 10h00 às 10h50 (50 min)",
+        "paginaApostila": "Página 35",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🩺",
+                "title": "O Efeito da Vibração Contínua",
+                "text": "Durante as agitações e centrifugações pesadas, a mangueirinha transparente de silicone raspa na quina metálica da chapa interna do gabinete."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔍",
+                "title": "Microfuros Imperceptíveis a Olho Nu",
+                "text": "O atrito cria uma fissura microscópica por onde a coluna de ar comprimido escapa bem lentamente. O nível de água sobe além da conta e alaga a casa."
+            },
+            {
+                "tipo": "success",
+                "icon": "🎈",
+                "title": "Teste de Retenção sob Pressão",
+                "text": "Assopre suavemente pela mangueira até o pressostato armar e dobre o silicone por 30 segundos: se a lâmina desarmar sozinha, há microfuro no circuito."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔒",
+                "title": "Substituição e Roteamento Correto",
+                "text": "Ao trocar a mangueira de nível, use abraçadeiras de pressão nas extremidades e prenda o silicone nas presilhas plásticas do chassi longe das quinas."
+            }
+        ],
+        "dicaInstrutor": "A mangueira do pressostato raspa na lata da máquina durante a agitação e cria um furo invisível. O ar vaza bem devagar, o nível sobe além da conta e a máquina transborda. Inspecione esticando a borracha sob boa luz!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Pressostato Bancada)"
+    },
+    {
+        "id": 3,
+        "periodo": "manha",
+        "numero": 4,
+        "titulo": "4. Raciocínio Diagnóstico: Válvula Mecânica Travada Aberta",
+        "subtitulo": "Contaminação por Sedimentos, Fadiga de Mola e Desgaste do Diafragma",
+        "horario": "⏱️ 10h50 às 11h40 (50 min)",
+        "paginaApostila": "Página 35",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🚰",
+                "title": "Mecanismo Interno de Fechamento",
+                "text": "A válvula depende do assentamento hermético do diafragma de borracha empurrado pelo êmbolo de aço inox sob a ação da mola cônica interna."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🏖️",
+                "title": "Invasão de Partículas na Sede de Vedação",
+                "text": "Grãos de areia ou partículas minerais que ultrapassam o filtro se alojam na sede do diafragma, impedindo a vedação mecânica mesmo sem corrente elétrica."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔩",
+                "title": "Fadiga da Mola Cônica de Retorno",
+                "text": "Com anos de trabalho, a mola interna perde a têmpera mecânica ou oxida, não exercendo pressão suficiente para empurrar o êmbolo após o desligamento."
+            },
+            {
+                "tipo": "normal",
+                "icon": "❌",
+                "title": "Proibição de Recondicionamento",
+                "text": "Nunca tente desmontar ou lixar o diafragma de uma válvula solenoide com passagem direta: a dilatação com água quente fará vazar novamente. Troque a peça."
+            }
+        ],
+        "dicaInstrutor": "Tirou o plugue da tomada e a água continua enchendo o cesto com torneira aberta? É 100% mecânico na válvula! Economize tempo e troque a peça por uma nova!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Válvula Travada Aberta)"
+    },
+    {
+        "id": 4,
+        "periodo": "manha",
+        "numero": 5,
+        "titulo": "5. Raciocínio Diagnóstico: Triac de Válvula em Curto na Placa",
+        "subtitulo": "Quando a Placa Continua Energizando a Bobina Mesmo com Sinal de Nível Cheio",
+        "horario": "⏱️ 11h40 às 12h00 (20 min)",
+        "paginaApostila": "Página 35",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "💥",
+                "title": "O Fenômeno do Semicondutor em Curto",
+                "text": "Descargas elétricas e sobretensões na rede podem fundir o semicondutor Triac que comuta a válvula na placa, fazendo-o conduzir 220V/127V direto sem controle."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🎈",
+                "title": "Comutação de Nível Confirmada",
+                "text": "O pressostato atinge o nível programado, estala perfeitamente e fecha o contato elétrico de nível cheio, mas a água continua entrando sem parar."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔍",
+                "title": "Rastreio no Terminal V1 da Placa",
+                "text": "Desconecte o conector de sinal: se o contato do pressostato informa nível cheio e a placa insiste em mandar 220V/127V contínuos para a válvula, a placa falhou."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🧠",
+                "title": "Substituição Segura da Placa",
+                "text": "Comprove o Triac em curto antes de substituir a placa para ter 100% de segurança de que a placa nova não será danificada pela bobina da válvula."
+            }
+        ],
+        "dicaInstrutor": "Se o pressostato dá o clique, a mangueira está perfeita e o multímetro mostra sinal chegando na placa, mas a válvula não corta: o Triac da placa está em curto! Troque a placa de potência.",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Sinal para Placa/Triac)"
+    },
+    {
+        "id": 5,
+        "periodo": "tarde",
+        "numero": 6,
+        "titulo": "6. Árvore Lógica: \"Enche Mas Não Agita\" (Raciocínio Diagnóstico)",
+        "subtitulo": "A Grande Bifurcação: Silêncio Absoluto vs Motor Zumbindo Embaixo",
+        "horario": "⏱️ 13h00 às 13h50 (50 min)",
+        "paginaApostila": "Página 36",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔄",
+                "title": "O Ponto de Transição do Ciclo",
+                "text": "A lavadora atinge o nível de água selecionado, a válvula desliga com sucesso, mas o motor não começa o movimento alternado de vai-e-vem da agitação."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔇",
+                "title": "Ramo 1: Silêncio Absoluto",
+                "text": "Não se ouve ruído algum na base. Indica interrupção no circuito de segurança (sensor de tampa aberto), protetor térmico desarmado ou ausência de sinal da placa."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔊",
+                "title": "Ramo 2: Zumbido Característico ('Hummm')",
+                "text": "O motor emite ronco de esforço. A placa enviou energia com sucesso, mas o motor não tem torque para partir (capacitor fraco) ou o conjunto está travado."
+            },
+            {
+                "tipo": "normal",
+                "icon": "⏱️",
+                "title": "Eliminação Rápida em Campo",
+                "text": "Essa simples diferenciação auditiva poupa o técnico de testar componentes que estão comprovadamente sãos, acelerando a identificação da causa raiz."
+            }
+        ],
+        "dicaInstrutor": "Encheu, cortou a água e não fez nada? Preste atenção no ruído: se ficou no silêncio total, o circuito está aberto (tampa ou placa). Se faz 'hummm' embaixo, a energia chegou mas o motor está sem força ou travado!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Não Agita: Diagnóstico)"
+    },
+    {
+        "id": 6,
+        "periodo": "tarde",
+        "numero": 7,
+        "titulo": "7. Ramo 1 (Silêncio): Sensor de Tampa e Interrupção de Força",
+        "subtitulo": "Por Que a Tampa Desregulada Bloqueia a Lavagem e Como Isolar no Conector",
+        "horario": "⏱️ 13h50 às 14h40 (50 min)",
+        "paginaApostila": "Página 36",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🛡️",
+                "title": "Interrupção Obrigatória de Segurança",
+                "text": "Normas técnicas exigem que a agitação seja imediatamente paralisada caso a tampa móvel seja levantada, prevenindo lesões graves nas mãos do usuário."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🧲",
+                "title": "Tampa Frouxa ou Empenada",
+                "text": "Frequentemente a tampa está fechada, mas por folga nas dobradiças plásticas o ímã fica distante do sensor reed switch, deixando o circuito elétrico aberto."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔍",
+                "title": "Diagnóstico sem Desmontar a Base",
+                "text": "Meça a continuidade nos bornes do sensor direto no chicote superior: se a chave não fechar contato com tampa abaixada, sane a trava antes de mexer no motor."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛠️",
+                "title": "Ajuste e Troca do Sensor",
+                "text": "Substitua a micro-chave com contatos queimados ou recoloque o ímã de neodímio em sua sede original para reabilitar o ciclo de agitação instantaneamente."
+            }
+        ],
+        "dicaInstrutor": "Muitos técnicos desmontam o motor à toa, e era só a tampa que estava frouxa e não encostava o ímã no sensor! Verifique a tampa antes de tudo!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Sensor da Tampa)"
+    },
+    {
+        "id": 7,
+        "periodo": "tarde",
+        "numero": 8,
+        "titulo": "8. Ramo 2 (Zumbido): Capacitor Fraco vs Cesto Mecânico Travado",
+        "subtitulo": "Diferenciação Clínica entre Falha de Torque e Bloqueio Mecânico por Objetos",
+        "horario": "⏱️ 15h00 às 15h50 (50 min)",
+        "paginaApostila": "Página 37",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔋",
+                "title": "O Sintoma de Capacitor Desvalorizado",
+                "text": "O capacitor fornece o torque de arranque essencial para tirar a carga pesada de roupa da inércia. Se a capacitância cair (ex: de 15µF para 4µF), o motor só zune."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔄",
+                "title": "O Teste Prático do Impulso na Polia",
+                "text": "Com a máquina desligada da tomada, gire o agitador com a mão: se girar leve e livre, o motor não tem torque elétrico de partida (suspeita total de capacitor)."
+            },
+            {
+                "tipo": "success",
+                "icon": "🛑",
+                "title": "Travamento Mecânico por Corpos Estranhos",
+                "text": "Se o agitador estiver duro como pedra, peças de roupa (meias, calcinhas) ou moedas desceram pelo vão do cesto e engriparam o conjunto no fundo do tanque."
+            },
+            {
+                "tipo": "normal",
+                "icon": "⚠️",
+                "title": "Sobreaquecimento e Protetor Térmico",
+                "text": "Motor que fica roncando travado esquenta rapidamente e abre o protetor térmico bimetálico interno por segurança. Deixe esfriar para concluir o teste."
+            }
+        ],
+        "dicaInstrutor": "Se o motor ronca e você dá um empurrãozinho na polia com a mão e ele começa a rodar, a culpa é 100% do capacitor fraco! Troque por um novo de 15µF e resolva o conserto em 10 minutos.",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Bobinas do Motor)"
+    },
+    {
+        "id": 8,
+        "periodo": "tarde",
+        "numero": 9,
+        "titulo": "9. Raciocínio Diagnóstico: Falhas Mecânicas de Acoplamento na Agitação",
+        "subtitulo": "Correia Patinando, Estrias do Agitador Gastas e Falha de Transmissão de Torque",
+        "horario": "⏱️ 15h50 às 16h40 (50 min)",
+        "paginaApostila": "Página 37",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚙️",
+                "title": "Motor Gira mas Agitador Não Bate",
+                "text": "Se você ouve o motor girando normalmente com força lá embaixo, mas a água dentro do tanque fica imóvel, a falha está no acoplamento mecânico."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔄",
+                "title": "Correia Partida, Frouxa ou Engordurada",
+                "text": "Vazamento de água ou óleo do retentor espirra graxa na polia do motor. A correia desliza sobre a pista lisa sem transmitir rotação para a transmissão."
+            },
+            {
+                "tipo": "success",
+                "icon": "🌀",
+                "title": "Estrias Plásticas do Agitador Arredondadas",
+                "text": "O eixo central de aço oscila nos dois sentidos, mas o encaixe estriado de plástico da base do agitador espanou por excesso de peso, girando em falso."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔩",
+                "title": "Quebra Interna da Caixa Planetária",
+                "text": "Dentes quebrados nas engrenagens planetárias da transmissão impedem a redução de torque necessária para mover a água pesada com roupas."
+            }
+        ],
+        "dicaInstrutor": "Se o motor ronca embaixo ou gira livre mas o agitador não mexe a água, olhe primeiro a correia e depois as estrias do agitador: peça plástica espanada roda em falso no eixo de ferro!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Capacitor Permanente)"
+    },
+    {
+        "id": 9,
+        "periodo": "tarde",
+        "numero": 10,
+        "titulo": "10. Raciocínio Diagnóstico: Falha nos Triacs de Reversão da Placa",
+        "subtitulo": "Identificação de Placa que Bate Apenas para um Lado ou Não Manda Pulsos de Agitação",
+        "horario": "⏱️ 16h40 às 17h00 (20 min)",
+        "paginaApostila": "Página 38",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚡",
+                "title": "O Papel dos Triacs de Reversão",
+                "text": "A placa possui dois semicondutores Triacs dedicados ao motor: um dispara o sentido horário e o outro dispara o sentido anti-horário em pulsos de 1 segundo."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🌀",
+                "title": "Sintoma da Máquina que Gira Só para um Lado",
+                "text": "Se a lavadora apenas gira para um lado contínuo em vez de fazer o vai-e-vem, um dos Triacs de reversão queimou aberto na placa de potência."
+            },
+            {
+                "tipo": "success",
+                "icon": "📊",
+                "title": "Conferência dos Pulsos Alternados",
+                "text": "Meça a saída alternada entre Comum e pino Horário, depois Comum e pino Anti-horário: a tensão deve pulsar ciclicamente em cada pino a cada inversão."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🏆",
+                "title": "Conclusão Confiável sem Dúvidas",
+                "text": "Motor testado bom e fiação íntegra, mas sem pulsos saindo dos bornes da placa: o defeito reside indiscutivelmente nos circuitos de chaveamento da placa."
+            }
+        ],
+        "dicaInstrutor": "Lavadora batendo só para um lado e embolando toda a roupa em volta do agitador? O motor tem duas bobinas idênticas: se uma bobina não recebe pulso, um dos dois Triacs de reversão da placa queimou!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 11, 14 e 16 (Saída de Tensão Placa)"
+    }
+];
+</script>
+<script src="aulas-engine.js"></script>
+<script src="relogio_cronometro.js"></script>
+<script src="calculadora_global.js"></script>
+</body>
+</html>

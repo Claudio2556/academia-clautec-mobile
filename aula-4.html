@@ -1,0 +1,596 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 4: Diagramas e Testes de Componentes Elétricos (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="aulas-base.css">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body>
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 4 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 4 — DIAGRAMAS E TESTES DE COMPONENTES ELÉTRICOS</div>
+        <div class="aula-sub-main">Instrutor: Claudio • Diagramas Elétricos e Testes de Bancada em Componentes Isolados</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='avaliacao-tv.html?aula=4'">🏆 AVALIAÇÃO DA AULA 4</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO (2 COLUNAS: MENU LATERAL + SLIDE AMPLO) -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+      <!-- Itens gerados via JavaScript (aulas-engine.js) -->
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h50 (50 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Animação / Simulador Interativo">
+              <span class="btn-simulador-icon">⚙️</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Máquina de Lavar</div>
+              </div>
+              <span class="pill-shortcut">[S]</span>
+            </button>
+                        <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Supervisão Pedagógica (Instituto Maria da Hora / SPS) — Abrir Apostila Oficial" tabindex="0">
+              <span class="btn-apostila-icon">🏛️</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">SUPERVISÃO SPS</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Apostila Oficial</div>
+              </div>
+              <span class="pill-shortcut">[A]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro para o Aluno</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Menu</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots">
+      <!-- Pontos gerados via JS -->
+    </div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila Oficial</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='avaliacao-tv.html?aula=4'">🏆 Avaliação da Aula 4</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Oficial Clautec</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Oficial">
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA OFICIAL (SPS / MARIA DA HORA) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">🏛️</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Oficial SPS / Instituto Maria da Hora</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 1 / 46</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [ESC / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="" alt="Página da Apostila Oficial SPS" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <!-- Coluna da Foto do Ponto (exibida automaticamente quando houver foto) -->
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <!-- Coluna da Explicação Técnica -->
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">👤</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              ⚙️ Abrir Animação da Máquina [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 4 -->
+<script>
+  const AULA_CONFIG = {
+    "numero": 4,
+    "id": "aula-4.html",
+    "titulo": 'AULA 4 — DIAGRAMAS E TESTES DE COMPONENTES ELÉTRICOS',
+    "subtitulo": 'Instrutor: Claudio • Diagramas Elétricos e Testes de Bancada em Componentes Isolados',
+    "cargaHoraria": "8 HORAS",
+    "simuladorPadrao": null,
+    "pastaImagensItens": "aula_4"
+};
+
+  const topicos = [
+    {
+        "id": 0,
+        "periodo": "manha",
+        "numero": 1,
+        "titulo": "1. Diagrama Elétrico Geral (Modelo LES09)",
+        "simulador": "maquina-lavar.html",
+        "simuladorNome": "Ciclo Geral LES09",
+        "subtitulo": "Saídas da Placa: BOM, MA, MH, COM, PRS, V2, V1, AC1 e AC2",
+        "horario": "⏱️ 08h00 às 08h50 (50 min)",
+        "paginaApostila": "Página 19",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔌",
+                "title": "Compreensão do Chicote",
+                "text": "O diagrama elétrico mostra como os condutores saem dos conectores da placa principal e distribuem energia e sinal para todos os atuadores e sensores."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚡",
+                "title": "Alimentação e Comum",
+                "text": "A rede elétrica (AC1/AC2) alimenta a placa. O fio cinza atua como comum (COM), alimentando simultaneamente pressostato, eletrobomba, atuador de freio e motor."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔄",
+                "title": "Saídas do Motor (MA e MH)",
+                "text": "Os terminais MA (fio amarelo) e MH (fio vermelho) comandam a rotação nos dois sentidos (horário e anti-horário), conectados ao motor e ao capacitor."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛡️",
+                "title": "Segurança e Aterramento",
+                "text": "O fio verde de aterramento protege a carcaça metálica contra choque elétrico e fuga de corrente. O interruptor da tampa corta o sinal de segurança."
+            }
+        ],
+        "dicaInstrutor": "O esquema elétrico é o mapa da mina do técnico! Antes de condenar qualquer componente ou a própria placa, siga as cores dos fios do conector até a peça para conferir se há mau contato ou chicote rompido.",
+        "paginaOficial": 35,
+        "rotuloOficial": "2ª Num. Págs. 10–11 (Diagrama LES09)"
+    },
+    {
+        "id": 1,
+        "periodo": "manha",
+        "numero": 2,
+        "titulo": "2. Diagrama Elétrico Brastemp (Modelo BWJ09AB)",
+        "subtitulo": "Chicote Superior, Sensor da Tampa, Válvula Dupla e Atuador",
+        "horario": "⏱️ 08h50 às 09h40 (50 min)",
+        "paginaApostila": "Página 19",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚙️",
+                "title": "Padrão de Fiação Brastemp",
+                "text": "Na linha BWJ09, a rede 127V/220V entra nos pinos AC1 e AC2. O conector distribui sinal para Válvula 1, Válvula 2 (amaciante), bomba, atuador e motor."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🧲",
+                "title": "Sensor de Tampa Magnético (Reed Switch)",
+                "text": "Diferente de chaves mecânicas antigas, este modelo utiliza sensor magnético acionado pelo ímã na tampa móvel para autorizar agitação e centrifugação."
+            },
+            {
+                "tipo": "success",
+                "icon": "💡",
+                "title": "Identificação por Cores",
+                "text": "Fio azul é neutro/comum direto da rede para os atuadores. Fio marrom, amarelo e vermelho conduzem as fases chaveadas pelos triacs da placa."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔍",
+                "title": "Conferência de Continuidade",
+                "text": "Sempre teste o chicote ponta a ponta com o multímetro no teste sonoro (bip) para eliminar suspeita de fios mastigados por roedores."
+            }
+        ],
+        "dicaInstrutor": "Na linha Brastemp/Consul, quando a máquina não enche ou não centrifuga com a tampa fechada, teste primeiro se o ímã da tampa não caiu ou se o sensor magnético não perdeu o contato antes de trocar a placa!",
+        "paginaOficial": 35,
+        "rotuloOficial": "2ª Num. Págs. 10–11 (Diagrama BWJ09AB)"
+    },
+    {
+        "id": 2,
+        "periodo": "manha",
+        "numero": 3,
+        "titulo": "3. Teste de Bancada: Resistência Ôhmica da Válvula Isolada",
+        "simulador": "defeito-nao-enche.html",
+        "simuladorNome": "Simulador Válvula",
+        "subtitulo": "Medição Direta nos Terminais da Bobina Desconectada (3.4kΩ a 4.5kΩ em 220V)",
+        "horario": "⏱️ 10h00 às 10h50 (50 min)",
+        "paginaApostila": "Página 20",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🚰",
+                "title": "Função da Válvula Solenoide",
+                "text": "A válvula eletromecânica libera a entrada de água sob pressão da rede para o dispenser e cesto quando a bobina é energizada pela placa."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📏",
+                "title": "Faixa Correta de Resistência",
+                "text": "Com o multímetro na escala de resistência (escala de 20kΩ ou autorange), a bobina boa deve marcar entre 3.4 kΩ e 4.5 kΩ (em 220V; em 127V varia entre 1.0kΩ e 1.5kΩ)."
+            },
+            {
+                "tipo": "success",
+                "icon": "❌",
+                "title": "Identificação de Queima ou Curto",
+                "text": "Se o visor acusar valor infinito (1 ou OL), a bobina está aberta/queimada. Se marcar 0 Ω, há curto interno e ela queimará o triac da placa se ligada."
+            },
+            {
+                "tipo": "normal",
+                "icon": "⚠️",
+                "title": "Regra de Ouro da Medição Isolada",
+                "text": "Nunca realize o teste com a fiação conectada à lavadora. Sempre retire os terminais de ligação para não medir a impedância da placa de controle."
+            }
+        ],
+        "dicaInstrutor": "Sempre meça a válvula completamente desconectada do chicote! Se medir com os fios plugados, o multímetro lerá o circuito interno da placa e você terá uma leitura falsa.",
+        "paginaOficial": 36,
+        "rotuloOficial": "2ª Num. Págs. 11 e 13 (Teste Válvula)"
+    },
+    {
+        "id": 3,
+        "periodo": "manha",
+        "numero": 4,
+        "titulo": "4. Teste de Bancada: Continuidade do Sensor de Tampa Isolado",
+        "subtitulo": "Diagnóstico com Multímetro no Modo Sonoro (Bip com Tampa Aberta e Fechada)",
+        "horario": "⏱️ 10h50 às 11h30 (40 min)",
+        "paginaApostila": "Página 20",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🚪",
+                "title": "Papel do Sensor de Segurança",
+                "text": "Impede o funcionamento do motor e a centrifugação caso a tampa esteja aberta, evitando acidentes graves e garantindo conformidade com a norma."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔔",
+                "title": "Tampa Fechada: Deve Bipar (000 a 002 Ω)",
+                "text": "Com as pontas de prova nos dois terminais do sensor e a tampa fechada (ou com ímã encostado), o multímetro deve emitir o bip contínuo indicando contato fechado."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔇",
+                "title": "Tampa Aberta: Não Deve Bipar (Infinito)",
+                "text": "Ao levantar a tampa móvel, o contato magnético/mecânico deve se abrir imediatamente, interrompendo o bip sonoro no multímetro."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛠️",
+                "title": "Falhas Mais Comuns em Bancada",
+                "text": "Oxidação nos terminais, fiação partida na dobra da dobradiça ou perda do ímã que fica fixado na aba plástica da tampa superior."
+            }
+        ],
+        "dicaInstrutor": "Sem continuidade com a tampa fechada? O sensor ou o ímã estão danificados e precisam de troca. Se a lavadora parar no meio da lavagem com código de erro de porta, este é o primeiro teste a fazer!",
+        "paginaOficial": 36,
+        "rotuloOficial": "2ª Num. Págs. 11 e 13 (Sensor da Tampa)"
+    },
+    {
+        "id": 4,
+        "periodo": "manha",
+        "numero": 5,
+        "titulo": "5. Teste de Bancada: Resistência Ôhmica do Motor",
+        "subtitulo": "Medição das Bobinas de Agitação e Centrifugação Fora do Chicote (17Ω a 24Ω)",
+        "horario": "⏱️ 11h30 às 12h00 (30 min)",
+        "paginaApostila": "Página 20",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚙️",
+                "title": "Estrutura dos 3 Pinos do Motor",
+                "text": "O motor monofásico possui 3 terminais principais: Comum (Neutro), Bobina de Sentido Horário e Bobina de Sentido Anti-horário."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📊",
+                "title": "Equilíbrio Entre Bobinas (17Ω a 24Ω)",
+                "text": "Meça entre Comum e Amarelo (ex: ~19,4 Ω), depois entre Comum e Vermelho (ex: ~19,4 Ω). Os dois valores devem ser praticamente idênticos e equilibrados."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚡",
+                "title": "Detecção de Curto ou Bobina Aberta",
+                "text": "Se um lado marcar infinito, o enrolamento abriu. Se houver grande diferença entre as fases (ex: 8 Ω contra 20 Ω), há espiras em curto interno."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🧯",
+                "title": "Protetor Térmico Interno",
+                "text": "Motores aquecidos pelo travamento do cesto abrem o protetor térmico por segurança. Espere esfriar completamente antes de condenar o motor."
+            }
+        ],
+        "dicaInstrutor": "Motor queimado não avisa: ele esquenta em demasia, perde força e para. Antes de condenar o motor, teste as duas bobinas a frio e confirme se o capacitor ou os rolamentos não estão travados!",
+        "paginaOficial": 36,
+        "rotuloOficial": "2ª Num. Págs. 11 e 13 (Teste do Motor)"
+    },
+    {
+        "id": 5,
+        "periodo": "tarde",
+        "numero": 6,
+        "titulo": "6. Teste de Bancada: Resistência Ôhmica e Rotor da Eletrobomba",
+        "subtitulo": "Escala de 200Ω no Multímetro (Faixa de 95Ω a 150Ω) e Inspeção do Eixo",
+        "horario": "⏱️ 13h00 às 13h50 (50 min)",
+        "paginaApostila": "Página 21",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🌀",
+                "title": "Função da Eletrobomba",
+                "text": "Responsável pelo esgotamento total da água do cesto para o esgoto antes do enxágue e da centrifugação sob alta rotação."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📏",
+                "title": "Faixa Ôhmica de Referência",
+                "text": "Com o multímetro ajustado na escala de resistência ôhmica (escala de 200 Ω), a bobina da bomba boa mede tipicamente entre 95 Ω e 150 Ω."
+            },
+            {
+                "tipo": "success",
+                "icon": "🚫",
+                "title": "Defeitos Elétricos vs Mecânicos",
+                "text": "Valor infinito indica enrolamento de cobre rompido. Porém, se a medição estiver boa e ela travar, verifique moedas, grampos ou folga na hélice do rotor."
+            },
+            {
+                "tipo": "normal",
+                "icon": "⚠️",
+                "title": "Desconexão dos Terminais",
+                "text": "Nunca meça a bomba ligada na máquina. Retire os 2 conectores de encaixe tipo terminal faston para obter a leitura precisa."
+            }
+        ],
+        "dicaInstrutor": "Meça a eletrobomba com os dois fios desconectados! Além da parte elétrica (95 a 150 Ω), gire a hélice com o dedo: ela deve dar giros com pequenas resistências magnéticas normais, nunca estar travada nem frouxa.",
+        "paginaOficial": 36,
+        "rotuloOficial": "2ª Num. Págs. 11 e 13 (Teste da Eletrobomba)"
+    },
+    {
+        "id": 6,
+        "periodo": "tarde",
+        "numero": 7,
+        "titulo": "7. Teste de Bancada: Placa Eletrônica — Módulo de Controle",
+        "subtitulo": "Funções de Controle, Entrada de Sinais e Distribuição de Potência",
+        "horario": "⏱️ 13h50 às 14h40 (50 min)",
+        "paginaApostila": "Página 21",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🧠",
+                "title": "Módulo de Controle Central",
+                "text": "A placa eletrônica recebe comandos do painel do usuário e sensores, processa os tempos e aciona triacs e relés para controlar cada periférico."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚡",
+                "title": "Alimentação e Chaveamento",
+                "text": "Converte tensão alternada (127V/220V) em corrente contínua estável (5V/12V) para microcontrolador e comuta as cargas de alta potência."
+            },
+            {
+                "tipo": "success",
+                "icon": "💡",
+                "title": "Placa de Potência vs Interface",
+                "text": "Em muitos modelos modernos existem duas placas integradas: a placa de interface (botões e LEDs) e a placa de potência (onde atuam os triacs)."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛡️",
+                "title": "Proteção com Resina",
+                "text": "As placas de lavadora recebem uma camada espessa de resina de silicone impermeável para resistir à umidade severa do ambiente da lavanderia."
+            }
+        ],
+        "dicaInstrutor": "Entender a lógica da placa eletrônica evita que você saia trocando peças por tentativa e erro. Se a placa não envia 127V/220V no terminal da bomba ou da válvula no momento do ciclo, o defeito está nela!",
+        "paginaOficial": 37,
+        "rotuloOficial": "2ª Num. Págs. 12–13 (Placa Eletrônica)"
+    },
+    {
+        "id": 7,
+        "periodo": "tarde",
+        "numero": 8,
+        "titulo": "8. Teste de Bancada: Códigos de Erro e Diagnóstico Visual de Placa",
+        "subtitulo": "Diagnóstico de Paradas no Meio do Ciclo e Leitura de Erros (E1, F2, dLE, UE)",
+        "horario": "⏱️ 15h00 às 15h50 (50 min)",
+        "paginaApostila": "Página 22",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚠️",
+                "title": "Sinais Visíveis de Falha",
+                "text": "Lavadora não liga nem acende LEDs, para de funcionar aleatoriamente no meio do ciclo ou executa comandos loucos sem ordem lógica."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📟",
+                "title": "Decodificação dos Códigos de Erro",
+                "text": "Códigos no display LCD/LED alertam o técnico: E1 (demora para encher), dLE (erro de trava da porta), UE (desbalanceamento de carga de roupa)."
+            },
+            {
+                "tipo": "success",
+                "icon": "📑",
+                "title": "Consulta ao Manual de Serviços",
+                "text": "Cada fabricante (Brastemp, Consul, Electrolux, LG) possui sua tabela de códigos. O técnico de sucesso consulta a tabela para ir direto na causa raiz."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔍",
+                "title": "Inspeção Visual da Placa",
+                "text": "Verifique pontos pretos de curto, capacitores estufados, trilhas rompidas por umidade ou insetos na carcaça plástica."
+            }
+        ],
+        "dicaInstrutor": "Quando o visor mostrar um código como dLE ou E1, não tente resetar no susto! O código é a máquina dizendo qual sensor ou componente falhou. Anote o código e consulte o manual daquela marca.",
+        "paginaOficial": 37,
+        "rotuloOficial": "2ª Num. Págs. 12–13 (Códigos de Erro)"
+    },
+    {
+        "id": 8,
+        "periodo": "tarde",
+        "numero": 9,
+        "titulo": "9. Substituições Simples: Troca de Fio e Fita Isolante",
+        "subtitulo": "Emendas Confiáveis, Decapagem Correta e Prevenção de Fuga Elétrica",
+        "horario": "⏱️ 15h50 às 16h30 (40 min)",
+        "paginaApostila": "Página 22",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "✂️",
+                "title": "Recuperação de Fiação Avariada",
+                "text": "Fios queimados, partidos por vibração, ressecados pelo tempo ou roídos por ratos exigem corte limpo com alicate e decapagem cuidadosa sem cortar os filamentos de cobre."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔌",
+                "title": "Uso de Fita Isolante de Qualidade",
+                "text": "Utilize fita isolante antichama específica para eletricidade (Classe A). Enrole com firmeza e sobreposição de 50%, sem deixar partes de cobre expostas."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔒",
+                "title": "Evitar Excessos Desnecessários",
+                "text": "Excesso desordenado de fita solta cola com o calor da máquina e acumula sujeira. O acabamento deve ser limpo, seguro e compacto."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🌧️",
+                "title": "Cuidado em Ambientes Úmidos",
+                "text": "Sempre que possível, use tubos termo-retráteis aquecidos para criar uma barreira 100% estanque contra a umidade da lavanderia."
+            }
+        ],
+        "dicaInstrutor": "Pequenas substituições feitas com zelo garantem segurança, funcionamento perfeito e a satisfação do cliente! Nunca entregue um chicote com fita crepe ou remendos malfeitos que possam provocar incêndio.",
+        "paginaOficial": 37,
+        "rotuloOficial": "2ª Num. Págs. 12–13 (Substituição de Fio)"
+    },
+    {
+        "id": 9,
+        "periodo": "tarde",
+        "numero": 10,
+        "titulo": "10. Conectores Elétricos (Torção e Engate Rápido)",
+        "subtitulo": "Conectores por Pressão (Tipo Wago), Terminais Faston e Avaliação",
+        "horario": "⏱️ 16h30 às 17h00 (30 min)",
+        "paginaApostila": "Página 23",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🟠",
+                "title": "Conectores de Torção e Alavanca",
+                "text": "Conectores de mola/alavanca (tipo Wago) e conectores de torção são muito mais seguros, modernos e duráveis do que emendas manuais simples."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🛡️",
+                "title": "Eliminação de Mau Contato",
+                "text": "Encaixam os fios de cobre sob pressão constante, suportando as vibrações severas da centrifugação sem afrouxar nem faiscar."
+            },
+            {
+                "tipo": "success",
+                "icon": "🔌",
+                "title": "Agilidade na Manutenção",
+                "text": "Permitem desconectar e reconectar peças rapidamente em bancada ou campo sem necessidade de cortar e encurtar o chicote original."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🏆",
+                "title": "Fechamento com a Avaliação da Aula 4",
+                "text": "Finalizamos o 4º dia dominando a elétrica da máquina! Teste agora seus conhecimentos no Show do Milhão da Aula 4."
+            }
+        ],
+        "dicaInstrutor": "Adote conectores de engate rápido ou terminais prensados na sua maleta de ferramentas. Eles demonstram profissionalismo de alto padrão ao cliente e eliminam 100% das dores de cabeça com mau contato!",
+        "paginaOficial": 37,
+        "rotuloOficial": "2ª Num. Págs. 12–13 (Conectores Elétricos)"
+    }
+];
+</script>
+<script src="aulas-engine.js"></script>
+<script src="relogio_cronometro.js"></script>
+<script src="calculadora_global.js"></script>
+</body>
+</html>

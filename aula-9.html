@@ -1,0 +1,592 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 9: Diagnóstico Integrado e Manutenção Preventiva (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="aulas-base.css">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body>
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 9 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 9 — DIAGNÓSTICO INTEGRADO E MANUTENÇÃO PREVENTIVA</div>
+        <div class="aula-sub-main">Instrutor: Claudio • Raciocínio Diagnóstico Integrado por Sintomas, Estudo de Caso e Manutenção Preventiva</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='avaliacao-tv.html?aula=9'">🏆 AVALIAÇÃO DA AULA 9</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO (2 COLUNAS: MENU LATERAL + SLIDE AMPLO) -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+      <!-- Gerado via aulas-engine.js -->
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h50 (50 min)</div>
+            <h2 class="slide-title" id="slide-title">1. O raciocínio diagnóstico: Diagnóstico por Sintomas</h2>
+            <div class="slide-subtitle" id="slide-subtitle">Observação Atenta, Escuta de Ruídos e Árvore Lógica de Causas</div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Animação / Simulador Interativo">
+              <span class="btn-simulador-icon">⚙️</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Simulador Diagnóstico</div>
+              </div>
+              <span class="pill-shortcut">[S]</span>
+            </button>
+                        <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Supervisão Pedagógica (Instituto Maria da Hora / SPS) — Abrir Apostila Oficial" tabindex="0">
+              <span class="btn-apostila-icon">🏛️</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">SUPERVISÃO SPS</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Apostila Oficial</div>
+              </div>
+              <span class="pill-shortcut">[A]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- 4 Cards gerados via aulas-engine.js -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro para o Aluno</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc">Dica prática do instrutor para este tópico.</div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Menu</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots">
+      <!-- Pontos de progresso gerados via JS -->
+    </div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila Oficial</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='avaliacao-tv.html?aula=9'">🏆 Avaliação da Aula 9</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Oficial Clautec</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Oficial">
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA OFICIAL (SPS / MARIA DA HORA) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">🏛️</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Oficial SPS / Instituto Maria da Hora</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 1 / 46</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [ESC / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="" alt="Página da Apostila Oficial SPS" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">👤</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              ⚙️ Abrir Animação da Máquina [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const AULA_CONFIG = {
+    "numero": 9,
+    "id": "aula-9.html",
+    "titulo": 'AULA 9 — DIAGNÓSTICO INTEGRADO E MANUTENÇÃO PREVENTIVA',
+    "subtitulo": 'Instrutor: Claudio • Raciocínio Diagnóstico Integrado por Sintomas, Estudo de Caso e Manutenção Preventiva',
+    "cargaHoraria": "8 HORAS",
+    "simuladorPadrao": "defeito-nao-lava.html",
+    "pastaImagensItens": null
+};
+
+  const topicos = [
+    {
+        "id": 0,
+        "periodo": "manha",
+        "numero": 1,
+        "titulo": "1. O Raciocínio Diagnóstico: Diagnóstico por Sintomas",
+        "subtitulo": "Observação Atenta, Escuta de Ruídos e Árvore Lógica de Causas",
+        "horario": "⏱️ 08h00 às 08h50 (50 min)",
+        "paginaApostila": "Página 44",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🧠",
+                "title": "A Mente Investigativa do Técnico",
+                "text": "Nunca chegue na casa do cliente desmontando peças às cegas. Escute com calma o relato de uso, observe o ambiente e ligue a lavadora para presenciar o defeito."
+            },
+            {
+                "tipo": "primary",
+                "icon": "👂",
+                "title": "Os 3 Sentidos na Bancada",
+                "text": "Visão (vazamentos, LEDs acesos e desnível de piso), Audição (ronco de bomba travada, estalo de atuador ou zumbido de rolamento) e Tato (vibração mecânica anormal)."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚠️",
+                "title": "O Erro Fatal de \"Adivinhar\" Peças",
+                "text": "Trocar componentes por mero palpite gera compras erradas, aumenta o custo para o cliente, prolonga o conserto e destrói sua credibilidade técnica."
+            },
+            {
+                "tipo": "success",
+                "icon": "📋",
+                "title": "Roteiro Diagnóstico em 4 Etapas",
+                "text": "1. Testar as etapas do ciclo; 2. Isolar o circuito defeituoso; 3. Medir continuidade, tensão e resistência ôhmica; 4. Confirmar a causa raiz do problema."
+            }
+        ],
+        "dicaInstrutor": "Peça para o cliente demonstrar como ele costuma colocar a roupa e ligar o ciclo. Muitas vezes o \"defeito\" reclamado é apenas um botão mal pressionado ou a torneira de entrada fechada!",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 16–17 (Diagnóstico por Sintomas)"
+    },
+    {
+        "id": 1,
+        "periodo": "manha",
+        "numero": 2,
+        "titulo": "2. Estudo de Caso Integrado: Defeito Cruzado (Elétrico + Mecânico + Hidráulico)",
+        "subtitulo": "Combinar Conhecimentos de Diferentes Aulas para Resolver um Caso Real",
+        "horario": "⏱️ 08h50 às 09h40 (50 min)",
+        "paginaApostila": "Página 44",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🧩",
+                "title": "BLOCO 1 — O Caso",
+                "text": "Uma lavadora Top Load chega à oficina com três queixas simultâneas: às vezes não completa o ciclo, faz barulho forte na centrifugação e deixa manchas escuras em roupas. O aluno deve tratar o caso como um todo, não como três defeitos separados."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚡",
+                "title": "BLOCO 2 — Hipóteses Cruzadas",
+                "text": "Liste hipóteses por sistema: elétrico (sensor, placa, chicote, válvula), mecânico (correia, polia, folga, rolamento, retentor) e hidráulico (bomba, mangueiras, vedação). Ordene as verificações do mais simples e seguro para o mais complexo."
+            },
+            {
+                "tipo": "primary",
+                "icon": "🔧",
+                "title": "BLOCO 3 — Sequência de Confirmação",
+                "text": "Aplique nesta ordem: inspeção visual e registro, testes elétricos aprendidos na Aula 4, inspeção mecânica aprendida na Aula 5 e checagem hidráulica da Aula 8. Cada teste descarta ou confirma uma hipótese de forma conclusiva."
+            },
+            {
+                "tipo": "success",
+                "icon": "✅",
+                "title": "BLOCO 4 — Conclusão e Orientação",
+                "text": "Feche o caso com: causa raiz encontrada, peças e procedimentos necessários, o que foi confirmado e o que foi descartado, orientando o cliente com total transparência e segurança técnica."
+            }
+        ],
+        "dicaInstrutor": "Caso integrado não se resolve com um único teste. Monte a sequência, justifique cada decisão e registre tudo — é assim que se trabalha na oficina real.",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 16–17 (Defeito Cruzado Integrado)"
+    },
+    {
+        "id": 2,
+        "periodo": "manha",
+        "numero": 3,
+        "titulo": "3. Sintoma Crítico: Não Centrifuga / Não Drena",
+        "subtitulo": "Trava da Tampa, Sensor Magnético, Atuador de Freio e Bomba",
+        "horario": "⏱️ 10h00 às 10h50 (50 min)",
+        "paginaApostila": "Página 45",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔒",
+                "title": "Sensor Magnético ou Micro-Chave da Tampa",
+                "text": "O mecanismo de proteção nº 1: se o ímã da tampa cair ou a micro-chave quebrar, a placa desliga o motor na hora de centrifugar por segurança."
+            },
+            {
+                "tipo": "primary",
+                "icon": "💧",
+                "title": "Condição Obrigatória: Tanque Esvaziado",
+                "text": "A máquina jamais começará a girar em alta velocidade com água dentro. Se a eletrobomba estiver travada ou queimada, o ciclo trava antes de centrifugar."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🛑",
+                "title": "Atuador de Freio e Acoplamento",
+                "text": "O atuador térmico ou motorizado puxa o braço do freio para soltar a cinta e engatar a engrenagem do cesto. Se queimar, o motor gira mas o cesto fica travado."
+            },
+            {
+                "tipo": "warning",
+                "icon": "⚙️",
+                "title": "Correia Patinando ou Rompida",
+                "text": "Se a bomba esgotar a água, o motor acelerar e o atuador destravar, mas o cesto não girar, examine embaixo: a correia pode estar partida ou totalmente gasta."
+            }
+        ],
+        "dicaInstrutor": "Se a máquina bate roupa perfeitamente mas não centrifuga, o motor e o capacitor estão bons! O defeito estará com 90% de certeza na chave da tampa, na bomba travada com água dentro ou no atuador de freio.",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 16–17 (Não Centrifuga / Não Drena)"
+    },
+    {
+        "id": 3,
+        "periodo": "manha",
+        "numero": 4,
+        "titulo": "4. Sintoma: Ruídos Estranhos e Trepidação Severa",
+        "subtitulo": "Objetos no Tambor, Rolamentos Estourados, Polia Frouxa e Suspensão",
+        "horario": "⏱️ 10h50 às 11h40 (50 min)",
+        "paginaApostila": "Página 45",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "✈️",
+                "title": "Ruído de Turbina de Avião no Centrifugado",
+                "text": "Sintoma clássico e inconfundível de rolamento mecânico estourado: esferas enferrujadas e carcaça gasta geram um zumbido estridente insuportável."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🪙",
+                "title": "Objetos Presos entre Cesto e Tanque",
+                "text": "Moedas, aros metálicos de sutiã, botões de casaco ou parafusos raspam nos furos do cesto durante a rotação, emitindo estalos metálicos contínuos."
+            },
+            {
+                "tipo": "warning",
+                "icon": "⚙️",
+                "title": "Porca da Polia Frouxa ou Desgastada",
+                "text": "A porca central ou estrias da polia desgastadas fazem a roda folgar no eixo, batendo com impacto seco a cada inversão de rotação da agitação."
+            },
+            {
+                "tipo": "primary",
+                "icon": "🦿",
+                "title": "Varetas de Suspensão Descalibradas",
+                "text": "Molas inferiores que perderam a têmpera ou tirantes partidos fazem o cesto bater com violência desmedida nas paredes metálicas do gabinete."
+            }
+        ],
+        "dicaInstrutor": "Gire o cesto com as mãos com a lavadora desligada: se rodar suave e silencioso, os rolamentos estão ótimos; se fizer barulho de moedor de pedra e pesar a mão, o jogo de rolamento e retentor precisa de troca urgente.",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 16–17 (Ruídos e Trepidação)"
+    },
+    {
+        "id": 4,
+        "periodo": "manha",
+        "numero": 5,
+        "titulo": "5. Sintoma: Vazamento de Água e Manchas em Roupas",
+        "subtitulo": "Mangueiras Rachadas, Carcaça da Bomba e Retentor de Óleo Estourado",
+        "horario": "⏱️ 11h40 às 12h00 (20 min)",
+        "paginaApostila": "Página 45",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🚰",
+                "title": "Vazamento Limpo no Enchimento",
+                "text": "Gotas escorrendo na parte traseira indicam porca da mangueira de entrada frouxa, anel de borracha ausente ou bocal da válvula solenoide trincado pelo frio."
+            },
+            {
+                "tipo": "primary",
+                "icon": "🌊",
+                "title": "Vazamento Volumoso na Drenagem",
+                "text": "Poça grande de água com sabão formada quando a bomba é ativada: indica abraçadeira frouxa, mangueira de saída furada ou carcaça do caracol partida."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔩",
+                "title": "Vazamento Central no Eixo do Câmbio",
+                "text": "Água que pinga diretamente pelo centro do mecanismo, lavando a graxa dos rolamentos e espirrando ferrugem em leque na parede interna do gabinete."
+            },
+            {
+                "tipo": "warning",
+                "icon": "👕",
+                "title": "Manchas Pretas de Óleo nas Roupas",
+                "text": "Quando o retentor do tubo rompe, o óleo lubrificante de dentro da transmissão sobe para o tanque de lavagem, sujando roupas brancas com pontinhos pretos."
+            }
+        ],
+        "dicaInstrutor": "Se a cliente disser que a lavadora começou a manchar as roupas de óleo preto, alerte na hora: o câmbio está sem vedação. Usar a máquina assim vai travar a mecânica e queimar o motor principal em poucos dias.",
+        "paginaOficial": 41,
+        "rotuloOficial": "2ª Num. Págs. 16–17 (Vazamento e Óleo em Roupas)"
+    },
+    {
+        "id": 5,
+        "periodo": "tarde",
+        "numero": 6,
+        "titulo": "6. Manutenção Preventiva: Filtro de Fiapos e Higienização de Dutos",
+        "subtitulo": "Higienização Periódica, Evitar Entupimentos e Eliminar Mau Cheiro",
+        "horario": "⏱️ 13h00 às 13h50 (50 min)",
+        "paginaApostila": "Página 46",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🧺",
+                "title": "A Função Vital do Filtro Central",
+                "text": "Localizado no topo ou interior do agitador, filtra a água em circulação contínua, aprisionando plumas, pelos de animais e fiapos soltos dos tecidos."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🤢",
+                "title": "Saturação por Lodo e Bactérias",
+                "text": "Filtros nunca higienizados acumulam matéria orgânica em decomposição, gerando mau cheiro horrível e devolvendo crostas pretas para a roupa lavada."
+            },
+            {
+                "tipo": "success",
+                "icon": "🧼",
+                "title": "Procedimento Correto de Limpeza",
+                "text": "Desencaixe a tampa superior do agitador puxando para cima, lave a bolsa de tela plástica com água corrente, detergente neutro e escovinha macia."
+            },
+            {
+                "tipo": "normal",
+                "icon": "📅",
+                "title": "Orientação de Periodicidade ao Cliente",
+                "text": "Oriente o usuário a esvaziar e enxaguar o filtro semanalmente ou após lavar cobertores pesados, mantendo a eficiência de filtragem sempre em 100%."
+            }
+        ],
+        "dicaInstrutor": "A higienização do filtro é o serviço preventivo mais barato e de maior impacto visual para a dona de casa. Sempre entregue o filtro brilhando de limpo ao concluir qualquer conserto!",
+        "paginaOficial": 42,
+        "rotuloOficial": "2ª Num. Pág. 17 (Preventiva: Filtro Fiapos)"
+    },
+    {
+        "id": 6,
+        "periodo": "tarde",
+        "numero": 7,
+        "titulo": "7. Manutenção Preventiva: Dispenser de Sabão, Amaciante e Sifões",
+        "subtitulo": "Remoção de Sabão Empedrado, Desobstrução de Sifões e Fluxo de Água",
+        "horario": "⏱️ 13h50 às 14h40 (50 min)",
+        "paginaApostila": "Página 46",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🧱",
+                "title": "O Sabão em Pó Empedrado",
+                "text": "O vapor e os respingos de água fazem o sabão em pó secar no fundo da gaveta, formando blocos de pedra sólida que impedem o fluxo de água para o cesto."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🧪",
+                "title": "O Mecanismo de Sifão do Amaciante",
+                "text": "O compartimento de amaciante possui uma capa plástica sifonada: quando a válvula injeta água, o nível sobe e suga o líquido. Sujeira no duto trava o sifão."
+            },
+            {
+                "tipo": "success",
+                "icon": "🚰",
+                "title": "Limpeza Completa da Gaveta Removível",
+                "text": "Pressione a trava plástica central, puxe a gaveta inteira para fora e deixe-a de molho em água morna para dissolver os resíduos químicos incrustados."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🚿",
+                "title": "Desobstrução dos Bicos Injetores",
+                "text": "Com a gaveta fora, use uma escovinha para desobstruir os furinhos do teto do dispenser de onde saem os jatos de água vindos da válvula solenoide."
+            }
+        ],
+        "dicaInstrutor": "Ensine o cliente a diluir o amaciante viscoso com um pouco de água antes de colocar no dispenser: isso acaba definitivamente com a reclamação de 'amaciante que fica sobrando na gaveta'.",
+        "paginaOficial": 42,
+        "rotuloOficial": "2ª Num. Pág. 17 (Preventiva: Dispenser)"
+    },
+    {
+        "id": 7,
+        "periodo": "tarde",
+        "numero": 8,
+        "titulo": "8. Higienização Interna do Tambor e Educação Preventiva do Cliente",
+        "subtitulo": "Ciclo com Vinagre/Água Sanitária, Nível Correto e Peso de Carga",
+        "horario": "⏱️ 14h40 às 15h30 (50 min)",
+        "paginaApostila": "Página 47",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🧴",
+                "title": "Protocolo de Lavagem Química Interna",
+                "text": "Programe a lavadora no nível alto, ciclo mais longo de lavagem pesada, adicione 1 litro de vinagre branco ou água sanitária e deixe completar o ciclo."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🦠",
+                "title": "Combate ao Mofo em Borrachas e Anéis",
+                "text": "O biofilme de sabão e fungos acumula na borda externa do cesto de inox e no anel hidrobalanceador. A higienização química periódica esteriliza o sistema."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚖️",
+                "title": "Distribuição Equilibrada das Peças",
+                "text": "Instrua o cliente a colocar peças grandes (lençóis e toalhas) abertas ao redor do agitador, evitando embolamentos pesados que desbalanceiam a centrifugação."
+            },
+            {
+                "tipo": "normal",
+                "icon": "📏",
+                "title": "Respeito à Capacidade em Quilos da Máquina",
+                "text": "Colocar mais peso que a capacidade nominal da máquina afrouxa as correias, força os rolamentos e queima o motor. Educar o cliente evita retornos em garantia."
+            }
+        ],
+        "dicaInstrutor": "Entregue para o cliente um pequeno folheto ou mensagem de WhatsApp com '3 Regras de Uso da sua Lavadora'. Essa atitude profissional fideliza o cliente e gera recomendações para vizinhos e parentes!",
+        "paginaOficial": 42,
+        "rotuloOficial": "2ª Num. Pág. 17 (Higienização do Tambor)"
+    },
+    {
+        "id": 8,
+        "periodo": "tarde",
+        "numero": 9,
+        "titulo": "9. Oficina: Os 5 Cuidados de Ouro na Desmontagem e Segurança",
+        "subtitulo": "As 5 Regras Obrigatórias da Apostila Oficial Clautec",
+        "horario": "⏱️ 15h40 às 16h20 (40 min)",
+        "paginaApostila": "Página 47",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🔌",
+                "title": "1. Desligar a Máquina da Tomada",
+                "text": "Regra de ouro inegociável de vida: eletricidade combinada com resíduos de água é fatal. Nunca retire nenhuma tampa com o plugue conectado à rede."
+            },
+            {
+                "tipo": "alert",
+                "icon": "📸",
+                "title": "2. Fazer Fotos e Mapeamento Prévio",
+                "text": "Tire fotos de cada conector, trajeto de fiação, posição de chicotes e abraçadeiras antes de soltar. Na remontagem, suas fotos eliminam qualquer dúvida."
+            },
+            {
+                "tipo": "success",
+                "icon": "🥣",
+                "title": "3. Organizar Parafusos em Potes Separados",
+                "text": "Utilize potes plásticos etiquetados por etapa: parafusos da tampa, da bomba e do suporte mecânico. Evita parafusos trocados que furam peças plásticas."
+            },
+            {
+                "tipo": "normal",
+                "icon": "⚠️",
+                "title": "4. Nunca Forçar Peças Plásticas Travadas",
+                "text": "Se uma tampa ou engrenagem não sai com tração suave, não use alavancas brutas! Procure parafusos ocultos sob adesivos ou travas de pressão."
+            }
+        ],
+        "dicaInstrutor": "Se você seguir os 5 Cuidados de Ouro em todo atendimento, você nunca quebrará uma peça plástica cara, nunca tomará choque e sua máquina remontada funcionará perfeitamente de primeira!",
+        "paginaOficial": 42,
+        "rotuloOficial": "2ª Num. Pág. 17 (5 Cuidados de Desmontagem)"
+    },
+    {
+        "id": 9,
+        "periodo": "tarde",
+        "numero": 10,
+        "titulo": "10. Oficina: Roteiro Prático de Desmontagem e Remontagem Completa",
+        "subtitulo": "Sequência Correta de Trabalho: Do Topo à Base sem Danificar Componentes",
+        "horario": "⏱️ 16h20 às 17h00 (40 min)",
+        "paginaApostila": "Página 48",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "1️⃣",
+                "title": "Etapa 1: Acesso Superior e Agitador",
+                "text": "Soltura da tampa fixa traseira, desconexão do pressostato, remoção da tampa do agitador e retirada do parafuso central de 10mm com chave T longa."
+            },
+            {
+                "tipo": "alert",
+                "icon": "2️⃣",
+                "title": "Etapa 2: Remoção do Anel e Cesto de Inox",
+                "text": "Desencaixe dos grampos plásticos do anel hidrobalanceador, soltura da cunha de fixação do cesto com o saca-cesto e extração suave do tambor."
+            },
+            {
+                "tipo": "success",
+                "icon": "3️⃣",
+                "title": "Etapa 3: Tombamento e Mecânica Inferior",
+                "text": "Deitar a máquina sobre papelão, retirada da correia, desconexão dos terminais do motor, atuador, capacitor e remoção dos parafusos da transmissão."
+            },
+            {
+                "tipo": "normal",
+                "icon": "4️⃣",
+                "title": "Etapa 4: Remontagem Técnica e Teste Seco",
+                "text": "Instalação com retentor lubrificado novo, fixação cruzada de parafusos mecânicos e teste manual de rotação livre antes de ligar na energia."
+            }
+        ],
+        "dicaInstrutor": "Ao colocar os parafusos no tanque de plástico, rosqueie primeiro meia volta no sentido anti-horário até sentir a rosca 'cair no trilho original'. Só então aperte para a frente, evitando criar rosca espanada no plástico!",
+        "paginaOficial": 42,
+        "rotuloOficial": "2ª Num. Pág. 17 (Roteiro Oficina Completo)"
+    }
+];
+</script>
+
+<!-- MOTOR COMPARTILHADO DE RENDERIZAÇÃO E CONTROLE REMOTO D-PAD -->
+<script src="aulas-engine.js"></script>
+<!-- RELÓGIO E CRONÔMETRO FLUTUANTE -->
+<script src="relogio_cronometro.js"></script>
+<script src="calculadora_global.js"></script>
+</body>
+</html>

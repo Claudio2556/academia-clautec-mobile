@@ -1,0 +1,614 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 6: Aterramento Elétrico e Disjuntores de Proteção (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="../../aulas-base.css">
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-aula-eletrica-6">
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 6 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 6 — ATERRAMENTO ELÉTRICO E DISJUNTORES DE PROTEÇÃO</div>
+        <div class="aula-sub-main">Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_6&amp;retorno=cursos/eletrica/aula-6.html'">🏆 AVALIAÇÃO DA AULA 6</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h45 (45 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Simulador Interativo">
+              <span class="btn-simulador-icon">📟</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Multímetro Digital</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+            <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Abrir Página da Apostila Eletricista Residencial" tabindex="0">
+              <span class="btn-apostila-icon">📖</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">APOSTILA OFICIAL</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Ver Página</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro do Instrutor Cláudio</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Aulas</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots"></div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-bancada-nav" id="btn-bancada-nav" onclick="abrirBancadaVirtual()" style="background:linear-gradient(135deg,#0891b2,#155e75);border-color:#22d3ee;color:#fff;">🔬 Bancada</button>
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_6&amp;retorno=cursos/eletrica/aula-6.html'">🏆 Avaliação da Aula 6</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Eletricista Residencial</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Eletricista Residencial">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO FOLHEÁVEL DA APOSTILA (PÁGS 1 A 63) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0b4f73, #073352); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">📖</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Eletricista Residencial</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 56 / 63</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [OK / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="apostila_paginas/pagina_56.jpg" alt="Página da Apostila Eletricista Residencial" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">🛡️</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              📟 Abrir Simulador Interativo [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 6 (PÁGS. 56 A 63) -->
+<script>
+  const AULA_CONFIG = {
+    numero: 6,
+    id: 'eletrica-aula-6.html',
+    retornoUrl: 'cursos/eletrica/aula-6.html',
+    menuUrl: 'menu-aulas.html',
+    arquivosUrl: '../../arquivos.html',
+    quizUrl: '../../avaliacao-tv.html?modo=eletrica_aula_6&retorno=cursos/eletrica/aula-6.html',
+    titulo: 'AULA 6 — ATERRAMENTO ELÉTRICO E DISJUNTORES DE PROTEÇÃO',
+    subtitulo: 'Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    simuladorNomePadrao: 'Multímetro Digital',
+    pastaImagensItens: null,
+    apostilaOficialBase: 'apostila_paginas/pagina_',
+    apostilaOficialExt: '.jpg',
+    apostilaOficialPad: 2,
+    totalPaginasOficial: 96,
+    tituloApostilaOficial: 'Apostila Eletricista Residencial — Instituto Maria da Hora / SPS',
+    tituloApostilaClautec: 'Apostila Eletricista Residencial'
+  };
+
+  const topicos = [
+    // ==================== MANHÃ (5 TÓPICOS) ====================
+    {
+      id: 0,
+      periodo: 'manha',
+      numero: 1,
+      titulo: '1. Panorama da Aula 6 & Objetivo Prático',
+      subtitulo: 'Aterramento (NBR 5410), Disjuntores Termomagnéticos, DR 30 mA e DPS no QDC',
+      horario: '⏱️ 08h00 às 08h45 (45 min)',
+      paginaApostila: 'Página 56',
+      imagemApostila: 'apostila_paginas/pagina_56.jpg',
+      paginaOficial: 56,
+      rotuloOficial: 'Pág. 56 (Capa Aula 06)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🎯',
+          title: 'Objetivo Prático da Aula 6',
+          text: 'Executar sistemas de aterramento eficientes conforme a NBR 5410 e dimensionar corretamente disjuntores, DRs e DPS no quadro de distribuição para proteger pessoas, cabos e equipamentos.'
+        },
+        {
+          tipo: 'success',
+          icon: '🌍',
+          title: 'Aterramento Elétrico e Esquemas da Norma',
+          text: 'As 3 funções vitais do fio Terra (PE), diferença prática entre Neutro e Terra, esquemas TN-S, TT e TN-C, hastes Copperweld, caixa de inspeção e proibição do falso aterramento no neutro.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🔌',
+          title: 'Disjuntores Termomagnéticos e Curvas B, C e D',
+          text: 'Como atua o relé térmico (sobrecarga) e o relé eletromagnético (curto-circuito), escolha correta das curvas de disparo e coordenação rigorosa com a capacidade de corrente dos cabos.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🛡️',
+          title: 'Os Três Guardiões no QDC: Disjuntor, DR e DPS',
+          text: 'Proteção de vidas com DR de 30 mA (IDR e DDR), proteção contra raios e surtos com DPS, ordem lógica de ligação dentro do QDC, barramentos de cobre e acabamento profissional.'
+        }
+      ],
+      dicaInstrutor: 'A Aula 6 é o coração da segurança residencial! Dominar Aterramento, Disjuntores, DR e DPS é o que diferencia um profissional qualificado de um instalador improvisado.'
+    },
+    {
+      id: 1,
+      periodo: 'manha',
+      numero: 2,
+      titulo: '2. Aterramento Elétrico e Funções do Fio Terra',
+      subtitulo: 'Proteção de Vidas, Diferença Entre Neutro e Terra e Perigo do Improviso',
+      horario: '⏱️ 08h45 às 09h35 (50 min)',
+      paginaApostila: 'Página 57',
+      imagemApostila: 'apostila_paginas/pagina_57.jpg',
+      paginaOficial: 57,
+      rotuloOficial: 'Pág. 57 (Aterramento)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🌍',
+          title: 'O Que É o Aterramento Elétrico',
+          text: 'É a ligação intencional e de baixa resistência das massas metálicas (carcaças de equipamentos) e dispositivos de proteção diretamente ao solo, criando um caminho seguro de escoamento para correntes de falha.'
+        },
+        {
+          tipo: 'success',
+          icon: '🛡️',
+          title: 'As 3 Funções Vitais do Aterramento',
+          text: '1) Escoar surtos atmosféricos (raios) para o solo via DPS; 2) Descarregar eletricidade estática acumulada nas carcaças; 3) Facilitar o desarme imediato de disjuntores e DRs em caso de fuga de corrente.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔵',
+          title: 'Diferença Funcional: Neutro × Terra (PE)',
+          text: 'O Neutro (azul-claro) faz parte ativa do circuito e conduz corrente elétrica normal de retorno; o Terra/PE (verde ou verde-amarelo) permanece SEM corrente em operação normal — só atua em emergências!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚫',
+          title: 'Jamais Improvise "Aterramento no Neutro"',
+          text: 'Nunca faça ponte do neutro para o pino terra atrás de tomadas ou chuveiros! Se o fio neutro da rede da rua se romper, toda a carcaça metálica do aparelho ficará energizada com a tensão total da fase!'
+        }
+      ],
+      dicaInstrutor: 'Regra de ouro em qualquer vistoria: Neutro conduz corrente de trabalho; Terra é caminho exclusivo de segurança! Misturar os dois atrás da tomada transforma a geladeira em armadilha mortal.'
+    },
+    {
+      id: 2,
+      periodo: 'manha',
+      numero: 3,
+      titulo: '3. Esquemas de Aterramento da NBR 5410',
+      subtitulo: 'Diferenças Práticas Entre TN-S, TT e TN-C nas Residências Brasileiras',
+      horario: '⏱️ 09h35 às 10h25 (50 min)',
+      paginaApostila: 'Página 57',
+      imagemApostila: 'apostila_paginas/pagina_57.jpg',
+      paginaOficial: 57,
+      rotuloOficial: 'Pág. 57 (Esquemas NBR 5410)',
+      cards: [
+        {
+          tipo: 'success',
+          icon: '✅',
+          title: 'Esquema TN-S (Recomendado em Obras Novas)',
+          text: 'O neutro da concessionária é aterrado no padrão de entrada e, a partir dali, Neutro (N) e Terra (PE) seguem completamente SEPARADOS até o QDC e todas as tomadas — oferecendo máxima proteção e compatibilidade total com DR!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '📍',
+          title: 'Esquema TT (Haste Independente Própria)',
+          text: 'A residência possui eletrodo de aterramento próprio e totalmente independente do aterramento da concessionária. Nesse esquema, a NBR 5410 exige OBRIGATORIAMENTE o uso de dispositivo DR!'
+        },
+        {
+          tipo: 'alert',
+          icon: '⚠️',
+          title: 'Esquema TN-C (Restrito e Incompatível com DR)',
+          text: 'Neutro e Terra compartilham o mesmo condutor chamado PEN. É PROIBIDO para fios de cobre com bitola inferior a 10 mm² e NÃO funciona com DR enquanto os dois condutores estiverem juntos!'
+        },
+        {
+          tipo: 'normal',
+          icon: '📐',
+          title: 'Como Identificar na Prática do QDC',
+          text: 'No QDC padrão TN-S existem dois barramentos independentes: o Barramento de Neutro (isolado eletricamente da caixa) e o Barramento de Terra/PE (equipotencializado), nunca interligados após o DR.'
+        }
+      ],
+      dicaInstrutor: 'Para residências modernas, o esquema TN-S com Neutro e Terra separados desde o padrão de entrada até o último ponto é o padrão ouro de segurança e funciona perfeitamente com DR e DPS!'
+    },
+    {
+      id: 3,
+      periodo: 'manha',
+      numero: 4,
+      titulo: '4. Hastes Copperweld, Malhas e Caixa de Inspeção',
+      subtitulo: 'Cravação no Solo, Espaçamento Entre Hastes e Conexões Sem Oxidação',
+      horario: '⏱️ 10h25 às 11h15 (50 min)',
+      paginaApostila: 'Página 58',
+      imagemApostila: 'apostila_paginas/pagina_58.jpg',
+      paginaOficial: 58,
+      rotuloOficial: 'Pág. 58 (Hastes e Malhas)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🔩',
+          title: 'Haste Copperweld (2,4 m ou 2,5 m)',
+          text: 'É o eletrodo mais comum em residências: núcleo de aço de alta resistência mecânica revestido por camada de cobre eletrolítico, garantindo longa durabilidade e excelente condução elétrica no solo.'
+        },
+        {
+          tipo: 'success',
+          icon: '📏',
+          title: 'Agrupamento de Hastes em Solos Secos',
+          text: 'Em solos arenosos, rochosos ou muito secos, uma única haste pode não bastar: agrupe 2 ou 3 hastes em paralelo mantendo espaçamento aproximado IGUAL AO COMPRIMENTO DA HASTE (cerca de 2,4 a 2,5 m) ou monte malha de cobre.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🧰',
+          title: 'Conexões Sem Oxidação e Caixa de Inspeção',
+          text: 'Interligue o fio terra à haste usando solda exotérmica (permanente e imune à corrosão) ou conector reforçado tipo grampo de bronze, sempre protegido dentro de uma Caixa de Inspeção com tampa acessível.'
+        },
+        {
+          tipo: 'alert',
+          icon: '💧',
+          title: 'Fatores Que Afetam a Resistência do Solo',
+          text: 'Umidade, composição mineral e compactação do terreno determinam a qualidade do aterramento. Nunca enterre a conexão no concreto sem caixa de inspeção — você precisará inspecionar e reapertar no futuro!'
+        }
+      ],
+      dicaInstrutor: 'Lembre da regra prática de cravação: hastes muito coladas uma na outra têm interferência entre si! Mantenha distância aproximada igual ao tamanho da própria haste (2,4 a 2,5 metros).'
+    },
+    {
+      id: 4,
+      periodo: 'manha',
+      numero: 5,
+      titulo: '5. Riscos do Mau Aterramento e Para-Raios (BEP)',
+      subtitulo: 'Sintomas de Falta de Terra, Proteção de Eletrônicos e Equipotencialização',
+      horario: '⏱️ 11h15 às 12h00 (45 min)',
+      paginaApostila: 'Página 58',
+      imagemApostila: 'apostila_paginas/pagina_58.jpg',
+      paginaOficial: 58,
+      rotuloOficial: 'Pág. 58 (Riscos e BEP)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Testar Tomada no Multímetro',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '⚡',
+          title: 'Sintomas Clássicos de Falta ou Mau Aterramento',
+          text: 'Pequenos choques ao encostar no chuveiro, torneira elétrica, geladeira ou máquina de lavar; travamentos aleatórios de computadores; ruídos/chiados em caixas de som (interferência EMI); e queima frequente de placas!'
+        },
+        {
+          tipo: 'normal',
+          icon: '📟',
+          title: 'Conferência Rápida com o Multímetro na Tomada',
+          text: 'Em uma tomada 220 V fase-neutro bem aterrada, medimos ~220 V entre Fase–Neutro, ~220 V entre Fase–Terra e próximo de 0 V (até 2 V) entre Neutro–Terra. Abra o simulador no topo para praticar!'
+        },
+        {
+          tipo: 'alert',
+          icon: '⛈️',
+          title: 'Cuidado Crítico Com Descida de Para-Raios',
+          text: 'JAMAIS ligue o fio terra de tomadas ou eletrônicos diretamente no cabo de descida de um para-raios! Sem equipotencialização correta, a corrente do raio entra pelos aparelhos e destrói tudo.'
+        },
+        {
+          tipo: 'success',
+          icon: '🔗',
+          title: 'Barramento de Equipotencialização Principal (BEP)',
+          text: 'A NBR 5410 exige unir todas as massas metálicas, ferragens, aterramento e DPS em um único Barramento de Equipotencialização Principal (BEP), mantendo toda a casa no mesmo potencial elétrico!'
+        }
+      ],
+      dicaInstrutor: 'Quando o cliente reclamar de "choquinho" na porta da geladeira ou no registro do chuveiro, desconfie imediatamente da ausência ou oxidação do sistema de aterramento!'
+    },
+
+    // ==================== TARDE (5 TÓPICOS) ====================
+    {
+      id: 5,
+      periodo: 'tarde',
+      numero: 6,
+      titulo: '6. Disjuntores Termomagnéticos: Como Funcionam',
+      subtitulo: 'Dupla Proteção Automática Contra Sobrecarga (Térmico) e Curto-Circuito (Magnético)',
+      horario: '⏱️ 13h00 às 13h50 (50 min)',
+      paginaApostila: 'Página 59',
+      imagemApostila: 'apostila_paginas/pagina_59.jpg',
+      paginaOficial: 59,
+      rotuloOficial: 'Pág. 59 (Disjuntores)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🎚️',
+          title: 'O Que É o Disjuntor Termomagnético (DIN)',
+          text: 'É um dispositivo de manobra e proteção rearmável que substituiu os antigos fusíveis. Ele permite ligar/desligar circuitos manualmente e desarma sozinho sempre que a corrente ameaçar derreter os cabos!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🔥',
+          title: 'Relé Térmico — Proteção Contra SOBRECARGA',
+          text: 'Formado por uma lâmina bimetálica que aquece e se encurva lentamente quando muitos aparelhos ficam ligados juntos acima da corrente nominal (In), desarmando antes de o PVC do cabo derreter.'
+        },
+        {
+          tipo: 'alert',
+          icon: '💥',
+          title: 'Relé Eletromagnético — Proteção Contra CURTO',
+          text: 'Formado por uma bobina de disparo rápido que cria um campo magnético instantâneo diante de uma corrente altíssima de curto-circuito (fase encostando em neutro ou terra), abrindo o circuito em milissegundos!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔢',
+          title: 'Monopolar, Bipolar e Tripolar',
+          text: 'Monopolar (1 polo) protege 1 fase em circuitos 127 V/220 V fase-neutro; Bipolar (2 polos) desliga 2 fases juntas em 220 V fase-fase (chuveiros/motores); Tripolar (3 polos) atua em redes trifásicas.'
+        }
+      ],
+      dicaInstrutor: 'Memorize para a prova e para a bancada: SOBRECARGA lenta = Relé TÉRMICO (lâmina bimetálica); CURTO-CIRCUITO brusco = Relé ELETROMAGNÉTICO (bobina instantânea)!'
+    },
+    {
+      id: 6,
+      periodo: 'tarde',
+      numero: 7,
+      titulo: '7. Curvas de Disparo (B, C e D) e Escolha Segura',
+      subtitulo: 'Aplicação Correta de Cada Curva e Regra de Ouro da Coordenação Com o Cabo',
+      horario: '⏱️ 13h50 às 14h40 (50 min)',
+      paginaApostila: 'Página 59',
+      imagemApostila: 'apostila_paginas/pagina_59.jpg',
+      paginaOficial: 59,
+      rotuloOficial: 'Pág. 59 (Curvas B, C e D)',
+      cards: [
+        {
+          tipo: 'success',
+          icon: '🅱️',
+          title: 'Curva B (Disparo de 3 a 5 × In)',
+          text: 'Dispara mais rápido no curto! Ideal para cargas predominantemente RESISTIVAS sem pico de partida: chuveiros elétricos, torneiras elétricas, aquecedores, fornos elétricos e iluminação incandescente.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '©️',
+          title: 'Curva C (Disparo de 5 a 10 × In)',
+          text: 'É a curva padrão das residências! Suporta pequenos picos de partida de geladeiras, máquinas de lavar, micro-ondas, ar-condicionado e iluminação LED/fluorescente. Ex.: TUGs 2,5 mm² → Curva C de 16 A ou 20 A!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🇩',
+          title: 'Curva D (Disparo de 10 a 20 × In)',
+          text: 'Projetada para suportar altíssimas correntes de partida sem desarmar à toa: motores elétricos pesados, compressores industriais, máquinas de solda e transformadores de grande porte.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚫',
+          title: 'Regra de Ouro: Disjuntor Protege o CABO!',
+          text: 'A corrente do disjuntor deve ser sempre menor ou igual à capacidade máxima do cabo (In ≤ Iz). NUNCA troque um disjuntor que desarma por um maior sem trocar também a bitola do fio — isso causa INCÊNDIO!'
+        }
+      ],
+      dicaInstrutor: 'Se o disjuntor está desarmando, ele está SALVANDO a casa de um incêndio! Jamais "resolva" colocando um disjuntor mais forte no mesmo fio fino: investigue a sobrecarga ou redimensione o cabo!'
+    },
+    {
+      id: 7,
+      periodo: 'tarde',
+      numero: 8,
+      titulo: '8. Dispositivo DR (30 mA): Proteção de Vidas',
+      subtitulo: 'IDR vs. DDR, Áreas Obrigatórias pela NBR 5410 e Regras de Instalação',
+      horario: '⏱️ 14h40 às 15h30 (50 min)',
+      paginaApostila: 'Página 60',
+      imagemApostila: 'apostila_paginas/pagina_60.jpg',
+      paginaOficial: 60,
+      rotuloOficial: 'Pág. 60 (Dispositivo DR)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '❤️',
+          title: 'Por Que o DR Salva Vidas e Animais',
+          text: 'O Dispositivo Diferencial Residual (DR) compara a corrente que vai pela fase com a que volta pelo neutro. Se houver fuga de até 30 mA (alguém tomando choque!), ele desliga o circuito em frações de segundo!'
+        },
+        {
+          tipo: 'success',
+          icon: '🚿',
+          title: 'Onde o DR de 30 mA É Obrigatório (NBR 5410)',
+          text: 'Alta sensibilidade (≤ 30 mA) é obrigatória em banheiros/chuveiros, cozinhas, copas, lavanderias, áreas de serviço, garagens e tomadas externas. Já o DR de 300 a 500 mA faz proteção patrimonial contra incêndios.'
+        },
+        {
+          tipo: 'normal',
+          icon: '⚖️',
+          title: 'Diferença Entre IDR e DDR',
+          text: 'O IDR (Interruptor DR) protege SOMENTE contra fuga de corrente e choques — exige sempre um disjuntor em série para sobrecarga/curto. O DDR (Disjuntor DR) une as duas proteções em uma única peça!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚨',
+          title: '3 Regras Sagradas de Ligação do DR',
+          text: '1) O fio Terra (PE) NUNCA passa por dentro do DR; 2) Neutros de circuitos protegidos por DRs diferentes NUNCA podem se misturar (desarma na hora!); 3) Aperte mensalmente o botão "T" de teste!'
+        }
+      ],
+      dicaInstrutor: 'Lembre da regra de ouro: Disjuntor protege os FIOS contra incêndio; DR de 30 mA protege PESSOAS e ANIMAIS contra choque fatal! Um não substitui o outro — ambos são indispensáveis.'
+    },
+    {
+      id: 8,
+      periodo: 'tarde',
+      numero: 9,
+      titulo: '9. Proteção Contra Surtos (DPS) e Manutenção',
+      subtitulo: 'Como o DPS Desvia Raios e Picos de Tensão e Leitura da Janela Indicadora',
+      horario: '⏱️ 15h30 às 16h15 (45 min)',
+      paginaApostila: 'Página 61',
+      imagemApostila: 'apostila_paginas/pagina_61.jpg',
+      paginaOficial: 61,
+      rotuloOficial: 'Pág. 61 (DPS e Proteção)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '⛈️',
+          title: 'Função do DPS (Dispositivo de Proteção Contra Surtos)',
+          text: 'O DPS protege TVs, geladeiras inverter, computadores e placas eletrônicas contra surtos de tensão causados por raios na rede ou manobras da concessionária, desviando o pico instantaneamente para o aterramento!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔌',
+          title: 'Como Ligar o DPS no QDC Com Eficiência',
+          text: 'Instale 1 módulo DPS para cada Fase (e opcionalmente no Neutro, conforme o esquema) derivado em paralelo logo após o Disjuntor Geral, levando a saída direto ao barramento Terra (PE) com cabos mais curtos e retos possíveis!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚦',
+          title: 'Janela Indicadora do DPS (Verde × Vermelho)',
+          text: 'Todo DPS possui uma janelinha de status na frente: cor VERDE indica varistor íntegro e proteção ativa; cor VERMELHA (ou laranja) indica que o DPS se sacrificou absorvendo um surto e precisa ser SUBSTITUÍDO imediatamente!'
+        },
+        {
+          tipo: 'success',
+          icon: '🧩',
+          title: 'Os 3 Guardiões Trabalhando Juntos',
+          text: 'Sem aterramento eficiente, o DPS não tem para onde desviar o raio! A proteção completa da residência só existe quando Disjuntor (cabos) + DR 30 mA (vidas) + DPS (equipamentos) + Terra trabalham juntos.'
+        }
+      ],
+      dicaInstrutor: 'Sempre ensine o cliente a olhar a janelinha do DPS após tempestades fortes: se ficou vermelha, o DPS cumpriu sua missão salvando os eletrônicos — basta trocar o refil ou módulo!'
+    },
+    {
+      id: 9,
+      periodo: 'tarde',
+      numero: 10,
+      titulo: '10. Montagem Profissional do QDC & Conclusão',
+      subtitulo: 'Ordem Lógica de Ligação, Barramentos, Ilhós, Etiquetagem e Avaliação da Aula 6',
+      horario: '⏱️ 16h15 às 17h00 (45 min)',
+      paginaApostila: 'Página 61',
+      imagemApostila: 'apostila_paginas/pagina_61.jpg',
+      paginaOficial: 61,
+      rotuloOficial: 'Pág. 61 (QDC Completo)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '📋',
+          title: 'Ordem Lógica Obrigatória Dentro do QDC',
+          text: 'Siga sempre a sequência limpa e segura: 1º Disjuntor Geral → 2º DPS (derivado ao barramento PE) → 3º Interruptor DR (30 mA) → 4º Disjuntores dos circuitos terminais (iluminação, TUGs e TUEs).'
+        },
+        {
+          tipo: 'success',
+          icon: '🧱',
+          title: 'Barramentos de Cobre e Barramento Pente',
+          text: 'Use barramento pente isolado para distribuir a fase entre os disjuntores (eliminando "jumpers" precários com fios dobrados) e instale barramentos dedicados de cobre para Neutro (isolado) e Terra (PE).'
+        },
+        {
+          tipo: 'normal',
+          icon: '🏷️',
+          title: 'Terminais Ilhós, Torque e Etiquetagem Completa',
+          text: 'Crimpe terminais tubulares ilhós em todos os cabos flexíveis antes de apertar os bornes, faça o reaperto firme contra mau contato e cole etiquetas legíveis identificando cada disjuntor (ex.: C1 Luz, C2 Cozinha, C3 Chuveiro).'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🏆',
+          title: 'Avaliação da Aula 6: Quiz Show do Milhão',
+          text: 'Hora de testar os conhecimentos do Dia 6! Use as setas até o botão Avaliação da Aula 6 e aperte OK no controle remoto para responder às 10 perguntas oficiais de Aterramento, Disjuntores, DR e DPS!'
+        }
+      ],
+      dicaInstrutor: 'Um QDC montado com ordem lógica, barramento pente, ilhós crimpados e circuitos etiquetados é o cartão de visitas do eletricista! Vamos ao Quiz Show do Milhão da Aula 6!'
+    }
+  ];
+</script>
+<script src="../../aulas-engine.js"></script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>

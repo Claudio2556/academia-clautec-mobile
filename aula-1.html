@@ -1,0 +1,605 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 1: Profissão e Mercado de Trabalho (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="aulas-base.css">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body>
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 1 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 1 — PROFISSÃO E MERCADO DE TRABALHO</div>
+        <div class="aula-sub-main">Instrutor: Claudio • Carga Horária: 80h Total • Remição de Pena LEI nº 7.210/84</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='avaliacao-tv.html?aula=1'">🏆 AVALIAÇÃO DA AULA 1</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO (2 COLUNAS: MENU LATERAL + SLIDE AMPLO) -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+      <!-- Itens gerados via JavaScript (aulas-engine.js) -->
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h50 (50 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Animação / Simulador Interativo">
+              <span class="btn-simulador-icon">⚙️</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Máquina de Lavar</div>
+              </div>
+              <span class="pill-shortcut">[S]</span>
+            </button>
+                        <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Supervisão Pedagógica (Instituto Maria da Hora / SPS) — Abrir Apostila Oficial" tabindex="0">
+              <span class="btn-apostila-icon">🏛️</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">SUPERVISÃO SPS</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Apostila Oficial</div>
+              </div>
+              <span class="pill-shortcut">[A]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro para o Aluno</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Menu</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots">
+      <!-- Pontos gerados via JS -->
+    </div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila Oficial</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='avaliacao-tv.html?aula=1'">🏆 Avaliação da Aula 1</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Oficial Clautec</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Oficial">
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA OFICIAL (SPS / MARIA DA HORA) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">🏛️</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Oficial SPS / Instituto Maria da Hora</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 1 / 46</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [ESC / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="" alt="Página da Apostila Oficial SPS" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <!-- Coluna da Foto do Ponto (exibida automaticamente quando houver foto) -->
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <!-- Coluna da Explicação Técnica -->
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">👤</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              ⚙️ Abrir Animação da Máquina [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 1 -->
+<script>
+  const AULA_CONFIG = {
+    numero: 1,
+    id: 'aula-1.html',
+    titulo: 'AULA 1 — PROFISSÃO E MERCADO DE TRABALHO',
+    subtitulo: 'Instrutor: Claudio • Carga Horária: 80h Total • Remição de Pena LEI nº 7.210/84',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    pastaImagensItens: null
+  };
+
+  // BANCO DOS 10 TÓPICOS DA AULA 1 (BASEADOS NA APOSTILA OFICIAL CLAUTEC / PDF 4-15.pdf)
+  const topicos = [
+    {
+        "id": 0,
+        "periodo": "manha",
+        "numero": 1,
+        "titulo": "1. Apresentação do Curso & Regras",
+        "subtitulo": "Diretrizes, Frequência, Remição de Pena e Material Didático",
+        "horario": "⏱️ 08h00 às 08h50 (50 min)",
+        "paginaApostila": "Página 4",
+        "imagemApostila": "img/aula1/page_2.png",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "👤",
+                "title": "Instrutor e Formato",
+                "text": "Instrutor Claudio. Carga horária total de 80 horas (10 dias intensivos das 08h às 17h), com intervalo programado para almoço."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚠️",
+                "title": "Frequência e Faltas",
+                "text": "Compromisso diário é fundamental. Limite de até 3 faltas em todo o curso, exigindo justificativa formal à coordenação."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚖️",
+                "title": "Benefício da Remição de Pena",
+                "text": "Conformidade total com a Lei nº 7.210/1984 (LEI de Execução Penal): cada concluinte terá redução de 6 dias da pena, avançando para a liberdade e reintegração."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🎒",
+                "title": "Controle de Material Didático",
+                "text": "Kit entregue no início da aula: pasta, apostila, bloco de anotação, lápis e borracha. Uso responsável com recolhimento e conferência ao final do dia."
+            }
+        ],
+        "dicaInstrutor": "A manutenção de lavadoras é uma profissão digna que abre portas imediatas para sua autonomia financeira. Aproveite cada minuto das 80h de curso: você sairá daqui pronto para atender clientes e gerar sua própria renda!",
+        "paginaOficial": 3,
+        "rotuloOficial": "1ª Num. Pág. 3 (Apresentação)"
+    },
+    {
+        "id": 1,
+        "periodo": "manha",
+        "numero": 2,
+        "titulo": "2. A História da Máquina de Lavar",
+        "subtitulo": "Da Lavagem Manual Tradicional à Tecnologia das Lavadoras Modernas",
+        "horario": "⏱️ 08h50 às 09h40 (50 min)",
+        "paginaApostila": "Página 4",
+        "imagemApostila": "img/aula1/page_3.png",
+        "cards": [
+            {
+                "tipo": "normal",
+                "icon": "🧺",
+                "title": "A Era Manual",
+                "text": "Antes da automação, a lavagem exigia esforço físico extremo com sabão caseiro e esfregação em pedras e tábuas, ocupando dias inteiros das famílias."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "⏳",
+                "title": "1767: Schäffer (Alemanha)",
+                "text": "Jacob Christian Schäffer cria o primeiro tambor rústico giratório de madeira acionado manualmente por manivela."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "⚙️",
+                "title": "1851, 1908 & 1959 (Brasil)",
+                "text": "James King (1851) cria o tambor com furos e a Thor (1908) traz o motor elétrico. No Brasil, em 1959, a Brastemp lança a primeira lavadora automática: a Brastemp Super Luxo."
+            },
+            {
+                "tipo": "success",
+                "icon": "🚀",
+                "title": "Lavadoras Inteligentes de Hoje",
+                "text": "Ciclos automáticos com inversor, sensores digitais de peso, motores Direct Drive silenciosos e economia inteligente de água e energia."
+            }
+        ],
+        "dicaInstrutor": "Mesmo com toda a eletrônica moderna, o coração de qualquer máquina continua sendo a mecânica básica: agitar, drenar e centrifugar. Quem domina esses princípios fundamentais conserta qualquer modelo do mercado!",
+        "paginaOficial": 26,
+        "rotuloOficial": "2ª Num. Págs. 1–3 (História)"
+    },
+    {
+        "id": 2,
+        "periodo": "manha",
+        "numero": 3,
+        "titulo": "3. Mercado de Trabalho e Potencial",
+        "subtitulo": "Alta Demanda, Mais de 2 Milhões de Máquinas e Carência de Técnicos",
+        "horario": "⏱️ 10h00 às 10h50 (50 min)",
+        "paginaApostila": "Página 5",
+        "imagemApostila": "img/aula1/page_4.png",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "📊",
+                "title": "Dados do Censo (IBGE 2022)",
+                "text": "68,2% dos domicílios em Fortaleza possuem lavadora de roupas. São mais de 2 milhões de equipamentos funcionando e quebrando diariamente!"
+            },
+            {
+                "tipo": "success",
+                "icon": "🛠️",
+                "title": "Atuação como Autônomo",
+                "text": "Atendimento direto na casa do cliente com flexibilidade total de horários, faturamento rápido e boca a boca constante."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🏢",
+                "title": "Lojas, Redes e Condomínios",
+                "text": "Parcerias com lavanderias de prédios, hotéis, oficinas autorizadas de marcas consagradas (Brastemp, Consul, Electrolux) e redes varejistas."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "💰",
+                "title": "Potencial de Ganho e Renda Rápida",
+                "text": "Um mercado essencial que nunca para: ticket médio atrativo por conserto, retorno financeiro diário e conquista da independência financeira."
+            }
+        ],
+        "dicaInstrutor": "Nenhuma família suporta ficar mais de 3 dias sem máquina de lavar em casa. O cliente prefere pagar de R$ 200 a R$ 400 pelo conserto no mesmo dia do que gastar mais de R$ 2.500 numa nova. Serviço nunca vai faltar para você!",
+        "paginaOficial": 4,
+        "rotuloOficial": "1ª Num. Págs. 4–6 (Mercado)"
+    },
+    {
+        "id": 3,
+        "periodo": "manha",
+        "numero": 4,
+        "titulo": "4. Empregabilidade e Postura",
+        "subtitulo": "Como Conquistar e Reter Clientes Construindo uma Carreira Sólida",
+        "horario": "⏱️ 10h50 às 11h30 (40 min)",
+        "paginaApostila": "Página 5",
+        "imagemApostila": "img/aula1/page_6.png",
+        "cards": [
+            {
+                "tipo": "normal",
+                "icon": "🎯",
+                "title": "O Que é Empregabilidade?",
+                "text": "Capacidade de gerar valor, conquistar clientes e se adaptar às inovações de placas eletrônicas e novos componentes."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "🤝",
+                "title": "Atitude Profissional",
+                "text": "Apresentar-se limpo, organizado, pontual no horário combinado e focado na resolução do problema sem enrolação."
+            },
+            {
+                "tipo": "success",
+                "icon": "💬",
+                "title": "Comunicação Clara",
+                "text": "Explicar o defeito de forma simples e didática para a dona de casa, transmitindo segurança e autoridade no assunto."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⭐",
+                "title": "Proatividade",
+                "text": "Sempre testar as outras funções da máquina antes de fechar a tampa, prevenindo retornos e garantindo a satisfação total."
+            }
+        ],
+        "dicaInstrutor": "Ao chegar na casa do cliente, apresente-se com postura profissional, uniforme limpo e explique o problema com calma e clareza. A dona de casa confia e indica o técnico que sabe se comunicar bem e transmite segurança!",
+        "paginaOficial": 6,
+        "rotuloOficial": "1ª Num. Págs. 6–8 (Empregabilidade)"
+    },
+    {
+        "id": 4,
+        "periodo": "manha",
+        "numero": 5,
+        "titulo": "5. Ética Profissional e Confiança",
+        "subtitulo": "Honestidade no Diagnóstico: A Chave para a Fidelização e o Sucesso",
+        "horario": "⏱️ 11h30 às 12h00 (30 min)",
+        "paginaApostila": "Página 5",
+        "imagemApostila": "img/aula1/page_7.png",
+        "cards": [
+            {
+                "tipo": "success",
+                "icon": "🛡️",
+                "title": "Honestidade Acima de Tudo",
+                "text": "Se o defeito for apenas uma mangueira desencaixada ou torneira fechada, cobre o diagnóstico justo e NUNCA invente troca de placa ou motor falso!"
+            },
+            {
+                "tipo": "highlight",
+                "icon": "📝",
+                "title": "Orçamento Discriminado",
+                "text": "Apresentar por escrito o valor exato das peças que serão substituídas e o valor da mão de obra técnica."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔒",
+                "title": "Respeito e Sigilo",
+                "text": "Postura impecável dentro do ambiente residencial do cliente, zelando pelo espaço e guardando sigilo de informações."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "⭐",
+                "title": "Garantia e Pós-Venda",
+                "text": "Oferecer garantia de 90 dias com termo por escrito. O cliente que recebe assistência séria torna-se divulgador fiel."
+            }
+        ],
+        "dicaInstrutor": "Guarde este lema para sua carreira: O técnico desonesto ganha apenas uma vez e fecha as portas; o técnico honesto ganha para a vida inteira e tem clientes fiéis que o recomendam para toda a família e vizinhança!",
+        "paginaOficial": 8,
+        "rotuloOficial": "1ª Num. Págs. 8–11 (Ética)"
+    },
+    {
+        "id": 5,
+        "periodo": "tarde",
+        "numero": 6,
+        "titulo": "6. Empreendedorismo na Manutenção",
+        "subtitulo": "Transformando Conhecimento Técnico em Negócio Próprio Lucrativo",
+        "horario": "⏱️ 13h00 às 13h50 (50 min)",
+        "paginaApostila": "Página 6",
+        "imagemApostila": "img/aula1/page_8.png",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🚀",
+                "title": "O Empreendedor Faz Acontecer",
+                "text": "Empreender não é esperar oportunidade cair do céu: é enxergar que toda lavadora com defeito no bairro é uma chance de faturamento."
+            },
+            {
+                "tipo": "success",
+                "icon": "🧰",
+                "title": "Baixo Investimento Inicial",
+                "text": "Diferente de outros negócios caros, para começar no conserto basta uma mala básica com chaves, multímetro e dedicação!"
+            },
+            {
+                "tipo": "normal",
+                "icon": "📱",
+                "title": "Divulgação Inteligente",
+                "text": "WhatsApp profissional, perfil nas redes sociais com fotos antes/depois, cartões de visita e cartazes em mercados do bairro."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "🎯",
+                "title": "Foco no Cliente",
+                "text": "Construa uma carteira com 50 a 100 famílias. Elas chamarão você para a lavadora e indicarão parentes."
+            }
+        ],
+        "dicaInstrutor": "Faça já sua primeira lista de contatos: anote 5 vizinhos, amigos ou parentes que têm máquina de lavar. Avise a todos que você está se profissionalizando na área. Eles serão seus primeiros clientes assim que você concluir o curso!",
+        "paginaOficial": 11,
+        "rotuloOficial": "1ª Num. Págs. 11–12 (Empreendedorismo)"
+    },
+    {
+        "id": 6,
+        "periodo": "tarde",
+        "numero": 7,
+        "titulo": "7. Precificação e Lucratividade",
+        "subtitulo": "Como Cobrar de Forma Justa, Competitiva e Garantir Lucro Real",
+        "horario": "⏱️ 13h50 às 14h40 (50 min)",
+        "paginaApostila": "Página 6",
+        "imagemApostila": "img/aula1/page_9.png",
+        "simulador": "simulador-precificacao.html",
+        "simuladorNome": "Simulador de Preço",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "💰",
+                "title": "Composição do Preço & Simulador Interativo",
+                "text": "Preço Final = [Custo da Peça Nova] + [Deslocamento/Passagem] + [Mão de Obra do Diagnóstico] + [Margem de Garantia]. Use o Simulador Interativo no topo [S] para simular na prática o que é seu salário e o que é da empresa!"
+            },
+            {
+                "tipo": "alert",
+                "icon": "⏳",
+                "title": "Cobrança do Tempo e Perícia",
+                "text": "O cliente não paga apenas pelos minutos de serviço, mas pelos anos de estudo que permitiram descobrir o defeito em 10 minutos."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔍",
+                "title": "Pesquisa da Concorrência",
+                "text": "Conhecer os preços praticados na sua região, mas nunca disputar apenas quem cobra mais barato; dispute por quem dá mais garantia e capricho."
+            },
+            {
+                "tipo": "success",
+                "icon": "📋",
+                "title": "Transparência Total",
+                "text": "Informe os custos antes de iniciar o reparo. Evite cobranças surpresas que abalam a confiança do cliente."
+            }
+        ],
+        "dicaInstrutor": "Valorize o seu trabalho: o cliente não paga apenas pelos minutos de serviço, mas pelo seu conhecimento em achar o defeito. Uma peça de R$ 35 pode gerar um serviço de R$ 180, deixando R$ 145 de lucro limpo no seu bolso com total justiça!",
+        "paginaOficial": 12,
+        "rotuloOficial": "1ª Num. Págs. 12–16 (Precificação)"
+    },
+    {
+        "id": 7,
+        "periodo": "tarde",
+        "numero": 8,
+        "titulo": "8. MEI — Microempreendedor Individual",
+        "subtitulo": "Legalização Gratuita, Emissão de Nota Fiscal e Benefícios do INSS",
+        "horario": "⏱️ 15h00 às 15h50 (50 min)",
+        "paginaApostila": "Página 7",
+        "imagemApostila": "img/aula1/page_10.png",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🏢",
+                "title": "Formalização Gratuita",
+                "text": "Cadastro 100% online e gratuito no portal gov.br/mei. Obtenção imediata do CNPJ e Certificado da Condição de MEI."
+            },
+            {
+                "tipo": "success",
+                "icon": "🧾",
+                "title": "Emissão de Nota Fiscal",
+                "text": "Permite fechar contratos de manutenção preventiva com condomínios, prédios, hospitais, hotéis e imobiliárias que exigem NF."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🛡️",
+                "title": "Previdência e Benefícios",
+                "text": "Contribuição mensal fixa (DAS) que garante aposentadoria por idade, auxílio-doença por afastamento e salário-maternidade."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "📈",
+                "title": "Regras e Limites",
+                "text": "Faturamento anual de até R$ 81.000,00 (média de R$ 6.750,00/mês) e possibilidade de contratar até 1 funcionário com carteira assinada."
+            }
+        ],
+        "dicaInstrutor": "Ao se formalizar como MEI, você passa a ter CNPJ, emite nota fiscal para condomínios e empresas, tem cobertura do INSS e pode usar maquininha de cartão no celular. O cliente adora parcelar e você recebe à vista!",
+        "paginaOficial": 18,
+        "rotuloOficial": "1ª Num. Págs. 18–20 (MEI)"
+    },
+    {
+        "id": 8,
+        "periodo": "tarde",
+        "numero": 9,
+        "titulo": "9. Cidadania e Meio Ambiente",
+        "subtitulo": "Uso Consciente dos Recursos, Descarte Adequado e Responsabilidade",
+        "horario": "⏱️ 15h50 às 16h30 (40 min)",
+        "paginaApostila": "Página 7",
+        "imagemApostila": "img/aula1/page_11.png",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "💧",
+                "title": "Economia de Água na Oficina",
+                "text": "Utilizar tambor de recirculação para os testes de enchimento e drenagem na oficina, evitando o desperdício de milhares de litros de água potável."
+            },
+            {
+                "tipo": "normal",
+                "icon": "⚡",
+                "title": "Eficiência Energética",
+                "text": "Orientar o cliente sobre uso correto da capacidade de carga da lavadora, evitando sobrecargas de energia e desperdício elétrico."
+            },
+            {
+                "tipo": "success",
+                "icon": "♻️",
+                "title": "Descarte e Reciclagem de Peças",
+                "text": "Separar carcaças plásticas, cobre de motores queimados e aço inox dos cestos velhos para reciclagem ou revenda de sucatas."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🌱",
+                "title": "Óleo e Resíduos Químicos",
+                "text": "Cuidado no descarte de óleo de transmissões mecânicas para jamais poluir a rede de esgoto ou rios da cidade."
+            }
+        ],
+        "dicaInstrutor": "Nada na oficina se perde: guarde carcaças plásticas, fios e o cobre de motores velhos que foram trocados. Além de proteger o meio ambiente, a venda de sucata de cobre e metal reciclado garante um dinheiro extra todo mês!",
+        "paginaOficial": 21,
+        "rotuloOficial": "1ª Num. Págs. 21–25 (Meio Ambiente)"
+    },
+    {
+        "id": 9,
+        "periodo": "tarde",
+        "numero": 10,
+        "titulo": "10. Prática Sustentável na Oficina",
+        "subtitulo": "Descarte Correto de Óleo Mineral, Reciclagem de Metais e Plásticos",
+        "horario": "⏱️ 16h30 às 17h00 (30 min)",
+        "paginaApostila": "Página 8",
+        "imagemApostila": "img/aula1/page_12.png",
+        "cards": [
+            {
+                "tipo": "success",
+                "icon": "🌿",
+                "title": "Pilar Ambiental",
+                "text": "Cada máquina consertada evita que 50kg de plástico, metal e fiação sejam jogados indevidamente no meio ambiente."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "👥",
+                "title": "Pilar Social",
+                "text": "Geração de renda digna para o profissional e economia significativa para famílias que não precisaram comprar um eletrodoméstico novo."
+            },
+            {
+                "tipo": "normal",
+                "icon": "💼",
+                "title": "Pilar Econômico",
+                "text": "Criação de um negócio sustentável a longo prazo, com fluxo de caixa saudável e estabilidade para sua família."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "🏆",
+                "title": "Avaliação da Aula 1: Show do Milhão",
+                "text": "Fechamento interativo do Dia 1 com 10 perguntas da aula! Clique no botão superior ou aperte M para iniciar a brincadeira com a turma!"
+            }
+        ],
+        "dicaInstrutor": "Parabéns por concluir seu primeiro dia! Você aprendeu a base para construir uma carreira sólida, lucrativa e honesta. Agora teste seus conhecimentos na Avaliação da Aula 1 no estilo Show do Milhão e veja o quanto você já aprendeu hoje!",
+        "paginaOficial": 21,
+        "rotuloOficial": "1ª Num. Págs. 21–25 (Sustentabilidade)"
+    }
+];
+</script>
+<script src="aulas-engine.js"></script>
+<script src="relogio_cronometro.js"></script>
+<script src="calculadora_global.js"></script>
+</body>
+</html>

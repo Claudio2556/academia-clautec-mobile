@@ -1,0 +1,1390 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Sistema Educacional Clautec — Simulador de Precificação</title>
+  <link rel="stylesheet" href="ui-improvements.css?v=11">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      user-select: none;
+    }
+
+    *:focus {
+      outline: 5px solid #ffd700 !important;
+      outline-offset: 4px !important;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #070919;
+      background-image: radial-gradient(circle at 50% 15%, #151945 0%, #070919 80%);
+      color: #fff;
+    }
+
+    .app {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 1.3vh 2vw 1.5vh;
+      gap: 0.7vh;
+      box-sizing: border-box;
+    }
+
+    /* TOPO */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 2px solid #1e293b;
+      padding-bottom: 0.5vh;
+      min-height: 4.8vh;
+      flex-shrink: 0;
+      gap: 1.2vw;
+    }
+
+    .brand-area {
+      display: flex;
+      align-items: center;
+      gap: 0.8vw;
+      overflow: hidden;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .badge {
+      background: rgba(56, 189, 248, 0.15);
+      border: 2px solid #38bdf8;
+      color: #7dd3fc;
+      padding: 0.25vh 0.75vw;
+      border-radius: 999px;
+      font-size: clamp(9.5px, 0.76vw, 14.5px);
+      font-weight: bold;
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .page-title {
+      font-size: clamp(13px, 1.25vw, 24px);
+      font-weight: 900;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 0.8vw;
+      flex-shrink: 0;
+    }
+
+    .btn-voltar {
+      background: #1e293b;
+      border: 3px solid #64748b;
+      color: #fff;
+      padding: 0.5vh 1.2vw;
+      border-radius: 11px;
+      font-size: clamp(12px, 0.92vw, 15.5px);
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn-voltar:focus {
+      background: #334155;
+      border-color: #ffd700;
+    }
+
+    /* BARRA DE MODO BASE ÚNICO */
+    .scenarios-bar {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.6vh;
+      flex-shrink: 0;
+    }
+
+    .scenario-btn {
+      background: linear-gradient(165deg, #0369a1 0%, #0c4a6e 100%);
+      border: 2.2px solid #38bdf8;
+      border-radius: 12px;
+      padding: 0.55vh 1.1vw;
+      color: #fff;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 0.15s, border-color 0.15s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    }
+
+    .scenario-btn:focus {
+      transform: scale(1.01);
+      border-color: #ffd700;
+    }
+
+    .sc-title {
+      font-size: clamp(12.5px, 0.98vw, 17px);
+      font-weight: 900;
+      white-space: nowrap;
+      margin-right: 1vw;
+    }
+
+    .sc-sub {
+      font-size: clamp(10px, 0.78vw, 13.5px);
+      color: #e0f2fe;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* CORPO PRINCIPAL */
+    .main-grid {
+      flex: 1 1 auto;
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 1.2vw;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel {
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid #1e293b;
+      border-radius: 16px;
+      padding: 1vh 1.1vw;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .panel-title {
+      font-size: clamp(12.5px, 0.98vw, 17.5px);
+      font-weight: 900;
+      color: #38bdf8;
+      margin-bottom: 0.5vh;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+
+    /* CONTROLES INTERATIVOS (SELETORES DE TV) */
+    .controls-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.38vh;
+    }
+
+    .control-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #0b1120;
+      border: 1.8px solid #1e293b;
+      border-radius: 10px;
+      padding: 0.38vh 0.8vw;
+      min-height: 3.8vh;
+    }
+
+    .control-row.destaque-margem {
+      border-color: #0284c7;
+      background: rgba(3, 105, 161, 0.12);
+    }
+
+    .ctrl-info {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      flex: 1;
+      padding-right: 0.6vw;
+    }
+
+    .ctrl-label {
+      font-size: clamp(11px, 0.85vw, 14.5px);
+      font-weight: bold;
+      color: #f1f5f9;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ctrl-hint {
+      font-size: clamp(9px, 0.66vw, 12px);
+      color: #94a3b8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 0.4vw;
+      flex-shrink: 0;
+    }
+
+    .step-btn {
+      background: #1e293b;
+      border: 2px solid #475569;
+      color: #fff;
+      min-width: 2.8vw;
+      height: 3.3vh;
+      border-radius: 8px;
+      font-size: clamp(13px, 1.05vw, 18px);
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: background 0.15s, border-color 0.15s, transform 0.15s;
+    }
+
+    .step-btn:focus {
+      background: #0284c7;
+      border-color: #ffd700;
+      transform: scale(1.06);
+    }
+
+    .step-value {
+      min-width: 6.5vw;
+      text-align: center;
+      font-size: clamp(12.5px, 0.98vw, 17px);
+      font-weight: 900;
+      color: #ffd700;
+      white-space: nowrap;
+    }
+
+    .toggle-btn {
+      background: #1e293b;
+      border: 2px solid #475569;
+      color: #fff;
+      padding: 0.4vh 0.8vw;
+      border-radius: 8px;
+      font-size: clamp(11px, 0.82vw, 14.5px);
+      font-weight: 900;
+      cursor: pointer;
+      min-width: 9.5vw;
+      height: 3.3vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .toggle-btn.on {
+      background: #065f46;
+      border-color: #34d399;
+      color: #ecfdf5;
+    }
+
+    /* DIREITA: RAIO-X FINANCEIRO */
+    .summary-top {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65vw;
+      margin-bottom: 0.6vh;
+      flex-shrink: 0;
+    }
+
+    .kpi-card {
+      background: #0b1120;
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 0.6vh 0.5vw;
+      text-align: center;
+    }
+
+    .kpi-card.seu { border-color: #38bdf8; }
+    .kpi-card.empresa { border-color: #34d399; }
+    .kpi-card.alerta { border-color: #f87171; background: rgba(127, 29, 29, 0.25); }
+
+    .kpi-label {
+      font-size: clamp(9px, 0.7vw, 12px);
+      color: #cbd5e1;
+      font-weight: bold;
+      margin-bottom: 0.15vh;
+      white-space: nowrap;
+    }
+
+    .kpi-val {
+      font-size: clamp(14px, 1.2vw, 22px);
+      font-weight: 900;
+      white-space: nowrap;
+    }
+
+    .kpi-sub {
+      font-size: clamp(8.5px, 0.64vw, 11px);
+      color: #94a3b8;
+      margin-top: 0.1vh;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* BARRA VISUAL DE DIVISÃO */
+    .bar-wrap {
+      background: #0b1120;
+      border-radius: 11px;
+      padding: 0.65vh 0.8vw;
+      border: 1.8px solid #1e293b;
+      margin-bottom: 0.6vh;
+      flex-shrink: 0;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 1.7vh;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 0.4vh;
+    }
+
+    .seg-custo { background: #f59e0b; height: 100%; transition: width 0.25s; }
+    .seg-fixo  { background: #a855f7; height: 100%; transition: width 0.25s; }
+    .seg-pro   { background: #38bdf8; height: 100%; transition: width 0.25s; }
+    .seg-lucro { background: #10b981; height: 100%; transition: width 0.25s; }
+
+    .legend {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5vw;
+      font-size: clamp(9px, 0.68vw, 11.5px);
+      color: #cbd5e1;
+      white-space: nowrap;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 3px;
+      vertical-align: middle;
+    }
+
+    /* TABELA DETALHADA */
+    .breakdown {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35vh;
+      font-size: clamp(10px, 0.8vw, 14px);
+      flex-shrink: 0;
+    }
+
+    .line-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.35vh 0.65vw;
+      background: rgba(30, 41, 59, 0.45);
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+
+    .line-item strong {
+      font-weight: 900;
+      margin-left: 0.5vw;
+    }
+
+    .line-item.destaque-sugerido {
+      background: rgba(2, 132, 199, 0.22);
+      border: 1.5px solid #0284c7;
+    }
+
+    /* DIAGNÓSTICO DIDÁTICO */
+    .lesson-box {
+      margin-top: 0.5vh;
+      padding: 0.65vh 0.8vw;
+      border-radius: 11px;
+      font-size: clamp(10px, 0.78vw, 13.5px);
+      line-height: 1.32;
+      font-weight: bold;
+      border: 2px solid #34d399;
+      background: rgba(6, 78, 59, 0.45);
+      color: #ecfdf5;
+      min-height: 5.5vh;
+      display: flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
+    .lesson-box.warn {
+      border-color: #fbbf24;
+      background: rgba(120, 53, 15, 0.55);
+      color: #fef3c7;
+    }
+
+    .lesson-box.danger {
+      border-color: #f87171;
+      background: rgba(127, 29, 29, 0.6);
+      color: #fee2e2;
+    }
+
+    /* RODAPÉ */
+    .footer-hints {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #94a3b8;
+      font-size: clamp(10px, 0.75vw, 13px);
+      font-weight: bold;
+      min-height: 2.8vh;
+      margin-bottom: 0.3vh;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .pill {
+      background: #1e293b;
+      border: 1px solid #475569;
+      padding: 0.15vh 0.4vw;
+      border-radius: 5px;
+      color: #f8fafc;
+    }
+
+    /* CALCULADORA & MAQUININHA (MODAL TV) */
+    .ckey {
+      background: #1e293b;
+      border: 2px solid #475569;
+      color: #fff;
+      padding: 1.1vh 0;
+      border-radius: 12px;
+      font-size: clamp(16px, 1.3vw, 24px);
+      font-weight: 900;
+      cursor: pointer;
+      transition: transform 0.1s, border-color 0.15s, background 0.15s;
+    }
+    .ckey:focus, .nav-calc:focus {
+      outline: 5px solid #ffd700 !important;
+      outline-offset: 2px !important;
+      border-color: #ffd700 !important;
+    }
+    .ckey:active, .nav-calc:active {
+      transform: scale(0.97);
+    }
+  </style>
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body class="pg-simulador-precificacao">
+<div class="app">
+
+  <!-- TOPO -->
+  <div class="topbar">
+    <div class="brand-area">
+      <span class="badge">AULA PRÁTICA • PRECIFICAÇÃO</span>
+      <h1 class="page-title">O que é Meu vs. O que é da Empresa</h1>
+    </div>
+    <div class="top-actions">
+      <button class="btn-voltar nav-item" id="btn-abrir-calc" onclick="abrirCalculadora()" tabindex="0" style="background:#0369a1; border-color:#38bdf8;">
+        🧮 CALCULADORA & CARTÃO
+      </button>
+      <button class="btn-voltar nav-item" id="btn-voltar" onclick="voltar()" tabindex="0">⬅ VOLTAR AO MENU</button>
+    </div>
+  </div>
+
+  <!-- BOTÃO ÚNICO PARA TODAS AS SIMULAÇÕES -->
+  <div class="scenarios-bar">
+    <button class="scenario-btn nav-item active" id="sc-0" onclick="resetarSimuladorBase()" tabindex="0">
+      <span class="sc-title">Simulador Livre (Base Clautec)</span>
+      <span class="sc-sub">Ajuste peça (ex.: R$ 0 ou R$ 80), km, água/luz e preço (ex.: R$ 50 visita ou R$ 230 serviço)</span>
+    </button>
+  </div>
+
+  <!-- CONTEÚDO PRINCIPAL -->
+  <div class="main-grid">
+
+    <!-- COLUNA ESQUERDA: PARÂMETROS -->
+    <div class="panel">
+      <div>
+        <div class="panel-title">1. Ajuste os Dados com Setas e OK</div>
+        <div class="controls-list">
+
+          <div class="control-row">
+            <div class="ctrl-info">
+              <span class="ctrl-label">Quanto quero tirar no mês (Pró-labore)</span>
+              <span class="ctrl-hint">Seu salário pelo trabalho técnico</span>
+            </div>
+            <div class="stepper">
+              <button class="step-btn nav-item" onclick="alterar('proLabore', -500)" tabindex="0" title="Diminuir R$ 500">−</button>
+              <span class="step-value" id="val-proLabore">R$ 5.000</span>
+              <button class="step-btn nav-item" onclick="alterar('proLabore', 500)" tabindex="0" title="Aumentar R$ 500">+</button>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="ctrl-info">
+              <span class="ctrl-label">Média de serviços no mês</span>
+              <span class="ctrl-hint">Seg-Sex (8h-17h) + Sáb (8h-12h) • ~22-24 dias</span>
+            </div>
+            <div class="stepper">
+              <button class="step-btn nav-item" onclick="alterar('servicosMes', -1)" tabindex="0" title="Diminuir 1 serviço">−</button>
+              <span class="step-value" id="val-servicosMes">40 serv.</span>
+              <button class="step-btn nav-item" onclick="alterar('servicosMes', 1)" tabindex="0" title="Aumentar 1 serviço">+</button>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="ctrl-info">
+              <span class="ctrl-label">Despesas fixas + Seguro + Moto</span>
+              <span class="ctrl-hint">MEI R$92 + Seguro R$89 + Net R$30 + Óleo R$35 + Res. R$120</span>
+            </div>
+            <div class="stepper">
+              <button class="step-btn nav-item" onclick="alterar('fixasMes', -20)" tabindex="0" title="Diminuir R$ 20">−</button>
+              <span class="step-value" id="val-fixasMes">R$ 366</span>
+              <button class="step-btn nav-item" onclick="alterar('fixasMes', 20)" tabindex="0" title="Aumentar R$ 20">+</button>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="ctrl-info">
+              <span class="ctrl-label">Distância até o cliente (só ida)</span>
+              <span class="ctrl-hint">Moto 30 km/L • Gasolina R$ 6,99 (ida e volta)</span>
+            </div>
+            <div class="stepper">
+              <button class="step-btn nav-item" onclick="alterar('distanciaKm', -1)" tabindex="0" title="Diminuir 1 km">−</button>
+              <span class="step-value" id="val-distanciaKm">5 km</span>
+              <button class="step-btn nav-item" onclick="alterar('distanciaKm', 1)" tabindex="0" title="Aumentar 1 km">+</button>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="ctrl-info">
+              <span class="ctrl-label">Custo da Peça neste serviço</span>
+              <span class="ctrl-hint">Use R$ 0 para simular apenas visita / mão de obra</span>
+            </div>
+            <div class="stepper">
+              <button class="step-btn nav-item" onclick="alterar('custoPeca', -10)" tabindex="0" title="Diminuir R$ 10">−</button>
+              <span class="step-value" id="val-custoPeca">R$ 80</span>
+              <button class="step-btn nav-item" onclick="alterar('custoPeca', 10)" tabindex="0" title="Aumentar R$ 10">+</button>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="ctrl-info">
+              <span class="ctrl-label">Serviço usa Água e Luz (Mecânica)?</span>
+              <span class="ctrl-hint">Luz R$200 / Água R$48 (rateio só quando usa na mecânica)</span>
+            </div>
+            <button class="toggle-btn nav-item" id="btn-aguaLuz" onclick="alternarAguaLuz()" tabindex="0">NÃO (R$ 0,00)</button>
+          </div>
+
+          <!-- NOVO CAMPO: MARGEM DE LUCRO SEGURO -->
+          <div class="control-row destaque-margem">
+            <div class="ctrl-info">
+              <span class="ctrl-label" style="color:#7dd3fc;">Margem de lucro seguro</span>
+              <span class="ctrl-hint">Meta de lucro livre da empresa (10% a 50%)</span>
+            </div>
+            <div class="stepper">
+              <button class="step-btn nav-item" onclick="alterar('margemSegura', -5)" tabindex="0" title="Diminuir 5%">−</button>
+              <span class="step-value" id="val-margemSegura" style="color:#38bdf8;">20%</span>
+              <button class="step-btn nav-item" onclick="alterar('margemSegura', 5)" tabindex="0" title="Aumentar 5%">+</button>
+            </div>
+          </div>
+
+          <div class="control-row">
+            <div class="ctrl-info">
+              <span class="ctrl-label">Preço Cobrado do Cliente</span>
+              <span class="ctrl-hint">Visita R$ 50 dispensada se autorizar; use R$ 50 p/ só visita</span>
+            </div>
+            <div class="stepper">
+              <button class="step-btn nav-item" onclick="alterar('precoCobrado', -10)" tabindex="0" title="Diminuir R$ 10">−</button>
+              <span class="step-value" id="val-precoCobrado" style="color:#34d399;">R$ 230</span>
+              <button class="step-btn nav-item" onclick="alterar('precoCobrado', 10)" tabindex="0" title="Aumentar R$ 10">+</button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+
+    <!-- COLUNA DIREITA: RESULTADO -->
+    <div class="panel">
+      <div>
+        <div class="panel-title">2. Para Onde Vai o Dinheiro deste Serviço</div>
+
+        <div class="summary-top">
+          <div class="kpi-card">
+            <div class="kpi-label">CUSTO DO SERVIÇO</div>
+            <div class="kpi-val" id="res-custoDireto" style="color:#fbbf24;">R$ 82,33</div>
+            <div class="kpi-sub">Peça + Moto + Água/Luz</div>
+          </div>
+          <div class="kpi-card seu">
+            <div class="kpi-label">PARTE DO SEU SALÁRIO</div>
+            <div class="kpi-val" id="res-parteProLabore" style="color:#38bdf8;">R$ 125,00</div>
+            <div class="kpi-sub">Meta do pró-labore</div>
+          </div>
+          <div class="kpi-card empresa" id="card-lucro">
+            <div class="kpi-label">LUCRO DA EMPRESA</div>
+            <div class="kpi-val" id="res-lucro" style="color:#34d399;">+ R$ 13,52</div>
+            <div class="kpi-sub" id="res-lucroSub">Caixa livre Clautec</div>
+          </div>
+        </div>
+
+        <!-- BARRA PROPORCIONAL -->
+        <div class="bar-wrap">
+          <div class="bar-track">
+            <div class="seg-custo" id="bar-custo" style="width: 36%;"></div>
+            <div class="seg-fixo"  id="bar-fixo"  style="width: 4%;"></div>
+            <div class="seg-pro"   id="bar-pro"   style="width: 54%;"></div>
+            <div class="seg-lucro" id="bar-lucro" style="width: 6%;"></div>
+          </div>
+          <div class="legend">
+            <span><i class="dot" style="background:#f59e0b;"></i>Peça/Variável</span>
+            <span><i class="dot" style="background:#a855f7;"></i>Fixas + Seguro</span>
+            <span><i class="dot" style="background:#38bdf8;"></i>Seu Pró-labore</span>
+            <span><i class="dot" style="background:#10b981;"></i>Lucro Empresa</span>
+          </div>
+        </div>
+
+        <!-- DETALHAMENTO LINHA A LINHA COM MARGEM SEGURA -->
+        <div class="breakdown">
+          <div class="line-item">
+            <span>1. Reposição de Peça:</span>
+            <strong id="det-peca">R$ 80,00</strong>
+          </div>
+          <div class="line-item">
+            <span>2. Gasolina ida e volta (<span id="det-km">10 km</span> × R$ 0,233):</span>
+            <strong id="det-gasolina">R$ 2,33</strong>
+          </div>
+          <div class="line-item">
+            <span>3. Uso extra de Água e Luz (Mecânica):</span>
+            <strong id="det-aguaLuz">R$ 0,00</strong>
+          </div>
+          <div class="line-item">
+            <span>4. Rateio Fixas (MEI, Seguro R$89, Net, Moto):</span>
+            <strong id="det-fixas">R$ 9,15</strong>
+          </div>
+          <div class="line-item">
+            <span>5. Preço Mínimo para Empatar (sem lucro extra):</span>
+            <strong id="det-minimo" style="color:#ffd700;">R$ 216,48</strong>
+          </div>
+          <div class="line-item destaque-sugerido">
+            <span>6. Preço Sugerido (Margem <span id="det-margem-pct">20%</span>):</span>
+            <div>
+              <strong id="det-sugerido" style="color:#38bdf8;">R$ 270,60</strong>
+              <span id="det-status-badge" style="font-size: clamp(9px, 0.7vw, 12px); margin-left: 0.5vw; padding: 0.15vh 0.4vw; border-radius: 4px; font-weight: bold; background: rgba(248, 113, 113, 0.2); color: #f87171;">Abaixo (- R$ 40,60)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="lesson-box" id="lesson-box">
+        Carregando diagnóstico...
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RODAPÉ -->
+  <div class="footer-hints">
+    <span>Controle TV: <span class="pill">Setas ◀ ▶ ▲ ▼</span> Navegar • <span class="pill">OK</span> Alterar • <span class="pill">Voltar / ESC</span> Retornar • <span class="pill">2 / K</span> Calculadora</span>
+    <span>Moto Clautec: 30 km/L • Gasolina R$ 6,99/L • Seguro R$ 89/mês • MEI R$ 92</span>
+  </div>
+
+</div>
+
+<!-- MODAL DA CALCULADORA (NORMAL + SIMULADOR MAQUININHA MASTERCARD) -->
+<div id="modal-calc" style="display:none; position:fixed; inset:0; background:rgba(3,7,18,0.92); z-index:999; align-items:center; justify-content:center; padding:1.5vh 2vw;">
+  <div style="background:#0f172a; border:3.5px solid #38bdf8; border-radius:22px; width:94vw; max-width:1280px; max-height:94vh; padding:1.6vh 1.8vw; color:#fff; display:flex; flex-direction:column; gap:1.2vh; box-shadow:0 12px 40px rgba(0,0,0,0.8), 0 0 30px rgba(56,189,248,0.25);">
+
+    <!-- CABEÇALHO DO MODAL -->
+    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1e293b; padding-bottom:0.8vh; flex-shrink:0;">
+      <div style="display:flex; gap:0.8vw; align-items:center;">
+        <button class="calc-tab nav-calc" id="tab-cartao" onclick="trocarAbaCalc('cartao')" tabindex="0" style="background:#0369a1; border:3px solid #38bdf8; color:#fff; padding:0.65vh 1.2vw; border-radius:12px; font-weight:900; font-size:clamp(13px,1vw,18px); cursor:pointer;">
+          💳 Cartão & Desconto (Banco)
+        </button>
+        <button class="calc-tab nav-calc" id="tab-normal" onclick="trocarAbaCalc('normal')" tabindex="0" style="background:#1e293b; border:3px solid #475569; color:#fff; padding:0.65vh 1.2vw; border-radius:12px; font-weight:900; font-size:clamp(13px,1vw,18px); cursor:pointer;">
+          🔢 Calculadora Normal
+        </button>
+      </div>
+      <button class="nav-calc" id="btn-fechar-calc" onclick="fecharCalculadora()" tabindex="0" style="background:#7f1d1d; border:3px solid #f87171; color:#fff; padding:0.65vh 1.2vw; border-radius:12px; font-weight:900; font-size:clamp(13px,0.95vw,17px); cursor:pointer;">
+        ✖ FECHAR (VOLTAR)
+      </button>
+    </div>
+
+    <!-- ABA 1: CARTÃO & DESCONTO -->
+    <div id="view-cartao" style="display:grid; grid-template-columns:1fr 1.35fr; gap:1.4vw; min-height:0; flex:1;">
+      <!-- ESQUERDA: CONTROLE DO VALOR COBRADO E ESTRATÉGIA -->
+      <div style="background:#0b1120; border:2px solid #1e293b; border-radius:16px; padding:1.2vh 1.2vw; display:flex; flex-direction:column; justify-content:space-between; gap:0.8vh;">
+        <div>
+          <div style="color:#38bdf8; font-weight:900; font-size:clamp(14px,1.1vw,19px); margin-bottom:0.6vh;">
+            ESTRATÉGIA DE PREÇO E DESCONTO
+          </div>
+          <div style="font-size:clamp(11.5px,0.85vw,15px); color:#cbd5e1; margin-bottom:0.8vh;">
+            Mínimo saudável do formulário: <strong id="calc-min-ref" style="color:#ffd700;">R$ 216,48</strong>
+          </div>
+
+          <div style="display:flex; align-items:center; justify-content:space-between; background:#111827; border:2px solid #334155; border-radius:12px; padding:0.8vh 1vw; margin-bottom:0.8vh;">
+            <span style="font-weight:bold; font-size:clamp(12px,0.92vw,16px);">Valor ofertado ao cliente:</span>
+            <div style="display:flex; align-items:center; gap:0.5vw;">
+              <button class="nav-calc" id="btn-calc-diminuir" onclick="alterarValorCalc(-10)" tabindex="0" style="background:#1e293b; border:2px solid #64748b; color:#fff; width:2.8vw; min-width:32px; height:3.8vh; border-radius:8px; font-weight:900; font-size:clamp(15px,1.2vw,20px); cursor:pointer;">−</button>
+              <span id="calc-valor-oferta" style="min-width:6vw; text-align:center; font-weight:900; font-size:clamp(15px,1.2vw,21px); color:#34d399;">R$ 250</span>
+              <button class="nav-calc" id="btn-calc-aumentar" onclick="alterarValorCalc(10)" tabindex="0" style="background:#1e293b; border:2px solid #64748b; color:#fff; width:2.8vw; min-width:32px; height:3.8vh; border-radius:8px; font-weight:900; font-size:clamp(15px,1.2vw,20px); cursor:pointer;">+</button>
+            </div>
+          </div>
+
+          <button class="nav-calc" id="btn-calc-puxar" onclick="puxarDoFormulario()" tabindex="0" style="width:100%; background:#1e293b; border:2px solid #38bdf8; color:#7dd3fc; padding:0.75vh; border-radius:10px; font-weight:bold; font-size:clamp(11.5px,0.85vw,15px); cursor:pointer;">
+            ↻ Puxar Preço Cobrado do Formulário
+          </button>
+        </div>
+
+        <div id="calc-resumo-estrategia" style="background:rgba(6,78,59,0.45); border:2px solid #34d399; border-radius:12px; padding:1vh 1vw; font-size:clamp(11px,0.82vw,14.5px); line-height:1.35; font-weight:bold;">
+          Carregando análise...
+        </div>
+      </div>
+
+      <!-- DIREITA: TABELA REAL DO BANCO (MASTERCARD) -->
+      <div style="background:#0b1120; border:2px solid #1e293b; border-radius:16px; padding:1.2vh 1.2vw; display:flex; flex-direction:column;">
+        <div style="color:#ffd700; font-weight:900; font-size:clamp(13px,1vw,18px); margin-bottom:0.6vh; flex-shrink:0;">
+          SIMULAÇÃO MASTERCARD (COM JUROS vs. SEM JUROS)
+        </div>
+        <div style="overflow-y:auto; flex:1;">
+          <table style="width:100%; border-collapse:collapse; font-size:clamp(10.5px,0.8vw,14.5px); text-align:left;">
+            <thead>
+              <tr style="border-bottom:2px solid #334155; color:#94a3b8;">
+                <th style="padding:0.4vh 0.3vw;">Parcela</th>
+                <th style="padding:0.4vh 0.3vw;">Taxa Banco</th>
+                <th style="padding:0.4vh 0.3vw;">C/ Juros (Cliente paga)</th>
+                <th style="padding:0.4vh 0.3vw;">S/ Juros (Você recebe)</th>
+                <th style="padding:0.4vh 0.3vw;">Status</th>
+              </tr>
+            </thead>
+            <tbody id="tabela-banco-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 2: CALCULADORA NORMAL -->
+    <div id="view-normal" style="display:none; justify-content:center; align-items:center; min-height:0; flex:1;">
+      <div style="background:#0b1120; border:2px solid #334155; border-radius:18px; padding:1.2vh 1.4vw; width:32vw; min-width:320px; max-width:440px;">
+        <div id="calc-display" style="background:#020617; border:2px solid #38bdf8; border-radius:12px; padding:0.9vh 1vw; text-align:right; font-size:clamp(22px,2vw,34px); font-weight:900; color:#ffd700; margin-bottom:1vh; overflow:hidden;">
+          0
+        </div>
+        <div id="calc-keys" style="display:grid; grid-template-columns:repeat(4, 1fr); gap:0.6vw;">
+          <button class="nav-calc ckey" onclick="calcLimpar()" tabindex="0" style="background:#7f1d1d;">C</button>
+          <button class="nav-calc ckey" onclick="calcApagar()" tabindex="0">⌫</button>
+          <button class="nav-calc ckey" onclick="calcOp('/')" tabindex="0">÷</button>
+          <button class="nav-calc ckey" onclick="calcOp('*')" tabindex="0">×</button>
+
+          <button class="nav-calc ckey" onclick="calcNum('7')" tabindex="0">7</button>
+          <button class="nav-calc ckey" onclick="calcNum('8')" tabindex="0">8</button>
+          <button class="nav-calc ckey" onclick="calcNum('9')" tabindex="0">9</button>
+          <button class="nav-calc ckey" onclick="calcOp('-')" tabindex="0">−</button>
+
+          <button class="nav-calc ckey" onclick="calcNum('4')" tabindex="0">4</button>
+          <button class="nav-calc ckey" onclick="calcNum('5')" tabindex="0">5</button>
+          <button class="nav-calc ckey" onclick="calcNum('6')" tabindex="0">6</button>
+          <button class="nav-calc ckey" onclick="calcOp('+')" tabindex="0">+</button>
+
+          <button class="nav-calc ckey" onclick="calcNum('1')" tabindex="0">1</button>
+          <button class="nav-calc ckey" onclick="calcNum('2')" tabindex="0">2</button>
+          <button class="nav-calc ckey" onclick="calcNum('3')" tabindex="0">3</button>
+          <button class="nav-calc ckey" onclick="calcIgual()" tabindex="0" style="background:#065f46; grid-row:span 2;">=</button>
+
+          <button class="nav-calc ckey" onclick="calcNum('0')" tabindex="0" style="grid-column:span 2;">0</button>
+          <button class="nav-calc ckey" onclick="calcNum('.')" tabindex="0">,</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /* ==========================================================================
+     CONFERÊNCIA E AVISO DE COBRANÇA DE VISITA (BASE CLAUTEC):
+     1. Fórmula do resultado: lucroEmpresa = precoCobrado - pontoEquilibrio,
+        onde pontoEquilibrio = custoDireto + rateioFixas + rateioProLabore.
+        Assim: custoDireto + rateioFixas + rateioProLabore + lucroEmpresa = precoCobrado.
+     2. Preço sugerido com Margem Segura: P / (1 - m), onde m = margem / 100.
+        Garante que a margem no preço final cobrado seja exatamente m%.
+     3. Situação "Cobrei apenas a visita" (custoPeca === 0 e precoCobrado <= 50):
+        aviso detalhando que entrou o valor da visita, descontou gasolina, o que
+        sobrou após a gasolina e quanto falta para cobrir a meta mensal.
+     ========================================================================== */
+
+  // DADOS REAIS INFORMADOS POR CLÁUDIO BARROS
+  var CONSUMO_MOTO = 30;            // 30 km por litro
+  var PRECO_GASOLINA = 6.99;        // R$ 6,99 por litro
+  var CUSTO_KM = PRECO_GASOLINA / CONSUMO_MOTO; // R$ 0,233/km
+  var CUSTO_MECANICA_EXTRA = 12.00; // Rateio estimado de água (R$48) + luz (R$200) quando há mecânica
+  var VALOR_VISITA_PADRAO = 50;     // Taxa de visita dispensada se o cliente autorizar o serviço
+
+  // Despesas fixas mensais: R$92 MEI + R$89 Seguro Moto + R$30 Internet + R$35 Óleo + R$120 Reserva Pneu/Pastilha/Kit = R$ 366
+  var estadoBase = {
+    proLabore: 5000,
+    servicosMes: 40,
+    fixasMes: 366,
+    distanciaKm: 5,
+    custoPeca: 80,
+    usaAguaLuz: false,
+    margemSegura: 20,
+    precoCobrado: 230
+  };
+
+  var estado = Object.assign({}, estadoBase);
+
+  function fmt(v) {
+    return 'R$ ' + v.toFixed(2).replace('.', ',');
+  }
+
+  function fmtInt(v) {
+    return 'R$ ' + Math.round(v).toLocaleString('pt-BR');
+  }
+
+  function resetarSimuladorBase() {
+    estado = Object.assign({}, estadoBase);
+    atualizarTela();
+  }
+
+  function alterar(campo, delta) {
+    var limites = {
+      proLabore:    { min: 1000, max: 15000 },
+      servicosMes:  { min: 1,    max: 100   },
+      fixasMes:     { min: 100,  max: 1500  },
+      distanciaKm:  { min: 1,    max: 40    },
+      custoPeca:    { min: 0,    max: 1000  },
+      margemSegura: { min: 10,   max: 50    },
+      precoCobrado: { min: 30,   max: 1500  }
+    };
+
+    var novo = estado[campo] + delta;
+    if (novo < limites[campo].min) novo = limites[campo].min;
+    if (novo > limites[campo].max) novo = limites[campo].max;
+    estado[campo] = novo;
+
+    atualizarTela();
+  }
+
+  function alternarAguaLuz() {
+    estado.usaAguaLuz = !estado.usaAguaLuz;
+    atualizarTela();
+  }
+
+  function atualizarTela() {
+    document.getElementById('val-proLabore').textContent = fmtInt(estado.proLabore);
+    document.getElementById('val-servicosMes').textContent = estado.servicosMes + ' serv.';
+    document.getElementById('val-fixasMes').textContent = fmtInt(estado.fixasMes);
+    document.getElementById('val-distanciaKm').textContent = estado.distanciaKm + ' km';
+    document.getElementById('val-custoPeca').textContent = fmtInt(estado.custoPeca);
+    document.getElementById('val-margemSegura').textContent = estado.margemSegura + '%';
+    document.getElementById('val-precoCobrado').textContent = fmtInt(estado.precoCobrado);
+
+    var btnAL = document.getElementById('btn-aguaLuz');
+    if (estado.usaAguaLuz) {
+      btnAL.textContent = 'SIM (+ R$ 12,00)';
+      btnAL.classList.add('on');
+    } else {
+      btnAL.textContent = 'NÃO (R$ 0,00)';
+      btnAL.classList.remove('on');
+    }
+
+    var kmIdaVolta = estado.distanciaKm * 2;
+    var gastoGasolina = kmIdaVolta * CUSTO_KM;
+    var gastoAguaLuz = estado.usaAguaLuz ? CUSTO_MECANICA_EXTRA : 0;
+    var custoDireto = estado.custoPeca + gastoGasolina + gastoAguaLuz;
+
+    var rateioFixas = estado.fixasMes / estado.servicosMes;
+    var rateioProLabore = estado.proLabore / estado.servicosMes;
+
+    // Fórmula exata: custoDireto + rateioFixas + rateioProLabore + lucroEmpresa = precoCobrado
+    var pontoEquilibrio = custoDireto + rateioFixas + rateioProLabore;
+    var lucroEmpresa = estado.precoCobrado - pontoEquilibrio;
+
+    // Preço Sugerido com Margem Segura: P / (1 - m)
+    var m = estado.margemSegura / 100;
+    var precoSugerido = pontoEquilibrio / (1 - m);
+    var diffPreco = estado.precoCobrado - precoSugerido;
+
+    document.getElementById('res-custoDireto').textContent = fmt(custoDireto);
+    document.getElementById('res-parteProLabore').textContent = fmt(rateioProLabore);
+
+    var elLucro = document.getElementById('res-lucro');
+    var elLucroSub = document.getElementById('res-lucroSub');
+    var cardLucro = document.getElementById('card-lucro');
+
+    if (lucroEmpresa >= 0) {
+      elLucro.textContent = '+ ' + fmt(lucroEmpresa);
+      elLucro.style.color = '#34d399';
+      elLucroSub.textContent = 'Caixa livre Clautec';
+      cardLucro.className = 'kpi-card empresa';
+    } else {
+      elLucro.textContent = '- ' + fmt(Math.abs(lucroEmpresa));
+      elLucro.style.color = '#f87171';
+      elLucroSub.textContent = 'Falta para a meta';
+      cardLucro.className = 'kpi-card alerta';
+    }
+
+    document.getElementById('det-peca').textContent = fmt(estado.custoPeca);
+    document.getElementById('det-km').textContent = kmIdaVolta + ' km';
+    document.getElementById('det-gasolina').textContent = fmt(gastoGasolina);
+    document.getElementById('det-aguaLuz').textContent = fmt(gastoAguaLuz);
+    document.getElementById('det-fixas').textContent = fmt(rateioFixas);
+    document.getElementById('det-minimo').textContent = fmt(pontoEquilibrio);
+
+    // Linha de Preço Sugerido com Margem Segura
+    document.getElementById('det-margem-pct').textContent = estado.margemSegura + '%';
+    document.getElementById('det-sugerido').textContent = fmt(precoSugerido);
+
+    var badgeStatus = document.getElementById('det-status-badge');
+    if (diffPreco < -1) {
+      badgeStatus.textContent = 'Abaixo da margem (- ' + fmt(Math.abs(diffPreco)) + ')';
+      badgeStatus.style.background = 'rgba(248, 113, 113, 0.2)';
+      badgeStatus.style.color = '#f87171';
+    } else if (Math.abs(diffPreco) <= 1) {
+      badgeStatus.textContent = 'Dentro da margem (' + estado.margemSegura + '%)';
+      badgeStatus.style.background = 'rgba(52, 211, 153, 0.2)';
+      badgeStatus.style.color = '#34d399';
+    } else {
+      badgeStatus.textContent = 'Acima da margem (+ ' + fmt(diffPreco) + ')';
+      badgeStatus.style.background = 'rgba(56, 189, 248, 0.2)';
+      badgeStatus.style.color = '#38bdf8';
+    }
+
+    var base = Math.max(estado.precoCobrado, pontoEquilibrio, precoSugerido, 1);
+    var pCusto = Math.max(0, (custoDireto / base) * 100);
+    var pFixo  = Math.max(0, (rateioFixas / base) * 100);
+    var pPro   = Math.max(0, (rateioProLabore / base) * 100);
+    var pLucro = lucroEmpresa > 0 ? (lucroEmpresa / base) * 100 : 0;
+
+    document.getElementById('bar-custo').style.width = pCusto.toFixed(1) + '%';
+    document.getElementById('bar-fixo').style.width  = pFixo.toFixed(1) + '%';
+    document.getElementById('bar-pro').style.width   = pPro.toFixed(1) + '%';
+    document.getElementById('bar-lucro').style.width = pLucro.toFixed(1) + '%';
+
+    var box = document.getElementById('lesson-box');
+    var sobraAposGasolina = estado.precoCobrado - custoDireto;
+    var cobrouApenasVisita = (estado.custoPeca === 0 && estado.precoCobrado <= VALOR_VISITA_PADRAO);
+
+    if (sobraAposGasolina < 0) {
+      box.className = 'lesson-box danger';
+      box.textContent = 'PREJUÍZO DIRETO: O valor cobrado (' + fmt(estado.precoCobrado) + ') não paga nem os custos diretos do atendimento (' + fmt(custoDireto) + '). Você está pagando para trabalhar.';
+    } else if (cobrouApenasVisita && lucroEmpresa < 0) {
+      box.className = 'lesson-box warn';
+      box.textContent = 'ATENÇÃO NA META (COBREI APENAS A VISITA): Entraram ' + fmt(estado.precoCobrado) + ', pagou a gasolina (' + fmt(gastoGasolina) + ') e sobraram ' + fmt(sobraAposGasolina) + '. Faltam ' + fmt(Math.abs(lucroEmpresa)) + ' em relação ao ponto de equilíbrio (' + fmt(pontoEquilibrio) + ') para bater a meta mensal de pró-labore (' + fmtInt(estado.proLabore) + ') e custos fixos (' + fmtInt(estado.fixasMes) + '). Precisa compensar em outros serviços da semana.';
+    } else if (lucroEmpresa < 0) {
+      box.className = 'lesson-box warn';
+      box.textContent = 'ATENÇÃO NA META: Após peça/moto sobraram ' + fmt(sobraAposGasolina) + ', mas faltam ' + fmt(Math.abs(lucroEmpresa)) + ' para o ponto de equilíbrio (' + fmt(pontoEquilibrio) + ') da sua meta de pró-labore (' + fmtInt(estado.proLabore) + ') e fixas (' + fmtInt(estado.fixasMes) + '). O preço sugerido com ' + estado.margemSegura + '% de margem segura seria ' + fmt(precoSugerido) + '.';
+    } else if (diffPreco < -1) {
+      box.className = 'lesson-box';
+      box.textContent = 'CONTA SAUDÁVEL (LUCRO POSITIVO): Os ' + fmt(estado.precoCobrado) + ' pagam peça/moto (' + fmt(custoDireto) + '), fixas (' + fmt(rateioFixas) + '), pró-labore (' + fmt(rateioProLabore) + ') e deixam ' + fmt(lucroEmpresa) + ' de lucro, mas estão abaixo da margem segura de ' + estado.margemSegura + '% (sugerido: ' + fmt(precoSugerido) + ').';
+    } else {
+      box.className = 'lesson-box';
+      box.textContent = 'CONTA SAUDÁVEL E BLINDADA: Os ' + fmt(estado.precoCobrado) + ' cobrem todos os custos, garantem ' + fmt(rateioProLabore) + ' do seu pró-labore e atingem a margem de lucro segura de ' + estado.margemSegura + '% (sugerido: ' + fmt(precoSugerido) + '), deixando ' + fmt(lucroEmpresa) + ' de lucro livre no caixa da Clautec.';
+    }
+  }
+
+  // ==========================================================================
+  // CALCULADORA & SIMULADOR MASTERCARD (BANCO)
+  // ==========================================================================
+  var TAXAS_MASTERCARD = [
+    { p: 1,  taxa: 0.0329 },
+    { p: 2,  taxa: 0.0777 },
+    { p: 3,  taxa: 0.0932 },
+    { p: 4,  taxa: 0.1083 },
+    { p: 5,  taxa: 0.1231 },
+    { p: 6,  taxa: 0.1376 },
+    { p: 7,  taxa: 0.1541 },
+    { p: 8,  taxa: 0.1678 },
+    { p: 10, taxa: 0.1945 }
+  ];
+
+  var valorOfertaCalc = 250;
+  var expCalc = '';
+
+  function obterMinimoSaudavelAtual() {
+    var el = document.getElementById('det-minimo');
+    if (el) {
+      var num = parseFloat(el.textContent.replace('R$', '').replace(/\./g, '').replace(',', '.').trim());
+      if (!isNaN(num) && num > 0) return num;
+    }
+    return 216.48;
+  }
+
+  function obterPrecoSugeridoAtual() {
+    var el = document.getElementById('det-sugerido');
+    if (el) {
+      var num = parseFloat(el.textContent.replace('R$', '').replace(/\./g, '').replace(',', '.').trim());
+      if (!isNaN(num) && num > 0) return num;
+    }
+    // Lê o item 6 ("Preço Sugerido") exibido no painel direito, ou usa 168.31 como fallback
+    var linhas = document.querySelectorAll('#painel-detalhes div, .linha-detalhe, tr, li, .line-item');
+    for (var i = 0; i < linhas.length; i++) {
+      var txt = linhas[i].textContent || '';
+      if (txt.indexOf('Preço Sugerido') !== -1) {
+        var match = txt.match(/R\$\s*([\d.,]+)/g);
+        if (match && match.length > 0) {
+          var ultimo = match[match.length - 1].replace('R$', '').replace(/\./g, '').replace(',', '.').trim();
+          var val = parseFloat(ultimo);
+          if (!isNaN(val) && val > 0) return val;
+        }
+      }
+    }
+    return 168.31;
+  }
+
+  function abrirCalculadora() {
+    puxarDoFormulario();
+    var modal = document.getElementById('modal-calc');
+    if (modal) modal.style.display = 'flex';
+    trocarAbaCalc('cartao');
+    setTimeout(function() {
+      var tab = document.getElementById('tab-cartao');
+      if (tab) tab.focus();
+    }, 50);
+  }
+
+  function fecharCalculadora() {
+    var modal = document.getElementById('modal-calc');
+    if (modal) modal.style.display = 'none';
+    var btn = document.getElementById('btn-abrir-calc');
+    if (btn) btn.focus();
+  }
+
+  function trocarAbaCalc(aba) {
+    var vCartao = document.getElementById('view-cartao');
+    var vNormal = document.getElementById('view-normal');
+    var tCartao = document.getElementById('tab-cartao');
+    var tNormal = document.getElementById('tab-normal');
+    if (!vCartao || !vNormal || !tCartao || !tNormal) return;
+
+    if (aba === 'cartao') {
+      vCartao.style.display = 'grid';
+      vNormal.style.display = 'none';
+      tCartao.style.background = '#0369a1';
+      tCartao.style.borderColor = '#38bdf8';
+      tNormal.style.background = '#1e293b';
+      tNormal.style.borderColor = '#475569';
+    } else {
+      vCartao.style.display = 'none';
+      vNormal.style.display = 'flex';
+      tNormal.style.background = '#0369a1';
+      tNormal.style.borderColor = '#38bdf8';
+      tCartao.style.background = '#1e293b';
+      tCartao.style.borderColor = '#475569';
+    }
+  }
+
+  function puxarDoFormulario() {
+    if (typeof estado !== 'undefined' && estado.precoCobrado) {
+      valorOfertaCalc = estado.precoCobrado;
+    }
+    atualizarSimulacaoBanco();
+  }
+
+  function alterarValorCalc(delta) {
+    valorOfertaCalc = Math.max(30, valorOfertaCalc + delta);
+    atualizarSimulacaoBanco();
+  }
+
+  function atualizarSimulacaoBanco() {
+    var empate = obterMinimoSaudavelAtual(); // Ex.: R$ 216,48 (zero a zero, sem lucro)
+    var pisoSeguro = obterPrecoSugeridoAtual(); // Ex.: R$ 270,60 (garante margem escolhida)
+
+    var elMin = document.getElementById('calc-min-ref');
+    var elOferta = document.getElementById('calc-valor-oferta');
+    if (elMin) {
+      elMin.innerHTML =
+        'Piso seguro (c/ margem): <strong style="color:#34d399;">R$ ' + pisoSeguro.toFixed(2).replace('.', ',') + '</strong> ' +
+        '<span style="color:#94a3b8;">(Empate s/ lucro: R$ ' + empate.toFixed(2).replace('.', ',') + ')</span>';
+    }
+    if (elOferta) elOferta.textContent = 'R$ ' + valorOfertaCalc.toFixed(0);
+
+    var tbody = document.getElementById('tabela-banco-body');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    var maxParcelasSeguras = 0;
+
+    TAXAS_MASTERCARD.forEach(function(item) {
+      var comJurosTotal = valorOfertaCalc / (1 - item.taxa);
+      var comJurosParc = comJurosTotal / item.p;
+
+      var semJurosLiquido = valorOfertaCalc * (1 - item.taxa);
+      var semJurosParc = valorOfertaCalc / item.p;
+
+      var mantemMargem = semJurosLiquido >= pisoSeguro;
+      var acimaEmpate = semJurosLiquido >= empate;
+      if (mantemMargem) maxParcelasSeguras = item.p;
+
+      var statusTexto = mantemMargem
+        ? '<span style="color:#34d399;">✅ Mantém margem</span>'
+        : (acimaEmpate ? '<span style="color:#fbbf24;">🟡 Come lucro</span>' : '<span style="color:#f87171;">🔴 Abaixo empate</span>');
+
+      var corLiquido = mantemMargem ? '#34d399' : (acimaEmpate ? '#fbbf24' : '#f87171');
+
+      var tr = document.createElement('tr');
+      tr.style.borderBottom = '1px solid #1e293b';
+      tr.innerHTML =
+        '<td style="padding:0.4vh 0.3vw; font-weight:bold;">' + item.p + 'x</td>' +
+        '<td style="padding:0.4vh 0.3vw; color:#94a3b8;">' + (item.taxa * 100).toFixed(2).replace('.', ',') + '%</td>' +
+        '<td style="padding:0.4vh 0.3vw;">' + item.p + 'x R$ ' + comJurosParc.toFixed(2).replace('.', ',') + ' <span style="color:#94a3b8; font-size:0.85em;">(R$ ' + comJurosTotal.toFixed(2).replace('.', ',') + ')</span></td>' +
+        '<td style="padding:0.4vh 0.3vw; font-weight:bold; color:' + corLiquido + ';">' + item.p + 'x R$ ' + semJurosParc.toFixed(2).replace('.', ',') + ' → R$ ' + semJurosLiquido.toFixed(2).replace('.', ',') + '</td>' +
+        '<td style="padding:0.4vh 0.3vw; font-weight:bold;">' + statusTexto + '</td>';
+      tbody.appendChild(tr);
+    });
+
+    var folgaSegura = valorOfertaCalc - pisoSeguro;
+    var descontoMaxPct = valorOfertaCalc > 0 ? (folgaSegura / valorOfertaCalc) * 100 : 0;
+    var box = document.getElementById('calc-resumo-estrategia');
+    if (!box) return;
+
+    if (folgaSegura <= 0) {
+      box.style.borderColor = '#fbbf24';
+      box.style.background = 'rgba(120,53,15,0.45)';
+      box.textContent = 'SEM GORDURA DE MARGEM: Em R$ ' + valorOfertaCalc.toFixed(2).replace('.', ',') + ', você já está no piso seguro (R$ ' + pisoSeguro.toFixed(2).replace('.', ',') + ') ou abaixo dele. Se der desconto ou parcelar sem juros, reduz o lucro da empresa (limite sem lucro: R$ ' + empate.toFixed(2).replace('.', ',') + ').';
+    } else {
+      box.style.borderColor = '#34d399';
+      box.style.background = 'rgba(6,78,59,0.45)';
+      box.textContent = 'GORDURA SEGURA DE R$ ' + folgaSegura.toFixed(2).replace('.', ',') + ': No Pix/dinheiro você pode dar até ' + descontoMaxPct.toFixed(1).replace('.', ',') + '% de desconto (indo até R$ ' + pisoSeguro.toFixed(2).replace('.', ',') + ') OU parcelar em até ' + (maxParcelasSeguras > 0 ? maxParcelasSeguras + 'x SEM JUROS' : '1x (com juros repassados)') + ' mantendo pró-labore e margem de lucro!';
+    }
+  }
+
+  // FUNÇÕES DA CALCULADORA NORMAL
+  function calcNum(n) {
+    if (expCalc === '0' && n !== '.') expCalc = '';
+    expCalc += n;
+    var disp = document.getElementById('calc-display');
+    if (disp) disp.textContent = expCalc.replace(/\./g, ',');
+  }
+  function calcOp(op) {
+    if (!expCalc) return;
+    expCalc += ' ' + op + ' ';
+    var disp = document.getElementById('calc-display');
+    if (disp) disp.textContent = expCalc.replace(/\*/g, '×').replace(/\//g, '÷').replace(/\./g, ',');
+  }
+  function calcLimpar() {
+    expCalc = '';
+    var disp = document.getElementById('calc-display');
+    if (disp) disp.textContent = '0';
+  }
+  function calcApagar() {
+    expCalc = expCalc.trim().slice(0, -1).trim();
+    var disp = document.getElementById('calc-display');
+    if (disp) disp.textContent = expCalc ? expCalc.replace(/\./g, ',') : '0';
+  }
+  function calcIgual() {
+    try {
+      var res = Function('"use strict";return (' + expCalc + ')')();
+      expCalc = Number.isFinite(res) ? String(Math.round(res * 100) / 100) : '';
+      var disp = document.getElementById('calc-display');
+      if (disp) disp.textContent = expCalc ? expCalc.replace('.', ',') : 'Erro';
+    } catch (e) {
+      expCalc = '';
+      var disp = document.getElementById('calc-display');
+      if (disp) disp.textContent = 'Erro';
+    }
+  }
+
+  // NAVEGAÇÃO INTELIGENTE POR CONTROLE REMOTO DE TV (SETAS, OK, VOLTAR)
+  function getNavItems() {
+    var modal = document.getElementById('modal-calc');
+    var isModalAberto = modal && modal.style.display === 'flex';
+
+    var seletor = isModalAberto ? '#modal-calc .nav-calc' : '.nav-item';
+    return Array.prototype.slice.call(document.querySelectorAll(seletor)).filter(function(el) {
+      return el.offsetParent !== null && !el.disabled;
+    });
+  }
+
+  function moverFoco(direcao) {
+    var items = getNavItems();
+    var atual = document.activeElement;
+    if (!atual || items.indexOf(atual) === -1) {
+      if (items[0]) items[0].focus();
+      return;
+    }
+
+    var r1 = atual.getBoundingClientRect();
+    var cx1 = r1.left + r1.width / 2;
+    var cy1 = r1.top + r1.height / 2;
+
+    var melhor = null;
+    var menorScore = Infinity;
+
+    for (var i = 0; i < items.length; i++) {
+      var cand = items[i];
+      if (cand === atual) continue;
+      var r2 = cand.getBoundingClientRect();
+      var cx2 = r2.left + r2.width / 2;
+      var cy2 = r2.top + r2.height / 2;
+
+      var dx = cx2 - cx1;
+      var dy = cy2 - cy1;
+
+      var valido = false;
+      var score = Infinity;
+
+      if (direcao === 'right' && dx > 8) {
+        valido = true;
+        score = dx + Math.abs(dy) * 3.2;
+      } else if (direcao === 'left' && dx < -8) {
+        valido = true;
+        score = Math.abs(dx) + Math.abs(dy) * 3.2;
+      } else if (direcao === 'down' && dy > 8) {
+        valido = true;
+        score = dy + Math.abs(dx) * 1.6;
+      } else if (direcao === 'up' && dy < -8) {
+        valido = true;
+        score = Math.abs(dy) + Math.abs(dx) * 1.6;
+      }
+
+      if (valido && score < menorScore) {
+        menorScore = score;
+        melhor = cand;
+      }
+    }
+
+    if (melhor) {
+      melhor.focus();
+    }
+  }
+
+  document.addEventListener('keydown', function(e) {
+    var k = e.key || '';
+    var code = e.keyCode || e.which || 0;
+
+    var modal = document.getElementById('modal-calc');
+    var isModalAberto = modal && modal.style.display === 'flex';
+
+    var isRight = k === 'ArrowRight' || k === 'Right' || code === 39 || code === 22;
+    var isLeft  = k === 'ArrowLeft'  || k === 'Left'  || code === 37 || code === 21;
+    var isDown  = k === 'ArrowDown'  || k === 'Down'  || code === 40 || code === 20;
+    var isUp    = k === 'ArrowUp'    || k === 'Up'    || code === 38 || code === 19;
+    var isOk    = k === 'Enter'      || k === 'Select'|| code === 13 || code === 23 || code === 66;
+    var isBack  = k === 'Escape'     || k === 'Backspace' || k === 'Back' || code === 27 || code === 8 || code === 4 || code === 10009 || code === 461;
+
+    // Se o modal estiver aberto, Back/ESC fecha o modal
+    if (isBack) {
+      e.preventDefault();
+      if (isModalAberto) {
+        fecharCalculadora();
+      } else {
+        voltar();
+      }
+      return;
+    }
+
+    // Se o modal estiver aberto e na aba da calculadora normal, aceita digitação direta
+    if (isModalAberto) {
+      var viewNormal = document.getElementById('view-normal');
+      var isAbaNormal = viewNormal && viewNormal.style.display === 'flex';
+      if (isAbaNormal) {
+        if (/^[0-9]$/.test(k)) {
+          e.preventDefault();
+          calcNum(k);
+          return;
+        }
+        if (k === '.' || k === ',') {
+          e.preventDefault();
+          calcNum('.');
+          return;
+        }
+        if (k === '+' || k === '-' || k === '*' || k === '/') {
+          e.preventDefault();
+          calcOp(k);
+          return;
+        }
+        if (k === '=' && (!document.activeElement || !document.activeElement.classList.contains('ckey'))) {
+          e.preventDefault();
+          calcIgual();
+          return;
+        }
+      }
+    }
+
+    // Atalhos quando modal fechado:
+    if (!isModalAberto) {
+      // Tecla '1' ou 'R' para resetar para a base Clautec
+      if (k === '1' || k === 'r' || k === 'R') { e.preventDefault(); resetarSimuladorBase(); return; }
+      // Teclas '2', 'K' ou 'M' para abrir a Calculadora & Maquininha
+      if (k === '2' || k === 'k' || k === 'K' || k === 'm' || k === 'M') {
+        e.preventDefault();
+        abrirCalculadora();
+        return;
+      }
+    }
+
+    if (isRight) { e.preventDefault(); moverFoco('right'); }
+    else if (isLeft) { e.preventDefault(); moverFoco('left'); }
+    else if (isDown) { e.preventDefault(); moverFoco('down'); }
+    else if (isUp) { e.preventDefault(); moverFoco('up'); }
+    else if (isOk) {
+      if (document.activeElement && typeof document.activeElement.click === 'function') {
+        e.preventDefault();
+        document.activeElement.click();
+      }
+    }
+  });
+
+  function voltar() {
+    try {
+      var origemRetorno = sessionStorage.getItem('origem_retorno') ||
+                          sessionStorage.getItem('precificacao_retorno_url') ||
+                          sessionStorage.getItem('arquivos_retorno_url');
+      if (origemRetorno) {
+        window.location.href = origemRetorno;
+        return;
+      }
+    } catch (e) {}
+
+    if (document.referrer && !document.referrer.includes('simulador-precificacao') && !document.referrer.includes('precificacao')) {
+      window.location.href = document.referrer;
+      return;
+    }
+    window.location.href = 'menu-aulas.html';
+  }
+
+  function ajustarRotuloVoltar() {
+    try {
+      var btn = document.getElementById('btn-voltar');
+      var origem = sessionStorage.getItem('origem_retorno') || sessionStorage.getItem('precificacao_retorno_url');
+      if (origem) {
+        if (origem.indexOf('aula-1.html') !== -1) {
+          btn.textContent = '⬅ VOLTAR À AULA 1';
+        } else if (origem.indexOf('aula-10.html') !== -1) {
+          btn.textContent = '⬅ VOLTAR À AULA 10';
+        } else if (origem.indexOf('aula-') !== -1) {
+          var match = origem.match(/aula-(\d+)/);
+          btn.textContent = '⬅ VOLTAR À AULA ' + (match ? match[1] : '');
+        } else if (origem.indexOf('menu-') !== -1) {
+          btn.textContent = '⬅ VOLTAR AO MENU';
+        }
+      }
+    } catch(e) {}
+  }
+
+  window.addEventListener('DOMContentLoaded', function() {
+    ajustarRotuloVoltar();
+    atualizarTela();
+    var primeiro = document.getElementById('sc-0');
+    if (primeiro) primeiro.focus();
+  });
+</script>
+<script src="relogio_cronometro.js"></script>
+</body>
+</html>

@@ -1,0 +1,1231 @@
+/* ==========================================================================
+   ACADEMIA CLAUTEC MOBILE — CAMADA RESPONSIVA & TOUCH (PWA) v2
+   Arquivo: mobile-core.css
+   Mantém a identidade visual Clautec adaptada para celulares e tablets.
+   ========================================================================== */
+
+:root {
+  --m-bg: #070919;
+  --m-surface: rgba(15, 23, 42, 0.92);
+  --m-border: rgba(148, 163, 184, 0.25);
+  --m-accent: #38bdf8;
+  --m-green: #34d399;
+  --m-gold: #fbbf24;
+  --m-safe-top: env(safe-area-inset-top, 0px);
+  --m-safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* 1. Reset touch e scroll fluido */
+* {
+  -webkit-tap-highlight-color: rgba(56, 189, 248, 0.22);
+  touch-action: manipulation;
+  box-sizing: border-box;
+}
+
+*:focus:not(:focus-visible) {
+  outline: none !important;
+  outline-offset: 0 !important;
+}
+
+*:focus-visible {
+  outline: 3px solid #38bdf8 !important;
+  outline-offset: 2px !important;
+}
+
+html, body {
+  width: 100% !important;
+  max-width: 100vw !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+img.mobile-img-hidden {
+  display: none !important;
+}
+
+/* Desativar zoom de foco de Smart TV que estoura a largura no celular */
+@media (max-width: 900px) {
+  .card-btn:focus,
+  .card-btn:hover,
+  .hub-card:focus,
+  .hub-card:hover,
+  .aula-card:focus,
+  .aula-card:hover,
+  .btn-foot:focus,
+  .tab-btn:focus {
+    transform: none !important;
+  }
+}
+
+/* 2. Ocultar elementos exclusivos de Smart TV / USB / Apostila pesada */
+.hints,
+.breve-hint,
+.pill-shortcut,
+.badge-expandir-tip,
+#hub-arquivos,
+#hub-usb,
+#btn-arquivos,
+#btn-arquivos-nav,
+#btn-apostila-oficial,
+#btn-apostila-nav,
+#btn-apostila,
+#btn-apostila-top,
+.btn-arquivos-nav,
+.btn-apostila-nav,
+.btn-supervisao-sps,
+body.pg-menu-curso #btn-4,
+body.pg-menu-curso #btn-7,
+body.pg-menu-curso .footer-hints > span,
+body.pg-eletrica-menu #btn-arquivos,
+body.pg-menu-aulas #btn-apostila,
+body.pg-menu-aulas #btn-arquivos {
+  display: none !important;
+}
+
+/* 3. Controles do topo — barra inline sem sobrepor cards ao rolar */
+.top-controls {
+  position: static !important;
+  width: 100% !important;
+  max-width: 960px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  gap: 8px !important;
+  margin-bottom: 4px !important;
+  z-index: 20 !important;
+}
+
+.btn-calc-top {
+  padding: 7px 12px !important;
+  font-size: 13px !important;
+  border-radius: 10px !important;
+  min-height: 36px !important;
+}
+
+@media (max-width: 640px) {
+  #clautec-top-widget {
+    display: none !important;
+  }
+}
+
+/* 4. Botão Instalar PWA */
+.btn-pwa-install {
+  background: linear-gradient(135deg, #059669, #047857) !important;
+  border: 2px solid #34d399 !important;
+  color: #ffffff !important;
+  padding: 12px 16px !important;
+  border-radius: 14px !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(16, 185, 129, 0.35);
+}
+
+/* ==========================================================================
+   HUB MULTI-CURSOS (index.html)
+   ========================================================================== */
+body.pg-hub-cursos .container {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  padding: calc(14px + var(--m-safe-top)) 14px calc(24px + var(--m-safe-bottom)) !important;
+  gap: 14px !important;
+  justify-content: flex-start !important;
+}
+
+body.pg-hub-cursos .header {
+  margin-bottom: 2px !important;
+}
+
+body.pg-hub-cursos .badge-top {
+  font-size: 11px !important;
+  padding: 6px 14px !important;
+  letter-spacing: 0.08em !important;
+}
+
+body.pg-hub-cursos .title {
+  font-size: clamp(26px, 7.5vw, 42px) !important;
+  margin-top: 6px !important;
+}
+
+body.pg-hub-cursos .subtitle {
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+  margin-top: 6px !important;
+}
+
+body.pg-hub-cursos .hub-grid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: 900px !important;
+  flex: none !important;
+  max-height: none !important;
+}
+
+@media (min-width: 760px) {
+  body.pg-hub-cursos .hub-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+body.pg-hub-cursos .hub-card {
+  padding: 16px 14px !important;
+  border-radius: 18px !important;
+  min-height: 104px !important;
+  gap: 12px !important;
+  align-items: center !important;
+}
+
+body.pg-hub-cursos .hub-card:active {
+  transform: scale(0.98) !important;
+}
+
+body.pg-hub-cursos .hub-card-icon {
+  font-size: 38px !important;
+  width: 52px !important;
+  height: 52px !important;
+  flex-shrink: 0 !important;
+}
+
+body.pg-hub-cursos .hub-card-top {
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+  margin-bottom: 4px !important;
+}
+
+body.pg-hub-cursos .hub-curso-tag,
+body.pg-hub-cursos .hub-status {
+  font-size: 11px !important;
+  padding: 3px 8px !important;
+}
+
+body.pg-hub-cursos .hub-card-title {
+  font-size: 18px !important;
+  line-height: 1.2 !important;
+}
+
+body.pg-hub-cursos .hub-card-desc {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+  margin-top: 4px !important;
+}
+
+body.pg-hub-cursos .hub-watermark {
+  font-size: 68px !important;
+  opacity: 0.08 !important;
+}
+
+body.pg-hub-cursos .bottom-bar {
+  width: 100% !important;
+  max-width: 900px !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  padding: 0 !important;
+  margin-top: 4px !important;
+}
+
+body.pg-hub-cursos .footer-actions {
+  display: grid !important;
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+body.pg-hub-cursos .btn-tool {
+  width: 100% !important;
+  min-height: 48px !important;
+  padding: 10px 12px !important;
+  font-size: 14px !important;
+  border-radius: 14px !important;
+  justify-content: center !important;
+  white-space: normal !important;
+  text-align: center !important;
+}
+
+/* ==========================================================================
+   MENUS DOS CURSOS (menu-curso, cursos/eletrica/menu, menu-lavadora, menu-aulas)
+   ========================================================================== */
+body.pg-menu-curso .container,
+body.pg-eletrica-menu .container,
+body.pg-menu-lavadora .container,
+body.pg-menu-aulas .container,
+.container {
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  padding: calc(14px + var(--m-safe-top)) 14px calc(28px + var(--m-safe-bottom)) !important;
+  justify-content: flex-start !important;
+  gap: 14px !important;
+}
+
+.header {
+  margin-bottom: 4px !important;
+  width: 100% !important;
+  max-width: 960px !important;
+}
+
+.badge-top {
+  font-size: 11px !important;
+  padding: 6px 14px !important;
+  margin-bottom: 8px !important;
+}
+
+.title {
+  font-size: clamp(23px, 6.5vw, 42px) !important;
+  line-height: 1.15 !important;
+}
+
+.subtitle {
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+  margin-top: 6px !important;
+}
+
+body .menu-grid,
+body.pg-menu-aulas .aulas-grid,
+body .aulas-grid,
+body .grid-aulas {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 12px !important;
+  width: 100% !important;
+  max-width: 960px !important;
+  max-height: none !important;
+  flex: none !important;
+  overflow: visible !important;
+}
+
+@media (min-width: 720px) {
+  body .menu-grid,
+  body.pg-menu-aulas .aulas-grid,
+  body .aulas-grid,
+  body .grid-aulas {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+/* Cards de menu-curso.html: empilhar ícone + título + descrição de forma limpa */
+body.pg-menu-curso .menu-grid .card-btn {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: center !important;
+  text-align: left !important;
+  gap: 8px !important;
+  padding: 18px 16px !important;
+  border-radius: 18px !important;
+  width: 100% !important;
+}
+
+body.pg-menu-curso .menu-grid .btn-icon {
+  font-size: 36px !important;
+}
+
+body.pg-menu-curso .menu-grid .btn-title {
+  font-size: 19px !important;
+  text-align: left !important;
+}
+
+body.pg-menu-curso .menu-grid .btn-desc {
+  font-size: 13.5px !important;
+  text-align: left !important;
+  line-height: 1.4 !important;
+  max-width: none !important;
+}
+
+/* Cards de menu-eletrica e menu-lavadora */
+.card-btn,
+body.pg-menu-aulas .aula-card,
+.aula-card {
+  width: 100% !important;
+  padding: 16px 14px !important;
+  border-radius: 16px !important;
+  min-height: 76px !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+body.pg-menu-aulas .aula-card {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  text-align: left !important;
+  gap: 6px !important;
+}
+
+body.pg-menu-aulas .aula-card * {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+}
+
+body.pg-menu-aulas .aula-title,
+body.pg-menu-aulas .card-title {
+  font-size: 16px !important;
+  line-height: 1.3 !important;
+}
+
+body.pg-menu-aulas .aula-desc,
+body.pg-menu-aulas .card-desc {
+  font-size: 13px !important;
+  line-height: 1.35 !important;
+}
+
+body.pg-eletrica-menu .card-btn {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 14px !important;
+}
+
+.btn-icon {
+  font-size: 36px !important;
+  flex-shrink: 0 !important;
+}
+
+.btn-title {
+  font-size: 17px !important;
+  text-align: left !important;
+}
+
+.btn-desc {
+  font-size: 13px !important;
+  text-align: left !important;
+  line-height: 1.35 !important;
+}
+
+/* Linha secundária de botões em menu-curso.html */
+body.pg-menu-curso .container > div[style*="display: flex"] {
+  flex-direction: column !important;
+  gap: 10px !important;
+  margin-top: 0 !important;
+  max-width: 960px !important;
+}
+
+body.pg-menu-curso .container > div[style*="display: flex"] .card-btn {
+  padding: 14px 16px !important;
+  flex-direction: row !important;
+}
+
+body.pg-menu-curso .container > div[style*="display: flex"] div[style*="white-space: nowrap"] {
+  white-space: normal !important;
+  font-size: 14.5px !important;
+}
+
+/* Rodapés dos menus */
+.footer-bar,
+.footer-hints {
+  width: 100% !important;
+  max-width: 960px !important;
+  margin-top: 6px !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  height: auto !important;
+}
+
+.footer-left {
+  width: 100% !important;
+  justify-content: center !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+}
+
+.btn-foot,
+#btn-hub,
+.btn-voltar,
+.btn-back {
+  min-height: 44px !important;
+  padding: 10px 16px !important;
+  font-size: 14px !important;
+  border-radius: 12px !important;
+}
+
+/* Cursos em breve (micro-ondas, ar-condicionado) */
+body.pg-curso-breve .breve-container {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  padding: calc(36px + var(--m-safe-top)) 18px calc(32px + var(--m-safe-bottom)) !important;
+  gap: 16px !important;
+}
+
+body.pg-curso-breve .breve-title {
+  font-size: clamp(24px, 7vw, 40px) !important;
+}
+
+body.pg-curso-breve .breve-desc {
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+}
+
+body.pg-curso-breve .breve-actions {
+  flex-direction: column !important;
+  width: 100% !important;
+  max-width: 360px !important;
+  gap: 10px !important;
+}
+
+body.pg-curso-breve .breve-actions button {
+  width: 100% !important;
+  min-height: 48px !important;
+  font-size: 15px !important;
+}
+
+/* ==========================================================================
+   PÁGINAS DE AULA (aula-1..10 e cursos/eletrica/aula-1..10)
+   ========================================================================== */
+.app-screen {
+  width: 100% !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding: calc(10px + var(--m-safe-top)) 12px calc(80px + var(--m-safe-bottom)) !important;
+  gap: 12px !important;
+}
+
+.top-nav {
+  flex-direction: column !important;
+  align-items: stretch !important;
+  max-height: none !important;
+  padding: 12px !important;
+  gap: 10px !important;
+  border-radius: 16px !important;
+}
+
+.top-left {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 6px !important;
+  overflow: visible !important;
+}
+
+.badge-aula {
+  font-size: 11px !important;
+  padding: 4px 10px !important;
+}
+
+.aula-title-main {
+  font-size: 17px !important;
+  line-height: 1.25 !important;
+  -webkit-line-clamp: 3 !important;
+}
+
+.aula-sub-main {
+  font-size: 12px !important;
+  white-space: normal !important;
+  line-height: 1.3 !important;
+}
+
+.period-tabs {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.period-tabs .tab-btn,
+.period-tabs .btn-quiz-top {
+  flex: 1 1 auto !important;
+  min-height: 40px !important;
+  padding: 8px 10px !important;
+  font-size: 12.5px !important;
+  text-align: center !important;
+  white-space: normal !important;
+}
+
+.content-area {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  height: auto !important;
+  overflow: visible !important;
+  flex: 1 1 auto !important;
+}
+
+.topics-sidebar {
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch !important;
+  overflow-x: auto !important;
+  overflow-y: hidden !important;
+  gap: 8px !important;
+  padding: 10px !important;
+  border-radius: 14px !important;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+}
+
+.topics-sidebar .sidebar-header {
+  display: none !important;
+}
+
+.topics-sidebar .topic-item {
+  flex: 0 0 auto !important;
+  min-width: 150px !important;
+  max-width: 215px !important;
+  padding: 10px 12px !important;
+  border-radius: 12px !important;
+  scroll-snap-align: start;
+  font-size: 13px !important;
+}
+
+.main-slide {
+  width: 100% !important;
+  height: auto !important;
+  overflow: visible !important;
+  padding: 16px 14px !important;
+  border-radius: 18px !important;
+  gap: 14px !important;
+}
+
+.slide-header-row {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 10px !important;
+}
+
+.slide-title {
+  font-size: 20px !important;
+  line-height: 1.25 !important;
+}
+
+.slide-subtitle {
+  font-size: 14px !important;
+  line-height: 1.4 !important;
+}
+
+.slide-header-actions {
+  width: 100% !important;
+  flex-wrap: wrap !important;
+}
+
+.btn-simulador-header {
+  width: 100% !important;
+  min-height: 46px !important;
+  padding: 10px 14px !important;
+  justify-content: center !important;
+}
+
+.slide-cards-grid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 12px !important;
+  margin-top: 12px !important;
+}
+
+@media (min-width: 760px) {
+  .slide-cards-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+.slide-card,
+.info-card,
+.topic-card {
+  padding: 15px !important;
+  border-radius: 14px !important;
+  min-height: auto !important;
+  height: auto !important;
+  overflow: visible !important;
+}
+
+.slide-card h3,
+.slide-card .card-title {
+  font-size: 16px !important;
+  line-height: 1.3 !important;
+  margin-bottom: 6px !important;
+}
+
+.slide-card p,
+.slide-card .card-text,
+.slide-card li {
+  font-size: 14.5px !important;
+  line-height: 1.5 !important;
+}
+
+.instructor-tip-box {
+  width: 100% !important;
+  padding: 14px !important;
+  border-radius: 14px !important;
+  margin-top: 6px !important;
+  text-align: left !important;
+}
+
+/* Barra inferior fixa nas aulas — cabe 100% em 390px sem cortar */
+footer.bottom-nav {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  z-index: 800 !important;
+  background: rgba(7, 9, 25, 0.96) !important;
+  backdrop-filter: blur(12px) !important;
+  border-top: 1px solid rgba(56, 189, 248, 0.3) !important;
+  border-radius: 0 !important;
+  padding: 8px 8px calc(8px + var(--m-safe-bottom)) !important;
+  height: auto !important;
+  min-height: 58px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+
+footer.bottom-nav > div {
+  display: flex !important;
+  gap: 5px !important;
+  align-items: center !important;
+  min-width: 0 !important;
+}
+
+footer.bottom-nav .progress-track {
+  display: none !important;
+}
+
+footer.bottom-nav .nav-btn {
+  min-height: 40px !important;
+  padding: 6px 9px !important;
+  font-size: 12px !important;
+  border-radius: 10px !important;
+  white-space: nowrap !important;
+  flex-shrink: 1 !important;
+}
+
+/* ==========================================================================
+   QUIZ MASTER / AVALIAÇÃO (avaliacao-tv.html)
+   ========================================================================== */
+#screen-game,
+#screen-start,
+#screen-menu,
+.tv-stage,
+.game-container,
+.app-shell,
+.main-wrapper {
+  width: 100% !important;
+  max-width: 100vw !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: calc(10px + var(--m-safe-top)) 12px calc(24px + var(--m-safe-bottom)) !important;
+}
+
+header.top-bar,
+.top-bar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  height: auto !important;
+  min-height: 0 !important;
+  flex: 0 0 auto !important;
+  gap: 8px !important;
+  padding: 8px 6px !important;
+  width: 100% !important;
+  position: relative !important;
+}
+
+.top-bar .brand-section {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  text-align: center !important;
+  gap: 4px !important;
+  width: 100% !important;
+}
+
+.top-bar .brand-badge {
+  padding: 6px 14px !important;
+  font-size: 13px !important;
+}
+
+.top-bar .course-title-top {
+  font-size: 12px !important;
+  white-space: normal !important;
+  text-align: center !important;
+  line-height: 1.3 !important;
+}
+
+.top-bar .top-controls {
+  position: static !important;
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: 100% !important;
+  margin: 0 !important;
+}
+
+.top-bar .top-btn {
+  width: 38px !important;
+  height: 38px !important;
+  min-width: 38px !important;
+  font-size: 16px !important;
+}
+
+.question-box,
+.question-card,
+.q-box {
+  height: auto !important;
+  min-height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+  padding: 14px 12px !important;
+  margin-top: 4px !important;
+}
+
+.q-text,
+.question-text {
+  display: block !important;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  font-size: 16.5px !important;
+  line-height: 1.4 !important;
+  height: auto !important;
+  max-height: none !important;
+}
+
+.answers-grid {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+.answer-btn,
+.option-btn {
+  width: 100% !important;
+  min-height: 52px !important;
+  height: auto !important;
+  padding: 12px 14px !important;
+  font-size: 15px !important;
+  line-height: 1.35 !important;
+  white-space: normal !important;
+  word-break: normal !important;
+  overflow-wrap: break-word !important;
+}
+
+.bottom-bar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  height: auto !important;
+  gap: 10px !important;
+  width: 100% !important;
+  margin-top: 8px !important;
+  position: static !important;
+}
+
+.lifelines-group,
+.prizes-group,
+.stakes-group,
+.prize-badges {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+.btn-help,
+.prize-pill,
+.stake-box {
+  flex: 1 1 calc(33% - 8px) !important;
+  min-width: 96px !important;
+  min-height: 44px !important;
+  padding: 8px 6px !important;
+  font-size: 12px !important;
+  text-align: center !important;
+  white-space: normal !important;
+}
+
+/* ==========================================================================
+   SIMULADOR DE PRECIFICAÇÃO & MEI (simulador-precificacao.html)
+   ========================================================================== */
+body.pg-simulador-precificacao .app,
+.app-container,
+.sim-container,
+.wrapper {
+  width: 100% !important;
+  max-width: 100vw !important;
+  height: auto !important;
+  min-height: 100dvh !important;
+  overflow: visible !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 12px !important;
+  padding: calc(10px + var(--m-safe-top)) 12px calc(24px + var(--m-safe-bottom)) !important;
+}
+
+body.pg-simulador-precificacao .topbar,
+.top-header,
+.scenarios-bar {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: auto !important;
+  flex-shrink: 0 !important;
+}
+
+body.pg-simulador-precificacao .brand-area {
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  white-space: normal !important;
+  overflow: visible !important;
+  gap: 4px !important;
+}
+
+body.pg-simulador-precificacao .page-title {
+  white-space: normal !important;
+  overflow: visible !important;
+  font-size: 18px !important;
+  line-height: 1.25 !important;
+}
+
+body.pg-simulador-precificacao .top-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+
+body.pg-simulador-precificacao .top-actions .btn-voltar {
+  flex: 1 1 140px !important;
+  width: auto !important;
+  white-space: normal !important;
+  text-align: center !important;
+  padding: 10px 10px !important;
+  font-size: 13px !important;
+  min-height: 44px !important;
+}
+
+body.pg-simulador-precificacao .footer-hints,
+body.pg-simulador-precificacao .footer-hint,
+body.pg-simulador-precificacao .bottom-hint,
+body.pg-simulador-precificacao .tv-footer {
+  display: none !important;
+}
+
+body.pg-simulador-precificacao .panel * {
+  max-width: 100%;
+}
+
+body.pg-simulador-precificacao .breakdown-item,
+body.pg-simulador-precificacao .breakdown-row,
+body.pg-simulador-precificacao .cost-row,
+body.pg-simulador-precificacao .row-item {
+  flex-wrap: wrap !important;
+  gap: 6px !important;
+}
+
+.scenario-btn {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  gap: 4px !important;
+  white-space: normal !important;
+  text-align: left !important;
+  padding: 10px 12px !important;
+  height: auto !important;
+}
+
+.sc-title,
+.sc-sub {
+  white-space: normal !important;
+  overflow: visible !important;
+  margin-right: 0 !important;
+}
+
+body.pg-simulador-precificacao .main-grid,
+.main-grid {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 14px !important;
+  width: 100% !important;
+  height: auto !important;
+  flex: none !important;
+  overflow: visible !important;
+}
+
+body.pg-simulador-precificacao .panel,
+.panel {
+  width: 100% !important;
+  height: auto !important;
+  min-height: auto !important;
+  max-height: none !important;
+  flex: none !important;
+  overflow: visible !important;
+  padding: 14px 12px !important;
+  gap: 10px !important;
+}
+
+.panel-title {
+  white-space: normal !important;
+  font-size: 14px !important;
+}
+
+.controls-list {
+  gap: 8px !important;
+}
+
+.control-row {
+  flex-wrap: wrap !important;
+  gap: 8px !important;
+  padding: 10px !important;
+  min-height: auto !important;
+}
+
+.ctrl-info {
+  flex: 1 1 100% !important;
+  padding-right: 0 !important;
+}
+
+.ctrl-label {
+  font-size: 14px !important;
+  white-space: normal !important;
+  overflow: visible !important;
+}
+
+.ctrl-hint {
+  font-size: 12px !important;
+  white-space: normal !important;
+  overflow: visible !important;
+}
+
+.stepper {
+  width: 100% !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+}
+
+.step-btn {
+  min-width: 44px !important;
+  width: 44px !important;
+  height: 42px !important;
+  font-size: 20px !important;
+  border-radius: 10px !important;
+}
+
+.step-value {
+  flex: 1 !important;
+  min-width: 80px !important;
+  font-size: 16px !important;
+}
+
+.toggle-btn {
+  width: 100% !important;
+  min-height: 42px !important;
+  height: auto !important;
+  font-size: 14px !important;
+  padding: 8px 12px !important;
+}
+
+.summary-top {
+  display: grid !important;
+  grid-template-columns: 1fr !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+.kpi-card {
+  padding: 12px !important;
+  width: 100% !important;
+}
+
+.breakdown-list,
+.breakdown-row {
+  width: 100% !important;
+  flex-wrap: wrap !important;
+  gap: 4px !important;
+  font-size: 13.5px !important;
+}
+
+/* ==========================================================================
+   BARRA AUXILIAR PARA SIMULADORES EM TELAS PEQUENAS
+   ========================================================================== */
+#clautec-landscape-tip {
+  position: fixed;
+  bottom: calc(76px + var(--m-safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 99990;
+  background: rgba(15, 23, 42, 0.95);
+  border: 2px solid #fbbf24;
+  color: #fef3c7;
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: 92vw;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+}
+
+#clautec-landscape-tip button {
+  background: #fbbf24;
+  color: #0f172a;
+  border: none;
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-weight: 900;
+  font-size: 12px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+/* Calculadora global responsiva */
+#clautec-calc-modal,
+.clautec-calc-box {
+  max-width: 94vw !important;
+  max-height: 90dvh !important;
+  overflow-y: auto !important;
+}
+
+/* ==========================================================================
+   BANCADA VIRTUAL ELÉTRICA — OVERLAYS COMPACTOS & VOLTAR SEMPRE VISÍVEL
+   ========================================================================== */
+body.pg-bancada-eletrica #overlay {
+  align-items: flex-start !important;
+  justify-content: flex-start !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  padding: calc(14px + var(--m-safe-top)) 12px calc(78px + var(--m-safe-bottom)) !important;
+  -webkit-overflow-scrolling: touch;
+}
+
+body.pg-bancada-eletrica #overlay .tela {
+  gap: 10px !important;
+  max-width: 780px !important;
+  margin: 0 auto !important;
+  padding-bottom: 12px !important;
+}
+
+body.pg-bancada-eletrica #overlay .tela h1 {
+  font-size: clamp(20px, 5.5vw, 28px) !important;
+  line-height: 1.2 !important;
+}
+
+body.pg-bancada-eletrica #overlay .tela p.sub {
+  font-size: 13px !important;
+  line-height: 1.3 !important;
+}
+
+body.pg-bancada-eletrica #overlay .dica-tecla {
+  display: none !important;
+}
+
+body.pg-bancada-eletrica #overlay .cards.c3,
+body.pg-bancada-eletrica #overlay .cards.c4 {
+  grid-template-columns: 1fr !important;
+  gap: 8px !important;
+}
+
+@media (min-width: 600px) {
+  body.pg-bancada-eletrica #overlay .cards.c3,
+  body.pg-bancada-eletrica #overlay .cards.c4 {
+    grid-template-columns: repeat(2, 1fr) !important;
+  }
+}
+
+body.pg-bancada-eletrica #overlay .cards.c5 {
+  grid-template-columns: repeat(2, 1fr) !important;
+  gap: 8px !important;
+}
+
+body.pg-bancada-eletrica #overlay .card {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  padding: 12px 14px !important;
+  gap: 12px !important;
+  border-radius: 14px !important;
+  border-width: 2px !important;
+  min-height: 54px !important;
+}
+
+body.pg-bancada-eletrica #overlay .card .ico {
+  font-size: 26px !important;
+  flex: 0 0 auto !important;
+}
+
+body.pg-bancada-eletrica #overlay .card .txt {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 2px !important;
+  min-width: 0 !important;
+}
+
+body.pg-bancada-eletrica #overlay .card .tt {
+  font-size: 14.5px !important;
+  line-height: 1.25 !important;
+  white-space: normal !important;
+}
+
+body.pg-bancada-eletrica #overlay .card .ds {
+  font-size: 12px !important;
+  line-height: 1.25 !important;
+  color: #cbd5e1 !important;
+}
+
+/* Na lista de práticas (Montar na Hora / Ver Montado), mostrar só ícone + título */
+body.pg-bancada-eletrica #lista-praticas .card .ds {
+  display: none !important;
+}
+
+/* Botão Voltar / Sair sempre fixo e visível no rodapé do overlay */
+body.pg-bancada-eletrica #overlay .cards.c1 {
+  position: fixed !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  padding: 10px 14px calc(10px + var(--m-safe-bottom)) !important;
+  background: rgba(3, 6, 23, 0.96) !important;
+  backdrop-filter: blur(10px) !important;
+  border-top: 1px solid rgba(56, 189, 248, 0.35) !important;
+  z-index: 70 !important;
+}
+
+body.pg-bancada-eletrica #overlay .cards.c1 .card {
+  justify-content: center !important;
+  padding: 11px 16px !important;
+  min-height: 46px !important;
+  background: #1e293b !important;
+  border-color: #64748b !important;
+  max-width: 480px !important;
+  margin: 0 auto !important;
+  width: 100% !important;
+}

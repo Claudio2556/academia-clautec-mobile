@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QDG Studio (Estudo REA) — Editor QDC • Casa Básica</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- =====================================================================
+       1. TOPBAR PRINCIPAL (Logo, Menus, Modo Quadro/Planta/Solar, Status)
+       ===================================================================== -->
+  <header class="topbar">
+    <div class="topbar-left">
+      <div class="brand">
+        <span class="brand-icon">⚡</span>
+        <span class="brand-name"><strong>QDG</strong> STUDIO</span>
+      </div>
+      <nav class="top-menus" aria-label="Menu principal">
+        <button class="menu-btn" id="btnExportJson" title="Exportar modelo atual em JSON">Arquivo</button>
+        <button class="menu-btn" id="btnResetModel" title="Restaurar modelo Casa básica">Quadro</button>
+        <button class="menu-btn" id="btnFitView" title="Ajustar zoom ao quadro">Exibir</button>
+        <button class="menu-btn" id="btnHelp" title="Sobre o estudo REA">Ajuda</button>
+      </nav>
+    </div>
+
+    <div class="mode-pills" role="tablist" aria-label="Área de trabalho">
+      <button class="pill active" data-workspace="quadro">⊞ Quadro</button>
+      <button class="pill" data-workspace="planta">📐 Demanda / Projeto</button>
+      <button class="pill" data-workspace="solar">☀ Solar</button>
+    </div>
+
+    <div class="topbar-right">
+      <div class="project-meta">
+        <span class="project-title" id="topProjectTitle">Casa básica · 1 quarto</span>
+        <span class="project-sim-badge" id="topSimBadge">● Simulação</span>
+      </div>
+      <button class="btn-outline" id="btnAprender">🎓 Aprender</button>
+      <div class="avatar" title="Estudo REA Local">CL</div>
+    </div>
+  </header>
+
+  <!-- =====================================================================
+       2. SUB-TOOLBAR (Vistas 2D/Unifilar/Ambos, Seletor de Quadro, Ações)
+       ===================================================================== -->
+  <div class="subbar">
+    <div class="subbar-left">
+      <div class="view-group" role="group" aria-label="Modo de visualização">
+        <button class="view-btn active" data-view="2d">⊞ 2D</button>
+        <button class="view-btn" data-view="unifilar">⎓ Unifilar</button>
+        <button class="view-btn" data-view="multifilar">🔌 Multifilar</button>
+        <button class="view-btn" data-view="ambos">◫ Ambos</button>
+      </div>
+      <div class="view-group" role="group" aria-label="Exportar prancha">
+        <button class="view-btn" id="btnExportPng" title="Baixar diagrama atual em PNG 2× HD">🖼 PNG</button>
+        <button class="view-btn" id="btnExportSvg" title="Baixar diagrama atual em SVG vetorial">⬇ SVG</button>
+        <button class="view-btn" id="btnPrintPrancha" title="Imprimir prancha limpa">🖨 Imprimir</button>
+      </div>
+      <div class="board-selector">
+        <span class="board-pill">⚡ QDG · Casa básica</span>
+        <select id="selSistemaQdg" class="sel-sistema" title="Alternar sistema elétrico: Monofásico (F+N) ou Bifásico (2F+N)">
+          <option value="mono">Monofásico (F+N)</option>
+          <option value="bi" selected>Bifásico (2F+N)</option>
+        </select>
+        <button class="icon-btn-sm" id="btnAddBreakerQuick" title="Adicionar circuito rápido">+</button>
+      </div>
+    </div>
+
+    <div class="subbar-right">
+      <button class="sub-action" id="btnVerificacao">✓ Verificação</button>
+      <button class="sub-action" id="btnOrcamentoTop">📋 Projeto / Orçamento</button>
+      <button class="sub-action dark" id="btnToggleEnergia">⚡ Energizar / Desligar</button>
+      <button class="sub-action" id="btnDesfazer" disabled>↶ Desfazer</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       3. BANNER DE MODELO (?modelo=casa-basica)
+       ===================================================================== -->
+  <div class="model-banner" id="modelBanner">
+    <div class="model-banner-left">
+      <span class="banner-eye">👁</span>
+      <div>
+        <strong id="bannerModelTitle">Explorando o modelo "Casa básica"</strong>
+        <span class="banner-sub">Teste à vontade: clique nos disjuntores, aplique surto ou adicione peças. Parâmetro ativo: <code id="bannerQueryTag">?modelo=casa-basica</code></span>
+      </div>
+    </div>
+    <div class="model-banner-right">
+      <button class="btn-ghost" id="btnBannerRestore">↺ Restaurar original</button>
+      <button class="btn-primary" id="btnUseAsProject">Usar como projeto</button>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       4. WORKSPACE PRINCIPAL (Tool Rail + Biblioteca + Canvas + Inspetor)
+       ===================================================================== -->
+  <main class="workspace">
+    <!-- 4A. Rail estreito de ferramentas à esquerda -->
+    <aside class="tool-rail" aria-label="Ferramentas do editor">
+      <div class="rail-group-lbl">EDITAR</div>
+      <button class="rail-btn active" data-tool="select" title="Selecionar e operar disjuntores (V)">➤</button>
+      <button class="rail-btn" data-tool="pan" title="Arrastar / Pan no canvas (H)">✋</button>
+      <button class="rail-btn" data-tool="wire" title="Destacar fiação por circuito">〰</button>
+
+      <div class="rail-sep"></div>
+      <div class="rail-group-lbl">ANALISAR</div>
+      <button class="rail-btn" id="railBtnVerify" title="Verificação NBR 5410">✓</button>
+      <button class="rail-btn" id="railBtnTermo" title="Termografia ao Vivo (NBR 5410)">🌡</button>
+      <button class="rail-btn" id="railBtnSurge" title="Aplicar surto no DPS">⚡</button>
+      <button class="rail-btn" id="railBtnBudget" title="Lista de materiais / Orçamento">🧾</button>
+
+      <div class="rail-sep"></div>
+      <div class="rail-group-lbl">MEDIR</div>
+      <button class="rail-btn" id="railBtnMultimeter" data-measure="multimeter" title="Multímetro Digital (Tensão V~ com pontas livres)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2"/><rect x="8" y="5" width="8" height="5" rx="1"/><circle cx="12" cy="14.5" r="2.2"/><circle cx="9" cy="19" r="0.8" fill="currentColor"/><circle cx="15" cy="19" r="0.8" fill="currentColor"/></svg>
+      </button>
+      <button class="rail-btn" id="railBtnClamp" data-measure="clamp" title="Alicate Amperímetro (Garra que abre e fecha sobre o fio)">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 C6 3 4 6 4 9 C4 12 7 13 9 14"/><path d="M14 3 C18 3 20 6 20 9 C20 12 17 13 15 14"/><rect x="7" y="13" width="10" height="9" rx="2"/><line x1="10" y1="16" x2="14" y2="16"/></svg>
+      </button>
+    </aside>
+
+    <!-- 4B. Painel Esquerdo: Biblioteca de Componentes -->
+    <aside class="sidebar-left" id="sidebarLeft">
+      <div class="panel-header">
+        <h2>Componentes</h2>
+        <span class="count-pill" id="libCountPill">12 peças</span>
+      </div>
+      <div class="lib-controls">
+        <input type="search" id="libSearch" class="input-search" placeholder="Buscar peça ou marca..." />
+        <select id="libCategory" class="select-cat" aria-label="Filtrar categoria">
+          <option value="all">Todas as categorias</option>
+          <option value="protecao">Disjuntores DIN</option>
+          <option value="seguranca">DR e DPS</option>
+          <option value="infra">Barramentos e Caixas</option>
+        </select>
+      </div>
+      <div class="lib-grid" id="libGrid">
+        <!-- Preenchido dinamicamente por ui-panels.js -->
+      </div>
+    </aside>
+
+    <!-- 4C. Área Central: Canvas SVG Interativo (Pan / Zoom / 2D / Unifilar) -->
+    <section class="canvas-stage" id="canvasStage">
+      <button class="collapse-tab left" id="btnToggleLeft" title="Recolher/Expandir Biblioteca">◀</button>
+      <button class="collapse-tab right" id="btnToggleRight" title="Recolher/Expandir Inspetor">▶</button>
+
+      <div class="canvas-viewport" id="canvasViewport">
+        <svg id="editorSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 760"></svg>
+      </div>
+
+      <!-- Barra de status inferior esquerda -->
+      <div class="canvas-status" id="canvasStatus">
+        Quadro energizado · 5 circuitos · consumo 14,7 A
+      </div>
+
+      <!-- HUD flutuante de Medição (Multímetro / Alicate Amperímetro) -->
+      <div class="measure-hud" id="measureHud" style="display:none"></div>
+
+      <!-- Controles flutuantes de zoom inferior direito -->
+      <div class="zoom-controls" aria-label="Controles de zoom">
+        <button id="btnZoomOut" title="Diminuir zoom">−</button>
+        <span id="zoomPct">100%</span>
+        <button id="btnZoomIn" title="Aumentar zoom">+</button>
+        <button id="btnZoomReset" title="Ajustar à tela">⛶</button>
+      </div>
+    </section>
+
+    <!-- 4D. Painel Direito: Inspetor do Quadro + Simulação ao Vivo -->
+    <aside class="sidebar-right" id="sidebarRight">
+      <!-- Cabeçalho do Quadro -->
+      <div class="inspector-card">
+        <div class="qdg-head">
+          <div class="qdg-icon">⊞</div>
+          <div>
+            <div class="qdg-kicker">QUADRO GERAL</div>
+            <div class="qdg-name" id="inspBoardName">QDG · Casa básica</div>
+            <div class="qdg-model" id="inspBoardSpec">Steck Ouro Box · 271 × 325 mm</div>
+          </div>
+        </div>
+        <div class="qdg-badges">
+          <span class="mini-badge" id="badgePecas">13 peças</span>
+          <span class="mini-badge" id="badgeCircuitos">5 circuitos</span>
+          <span class="mini-badge" id="badgeFios">28 fios</span>
+        </div>
+        <div class="quick-actions">
+          <button class="qa-btn" id="qaToggleEner">⚡ Energizar</button>
+          <button class="qa-btn" id="qaAddCircuit">＋ Novo Circuito</button>
+          <button class="qa-btn" id="qaOrcamento">📋 Orçamento</button>
+          <button class="qa-btn warn" id="qaSurto">⚡ Aplicar surto</button>
+        </div>
+      </div>
+
+      <!-- Inspetor do Item Selecionado (aparece ao clicar em uma peça/circuito) -->
+      <div class="inspector-card" id="selectedInspector" style="display:none">
+        <div class="sec-head">
+          <strong id="selTitle">Componente</strong>
+          <button class="btn-link" id="btnCloseSel">Fechar</button>
+        </div>
+        <div id="selBody" class="sel-body"></div>
+      </div>
+
+      <!-- Simulação Elétrica ao Vivo -->
+      <div class="inspector-card sim-card">
+        <div class="sec-head">
+          <strong>Simulação</strong>
+          <span class="status-pill on" id="simStatusPill">Energizado</span>
+        </div>
+
+        <div class="kpi-row">
+          <div class="kpi">
+            <span class="kpi-lbl">Potência</span>
+            <strong class="kpi-val" id="kpiPotencia">2,47 kW</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-lbl">Maior fase</span>
+            <strong class="kpi-val" id="kpiCorrente">14,7 A</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-lbl">FP estimado</span>
+            <strong class="kpi-val" id="kpiFp">0,81</strong>
+          </div>
+        </div>
+
+        <div class="phase-block">
+          <div class="phase-head">
+            <span>Carregamento das fases</span>
+            <span class="muted" id="lblDjGeral">disjuntor geral 40 A</span>
+          </div>
+          <div class="phase-row">
+            <span class="phase-tag f1">F1</span>
+            <div class="bar-track"><div class="bar-fill f1" id="barF1" style="width:37%"></div></div>
+            <span class="phase-num" id="txtF1">37% · 14,7 A</span>
+          </div>
+          <div class="phase-row">
+            <span class="phase-tag f2">F2</span>
+            <div class="bar-track"><div class="bar-fill f2" id="barF2" style="width:12%"></div></div>
+            <span class="phase-num" id="txtF2">12% · 4,7 A</span>
+          </div>
+        </div>
+
+        <div class="circuits-block">
+          <div class="phase-head">
+            <strong id="lblCircCount">Circuitos (5)</strong>
+            <span class="muted">% do disjuntor</span>
+          </div>
+          <div id="circuitList" class="circuit-list">
+            <!-- Preenchido dinamicamente por ui-panels.js -->
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- Workspace alternativo: Levantamento de Cargas & Demanda NBR 5410 -->
+  <section id="demandaWorkspace" class="demanda-workspace" style="display:none"></section>
+
+  <!-- Modal reutilizável (Verificação NBR 5410 / Orçamento / Ajuda) -->
+  <div class="modal-backdrop" id="modalBackdrop" style="display:none">
+    <div class="modal-box" role="dialog" aria-modal="true">
+      <div class="modal-head">
+        <h3 id="modalTitle">Detalhes</h3>
+        <button class="icon-btn-sm" id="btnCloseModal">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Toast de feedback -->
+  <div class="toast" id="toast" aria-live="polite"></div>
+
+  <!-- Módulos JS em ordem clara de dependência -->
+  <script src="js/model-casa-basica.js?v=2"></script>
+  <script src="js/simulation-engine.js?v=2"></script>
+  <script src="js/prancha-qdc-pro.js?v=2"></script>
+  <script src="js/demanda-nbr5410.js?v=2"></script>
+  <script src="js/demanda-workspace.js?v=2"></script>
+  <script src="js/instruments.js?v=3"></script>
+  <script src="js/canvas-renderer.js?v=5"></script>
+  <script src="js/ui-panels.js?v=2"></script>
+  <script src="js/app.js?v=3"></script>
+</body>
+</html>

@@ -1,0 +1,604 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 2: Segurança, Ferramentas e Instrumentos (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="aulas-base.css">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=3">
+  <script src="./mobile-core.js?v=3"></script>
+</head>
+<body>
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 2 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 2 — SEGURANÇA, FERRAMENTAS E INSTRUMENTOS</div>
+        <div class="aula-sub-main">Instrutor: Claudio • Segurança, EPIs, Ferramentas Manuais/Especiais e Instrumentos de Medição</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='avaliacao-tv.html?aula=2'">🏆 AVALIAÇÃO DA AULA 2</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO (2 COLUNAS: MENU LATERAL + SLIDE AMPLO) -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+      <!-- Itens gerados via JavaScript (aulas-engine.js) -->
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h50 (50 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Animação / Simulador Interativo">
+              <span class="btn-simulador-icon">⚙️</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Máquina de Lavar</div>
+              </div>
+              <span class="pill-shortcut">[S]</span>
+            </button>
+                        <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Supervisão Pedagógica (Instituto Maria da Hora / SPS) — Abrir Apostila Oficial" tabindex="0">
+              <span class="btn-apostila-icon">🏛️</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">SUPERVISÃO SPS</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Apostila Oficial</div>
+              </div>
+              <span class="pill-shortcut">[A]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro para o Aluno</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Menu</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots">
+      <!-- Pontos gerados via JS -->
+    </div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila Oficial</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='avaliacao-tv.html?aula=2'">🏆 Avaliação da Aula 2</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Oficial Clautec</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Oficial">
+    </div>
+  </div>
+</div>
+
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA OFICIAL (SPS / MARIA DA HORA) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #1e1b4b, #312e81); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">🏛️</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Oficial SPS / Instituto Maria da Hora</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 1 / 46</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [ESC / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="" alt="Página da Apostila Oficial SPS" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <!-- Coluna da Foto do Ponto (exibida automaticamente quando houver foto) -->
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <!-- Coluna da Explicação Técnica -->
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">👤</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              ⚙️ Abrir Animação da Máquina [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 2 -->
+<script>
+  const AULA_CONFIG = {
+    numero: 2,
+    id: 'aula-2.html',
+    titulo: 'AULA 2 — SEGURANÇA, FERRAMENTAS E INSTRUMENTOS',
+    subtitulo: 'Instrutor: Claudio • Segurança, EPIs, Ferramentas Manuais/Especiais e Instrumentos de Medição',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    pastaImagensItens: null
+  };
+
+  // BANCO DOS 10 TÓPICOS DA AULA 1 (BASEADOS NA APOSTILA OFICIAL CLAUTEC / PDF 4-15.pdf)
+  // BANCO DOS 10 TÓPICOS DA AULA 2 (BASEADOS NA APOSTILA OFICIAL CLAUTEC / DIA 2 / 8H)
+  const topicos = [
+    {
+        "id": 0,
+        "periodo": "manha",
+        "numero": 1,
+        "titulo": "1. A Profissão Técnica & Responsabilidade na Segurança",
+        "subtitulo": "Postura Preventiva, Desconexão da Tomada e Descarregamento do Capacitor",
+        "horario": "⏱️ 08h00 às 08h50 (50 min)",
+        "paginaApostila": "Página 9",
+        "imagemApostila": "img/aula2/page_2.png",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "🛡️",
+                "title": "A Postura Preventiva do Técnico",
+                "text": "Segurança em primeiro lugar. O profissional qualificado não corre riscos desnecessários e cuida de si, do ambiente e do patrimônio do cliente com rigor e prudência."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚡",
+                "title": "A Regra de Ouro: Tomada Desconectada",
+                "text": "Antes de abrir a tampa traseira, superior ou encostar em chicotes elétricos, retirar SEMPRE o plugue da tomada. Nunca realize reparos com a máquina energizada!"
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔌",
+                "title": "Cuidado Crítico com o Capacitor",
+                "text": "Mesmo desligada da tomada, o capacitor do motor armazena carga de alta voltagem. É obrigatório descarregá-lo com segurança antes de tocar em seus terminais!"
+            },
+            {
+                "tipo": "normal",
+                "icon": "📜",
+                "title": "Normas Técnicas e NR-10 Básica",
+                "text": "Conhecimento dos limites de tensão, procedimentos seguros de trabalho e respeito às normas de proteção individual garantem uma carreira longa e sem acidentes."
+            }
+        ],
+        "dicaInstrutor": "Nunca confie apenas no botão liga/desliga da máquina! Desconecte sempre o cabo de força da tomada antes de colocar a mão em qualquer componente elétrico. Sua vida e integridade valem ouro!",
+        "paginaOficial": 29,
+        "rotuloOficial": "2ª Num. Págs. 4–5 (Segurança)"
+    },
+    {
+        "id": 1,
+        "periodo": "manha",
+        "numero": 2,
+        "titulo": "2. EPIs — Equipamentos de Proteção Individual",
+        "subtitulo": "Luvas Isolantes, Óculos de Proteção e Calçado de Segurança",
+        "horario": "⏱️ 08h50 às 09h40 (50 min)",
+        "paginaApostila": "Página 9",
+        "imagemApostila": "img/aula2/page_2.png",
+        "cards": [
+            {
+                "tipo": "normal",
+                "icon": "🧤",
+                "title": "Luvas de Proteção Mecânica e Isolante",
+                "text": "Protegem as mãos contra cortes severos nas chapas de aço inox e lataria afiada do gabinete da lavadora, além de isolamento em testes de rotina."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "👓",
+                "title": "Óculos de Proteção Transparente",
+                "text": "Essenciais contra fagulhas elétricas, lascas de ferrugem, poeira de correia e respingos de óleo/graxa durante a desmontagem mecânica inferior."
+            },
+            {
+                "tipo": "success",
+                "icon": "👟",
+                "title": "Calçado com Solado de Borracha",
+                "text": "Solado isolante sem biqueira metálica condutiva; evita aterramento do corpo caso ocorra contato acidental com fase viva em pisos molhados."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🧰",
+                "title": "Organização e Higiene no Local",
+                "text": "Manter a área de trabalho limpa, seca e com ferramentas guardadas em ordem evita quedas, escorregões e acidentes com água e sabão."
+            }
+        ],
+        "dicaInstrutor": "As bordas internas dos gabinetes de máquinas de lavar são cortantes como navalhas! Nunca trabalhe sem luvas e calçado com sola de borracha antiderrapante. Técnico bom é técnico protegido!",
+        "paginaOficial": 29,
+        "rotuloOficial": "2ª Num. Págs. 4–5 (EPIs)"
+    },
+    {
+        "id": 2,
+        "periodo": "manha",
+        "numero": 3,
+        "titulo": "3. Riscos Elétricos e Presença de Água na Lavadora",
+        "subtitulo": "Condutividade da Água, Vazamentos Internos e Fuga de Corrente",
+        "horario": "⏱️ 10h00 às 10h50 (50 min)",
+        "paginaApostila": "Página 10",
+        "imagemApostila": "img/aula2/page_2.png",
+        "cards": [
+            {
+                "tipo": "alert",
+                "icon": "💧",
+                "title": "O Perigo: Água + Eletricidade",
+                "text": "A máquina opera com água e sabão. A umidade reduz drasticamente a resistência do corpo humano, multiplicando a intensidade e a gravidade de um choque elétrico."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚠️",
+                "title": "Vazamentos Internos e Chicotes Úmidos",
+                "text": "Vazamentos no retentor do tanque ou mangueiras podem molhar o motor, atuador e a fiação inferior, criando fuga de corrente direta para a carcaça metálica."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "🛑",
+                "title": "Teste de Fuga de Corrente no Chassi",
+                "text": "Antes de apoiar as duas mãos na lataria de uma máquina suspeita, teste com o multímetro ou chave de teste para garantir que o chassi não está energizado."
+            },
+            {
+                "tipo": "success",
+                "icon": "⚡",
+                "title": "Disjuntores e Dispositivo DR",
+                "text": "Importância vital do pino de aterramento e tomadas tripolares padrão ABNT (Fase, Neutro e Terra). O disjuntor DR protege vidas contra choques."
+            }
+        ],
+        "dicaInstrutor": "Encontrou água no chão ou gotejamento interno sobre os fios? Pare tudo! Desligue a tomada antes de limpar e inspecionar. Jamais teste componentes molhados sem eliminar a origem do vazamento!",
+        "paginaOficial": 30,
+        "rotuloOficial": "2ª Num. Pág. 5 (Riscos Elétricos)"
+    },
+    {
+        "id": 3,
+        "periodo": "manha",
+        "numero": 4,
+        "titulo": "4. Ferramentas Manuais Básicas: Chaves Canhão e Fenda",
+        "subtitulo": "Chaves Canhão 8mm, 1/4\", 7/32\", 5mm e Fendas Imantadas",
+        "horario": "⏱️ 10h50 às 11h30 (40 min)",
+        "paginaApostila": "Página 10",
+        "imagemApostila": "img/aula2/page_3.png",
+        "cards": [
+            {
+                "tipo": "success",
+                "icon": "🔩",
+                "title": "Chaves Canhão 8mm e 1/4\" (Polegada)",
+                "text": "As ferramentas mais usadas no dia a dia! Abertura da carcaça traseira, fixação do painel superior, eletrobomba e consoles de Brastemp e Consul."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "🔧",
+                "title": "Chaves Canhão 7/32\" e 5mm",
+                "text": "Fundamentais para fixação de micro-interruptores da tampa, solenoides de válvulas e sensores em lavadoras Electrolux e outras marcas."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🪛",
+                "title": "Chaves Philips e Fenda Imantadas",
+                "text": "Chaves com haste média e longa para alcançar parafusos profundos em consoles plásticos e protetores de polia sem deixar cair na base."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🧰",
+                "title": "Chaves de Boca e Combinadas (10 e 13mm)",
+                "text": "Utilizadas no desaperto de contraporcas do motor, ajustes de esticadores da correia e nivelamento dos quatro pés do gabinete."
+            }
+        ],
+        "dicaInstrutor": "Invista em boas chaves canhão com haste imantada de 8mm e 1/4\". Elas soltam 90% dos parafusos externos de qualquer lavadora nacional em questão de segundos, sem espanar cabeças!",
+        "paginaOficial": 30,
+        "rotuloOficial": "2ª Num. Pág. 5 (Ferramentas)"
+    },
+    {
+        "id": 4,
+        "periodo": "manha",
+        "numero": 5,
+        "titulo": "5. Ferramentas Especiais: Saca Polia, Saca Cesto e Alicates",
+        "subtitulo": "Desmontagem Mecânica Correta sem Danificar Eixos e Cruzetas",
+        "horario": "⏱️ 11h30 às 12h00 (30 min)",
+        "paginaApostila": "Página 10",
+        "imagemApostila": "img/aula2/page_3.png",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚙️",
+                "title": "Saca Polia Mecânico de Garras",
+                "text": "Extrai a polia do motor ou da caixa de transmissão com tração mecânica perfeitamente alinhada, sem entortar nem martelar o eixo."
+            },
+            {
+                "tipo": "success",
+                "icon": "🌀",
+                "title": "Saca Agitador e Saca Cesto",
+                "text": "Ferramentas especiais imprescindíveis; soltam a cunha e o cesto sem trincar o agitador plástico nem arrebentar a cruzeta de alumínio do tanque."
+            },
+            {
+                "tipo": "normal",
+                "icon": "✂️",
+                "title": "Alicates de Bico, Corte e Universal",
+                "text": "Alicate de corte para abraçadeiras plásticas; alicate de bico para puxar terminais faston oxidados com firmeza e sem rasgar a fiação."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🗜️",
+                "title": "Alicate de Pressão e Chave Inglesa",
+                "text": "Auxiliam na remoção de parafusos enferrujados da base e destravamento de buchas emperradas por acúmulo severo de sabão e calcário."
+            }
+        ],
+        "dicaInstrutor": "Jamais use martelo diretamente no eixo ou nas pás do agitador para tentar soltar na marreta: você vai rachar o tanque ou quebrar peças caras! Use o saca agitador e saca polia adequados.",
+        "paginaOficial": 30,
+        "rotuloOficial": "2ª Num. Pág. 5 (Ferramentas Especiais)"
+    },
+    {
+        "id": 5,
+        "periodo": "tarde",
+        "numero": 6,
+        "titulo": "6. Introdução à Eletricidade Básica: Tensão e Corrente",
+        "subtitulo": "Fluxo Ordenado de Elétrons, Circuito Fechado e Circuito Aberto",
+        "horario": "⏱️ 13h00 às 13h50 (50 min)",
+        "paginaApostila": "Página 11",
+        "imagemApostila": "img/aula2/page_4.png",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "⚡",
+                "title": "Tensão Elétrica (Voltagem - V)",
+                "text": "É a diferença de potencial elétrico (\"pressão\") que impulsiona os elétrons através dos fios condutores até os atuadores da máquina."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🌊",
+                "title": "Corrente Elétrica (Amperagem - A)",
+                "text": "É o fluxo ordenado de elétrons em movimento através do condutor quando alimentando o motor principal, a bomba de drenagem ou as válvulas."
+            },
+            {
+                "tipo": "alert",
+                "icon": "💡",
+                "title": "Circuito Fechado vs Circuito Aberto",
+                "text": "A corrente só circula se o circuito estiver fechado (ida e volta). Interruptor da tampa aberto = circuito interrompido = motor para imediatamente!"
+            },
+            {
+                "tipo": "success",
+                "icon": "🔌",
+                "title": "Cargas e Consumidores da Lavadora",
+                "text": "Toda lavadora possui atuadores que consomem corrente: motor de indução, bomba d'água, solenoide da válvula e módulo de controle eletrônico."
+            }
+        ],
+        "dicaInstrutor": "Entenda o caminho da eletricidade como um circuito contínuo de ida e volta: se a máquina parou de centrifugar, na maioria das vezes o interruptor da tampa quebrou e abriu o circuito, cortando a corrente!",
+        "paginaOficial": 31,
+        "rotuloOficial": "2ª Num. Págs. 6–7 (Eletricidade Básica)"
+    },
+    {
+        "id": 6,
+        "periodo": "tarde",
+        "numero": 7,
+        "titulo": "7. Diferença de Tensão na Prática: 110V (127V) e 220V",
+        "subtitulo": "Conferência Obrigatória da Etiqueta, Sobretensão e Subtensão",
+        "horario": "⏱️ 13h50 às 14h40 (50 min)",
+        "paginaApostila": "Página 11",
+        "imagemApostila": "img/aula2/page_4.png",
+        "cards": [
+            {
+                "tipo": "alert",
+                "icon": "🏷️",
+                "title": "Regra Fundamental: Conferir a Etiqueta",
+                "text": "NUNCA plugue a lavadora na tomada sem antes olhar a etiqueta traseira ou do cabo de força para confirmar com absoluta certeza se é 127V ou 220V."
+            },
+            {
+                "tipo": "alert",
+                "icon": "🔥",
+                "title": "Perigo: Ligar 127V em Tomada 220V",
+                "text": "Sobretensão instantânea! Queima o varistor e trilhas da placa eletrônica, ferve a bobina da eletrobomba e destrói solenoides da válvula d'água."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "❄️",
+                "title": "Efeito: Ligar 220V em Tomada 127V",
+                "text": "Subtensão! O motor fica fraco, zune sem conseguir agitar o cesto, as válvulas vibram sem puxar água e a placa reinicia continuamente."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔌",
+                "title": "Padrões de Tensão e Concessionárias",
+                "text": "Ceará e regiões do Nordeste utilizam predominantemente 220V fase-neutro, enquanto outras regiões usam 127V. Atenção total na casa do cliente!"
+            }
+        ],
+        "dicaInstrutor": "Ao chegar na casa do cliente, faça da medição da tomada o seu primeiro ato: coloque o multímetro em ACV e meça a tomada antes de ligar o plugue. Essa conferência rápida evita a queima acidental de placas!",
+        "paginaOficial": 31,
+        "rotuloOficial": "2ª Num. Págs. 6–7 (110V / 220V)"
+    },
+    {
+        "id": 7,
+        "periodo": "tarde",
+        "numero": 8,
+        "titulo": "8. Curto-Circuito, Fuga de Corrente e Isolamento",
+        "subtitulo": "Chicotes Roídos por Ratos, Fricção no Gabinete e Termo-Retrátil",
+        "horario": "⏱️ 15h00 às 15h40 (40 min)",
+        "paginaApostila": "Página 12",
+        "imagemApostila": "img/aula2/page_4.png",
+        "cards": [
+            {
+                "tipo": "alert",
+                "icon": "💥",
+                "title": "O Que é um Curto-Circuito",
+                "text": "Contato elétrico direto sem resistência entre o condutor Fase e o Neutro (ou Terra), gerando faísca intensa, explosão e desarme imediato do disjuntor."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "🐭",
+                "title": "Fios Mastigados por Roedores",
+                "text": "Causa frequente de socorro técnico! Ratos roem o isolamento plástico na base inferior, deixando condutores nus encostando na lataria da lavadora."
+            },
+            {
+                "tipo": "normal",
+                "icon": "🧪",
+                "title": "Vibração e Atrito no Gabinete Metálico",
+                "text": "Na centrifugação forte, chicotes soltos batem na quina da chapa. Sem presilhas plásticas, o fio descasca e causa curto-circuito intermitente."
+            },
+            {
+                "tipo": "success",
+                "icon": "🛡️",
+                "title": "Procedimentos Seguros de Isolamento",
+                "text": "Evite fita adesiva comum. Utilize fita isolante profissional de alta fusão, espaguete termo-retrátil ou conectores crimpados com isolação reforçada."
+            }
+        ],
+        "dicaInstrutor": "Em toda revisão técnica, verifique o roteamento do chicote elétrico inferior: use abraçadeiras de nylon (enforca-gato) para manter os fios bem presos longe da polia giratória e das chapas cortantes!",
+        "paginaOficial": 31,
+        "rotuloOficial": "2ª Num. Págs. 6–7 (Curto / Isolamento)"
+    },
+    {
+        "id": 8,
+        "periodo": "tarde",
+        "numero": 9,
+        "titulo": "9. O Multímetro: Medição de Tensão e Resistência Ôhmica",
+        "subtitulo": "Escala ACV, Escala Ôhmica (Ω) e Regra Crucial com a Máquina Desligada",
+        "horario": "⏱️ 15h40 às 16h20 (40 min)",
+        "paginaApostila": "Página 12",
+        "imagemApostila": "img/aula2/page_5.png",
+        "cards": [
+            {
+                "tipo": "highlight",
+                "icon": "📟",
+                "title": "Escala de Tensão Alternada (ACV / 750V~)",
+                "text": "Pontas de prova em paralelo com a tomada ou bornes da válvula/bomba ligadas para conferir se a placa está enviando os 127V ou 220V nominais."
+            },
+            {
+                "tipo": "success",
+                "icon": "🎯",
+                "title": "Escala de Resistência Ôhmica (Ω - Ohms)",
+                "text": "Mede se as bobinas de válvulas, motores e bombas estão com a resistência correta ou abertas (queimadas) com precisão digital."
+            },
+            {
+                "tipo": "alert",
+                "icon": "⚠️",
+                "title": "REGRA CRÍTICA: Teste de Resistência Desligado",
+                "text": "NUNCA meça resistência com a máquina plugada na tomada! Tensão na escala de Ohms queima instantaneamente o fusível interno do multímetro!"
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔍",
+                "title": "Valores Típicos de Referência (220V)",
+                "text": "Bobinas de válvula d'água medem entre 3,4 a 4,5 kΩ (3.400 a 4.500 Ohms); eletrobomba de drenagem em torno de 95 a 150 Ohms."
+            }
+        ],
+        "dicaInstrutor": "Para medir resistência ôhmica (Ω), solte pelo menos um dos terminais do componente e mantenha a tomada totalmente desligada. Isso evita falsas leituras e preserva o seu multímetro intacto!",
+        "paginaOficial": 31,
+        "rotuloOficial": "2ª Num. Págs. 6–7 (Multímetro)"
+    },
+    {
+        "id": 9,
+        "periodo": "tarde",
+        "numero": 10,
+        "titulo": "10. Teste Sonoro de Continuidade (Bip) & Capacímetro",
+        "subtitulo": "Identificação de Fios Partidos, Micro-Chaves e Capacitância em µF",
+        "horario": "⏱️ 16h20 às 17h00 (40 min)",
+        "paginaApostila": "Página 13",
+        "imagemApostila": "img/aula2/page_5.png",
+        "cards": [
+            {
+                "tipo": "success",
+                "icon": "🔔",
+                "title": "Escala do Bip Sonoro (Continuidade)",
+                "text": "O instrumento apita quando a resistência é próxima de zero. Teste padrão para fusíveis térmicos, chicotes, micro-chaves da tampa e pressostatos."
+            },
+            {
+                "tipo": "highlight",
+                "icon": "🧪",
+                "title": "Diagnóstico Rápido de Fio Partido",
+                "text": "Uma ponta no conector da placa e outra no atuador lá embaixo. Se apitar, o fio está 100% íntegro; se ficar mudo, há fio partido no chicote!"
+            },
+            {
+                "tipo": "normal",
+                "icon": "🔋",
+                "title": "O Capacímetro e a Leitura em Microfarads (µF)",
+                "text": "O capacitor auxilia a partida do motor. Conecte no capacímetro descarregado: se o valor medido estiver abaixo da tolerância estampada, troque-o!"
+            },
+            {
+                "tipo": "alert",
+                "icon": "💥",
+                "title": "Sintoma Clássico de Capacitor Esgotado",
+                "text": "O motor ronca, vibra e não consegue girar o cesto na lavagem nem na centrifugação; com um capacitor novo, a máquina retoma a força imediatamente!"
+            }
+        ],
+        "dicaInstrutor": "Máquina com motor roncando sem força para girar o agitador ou centrifugar? 80% das vezes é apenas o capacitor desvalorizado! Meça com o capacímetro e ganhe a confiança do cliente com um conserto rápido!",
+        "paginaOficial": 31,
+        "rotuloOficial": "2ª Num. Págs. 6–7 (Continuidade / Capacímetro)"
+    }
+];
+</script>
+<script src="aulas-engine.js"></script>
+<script src="relogio_cronometro.js"></script>
+<script src="calculadora_global.js"></script>
+</body>
+</html>

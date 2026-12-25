@@ -1,0 +1,614 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 3: Capacitores, Transformadores e Condutores Elétricos (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="../../aulas-base.css">
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-aula-eletrica-3">
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 3 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 3 — CAPACITORES, TRANSFORMADORES E CONDUTORES ELÉTRICOS</div>
+        <div class="aula-sub-main">Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_3&amp;retorno=cursos/eletrica/aula-3.html'">🏆 AVALIAÇÃO DA AULA 3</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h45 (45 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Simulador Interativo">
+              <span class="btn-simulador-icon">📟</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Multímetro Digital</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+            <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Abrir Página da Apostila Eletricista Residencial" tabindex="0">
+              <span class="btn-apostila-icon">📖</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">APOSTILA OFICIAL</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Ver Página</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro do Instrutor Cláudio</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Aulas</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots"></div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-bancada-nav" id="btn-bancada-nav" onclick="abrirBancadaVirtual()" style="background:linear-gradient(135deg,#0891b2,#155e75);border-color:#22d3ee;color:#fff;">🔬 Bancada</button>
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_3&amp;retorno=cursos/eletrica/aula-3.html'">🏆 Avaliação da Aula 3</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Eletricista Residencial</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Eletricista Residencial">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO FOLHEÁVEL DA APOSTILA (PÁGS 1 A 39) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0b4f73, #073352); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">📖</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Eletricista Residencial</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 32 / 39</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [OK / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="apostila_paginas/pagina_32.jpg" alt="Página da Apostila Eletricista Residencial" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">🔌</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              📟 Abrir Simulador Interativo [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 3 (PÁGS. 32 A 39) -->
+<script>
+  const AULA_CONFIG = {
+    numero: 3,
+    id: 'eletrica-aula-3.html',
+    retornoUrl: 'cursos/eletrica/aula-3.html',
+    menuUrl: 'menu-aulas.html',
+    arquivosUrl: '../../arquivos.html',
+    quizUrl: '../../avaliacao-tv.html?modo=eletrica_aula_3&retorno=cursos/eletrica/aula-3.html',
+    titulo: 'AULA 3 — CAPACITORES, TRANSFORMADORES E CONDUTORES ELÉTRICOS',
+    subtitulo: 'Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    simuladorNomePadrao: 'Multímetro Digital LS-6200',
+    pastaImagensItens: null,
+    apostilaOficialBase: 'apostila_paginas/pagina_',
+    apostilaOficialExt: '.jpg',
+    apostilaOficialPad: 2,
+    totalPaginasOficial: 96,
+    tituloApostilaOficial: 'Apostila Eletricista Residencial — Instituto Maria da Hora / SPS',
+    tituloApostilaClautec: 'Apostila Eletricista Residencial'
+  };
+
+  const topicos = [
+    // ==================== MANHÃ (5 TÓPICOS) ====================
+    {
+      id: 0,
+      periodo: 'manha',
+      numero: 1,
+      titulo: '1. Panorama da Aula 3 & Objetivo Prático',
+      subtitulo: 'O Que Vamos Estudar Hoje: Capacitores, Transformadores e Condutores NBR 5410',
+      horario: '⏱️ 08h00 às 08h45 (45 min)',
+      paginaApostila: 'Página 32',
+      imagemApostila: 'apostila_paginas/pagina_32.jpg',
+      paginaOficial: 32,
+      rotuloOficial: 'Pág. 32 (Capa Aula 03)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🎯',
+          title: 'Objetivo Prático da Aula 3',
+          text: 'Compreender a função de capacitores e transformadores em instalações residenciais, identificar corretamente cada condutor pelo padrão NBR 5410 e selecionar cabos certificados na bitola segura.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔋',
+          title: 'Capacitores e Transformadores',
+          text: 'Armazenamento eletrostático em capacitores (Farad, dielétrico e tensão de isolação) e funcionamento de transformadores elevadores, abaixadores e isoladores pela Lei de Faraday.'
+        },
+        {
+          tipo: 'success',
+          icon: '🎨',
+          title: 'Condutores e Cores NBR 5410',
+          text: 'Função e simbologia unifilar de Fase, Retorno, Neutro (azul-claro exclusivo) e Proteção/Terra (verde ou verde-amarelo exclusivo), sempre em cobre nas residências.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🛡️',
+          title: 'Bitolas, Classes e Selo INMETRO',
+          text: 'Capacidade de corrente em mm², coordenação obrigatória entre cabo e disjuntor, cabos flexíveis (Classes 4 e 5), classes de isolação e combate aos cabos desbitolados.'
+        }
+      ],
+      dicaInstrutor: 'A Aula 3 traz o conhecimento que mais aparece no dia a dia do eletricista: escolher o cabo certo, respeitar as cores da NBR 5410 e não errar ao trocar capacitores e transformadores!'
+    },
+    {
+      id: 1,
+      periodo: 'manha',
+      numero: 2,
+      titulo: '2. Capacitores: Estrutura e Capacitância (Farad)',
+      subtitulo: 'Armazenamento Eletrostático, Placas, Dielétrico e Segurança na Bancada',
+      horario: '⏱️ 08h45 às 09h35 (50 min)',
+      paginaApostila: 'Página 33',
+      imagemApostila: 'apostila_paginas/pagina_33.jpg',
+      paginaOficial: 33,
+      rotuloOficial: 'Pág. 33 (Capacitores)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '⚡',
+          title: 'Função e Estrutura Interna',
+          text: 'Capacitores são componentes projetados para armazenar cargas elétricas na forma de campo eletrostático. São formados por duas placas metálicas separadas por um material isolante chamado dielétrico.'
+        },
+        {
+          tipo: 'normal',
+          icon: '📏',
+          title: 'Unidade Oficial: Farad (F) e Microfarad (µF)',
+          text: 'A capacidade de armazenar carga chama-se Capacitância e sua unidade é o Farad (F). Na prática residencial (ventiladores, bombas e motores), usamos muito o submúltiplo Microfarad (µF).'
+        },
+        {
+          tipo: 'success',
+          icon: '📈',
+          title: 'Fatores que Aumentam a Capacitância',
+          text: 'A capacitância cresce quando aumenta a área das placas metálicas, quando diminui a distância entre elas e quando se utiliza um material dielétrico de maior rigidez isolante.'
+        },
+        {
+          tipo: 'alert',
+          icon: '⚠️',
+          title: 'Segurança: Descarregue Antes de Tocar!',
+          text: 'Mesmo com o equipamento desligado da tomada, um capacitor pode guardar carga elétrica perigosa e dar um forte choque. Antes de manusear um capacitor usado, descarregue sempre seus terminais com segurança!'
+        }
+      ],
+      dicaInstrutor: 'Nunca confie que o aparelho desligado está sem energia: o capacitor guarda carga! Descarregue seus terminais com ferramenta isolada ou resistor apropriado antes de encostar.'
+    },
+    {
+      id: 2,
+      periodo: 'manha',
+      numero: 3,
+      titulo: '3. Tipos de Capacitores e Tensão de Isolação',
+      subtitulo: 'Eletrolíticos (CC), Não Polarizados (CA), Múltiplos e Regra de Troca',
+      horario: '⏱️ 09h35 às 10h25 (50 min)',
+      paginaApostila: 'Página 33',
+      imagemApostila: 'apostila_paginas/pagina_33.jpg',
+      paginaOficial: 33,
+      rotuloOficial: 'Pág. 33 (Tipos de Capacitores)',
+      cards: [
+        {
+          tipo: 'normal',
+          icon: '🔋',
+          title: 'Eletrolíticos Polarizados (CC)',
+          text: 'Possuem polaridade fixa (+ e −) e atuam em placas eletrônicas e fontes de Corrente Contínua (CC). Jamais podem ser ligados em corrente alternada ou invertidos, sob risco de estourar!'
+        },
+        {
+          tipo: 'success',
+          icon: '🌀',
+          title: 'Não Polarizados para CA (Motores)',
+          text: 'Não têm polo positivo nem negativo e operam em Corrente Alternada (CA). São os modelos usados na partida e funcionamento de ventiladores, portões eletrônicos, lavadoras e motobombas.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🎛️',
+          title: 'Capacitores Múltiplos (Ventilador de Teto)',
+          text: 'Reúnem dois capacitores não polarizados dentro do mesmo invólucro compartilhando um fio comum (3 fios) — padrão clássico em ventiladores de teto para controlar rotação e partida.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚫',
+          title: 'Regra de Ouro da Tensão de Isolação',
+          text: 'Jamais aplique tensão acima do limite gravado no corpo do capacitor, pois isso rompe o dielétrico! Na troca, a tensão de isolação (ex.: 250 V ou 400 V) pode ser MAIOR, mas NUNCA menor que a original.'
+        }
+      ],
+      dicaInstrutor: 'Anote essa regra de ouro de bancada: na substituição de capacitores, mantenha a capacitância (µF) correta e use tensão de isolação igual ou maior — NUNCA menor que a original!'
+    },
+    {
+      id: 3,
+      periodo: 'manha',
+      numero: 4,
+      titulo: '4. Transformadores: Princípio e Lei de Faraday',
+      subtitulo: 'Indução Eletromagnética, Primário, Secundário e Operação Exclusiva em CA',
+      horario: '⏱️ 10h25 às 11h15 (50 min)',
+      paginaApostila: 'Página 34',
+      imagemApostila: 'apostila_paginas/pagina_34.jpg',
+      paginaOficial: 34,
+      rotuloOficial: 'Pág. 34 (Transformadores)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🧲',
+          title: 'O Que é um Transformador?',
+          text: 'Equipamento elétrico que eleva ou reduz a tensão alternada por meio do eletromagnetismo, sem partes móveis. A energia passa de uma bobina para outra através de um campo magnético variável.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔄',
+          title: 'Primário, Núcleo e Secundário',
+          text: 'A corrente alternada entra no enrolamento Primário (entrada), gera um fluxo magnético variável no núcleo de ferro laminado e induz uma nova tensão no enrolamento Secundário (saída).'
+        },
+        {
+          tipo: 'success',
+          icon: '📐',
+          title: 'Lei de Faraday e Relação de Espiras',
+          text: 'A tensão induzida na saída depende diretamente da proporção de voltas (espiras) de fio: dobrando o número de espiras no secundário, dobra-se a tensão; reduzindo pela metade, a tensão cai pela metade.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🔥',
+          title: 'Opera SOMENTE em Corrente Alternada (CA)',
+          text: 'Sem a variação constante do campo magnético da CA, não há indução nem reatância indutiva para limitar a Corrente Contínua (CC) — ligar um transformador em CC gera curto-circuito e queima da bobina!'
+        }
+      ],
+      dicaInstrutor: 'Transformadores funcionam exclusivamente em Corrente Alternada (CA)! É a variação de 60 vezes por segundo da rede que faz o magnetismo transferir energia do primário para o secundário.'
+    },
+    {
+      id: 4,
+      periodo: 'manha',
+      numero: 5,
+      titulo: '5. Classificação dos Transformadores na Prática',
+      subtitulo: 'Elevador, Abaixador, Isolador (1:1) e Modelos Bivolt no Cotidiano',
+      horario: '⏱️ 11h15 às 12h00 (45 min)',
+      paginaApostila: 'Página 34',
+      imagemApostila: 'apostila_paginas/pagina_34.jpg',
+      paginaOficial: 34,
+      rotuloOficial: 'Pág. 34 (Tipos de Transformadores)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '⬆️',
+          title: 'Transformador Elevador (Ns > Np)',
+          text: 'Possui mais espiras no secundário do que no primário, aumentando a tensão de saída. Muito utilizado em subestações perto das usinas para elevar a tensão nas linhas de transmissão.'
+        },
+        {
+          tipo: 'success',
+          icon: '⬇️',
+          title: 'Transformador Abaixador (Ns < Np)',
+          text: 'Possui menos espiras no secundário do que no primário, reduzindo a tensão. É o modelo instalado nos postes da rua para rebaixar 13,8 kV para 127 V / 220 V nas casas, e também em fontes eletrônicas.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🛡️',
+          title: 'Transformador Isolador (Relação 1:1)',
+          text: 'Possui a mesma quantidade de espiras no primário e no secundário (tensão de entrada igual à saída). Sua função é isolar eletricamente o circuito da rede da rua para proteger técnicos em bancadas.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🔌',
+          title: 'Bivolt e Autotransformadores Residenciais',
+          text: 'Modelos de múltiplos terminais (bivolt) permitem ligar eletrodomésticos 127 V em tomadas 220 V (ou vice-versa). Confira sempre a potência suportada (em VA/W) antes de ligar cargas fortes como micro-ondas!'
+        }
+      ],
+      dicaInstrutor: 'No transformador, quem manda é a relação de espiras: mais espiras no secundário = elevador; menos espiras no secundário = abaixador; espiras iguais = isolador 1 para 1!'
+    },
+
+    // ==================== TARDE (5 TÓPICOS) ====================
+    {
+      id: 5,
+      periodo: 'tarde',
+      numero: 6,
+      titulo: '6. Condutores e Padrão de Cores NBR 5410',
+      subtitulo: 'Fase, Retorno, Neutro (Azul-Claro) e Proteção/Terra (Verde ou Verde-Amarelo)',
+      horario: '⏱️ 13h00 às 13h50 (50 min)',
+      paginaApostila: 'Página 35',
+      imagemApostila: 'apostila_paginas/pagina_35.jpg',
+      paginaOficial: 35,
+      rotuloOficial: 'Pág. 35 (Cores NBR 5410)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '🔴',
+          title: 'Condutor Fase (Alimentação Permanente)',
+          text: 'É o condutor energizado que traz tensão do quadro de distribuição para o circuito. Pode usar cores como preto, vermelho ou marrom — mas NUNCA azul-claro nem verde/verde-amarelo.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🟡',
+          title: 'Condutor Retorno (Fase Interrompida)',
+          text: 'É o fio que sai do interruptor até a lâmpada. Ele só fica energizado quando o interruptor é ligado! Costuma usar uma cor diferente da fase (ex.: amarelo, branco ou cinza) para facilitar a manutenção.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🔵',
+          title: 'Condutor Neutro (Azul-Claro EXCLUSIVO)',
+          text: 'Serve de referencial de retorno da corrente ao circuito. Pela NBR 5410, a cor AZUL-CLARO é de uso exclusivo do condutor Neutro — jamais utilize fio azul-claro para fase, retorno ou terra!'
+        },
+        {
+          tipo: 'success',
+          icon: '🟢',
+          title: 'Proteção / Terra — PE (Verde ou Verde-Amarelo)',
+          text: 'Desvia correntes de fuga das carcaças metálicas diretamente para o aterramento no solo, salvando moradores contra choques elétricos. A NBR 5410 reserva VERDE ou VERDE-AMARELO exclusivamente para o Terra.'
+        }
+      ],
+      dicaInstrutor: 'Respeitar as cores da NBR 5410 evita acidentes fatais em manutenções futuras e mostra de longe o capricho do profissional: azul-claro é SEMPRE Neutro e verde/verde-amarelo é SEMPRE Terra!'
+    },
+    {
+      id: 6,
+      periodo: 'tarde',
+      numero: 7,
+      titulo: '7. Bitolas (mm²) e Capacidade de Corrente NBR 5410',
+      subtitulo: 'Limite Térmico de 70 °C no PVC e Seções Mínimas Obrigatórias',
+      horario: '⏱️ 13h50 às 14h40 (50 min)',
+      paginaApostila: 'Página 36',
+      imagemApostila: 'apostila_paginas/pagina_36.jpg',
+      paginaOficial: 36,
+      rotuloOficial: 'Pág. 36 (Tabela de Bitolas)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '🌡️',
+          title: 'Limite Térmico da Isolação de PVC (70 °C)',
+          text: 'Cada seção nominal (bitola em mm²) suporta uma corrente máxima sem aquecer além dos 70 °C suportados pelo PVC. Usar cabo fino demais para a carga derrete a capa isolante e causa incêndio!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '💡',
+          title: 'Seções Mínimas: Iluminação e TUGs',
+          text: 'A ABNT NBR 5410 estabelece seções mínimas obrigatórias em cobre: 1,5 mm² para circuitos de iluminação e 2,5 mm² para circuitos de tomadas de uso geral (TUGs). Nunca use menos que isso!'
+        },
+        {
+          tipo: 'success',
+          icon: '🚿',
+          title: 'Cargas Específicas (4 mm² a 10 mm²)',
+          text: 'Equipamentos de maior potência (ar-condicionado, fornos elétricos, torneiras e chuveiros) exigem circuitos exclusivos com cabos mais grossos — 4 mm², 6 mm² ou 10 mm² — conforme a corrente calculada.'
+        },
+        {
+          tipo: 'normal',
+          icon: '⚖️',
+          title: 'Bitola do Neutro e do Terra (até 16 mm²)',
+          text: 'Em circuitos residenciais de até 16 mm², tanto o condutor Neutro quanto o condutor de Proteção (Terra) devem ter exatamente a MESMA seção nominal (mm²) do condutor Fase.'
+        }
+      ],
+      dicaInstrutor: 'Memorize as bitolas mínimas da NBR 5410: 1,5 mm² para iluminação, 2,5 mm² para tomadas gerais (TUGs), e 4 mm² a 10 mm² para cargas pesadas como chuveiro e ar-condicionado!'
+    },
+    {
+      id: 7,
+      periodo: 'tarde',
+      numero: 8,
+      titulo: '8. Coordenação Cabo × Disjuntor na Proteção',
+      subtitulo: 'Por Que o Disjuntor Existe para Proteger o Condutor Dentro da Parede',
+      horario: '⏱️ 14h40 às 15h30 (50 min)',
+      paginaApostila: 'Página 36',
+      imagemApostila: 'apostila_paginas/pagina_36.jpg',
+      paginaOficial: 36,
+      rotuloOficial: 'Pág. 36 (Cabo × Disjuntor)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Multímetro Digital LS-6200',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🛡️',
+          title: 'Regra Fundamental: O Disjuntor Protege o Cabo!',
+          text: 'Muita gente acha que o disjuntor protege o eletrodoméstico, mas sua função principal é proteger a FIAÇÃO dentro do eletroduto contra sobrecarga e curto-circuito antes que o PVC derreta.'
+        },
+        {
+          tipo: 'alert',
+          icon: '🔥',
+          title: 'O Erro Mortal do Disjuntor Maior que o Cabo',
+          text: 'Se um disjuntor de 20 A desarma, jamais troque por um de 32 A mantendo o mesmo fio fino de 2,5 mm²! O disjuntor vai parar de desarmar, mas o cabo vai pegar fogo dentro da parede!'
+        },
+        {
+          tipo: 'success',
+          icon: '✅',
+          title: 'Coordenação Correta (In ≤ Iz)',
+          text: 'A corrente nominal do disjuntor (In) deve ser SEMPRE menor ou igual à corrente máxima suportada pelo cabo instalado (Iz), garantindo o desligamento automático antes do superaquecimento.'
+        },
+        {
+          tipo: 'normal',
+          icon: '📟',
+          title: 'Verificação Prática na Obra',
+          text: 'Antes de trocar qualquer disjuntor em um QDC antigo, identifique a bitola real do fio de cobre ligado nele e confira a tensão e a carga real do circuito. Use o Multímetro Digital acima para treinar!'
+        }
+      ],
+      dicaInstrutor: 'Leve essa regra para toda a sua vida profissional: o disjuntor protege o cabo! Jamais instale disjuntor com corrente maior do que a suportada pela bitola do fio.'
+    },
+    {
+      id: 8,
+      periodo: 'tarde',
+      numero: 9,
+      titulo: '9. Classes de Encordoamento e Tensão de Isolação',
+      subtitulo: 'Cabos Rígidos × Flexíveis (Classes 4/5) e Isolação 450/750 V × 0,6/1 kV',
+      horario: '⏱️ 15h30 às 16h15 (45 min)',
+      paginaApostila: 'Página 37',
+      imagemApostila: 'apostila_paginas/pagina_37.jpg',
+      paginaOficial: 37,
+      rotuloOficial: 'Pág. 37 (Classes e Isolação)',
+      cards: [
+        {
+          tipo: 'normal',
+          icon: '🧵',
+          title: 'Classes de Encordoamento (1, 2 e 4/5)',
+          text: 'A classe define a flexibilidade do cobre: Classe 1 é o fio rígido maciço; Classe 2 é o cabo rígido de poucos fios; Classes 4 e 5 são os cabos flexíveis formados por dezenas de filamentos finos.'
+        },
+        {
+          tipo: 'success',
+          icon: '🌀',
+          title: 'Vantagens dos Cabos Flexíveis (Classes 4 e 5)',
+          text: 'Os cabos flexíveis deslizam com muito mais facilidade pelas curvas dos eletrodutos residenciais, reduzem o esforço no passa-fio e facilitam conexões limpas com terminais e conectores.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '💧',
+          title: 'Isolação 450/750 V × 0,6/1 kV',
+          text: 'Cabos 450/750 V (camada simples de PVC) são indicados para eletrodutos internos secos. Já cabos 0,6/1 kV (dupla isolação/cobertura) são obrigatórios em áreas úmidas, externas ou eletrodutos enterrados!'
+        },
+        {
+          tipo: 'alert',
+          icon: '⚡',
+          title: 'Rigidez Dielétrica da Capa Isolante',
+          text: 'Todo material isolante suporta até um limite máximo de tensão sem romper (rigidez dielétrica). Rasgar ou esmagar a capa do cabo ao puxar no conduíte compromete a isolação e gera fuga para o DR desarmar.'
+        }
+      ],
+      dicaInstrutor: 'Em eletrodutos internos secos use cabo flexível Classe 4/5 de 450/750 V; se o circuito passar enterrado no quintal ou em área úmida, especifique cabo 0,6/1 kV com dupla camada!'
+    },
+    {
+      id: 9,
+      periodo: 'tarde',
+      numero: 10,
+      titulo: '10. Qualidade dos Cabos, Selo INMETRO & Conclusão',
+      subtitulo: 'Perigo dos Cabos Desbitolados, NBR NM 247-3 e Avaliação da Aula 3',
+      horario: '⏱️ 16h15 às 17h00 (45 min)',
+      paginaApostila: 'Página 37',
+      imagemApostila: 'apostila_paginas/pagina_37.jpg',
+      paginaOficial: 37,
+      rotuloOficial: 'Pág. 37 (Selo INMETRO)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '🚫',
+          title: 'O Perigo dos Cabos "Desbitolados"',
+          text: 'Cabos irregulares sem certificação trazem menos cobre do que o anunciado na etiqueta e capa de PVC inchada para enganar no olho. Resultado: alta resistência, conta de luz cara e risco real de incêndio!'
+        },
+        {
+          tipo: 'success',
+          icon: '🏅',
+          title: 'Selo INMETRO e Norma NBR NM 247-3',
+          text: 'Cabos certificados com selo INMETRO (norma NBR NM 247-3) garantem cobre puro na bitola real, resistência ôhmica dentro do padrão e isolação antichama testada em laboratório.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🤝',
+          title: 'Obrigação Ética do Eletricista na Compra',
+          text: 'Fugir de cabo barato desbitolado é dever ético! Sempre confira o selo INMETRO na embalagem, a gravação ao longo da capa do fio e oriente o cliente a investir em segurança verdadeira.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🏆',
+          title: 'Avaliação da Aula 3: Quiz Show do Milhão',
+          text: 'Fechamento interativo do Dia 3! Use as setas até o botão Avaliação da Aula 3 e aperte OK no controle remoto para desafiar a turma nas 10 perguntas oficiais sobre Capacitores, Transformadores e Condutores!'
+        }
+      ],
+      dicaInstrutor: 'Cabo flexível Classe 4/5 com selo INMETRO, na bitola certa e nas cores da NBR 5410, é a marca registrada de um eletricista de excelência! Vamos ao Quiz Show do Milhão da Aula 3!'
+    }
+  ];
+</script>
+<script src="../../aulas-engine.js"></script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>

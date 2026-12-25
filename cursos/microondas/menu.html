@@ -1,0 +1,66 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Curso de Micro-ondas — Academia Clautec</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; user-select: none; }
+    *:focus { outline: 5px solid #ffd700 !important; outline-offset: 4px !important; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #070919; background-image: radial-gradient(circle at 50% 15%, #241954 0%, #070919 75%); color: #fff; }
+  </style>
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-curso-breve">
+<div class="breve-container">
+  <div class="breve-badge" style="border-color:#a78bfa;color:#ddd6fe;background:rgba(167,139,250,0.16);">CURSO 02 • ACADEMIA CLAUTEC</div>
+  <div class="breve-icon">📡</div>
+  <h1 class="breve-title">MANUTENÇÃO DE MICRO-ONDAS</h1>
+  <p class="breve-desc">Estrutura pronta para receber as 10 aulas práticas, simulador de alta tensão, testes de magnetron, capacitor, diodo, transformador, chaves da porta e Quiz Master.</p>
+  <div class="breve-chips">
+    <span>⚡ Alta Tensão &amp; Segurança</span>
+    <span>🧲 Magnetron &amp; Trafo</span>
+    <span>🔌 Capacitor &amp; Diodo</span>
+    <span>🚪 Chaves Monitoras</span>
+    <span>📟 Placa &amp; Membrana</span>
+  </div>
+  <div class="breve-actions">
+    <button class="btn-breve-voltar" id="btn-voltar-hub" onclick="window.location.href='../../index.html'">⬅️ Voltar aos 4 Cursos</button>
+    <button class="btn-breve-tool" id="btn-multimetro" onclick="abrirFerramenta('../../multimetro.html')">📟 Abrir Multímetro</button>
+  </div>
+  <div class="breve-hint">Aperte <span class="pill">OK</span> ou <span class="pill">Voltar / ESC</span> para retornar ao Hub dos Cursos</div>
+</div>
+<script>
+  function abrirFerramenta(url) {
+    try { sessionStorage.setItem('multimetro_retorno_url', 'cursos/microondas/menu.html'); } catch (e) {}
+    window.location.href = url;
+  }
+  function voltar() { window.location.href = '../../index.html'; return true; }
+  window.addEventListener('DOMContentLoaded', function() {
+    var b = document.getElementById('btn-voltar-hub');
+    if (b) b.focus();
+  });
+  document.onkeydown = function(e) {
+    var k = e.key || '', code = e.keyCode || 0;
+    var btns = [document.getElementById('btn-voltar-hub'), document.getElementById('btn-multimetro')];
+    var idx = btns.indexOf(document.activeElement);
+    if (k === 'Escape' || k === 'Backspace' || code === 27 || code === 8 || code === 4) { e.preventDefault(); voltar(); return; }
+    if (k === 'ArrowRight' || k === 'ArrowLeft' || code === 39 || code === 37 || code === 22 || code === 21) {
+      e.preventDefault();
+      btns[(idx === 0 ? 1 : 0)].focus();
+      return;
+    }
+    if (k === 'Enter' || k === 'Select' || code === 13 || code === 23 || code === 66) {
+      if (document.activeElement && document.activeElement.click) { e.preventDefault(); document.activeElement.click(); }
+    }
+  };
+</script>
+</body>
+</html>

@@ -1,0 +1,640 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Bancada Virtual Elétrica — Clautec</title>
+  <link rel="stylesheet" href="ui-improvements.css?v=11">
+  <link rel="stylesheet" href="demanda-planta.css?v=6">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: #070919; color: #fff; }
+    body.pg-bancada-eletrica { background: radial-gradient(circle at 50% 10%, #0e2744 0%, #070919 72%); }
+
+    /* ---- Foco inviolável do controle remoto (REGRAS_TV §5) ---- */
+    body.pg-bancada-eletrica *:focus { outline: 5px solid #ffd700 !important; outline-offset: 4px !important; }
+    body.pg-bancada-eletrica svg .fx:focus { outline: none !important; }
+
+    #app { height: 100vh; display: grid; grid-template-rows: clamp(40px, 8.4vh, 66px) minmax(0, 1fr) clamp(42px, 8.8vh, 72px);
+           gap: 1.1vh; padding: 1.6vh 1.5vw 2.4vh; }
+
+    /* ---- Barras (topo e rodapé): uma linha só, nunca quebra ---- */
+    .barra { display: flex; align-items: stretch; gap: 0.5vw; white-space: nowrap; min-width: 0; }
+    #rodape { gap: 0.5vw; justify-content: flex-start; }
+    #rodape .btn { flex: 0 0 auto; padding: 0 0.9vw; font-size: clamp(10px, 1.0vw, 16px); gap: 0.35vw; }
+    #rodape #btn-voltar { margin-left: auto; }
+    .seg-modo { display: inline-flex; align-items: stretch; gap: 0.3vw; background: rgba(15, 23, 42, 0.85);
+                border: 2px solid #334155; border-radius: 12px; padding: 2px; flex: 0 0 auto; }
+    .seg-modo .btn { border-width: 2px; border-radius: 8px; }
+    .rede-controle { display: inline-flex; align-items: stretch; gap: 0.4vw; flex: 0 0 auto; }
+    .seg-rede { gap: 0; padding: 2px; }
+    .seg-rede .btn { border-radius: 8px; border-color: transparent; background: transparent; }
+    .seg-rede .btn.on { background: linear-gradient(135deg, #0284c7, #075985); border-color: #38bdf8; }
+    #btn-energia { flex: 0 0 auto; padding: 0 1.6vw; font-size: clamp(11px, 1.15vw, 19px); box-shadow: 0 0 14px rgba(74, 222, 128, 0.45); }
+    #btn-energia.ligada { box-shadow: 0 0 14px rgba(248, 113, 113, 0.5); }
+    .fio-prefixo { color: #94a3b8; font-weight: 700; }
+    .fio-sep { color: #64748b; }
+    body.ferramentas-abertas #btn-ferr,
+    #btn-ferr[data-sec-ativa="1"],
+    body.fio-painel-aberto #btn-cor {
+      background: linear-gradient(135deg, #1e3a5f, #0f172a);
+      border-color: #38bdf8;
+      color: #e0f2fe;
+    }
+
+    /* ---- Painéis flutuantes (Ferramentas e Fio: Cor + Bitola) ---- */
+    #painel-ferramentas {
+      display: none; position: fixed; top: calc(clamp(40px, 8.4vh, 66px) + 2.2vh); right: 1.5vw; z-index: 45;
+      width: min(500px, calc(100vw - 3vw)); max-height: 70vh; overflow: hidden;
+      flex-direction: column; gap: 1vh; padding: 1.2vh 1.1vw; border-radius: 14px;
+      background: rgba(15, 23, 42, 0.97); border: 2px solid #38bdf8;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+    }
+    body.ferramentas-abertas #painel-ferramentas { display: flex; }
+    #painel-fio {
+      display: none; position: fixed; left: 1.5vw; bottom: calc(clamp(42px, 8.8vh, 72px) + 3vh); z-index: 46;
+      width: min(540px, calc(100vw - 3vw)); max-height: 52vh; overflow: hidden;
+      flex-direction: column; gap: 1vh; padding: 1.2vh 1.1vw; border-radius: 14px;
+      background: rgba(15, 23, 42, 0.97); border: 2px solid #38bdf8;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.72);
+    }
+    body.fio-painel-aberto #painel-fio { display: flex; }
+    .pf-secao { display: flex; flex-direction: column; gap: 0.6vh; }
+    .pf-secao + .pf-secao { padding-top: 0.8vh; border-top: 1px solid rgba(148, 163, 184, 0.22); }
+    .pf-titulo { font-size: clamp(9.5px, 0.82vw, 12.5px); font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: #94a3b8; }
+    .pf-grid { display: flex; flex-wrap: wrap; gap: 0.5vw; }
+    #painel-ferramentas .btn, #painel-fio .btn {
+      flex: 0 1 auto; height: clamp(30px, 5.2vh, 42px); padding: 0 0.8vw;
+      font-size: clamp(10px, 0.92vw, 15px); border-width: 2px;
+    }
+    #painel-ferramentas .btn:disabled { opacity: 0.36; cursor: not-allowed; filter: grayscale(0.5); }
+    .sr-alias { display: none !important; }
+
+    /* ---- Botões flutuantes na mesa e no roteiro ---- */
+    #painel-esq { position: relative; }
+    #btn-passo {
+      position: absolute; right: 0.65vw; bottom: 0.75vh; z-index: 12;
+      height: clamp(28px, 4.8vh, 40px); padding: 0 0.85vw; border-radius: 10px;
+      background: linear-gradient(135deg, #f59e0b, #b45309); border: 2px solid #fde047; color: #fff;
+      font-weight: 900; font-size: clamp(10px, 0.92vw, 14.5px);
+      box-shadow: 0 5px 16px rgba(245, 158, 11, 0.42);
+    }
+    #btn-passo[hidden], #btn-peca[hidden] { display: none !important; }
+    #btn-peca {
+      position: absolute; right: 0.8vw; bottom: 0.8vh; z-index: 12;
+      height: clamp(30px, 5vh, 42px); padding: 0 0.95vw; border-radius: 11px;
+      background: linear-gradient(135deg, #10b981, #047857); border: 2px solid #34d399; color: #fff;
+      font-weight: 900; font-size: clamp(10.5px, 0.95vw, 15px);
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.42);
+    }
+    #mesa .comp.selecionado { filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.9)); }
+    #mesa .fiog.selecionado { filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.95)); }
+    .barra .sep { flex: 0 0 auto; width: 2px; background: #334155; margin: 0 0.2vw; border-radius: 2px; }
+    .grupo { display: flex; align-items: stretch; gap: 0.4vw; }
+    .btn { flex: 1 1 auto; min-width: 0; display: inline-flex; align-items: center; justify-content: center; gap: 0.35vw;
+           padding: 0 0.7vw; border-radius: 10px; border: 3px solid #475569; background: #1e293b; color: #f1f5f9;
+           font-weight: 800; font-size: clamp(10px, 1.0vw, 16.5px); white-space: nowrap; cursor: pointer;
+           transition: background .12s, border-color .12s, transform .12s; }
+    .btn:hover { background: #334155; }
+    .btn.on { background: linear-gradient(135deg, #0284c7, #075985); border-color: #38bdf8; }
+    .btn.energia { background: linear-gradient(135deg, #16a34a, #166534); border-color: #4ade80; }
+    .btn.energia.ligada { background: linear-gradient(135deg, #dc2626, #7f1d1d); border-color: #fca5a5; }
+    .btn.fuga { background: linear-gradient(135deg, #b45309, #78350f); border-color: #fbbf24; flex: 0 0 auto; }
+    .btn.fuga.ativa { background: linear-gradient(135deg, #dc2626, #7f1d1d); border-color: #fde047; }
+    .btn.raiox { flex: 0 0 auto; }
+    .btn.raiox.on { background: linear-gradient(135deg, #0891b2, #155e75); border-color: #22d3ee; }
+    .btn.termo { flex: 0 0 auto; }
+    .btn.termo.on { background: linear-gradient(135deg, #ea580c, #9a3412); border-color: #fde047; }
+    @keyframes termoPulso { 0%, 100% { opacity: 0.45; } 50% { opacity: 0.92; } }
+    .av-termo-pulso { animation: termoPulso 0.75s ease-in-out infinite; }
+    .btn.defeito { flex: 0 0 auto; }
+    .btn.defeito.ativo { background: linear-gradient(135deg, #be123c, #881337); border-color: #fda4af; }
+    .btn.telacheia { flex: 0 0 auto; }
+    .btn.telacheia.on { background: linear-gradient(135deg, #2563eb, #1e40af); border-color: #93c5fd; }
+    /* ---- Modo Tela Cheia da Bancada (oculta painéis laterais e rodapé) ---- */
+    body.tela-cheia-bancada #app {
+      grid-template-rows: clamp(34px, 6.2vh, 52px) minmax(0, 1fr);
+      gap: 0.6vh;
+      padding: 0.9vh 0.9vw 1.9vh;
+    }
+    body.tela-cheia-bancada #corpo { grid-template-columns: minmax(0, 1fr); }
+    body.tela-cheia-bancada #painel-esq,
+    body.tela-cheia-bancada #painel-dir,
+    body.tela-cheia-bancada #rodape { display: none !important; }
+    .btn.voltar { background: #3b1d1d; border-color: #f87171; }
+    .btn.menu { background: linear-gradient(135deg, #7c3aed, #4c1d95); border-color: #c4b5fd; }
+    .btn .ponto { display: inline-block; width: 0.9em; height: 0.9em; border-radius: 50%; border: 2px solid #e2e8f0; }
+    .rotulo-v { display: inline-flex; align-items: center; padding: 0 0.6vw; font-weight: 900; font-size: clamp(11px, 1.1vw, 18px);
+                color: #fde68a; background: #0f172a; border: 2px solid #475569; border-radius: 8px; }
+
+    /* ---- Corpo: painel esquerdo | mesa | instrumentos ---- */
+    #corpo { display: grid; grid-template-columns: 23% minmax(0, 1fr) 22%; gap: 1vw; min-height: 0; }
+    .painel { background: rgba(15, 23, 42, 0.88); border: 2px solid #334155; border-radius: 14px; padding: 1vh 0.85vw; overflow: hidden; min-height: 0; }
+    #painel-esq { display: flex; flex-direction: column; gap: 0.7vh; font-size: clamp(9.5px, 0.92vw, 15px); line-height: 1.24; }
+    #esq-modo { color: #7dd3fc; font-weight: 900; letter-spacing: .04em; font-size: clamp(9.5px, 0.85vw, 13.5px); text-transform: uppercase; }
+    #esq-titulo { font-size: clamp(12.5px, 1.22vw, 20px); font-weight: 900; color: #fff; line-height: 1.15; }
+    #esq-status { background: #0b1220; border: 2px solid #334155; border-radius: 8px; padding: 0.5vh 0.6vw; color: #cbd5e1; font-weight: 700; }
+    #esq-status b { color: #fde68a; }
+    #esq-lista { list-style: none; display: flex; flex-direction: column; gap: 0.45vh; overflow: hidden; }
+    #esq-lista li { padding: 0.42vh 0.5vw; border-radius: 7px; background: #111c33; border: 1px solid #1f2d4a; color: #cbd5e1; }
+    #esq-lista li.ok { background: #0f2e1c; border-color: #22c55e; color: #bbf7d0; }
+    #esq-lista li small { color: #fbbf24; display: block; }
+    #esq-dica { color: #a5b4fc; font-size: clamp(9px, 0.84vw, 13.5px); margin-top: auto; border-top: 1px dashed #334155; padding-top: 0.5vh; }
+
+    #mesa-wrap { position: relative; border-radius: 14px; border: 2px solid #334155; overflow: hidden; background: linear-gradient(160deg, #1b2a41 0%, #0e1626 100%); min-height: 0; }
+    #mesa-wrap.com-zoom #fundo-mesa { cursor: grab; }
+    #mesa-wrap.panning, #mesa-wrap.panning #fundo-mesa { cursor: grabbing !important; }
+    .av-clamp-jaw { transition: transform 0.16s ease-out; }
+    #mesa { width: 100%; height: 100%; display: block; }
+    /* Controles compactos de Zoom Vetorial (Fase 1) */
+    #zoom-bar {
+      position: absolute; left: 0.7vw; bottom: 0.7vh; z-index: 11;
+      display: inline-flex; align-items: center; gap: 0.25vw;
+      padding: 0.25vh 0.35vw; border-radius: 10px;
+      background: rgba(15, 23, 42, 0.88); border: 2px solid #334155;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    #zoom-bar .zbtn {
+      flex: 0 0 auto; min-width: clamp(24px, 2.2vw, 34px); height: clamp(22px, 3.6vh, 32px);
+      padding: 0 0.45vw; border-radius: 7px; border: 1.5px solid #475569;
+      background: #1e293b; color: #f1f5f9; font-weight: 900;
+      font-size: clamp(10px, 0.88vw, 14px); cursor: pointer;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    #zoom-bar .zbtn:hover:not(:disabled) { background: #334155; border-color: #38bdf8; }
+    #zoom-bar .zbtn:disabled { opacity: 0.38; cursor: default; }
+    #zoom-bar .zbtn.ativo { background: #0c4a6e; border-color: #38bdf8; color: #e0f2fe; }
+    #zoom-pct { font-family: 'Courier New', monospace; font-size: clamp(9.5px, 0.84vw, 13px); min-width: 3.4em; text-align: center; }
+    #mesa-wrap.flash { animation: flash .5s ease-out; }
+    @keyframes flash { 0% { box-shadow: inset 0 0 0 999px rgba(239, 68, 68, 0.55); } 100% { box-shadow: inset 0 0 0 999px rgba(239, 68, 68, 0); } }
+    #toast { position: absolute; left: 50%; bottom: 5.8vh; top: auto; transform: translateX(-50%); max-width: 92%; padding: 0.45vh 1vw; border-radius: 10px;
+             font-weight: 800; font-size: clamp(10px, 0.95vw, 15px); line-height: 1.2; text-align: center; z-index: 6; pointer-events: none;
+             background: rgba(12, 74, 110, 0.93); border: 2px solid #38bdf8; color: #fff; opacity: 0; transition: opacity .18s; }
+    #placa-controles { position: absolute; left: 50%; bottom: 0.65vh; transform: translateX(-50%); z-index: 5; display: none;
+                       align-items: center; gap: 0.45vw; padding: 0.35vh 0.6vw; border-radius: 10px;
+                       background: rgba(15, 23, 42, 0.92); border: 2px solid #38bdf8; box-shadow: 0 6px 18px rgba(0,0,0,0.45); }
+    #placa-controles.vis { display: inline-flex; }
+    #placa-controles .btn { flex: 0 0 auto; height: clamp(24px, 4.2vh, 36px); padding: 0 0.7vw; font-size: clamp(9.5px, 0.88vw, 14px); border-width: 2px; border-radius: 8px; }
+    #placa-controles .btn.pausado { background: linear-gradient(135deg, #d97706, #92400e); border-color: #fde047; }
+    #placa-controles .btn.etapa { background: linear-gradient(135deg, #0284c7, #075985); border-color: #7dd3fc; }
+    #placa-etapa-lbl { font-family: 'Courier New', monospace; font-weight: 900; font-size: clamp(9.5px, 0.88vw, 14px); color: #fde047; padding: 0 0.3vw; white-space: nowrap; }
+    #toast.vis { opacity: 1; }
+    #toast.erro { background: #7f1d1d; border-color: #f87171; }
+    #toast.ok { background: #14532d; border-color: #4ade80; }
+
+    /* ---- SVG da mesa ---- */
+    svg .anel { display: none; fill: none; stroke: #ffd700; stroke-width: 5; pointer-events: none; }
+    svg .fx:focus > .anel { display: inline; }
+    svg .pegado > .anel { display: inline; stroke: #22c55e; stroke-dasharray: 9 6; }
+    svg .fx { cursor: pointer; outline: none; }
+    svg text { pointer-events: none; font-family: Arial, Helvetica, sans-serif; }
+    svg .pendente { animation: pulsa .8s infinite alternate; }
+    @keyframes pulsa { from { opacity: .35; } to { opacity: 1; } }
+    svg .fluxo-corrente { animation: fluxo 1.05s linear infinite; }
+    @keyframes fluxo { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
+    svg .rotor-gira { transform-box: fill-box; transform-origin: center; animation: gira 0.55s linear infinite; }
+    svg .rotor-gira-inv { transform-box: fill-box; transform-origin: center; animation: gira 0.55s linear infinite reverse; }
+    @keyframes gira { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    svg .treme { animation: treme 0.12s linear infinite; }
+    @keyframes treme { 0% { transform: translate(-1.5px, 0); } 50% { transform: translate(1.5px, 0); } 100% { transform: translate(-1.5px, 0); } }
+    svg .weg-sheen-cw { animation: wegSheenCW 0.28s linear infinite; }
+    svg .weg-sheen-ccw { animation: wegSheenCCW 0.28s linear infinite; }
+    @keyframes wegSheenCW { 0% { transform: translateX(-22px); } 100% { transform: translateX(48px); } }
+    @keyframes wegSheenCCW { 0% { transform: translateX(48px); } 100% { transform: translateX(-22px); } }
+    svg .steck-lever { transition: transform 0.14s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    svg .chama-ext { transform-box: fill-box; transform-origin: 50% 100%; animation: chamaDanca 0.24s ease-in-out infinite alternate; }
+    svg .chama-int { transform-box: fill-box; transform-origin: 50% 100%; animation: chamaDanca 0.18s ease-in-out infinite alternate-reverse; }
+    @keyframes chamaDanca {
+      0% { transform: scaleY(0.86) scaleX(0.95) skewX(-5deg); }
+      50% { transform: scaleY(1.12) scaleX(1.04) skewX(3deg); }
+      100% { transform: scaleY(0.96) scaleX(0.92) skewX(6deg); }
+    }
+    svg .fumaca-puff { animation: fumacaSobe 1.15s linear infinite; }
+    svg .fumaca-puff.d2 { animation-delay: 0.38s; }
+    svg .fumaca-puff.d3 { animation-delay: 0.76s; }
+    @keyframes fumacaSobe {
+      0% { transform: translateY(0px) scale(0.7); opacity: 0.68; }
+      60% { transform: translateY(-16px) scale(1.25); opacity: 0.35; }
+      100% { transform: translateY(-28px) scale(1.65); opacity: 0; }
+    }
+
+    /* ---- Painel Instrumentos (Multímetro + Alicate + Detector de Fase) ---- */
+    #painel-dir { display: flex; flex-direction: column; gap: 0.75vh; align-items: stretch; }
+    .mm-titulo { font-weight: 900; color: #fbbf24; font-size: clamp(10.5px, 1.0vw, 16px); letter-spacing: .05em; text-align: center; }
+    #mm-visor { background: #a8c070; color: #1b2a10; border: 4px solid #3f4a2a; border-radius: 10px; padding: 0.65vh 0.55vw; text-align: right;
+                box-shadow: inset 0 3px 8px rgba(0, 0, 0, .4); transition: background .15s; }
+    #mm-visor.alerta-fase { background: #fca5a5; color: #7f1d1d; border-color: #dc2626; }
+    #mm-valor { font-family: 'Courier New', monospace; font-weight: 900; font-size: clamp(22px, 3.1vw, 52px); line-height: 1.05; display: block; white-space: nowrap; overflow: hidden; }
+    #mm-unid { font-weight: 900; font-size: clamp(10.5px, 1.05vw, 17px); }
+    #mm-bip { float: left; font-weight: 900; font-size: clamp(10px, 1.0vw, 16px); color: #b91c1c; visibility: hidden; }
+    #mm-bip.on { visibility: visible; }
+    #mm-modos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5vh 0.35vw; }
+    #mm-modos .btn { height: clamp(28px, 5.2vh, 44px); padding: 0 0.25vw; font-size: clamp(9.5px, 0.92vw, 15px); }
+    .mm-linha { font-size: clamp(9px, 0.85vw, 14px); color: #cbd5e1; line-height: 1.22; }
+    .mm-linha b { color: #fff; }
+    .pv { color: #f87171; font-weight: 900; } .pp { color: #e2e8f0; font-weight: 900; }
+    #mm-info { font-size: clamp(9px, 0.84vw, 13.5px); color: #fbbf24; font-weight: 700; min-height: 2.5em; line-height: 1.25; }
+    #painel-dir .btn { flex: 0 0 auto; height: clamp(28px, 5.2vh, 44px); }
+
+    /* ---- Overlay de menus ---- */
+    #overlay { position: fixed; inset: 0; background: rgba(3, 6, 23, 0.95); z-index: 50; display: none; align-items: center; justify-content: center; padding: 2.2vh 2.6vw 3vh; }
+    #overlay.aberto { display: flex; }
+    .tela { display: none; flex-direction: column; align-items: center; gap: 1.4vh; width: 100%; max-width: 1560px; }
+    .tela.ativa { display: flex; }
+    .tela h1 { font-size: clamp(18px, 2.4vw, 40px); font-weight: 900; text-align: center; background: linear-gradient(180deg, #fff 40%, #cbd5e1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .tela p.sub { color: #94a3b8; font-size: clamp(10.5px, 1.05vw, 17px); text-align: center; }
+    .cards { display: grid; gap: 1vh 1.2vw; width: 100%; }
+    .cards.c3 { grid-template-columns: repeat(3, 1fr); }
+    .cards.c4 { grid-template-columns: repeat(4, 1fr); }
+    .cards.c5 { grid-template-columns: repeat(5, 1fr); gap: 0.75vh 0.85vw; }
+    .cards.c1 { grid-template-columns: 1fr; max-width: 65%; }
+    .cards.c2 { grid-template-columns: repeat(2, 1fr); }
+    .card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7vh; padding: 2.4vh 1vw; border-radius: 16px;
+            border: 3px solid #475569; background: linear-gradient(160deg, #16264a, #0b1226); color: #fff; cursor: pointer; text-align: center;
+            transition: transform .15s; }
+    .card:hover { transform: scale(1.02); }
+    .card .ico { font-size: clamp(26px, 3.6vw, 60px); line-height: 1; }
+    .card .tt { font-size: clamp(12.5px, 1.35vw, 22px); font-weight: 900; }
+    .card .ds { font-size: clamp(9.5px, 0.9vw, 14.5px); color: #cbd5e1; line-height: 1.25; }
+    .card.montar { border-color: #fbbf24; } .card.montado { border-color: #34d399; } .card.livre { border-color: #a78bfa; }
+    .card.linha { flex-direction: row; justify-content: flex-start; gap: 1vw; padding: 1.1vh 1.2vw; text-align: left; }
+    .card.linha .ico { font-size: clamp(20px, 2.2vw, 38px); flex: 0 0 auto; }
+    .card.linha .txt { display: flex; flex-direction: column; gap: 0.25vh; min-width: 0; }
+    .card.compacto { padding: 0.85vh 0.65vw; gap: 0.45vw; }
+    .card.compacto .ico { font-size: clamp(16px, 1.55vw, 26px); }
+    .card.compacto .tt { font-size: clamp(10px, 0.92vw, 15.5px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .dica-tecla { color: #64748b; font-weight: 800; font-size: clamp(9.5px, 0.9vw, 15px); }
+    .dica-tecla span { background: #1e293b; border: 1px solid #334155; border-radius: 6px; padding: 0.2vh 0.5vw; color: #cbd5e1; }
+
+    /* ---- Modo Guiado + Holofote (Spotlight) ---- */
+    .btn.guiado { flex: 0 0 auto; background: linear-gradient(135deg, #0f766e, #115e59); border-color: #2dd4bf; }
+    .btn.guiado.on { background: linear-gradient(135deg, #0ea5e9, #0369a1); border-color: #7dd3fc; }
+    svg .guia-dim { opacity: 0.16 !important; transition: opacity 0.22s ease; }
+    svg .guia-foco { opacity: 1 !important; transition: opacity 0.22s ease; }
+    svg .guia-halo { fill: none; stroke: #38bdf8; stroke-width: 4.5; stroke-dasharray: 10 6; pointer-events: none; animation: guiaPulsa 1s ease-in-out infinite alternate; }
+    @keyframes guiaPulsa { from { stroke-opacity: 0.45; } to { stroke-opacity: 1; } }
+
+    #guia-card { position: absolute; z-index: 12; display: none; flex-direction: column; gap: 0.55vh;
+                 width: clamp(235px, 28vw, 370px); max-width: calc(100% - 2.4vw);
+                 padding: 0.9vh 0.95vw; border-radius: 13px;
+                 background: rgba(9, 15, 31, 0.95); border: 2.5px solid #38bdf8;
+                 box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65); color: #f8fafc; pointer-events: auto; }
+    #guia-card.vis { display: flex; }
+    #guia-card.pos-dir { top: 1.4vh; right: 1.2vw; left: auto; bottom: auto; }
+    #guia-card.pos-esq { top: 1.4vh; left: 1.2vw; right: auto; bottom: auto; }
+    #guia-card.pos-baixo { bottom: 6.2vh; left: 50%; transform: translateX(-50%); top: auto; right: auto; width: clamp(290px, 44vw, 520px); }
+    .guia-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5vw; }
+    #guia-badge { font-size: clamp(8.5px, 0.78vw, 12px); font-weight: 900; letter-spacing: .04em; color: #38bdf8;
+                  background: rgba(56, 189, 248, 0.14); border: 1px solid rgba(56, 189, 248, 0.45);
+                  padding: 0.2vh 0.55vw; border-radius: 999px; white-space: nowrap; }
+    #guia-sair { flex: 0 0 auto; height: clamp(22px, 3.2vh, 28px); padding: 0 0.55vw; border-radius: 7px;
+                 border: 1.5px solid #f87171; background: #450a0a; color: #fecaca;
+                 font-size: clamp(9px, 0.8vw, 12.5px); font-weight: 800; cursor: pointer; white-space: nowrap; }
+    #guia-titulo { font-size: clamp(11px, 1.08vw, 17px); font-weight: 900; color: #fff; line-height: 1.18; }
+    #guia-texto { font-size: clamp(9.5px, 0.88vw, 14px); color: #e2e8f0; line-height: 1.28; }
+    #guia-obs { font-size: clamp(9px, 0.82vw, 13px); color: #fde68a; background: rgba(251, 191, 36, 0.11);
+                border-left: 3px solid #fbbf24; padding: 0.38vh 0.55vw; border-radius: 4px; line-height: 1.25; }
+    .guia-acoes { display: flex; align-items: stretch; gap: 0.4vw; margin-top: 0.2vh; }
+    .guia-acoes .btn { height: clamp(26px, 4.2vh, 36px); padding: 0 0.55vw; font-size: clamp(9px, 0.84vw, 13.5px); border-width: 2px; border-radius: 8px; }
+    .guia-acoes .btn.prim { background: linear-gradient(135deg, #0284c7, #075985); border-color: #38bdf8; }
+  </style>
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./mobile-core.css?v=5">
+  <script src="./mobile-core.js?v=5"></script>
+</head>
+<body class="pg-bancada-eletrica">
+
+<div id="app">
+  <!-- ============ TOPO ============ -->
+  <header id="topo" class="barra">
+    <button class="btn fx menu" id="btn-menu">📋 Práticas</button>
+    <span class="sep"></span>
+    <div class="rede-controle">
+      <div class="seg-modo seg-rede" id="grupo-rede" role="group" aria-label="Tensão da rede">
+        <button class="btn fx" id="btn-r127">127 V</button>
+        <button class="btn fx" id="btn-r220">220 V</button>
+        <button class="btn fx" id="btn-rdc">DC</button>
+      </div>
+      <div class="grupo" id="grupo-dc" style="display:none">
+        <button class="btn fx" id="btn-vmenos">−</button>
+        <span class="rotulo-v" id="vdc-label">12 V</span>
+        <button class="btn fx" id="btn-vmais">+</button>
+      </div>
+    </div>
+    <span class="sep"></span>
+    <button class="btn fx" id="btn-ferr" aria-expanded="false" aria-controls="painel-ferramentas">🧰 Ferramentas</button>
+    <button class="btn fx guiado" id="btn-guiado" style="display:none">🎯 Guiado</button>
+    <button class="btn fx telacheia" id="btn-telacheia">⛶ Ampliar</button>
+    <span class="sep sep-energia" style="margin-left:auto"></span>
+    <button class="btn fx energia" id="btn-energia">⚡ ENERGIZAR</button>
+  </header>
+
+  <!-- ============ PAINEL UNIFICADO DE FERRAMENTAS ============ -->
+  <div id="painel-ferramentas" role="region" aria-label="Menu de ferramentas">
+    <div class="pf-secao">
+      <div class="pf-titulo">Ferramentas de montagem</div>
+      <div class="pf-grid">
+        <button class="btn fx" id="btn-t-mover">✋ Mover</button>
+        <button class="btn fx" id="btn-t-girar" disabled title="Selecione uma peça ou fio">🔄 Girar</button>
+        <button class="btn fx" id="btn-t-ajustar" disabled title="Selecione uma peça ou fio">🔧 Ajustar</button>
+        <button class="btn fx" id="btn-t-borracha" disabled title="Selecione uma peça ou fio">🧽 Apagar</button>
+        <button class="btn fx" id="btn-limpar">🗑 Fios</button>
+        <button class="btn fx" id="btn-desfazer">↶ Desfazer</button>
+      </div>
+    </div>
+    <div class="pf-secao">
+      <div class="pf-titulo">Visualização e teste</div>
+      <div class="pf-grid">
+        <button class="btn fx raiox" id="btn-raiox">👁 Raio-X</button>
+        <button class="btn fx termo" id="btn-termografia" title="Mapa térmico ao vivo nos fios (NBR 5410)">🌡 Termografia</button>
+        <button class="btn fx" id="btn-demanda" title="Levantamento de Cargas, Planta Elétrica, Unifilar e Multifilar (NBR 5410)">📐 Projeto / Demanda NBR 5410</button>
+        <button class="btn fx defeito" id="btn-defeito">🐞 Defeito</button>
+        <button class="btn fx fuga" id="btn-fuga" style="display:none">⚡ Fuga</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ CORPO ============ -->
+  <main id="corpo">
+    <aside id="painel-esq" class="painel">
+      <div id="esq-modo">—</div>
+      <div id="esq-titulo">Bancada Virtual</div>
+      <div id="esq-status">—</div>
+      <ul id="esq-lista"></ul>
+      <div id="esq-dica"></div>
+      <button class="btn fx" id="btn-passo" hidden title="Animar ligação do próximo condutor">▶ Passo</button>
+    </aside>
+
+    <section id="mesa-wrap">
+      <svg id="mesa" viewBox="0 0 800 620" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div id="zoom-bar" role="group" aria-label="Zoom vetorial da bancada">
+        <button type="button" class="zbtn fx" id="btn-zoom-out" title="Diminuir zoom (-)" disabled>−</button>
+        <button type="button" class="zbtn fx" id="btn-zoom-reset" title="Voltar para 100% (0)"><span id="zoom-pct">100%</span></button>
+        <button type="button" class="zbtn fx" id="btn-zoom-in" title="Aumentar zoom até 400% (+)">+</button>
+      </div>
+      <button class="btn fx" id="btn-peca" hidden title="Adicionar componente na bancada livre">➕ Peça</button>
+      <div id="placa-controles">
+        <span id="placa-etapa-lbl">DESLIGADA • 60s</span>
+        <button class="btn fx" id="btn-pl-pausa">⏸ Pausar</button>
+        <button class="btn fx etapa" id="btn-pl-etapa">⏭ Próx. Etapa</button>
+      </div>
+      <div id="guia-card" role="dialog" aria-label="Modo Guiado Passo a Passo">
+        <div class="guia-head">
+          <span id="guia-badge">PASSO 1 DE 9</span>
+          <button id="guia-sair" class="fx" title="Sair do Modo Guiado (Voltar/ESC)">✕ Sair</button>
+        </div>
+        <div id="guia-titulo">—</div>
+        <div id="guia-texto">—</div>
+        <div id="guia-obs">—</div>
+        <div class="guia-acoes">
+          <button class="btn fx" id="btn-guia-ant">◀ Anterior</button>
+          <button class="btn fx" id="btn-guia-rep">↻ Repetir</button>
+          <button class="btn fx prim" id="btn-guia-prox">Próximo ▶</button>
+        </div>
+      </div>
+      <div id="toast"></div>
+    </section>
+
+    <aside id="painel-dir" class="painel">
+      <div class="mm-titulo" id="mm-titulo">📟 INSTRUMENTOS</div>
+      <div id="mm-visor"><span id="mm-bip">● BIP</span><span id="mm-valor">----</span><span id="mm-unid">V</span></div>
+      <div id="mm-modos">
+        <button class="btn fx on" id="btn-m-vac">VAC</button>
+        <button class="btn fx" id="btn-m-vdc">VDC</button>
+        <button class="btn fx" id="btn-m-ohm">Ω</button>
+        <button class="btn fx" id="btn-m-cont">Cont.</button>
+        <button class="btn fx" id="btn-m-amp">🧲 A</button>
+        <button class="btn fx" id="btn-m-fase">🖊 Fase</button>
+      </div>
+      <div class="mm-linha" id="mm-l1"><span class="pv">● Ponta vermelha:</span> <b id="mm-verm">—</b></div>
+      <div class="mm-linha" id="mm-l2"><span class="pp">○ Ponta preta (COM):</span> <b id="mm-preta">—</b></div>
+      <button class="btn fx" id="btn-soltar">✋ Soltar pontas</button>
+      <div id="mm-info">Escolha 📟 Medir e aperte OK nos bornes ou fios.</div>
+    </aside>
+  </main>
+
+  <!-- ============ MINI-PAINEL: COR E BITOLA DO FIO ============ -->
+  <div id="painel-fio" role="region" aria-label="Configuração de cor e bitola do fio">
+    <div class="pf-secao">
+      <div class="pf-titulo">Cor do condutor</div>
+      <div class="pf-grid" id="painel-fio-cores"></div>
+    </div>
+    <div class="pf-secao">
+      <div class="pf-titulo">Bitola (seção)</div>
+      <div class="pf-grid" id="painel-fio-bitolas"></div>
+    </div>
+    <button type="button" id="btn-bitola" class="sr-alias" tabindex="-1" aria-hidden="true">1,5 mm²</button>
+  </div>
+
+  <!-- ============ RODAPÉ (ferramentas principais) ============ -->
+  <footer id="rodape" class="barra">
+    <div class="seg-modo" role="group" aria-label="Modo">
+      <button class="btn fx on" id="btn-t-fio">🔌 Fio</button>
+      <button class="btn fx" id="btn-t-medir">📟 Medir</button>
+    </div>
+    <button class="btn fx" id="btn-cor" aria-expanded="false" aria-controls="painel-fio"><span class="ponto"></span><span class="fio-prefixo">Fio:</span><span id="cor-nome">Fase</span><span class="fio-sep" aria-hidden="true">•</span><span id="bitola-nome">1,5 mm²</span></button>
+    <button class="btn fx voltar" id="btn-voltar">⬅ Voltar</button>
+  </footer>
+</div>
+
+<!-- ============ OVERLAY: MENU DE PRÁTICAS ============ -->
+<div id="overlay">
+  <section class="tela" id="tela-modos">
+    <h1>🔬 BANCADA VIRTUAL</h1>
+    <p class="sub">Escolha o modo para começar:</p>
+    <div class="cards c3">
+      <button class="card fx montar" id="btn-modo-montar">
+        <span class="ico">🔧</span>
+        <span class="txt"><span class="tt">MONTAR NA HORA</span><span class="ds">Ligue os fios na mesa</span></span>
+      </button>
+      <button class="card fx montado" id="btn-modo-montado">
+        <span class="ico">✅</span>
+        <span class="txt"><span class="tt">VER MONTADO</span><span class="ds">Circuito pronto para testar</span></span>
+      </button>
+      <button class="card fx livre" id="btn-modo-livre">
+        <span class="ico">🧪</span>
+        <span class="txt"><span class="tt">BANCADA LIVRE</span><span class="ds">Monte com peças livres</span></span>
+      </button>
+    </div>
+    <div class="cards c1"><button class="card fx linha" id="btn-ov-sair"><span class="ico">⬅</span><span class="txt"><span class="tt">Sair da Bancada</span></span></button></div>
+    <div class="dica-tecla">Controle: <span>Setas ◀ ▲ ▼ ▶</span> • Confirmar: <span>OK</span> • Voltar: <span>Voltar</span></div>
+  </section>
+
+  <section class="tela" id="tela-praticas">
+    <h1 id="praticas-titulo">Escolha a prática</h1>
+    <p class="sub" id="praticas-sub"></p>
+    <div class="cards c3" id="lista-praticas"></div>
+    <div class="cards c1"><button class="card fx linha" id="btn-ov-voltar"><span class="ico">⬅</span><span class="txt"><span class="tt">Voltar aos modos</span></span></button></div>
+  </section>
+
+  <section class="tela" id="tela-pecas">
+    <h1>➕ Peças — Bancada Livre</h1>
+    <p class="sub">Toque na peça para colocar na mesa:</p>
+    <div class="cards c5" id="lista-pecas"></div>
+    <div class="cards c1"><button class="card fx linha" id="btn-ov-fechar-pecas"><span class="ico">⬅</span><span class="txt"><span class="tt">Voltar para a mesa</span></span></button></div>
+  </section>
+</div>
+
+<!-- ============ MODAL: LEVANTAMENTO DE CARGA, PLANTA E UNIFILAR/MULTIFILAR (NBR 5410) ============ -->
+<div id="modal-demanda" role="dialog" aria-modal="true" aria-label="Levantamento de Carga e Demanda NBR 5410">
+  <header class="dem-topbar">
+    <h2>📐 Projeto Elétrico: Demanda, Planta, Unifilar &amp; Multifilar — NBR 5410 (Enel CE)</h2>
+    <div class="dem-topbar-acoes no-print">
+      <button type="button" class="dem-btn verde" id="dem-salvar">💾 Salvar</button>
+      <button type="button" class="dem-btn ouro" id="dem-exemplo">🏠 Carregar Exemplo<span class="dem-lbl-desk"> (Casa 59,45 m²)</span></button>
+      <button type="button" class="dem-btn primario" id="dem-imprimir">🖨️ Imprimir<span class="dem-lbl-desk"> / Salvar PDF</span></button>
+      <div class="dem-mais-wrap" id="dem-mais-wrap">
+        <button type="button" class="dem-btn dem-mais-btn" id="dem-mais-acoes" aria-expanded="false" aria-haspopup="true">⋯ Mais</button>
+        <div class="dem-mais-menu" id="dem-mais-menu">
+          <button type="button" class="dem-btn" id="dem-limpar">🗑 Limpar Tudo</button>
+          <button type="button" class="dem-btn verde" id="dem-copiar">📋 Copiar Resumo Técnico</button>
+          <button type="button" class="dem-btn primario" id="dem-imprimir-tudo">🖨 Imprimir Tudo</button>
+          <button type="button" class="dem-btn perigo" id="dem-fechar">✕ Fechar</button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <div id="dem-ultimo-info" class="no-print" style="padding:4px 16px;font-size:11.5px;color:#94a3b8;background:rgba(15,23,42,0.72);border-bottom:1px solid rgba(148,163,184,0.16);">Último projeto salvo: Nenhum projeto salvo ainda</div>
+
+  <div class="dem-body">
+    <section class="dem-sec">
+      <div class="dem-sec-head"><h3>1. Parâmetros Gerais da Instalação</h3></div>
+      <div class="dem-params">
+        <div class="dem-field">
+          <label for="dem-tensao">Tensão de Fornecimento (V)</label>
+          <select id="dem-tensao" class="dem-in">
+            <option value="220" selected>220 V (Padrão Enel Ceará)</option>
+            <option value="127">127 V</option>
+          </select>
+        </div>
+        <div class="dem-field">
+          <label for="dem-sistema">Sistema</label>
+          <select id="dem-sistema" class="dem-in">
+            <option value="F+N" selected>F + N (Monofásico)</option>
+            <option value="F+F">F + F (Bifásico)</option>
+          </select>
+        </div>
+        <div class="dem-field">
+          <label for="dem-fd">FD Global Didático (0,80 simplif. • 1,00 = carga bruta)</label>
+          <input type="number" id="dem-fd" class="dem-in" step="0.05" min="0.1" max="1.5" value="0.80">
+        </div>
+      </div>
+    </section>
+
+    <section class="dem-sec">
+      <div class="dem-sec-head">
+        <h3>2. Cômodos — Iluminação e TUGs (NBR 5410)</h3>
+        <button type="button" class="dem-btn primario no-print" id="dem-add-comodo">➕ Adicionar Cômodo</button>
+      </div>
+      <div class="dem-table-wrap">
+        <table class="dem-table">
+          <thead>
+            <tr>
+              <th>Cômodo</th>
+              <th>Tipo</th>
+              <th>Larg. (m)</th>
+              <th>Comp. (m)</th>
+              <th>Área (m²)</th>
+              <th>Perím. (m)</th>
+              <th>Ilum. (VA)</th>
+              <th>TUGs (qtd)</th>
+              <th>TUGs (VA)</th>
+              <th class="no-print"></th>
+            </tr>
+          </thead>
+          <tbody id="dem-comodos-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="dem-sec">
+      <div class="dem-sec-head">
+        <h3>3. TUEs — Tomadas de Uso Específico (Opcional)</h3>
+        <div class="dem-tue-bar no-print">
+          <select id="dem-preset-tue" class="dem-in"></select>
+          <button type="button" class="dem-btn primario" id="dem-add-tue">➕ Adicionar TUE</button>
+        </div>
+      </div>
+      <div class="dem-table-wrap">
+        <table class="dem-table">
+          <thead>
+            <tr>
+              <th>Equipamento</th>
+              <th>Qtd</th>
+              <th>Potência (W)</th>
+              <th>Fator Pot.</th>
+              <th>Potência (VA)</th>
+              <th class="no-print"></th>
+            </tr>
+          </thead>
+          <tbody id="dem-tues-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="dem-sec">
+      <div class="dem-sec-head"><h3>4. Resumo Geral, Padrão Enel Ceará e Proteção QDC</h3></div>
+      <div class="dem-cards" id="dem-resumo-cards"></div>
+      <div class="dem-enel-box" id="dem-enel-box"></div>
+    </section>
+
+    <section class="dem-sec">
+      <div class="dem-sec-head"><h3>5. Divisão Automática de Circuitos (QDC)</h3></div>
+      <div class="dem-table-wrap">
+        <table class="dem-table">
+          <thead>
+            <tr>
+              <th>Circ.</th>
+              <th>Descrição</th>
+              <th>Potência</th>
+              <th>Corrente (Ib)</th>
+              <th>Cabo (mm²)</th>
+              <th>Disjuntor</th>
+            </tr>
+          </thead>
+          <tbody id="dem-circuitos-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="dem-sec" id="dem-sec-planta">
+      <div class="dem-sec-head"><h3>6. Planta Baixa Esquemática</h3></div>
+      <div id="dem-planta"></div>
+    </section>
+
+    <section class="dem-sec" id="dem-sec-qdc">
+      <div class="dem-sec-head"><h3>7. Quadro QDC — Montagem 2D, Unifilar &amp; Multifilar</h3></div>
+      <div id="dem-unifilar"></div>
+      <div id="dem-qdc-2d-host" class="no-print" style="display:none;width:100%;height:76vh;min-height:540px;margin-top:6px;border-radius:10px;overflow:hidden;border:1.5px solid #38bdf8;background:#ffffff;">
+        <iframe id="dem-qdg-studio-frame" src="qdc-studio-estudo/index.html?modelo=casa-basica&amp;embed=1&amp;v=6" title="Estúdio QDC 2D Interativo" style="width:100%;height:100%;border:0;display:block;"></iframe>
+      </div>
+      <div id="dem-qdc-2d-print" style="display:none;"></div>
+    </section>
+  </div>
+</div>
+
+<script src="bancada-motor.js?v=50"></script>
+<script src="bancada-lavadora.js?v=50"></script>
+<script src="placa-cp3631575-modulo.js?v=1"></script>
+<script src="placa-interface-lac13-modulo.js?v=2"></script>
+<script src="placa-cwh12-cp3611543-modulo.js?v=2"></script>
+<script src="placa-cwh11-cp3611548-modulo.js?v=1"></script>
+<script src="placa-bwl11-cp3621500-modulo.js?v=1"></script>
+<script src="placa-interface-bwl11-modulo.js?v=2"></script>
+<script src="padrao-enel-ce-modulos.js?v=3"></script>
+<script src="pressostato-cwh12-modulo.js?v=1"></script>
+<script src="atuador-consul-modulo.js?v=1"></script>
+<script src="microswitch-tampa-cwh11-modulo.js?v=1"></script>
+<script src="trava-da072-modulo.js?v=2"></script>
+<script src="capacitor-12uf-modulo.js?v=1"></script>
+<script src="bancada-recursos-avancados.js?v=7"></script>
+<script src="bancada-ui.js?v=101"></script>
+<script src="prancha-qdc-pro.js?v=9"></script>
+<script src="planta-demanda.js?v=13"></script>
+<script src="demanda-nbr5410.js?v=4"></script>
+</body>
+</html>

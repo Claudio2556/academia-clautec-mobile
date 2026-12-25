@@ -1,0 +1,622 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aula 4: Ferramentas do Eletricista e Uso do Multímetro (8 Horas) — Clautec</title>
+  <link rel="stylesheet" href="../../aulas-base.css">
+  <link rel="stylesheet" href="../../ui-improvements.css?v=11">
+  <meta name="theme-color" content="#070919">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="../../manifest.json">
+  <link rel="apple-touch-icon" href="../../icons/icon-192.png">
+  <link rel="stylesheet" href="../../mobile-core.css?v=3">
+  <script src="../../mobile-core.js?v=3"></script>
+</head>
+<body class="pg-aula-eletrica-4">
+
+<div class="app-screen">
+  <!-- CABEÇALHO -->
+  <header class="top-nav">
+    <div class="top-left">
+      <div class="badge-aula">AULA 4 • 8 HORAS</div>
+      <div>
+        <div class="aula-title-main">AULA 4 — FERRAMENTAS DO ELETRICISTA E USO DO MULTÍMETRO</div>
+        <div class="aula-sub-main">Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h</div>
+      </div>
+    </div>
+    <div class="period-tabs">
+      <button class="tab-btn active" id="tab-manha" onclick="selecionarPeriodo('manha')">☀️ MANHÃ (4h: 08h-12h)</button>
+      <button class="tab-btn" id="tab-tarde" onclick="selecionarPeriodo('tarde')">🌙 TARDE (4h: 13h-17h)</button>
+      <button class="btn-quiz-top" id="btn-quiz-top" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_4&amp;retorno=cursos/eletrica/aula-4.html'">🏆 AVALIAÇÃO DA AULA 4</button>
+    </div>
+  </header>
+
+  <!-- ÁREA CENTRAL DE CONTEÚDO -->
+  <main class="content-area">
+    <!-- COLUNA 1: SELETOR DE TÓPICOS -->
+    <aside class="topics-sidebar" id="sidebar-topics">
+      <div class="sidebar-header" id="sidebar-title">☀️ Tópicos da Manhã (4h)</div>
+    </aside>
+
+    <!-- COLUNA 2: SLIDE ATUAL DE APRESENTAÇÃO -->
+    <section class="main-slide" id="main-slide-container">
+      <div>
+        <div class="slide-header-row">
+          <div class="slide-header-title-box">
+            <div class="slide-badge-time" id="slide-time">⏱️ 08h00 às 08h45 (45 min)</div>
+            <h2 class="slide-title" id="slide-title">Carregando tópico...</h2>
+            <div class="slide-subtitle" id="slide-subtitle"></div>
+          </div>
+          <div class="slide-header-actions" style="display:flex;gap:10px;align-items:center;flex-shrink:0;">
+            <button class="btn-simulador-header" id="btn-ver-simulador" style="display:none;" onclick="abrirSimulador()" title="Abrir Simulador Interativo">
+              <span class="btn-simulador-icon">📟</span>
+              <div class="btn-simulador-text">
+                <div class="btn-simulador-sub">SIMULADOR</div>
+                <div class="btn-simulador-main" id="simulador-tag-text">Multímetro Digital LS-6200</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+            <button class="btn-apostila btn-supervisao-sps focusable dpad-item" id="btn-apostila-oficial" onclick="abrirApostilaOficial()" title="Abrir Página da Apostila Eletricista Residencial" tabindex="0">
+              <span class="btn-apostila-icon">📖</span>
+              <div class="btn-apostila-text">
+                <div class="btn-apostila-sub">APOSTILA OFICIAL</div>
+                <div class="btn-apostila-main" id="oficial-page-tag">Ver Página</div>
+              </div>
+              <span class="pill-shortcut">[OK]</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="slide-cards-grid" id="slide-cards">
+          <!-- Cards gerados via JS (aulas-engine.js) -->
+        </div>
+      </div>
+
+      <button type="button" class="instructor-tip-box" id="slide-tip-box" onclick="expandirDica()">
+        <div class="tip-top-row">
+          <div class="tip-title" id="slide-tip-title">💡 Dica de Ouro do Instrutor Cláudio</div>
+          <span class="badge-expandir-tip">🔍 Expandir [OK]</span>
+        </div>
+        <div class="tip-desc" id="slide-tip-desc"></div>
+      </button>
+    </section>
+  </main>
+
+  <!-- BARRA INFERIOR DE NAVEGAÇÃO (CONTROLE REMOTO D-PAD) -->
+  <footer class="bottom-nav">
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn" id="btn-voltar-menu" onclick="window.location.href='menu-aulas.html'">⬅️ Aulas</button>
+      <button class="nav-btn" id="btn-prev" onclick="prevTopic()">◀ Anterior</button>
+      <button class="nav-btn primary" id="btn-next" onclick="nextTopic()">Próximo ▶</button>
+    </div>
+    <div class="progress-track" id="progress-dots"></div>
+    <div style="display: flex; gap: 0.6vw;">
+      <button class="nav-btn btn-bancada-nav" id="btn-bancada-nav" onclick="abrirBancadaVirtual()" style="background:linear-gradient(135deg,#0891b2,#155e75);border-color:#22d3ee;color:#fff;">🔬 Bancada</button>
+      <button class="nav-btn btn-arquivos-nav" id="btn-arquivos-nav" onclick="abrirCentralArquivos()">📂 Arquivos</button>
+      <button class="nav-btn btn-apostila-nav" id="btn-apostila-nav" onclick="abrirApostila()">📖 Apostila</button>
+      <button class="nav-btn btn-quiz-nav" id="btn-quiz-nav" onclick="window.location.href='../../avaliacao-tv.html?modo=eletrica_aula_4&amp;retorno=cursos/eletrica/aula-4.html'">🏆 Avaliação da Aula 4</button>
+    </div>
+  </footer>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO DA APOSTILA EM TELA CHEIA -->
+<div id="modal-apostila" class="modal-apostila" onclick="fecharApostila(event)">
+  <div class="modal-content" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-header-title">
+        <span>📖</span>
+        <span id="modal-apostila-titulo-texto">Apostila Eletricista Residencial</span>
+      </div>
+      <button class="btn-fechar-modal" id="btn-fechar-modal" onclick="fecharApostila()">✖ Fechar Apostila [OK / Voltar]</button>
+    </div>
+    <div class="modal-body">
+      <img id="modal-apostila-img" src="" alt="Página da Apostila Eletricista Residencial">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE VISUALIZAÇÃO FOLHEÁVEL DA APOSTILA (PÁGS 1 A 47) -->
+<div id="modal-apostila-oficial" class="modal-apostila" onclick="fecharApostilaOficial(event)">
+  <div class="modal-content" style="max-width: 96vw; height: 94vh; display: flex; flex-direction: column;" onclick="event.stopPropagation()">
+    <div class="modal-header" style="background: linear-gradient(135deg, #0b4f73, #073352); padding: 1vh 1.4vw; flex: 0 0 auto;">
+      <div class="modal-header-title" style="display: flex; align-items: center; gap: 0.6vw;">
+        <span style="font-size: clamp(18px, 1.4vw, 24px);">📖</span>
+        <span id="modal-oficial-titulo-texto" style="font-weight: 800; font-size: clamp(14px, 1.1vw, 20px); color: #fff;">Apostila Eletricista Residencial</span>
+      </div>
+      <div style="display: flex; gap: 0.8vw; align-items: center;">
+        <button class="btn-fechar-modal" id="btn-oficial-prev" onclick="mudarPaginaOficial(-1)" style="background: #1e293b; border-color: #475569; color: #fff;">◀ Anterior</button>
+        <span id="modal-oficial-pag-indicador" style="color: #ffd700; font-weight: 900; font-size: clamp(13px, 1vw, 17px); white-space: nowrap; padding: 0 0.5vw;">Pág. 40 / 47</span>
+        <button class="btn-fechar-modal" id="btn-oficial-next" onclick="mudarPaginaOficial(1)" style="background: #1e293b; border-color: #475569; color: #fff;">Próxima ▶</button>
+        <button class="btn-fechar-modal" id="btn-fechar-modal-oficial" onclick="fecharApostilaOficial()">✖ Fechar [OK / Voltar]</button>
+      </div>
+    </div>
+    <div class="modal-body" style="background: #020617; display: flex; align-items: center; justify-content: center; flex: 1 1 auto; padding: 1vh 1vw; overflow: hidden;">
+      <img id="modal-oficial-img" src="apostila_paginas/pagina_40.jpg" alt="Página da Apostila Eletricista Residencial" style="max-height: 80vh; max-width: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 40px rgba(0,0,0,0.85); background: #fff;">
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE ZOOM 100% DA FOTO DO PONTO -->
+<div id="modal-zoom-foto" class="modal-zoom-foto" onclick="fecharZoomFoto(event)">
+  <div class="modal-zoom-container" onclick="event.stopPropagation()">
+    <button class="btn-fechar-zoom" id="btn-fechar-zoom" onclick="fecharZoomFoto()">✖ Fechar Foto [OK / Voltar]</button>
+    <img id="modal-zoom-img" src="" alt="Foto em Tela Cheia">
+    <div class="modal-zoom-caption" id="modal-zoom-caption">Foto do Ponto</div>
+  </div>
+</div>
+
+<!-- MODAL DE CARD EXPANDIDO EM TELA CHEIA -->
+<div id="modal-card-expandido" class="modal-card-expandido" onclick="fecharCardExpandido(event)">
+  <div class="card-expandido-container" onclick="event.stopPropagation()">
+    <div class="card-expandido-header">
+      <div class="card-expandido-tag" id="card-exp-tag">ITEM 1 DE 4</div>
+      <button class="btn-fechar-card" id="btn-fechar-card" onclick="fecharCardExpandido()">⬅️ Voltar ao Slide [Voltar / OK]</button>
+    </div>
+    <div class="card-expandido-body" id="card-exp-body">
+      <div class="card-exp-content-row">
+        <div class="card-exp-img-col" id="card-exp-img-col" style="display:none;">
+          <button type="button" class="card-exp-img-frame" id="btn-zoom-foto" onclick="abrirZoomFoto()" title="Pressione OK para ver a foto em Tela Cheia">
+            <img id="card-exp-photo" src="" alt="Foto do Ponto" class="card-exp-photo">
+            <div class="card-exp-img-hover-badge" id="card-exp-img-badge">🔍 Foto Selecionada • Pressione [OK] para Tela Cheia</div>
+          </button>
+        </div>
+        <div class="card-exp-text-col full-width" id="card-exp-text-col">
+          <div class="card-exp-icon" id="card-exp-icon">📟</div>
+          <h1 class="card-exp-title" id="card-exp-title">Título do Ponto</h1>
+          <p class="card-exp-text" id="card-exp-text">Texto explicativo do ponto...</p>
+          <div id="card-exp-sim-action" style="display:none; margin-top: 1.5vh;">
+            <button type="button" class="btn-simulador-card" id="btn-simulador-card" onclick="abrirSimulador()">
+              📟 Abrir Simulador Interativo [OK]
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="card-expandido-footer">
+      <div class="card-exp-nav-hint">
+        <span>Controle: <span class="pill-shortcut">Setas ◀ ▲ ▼ ▶</span> • Confirmar / Ampliar: <span class="pill-shortcut">OK</span> • Fechar: <span class="pill-shortcut">Voltar</span></span>
+      </div>
+      <div style="display: flex; gap: 0.8vw;">
+        <button class="btn-card-nav" id="btn-exp-prev" onclick="navCardExpandido(-1)">◀ Item Anterior</button>
+        <button class="btn-card-nav primary" id="btn-exp-next" onclick="navCardExpandido(1)">Próximo Item ▶</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIGURAÇÃO E CONTEÚDO PEDAGÓGICO DA AULA 4 (PÁGS. 40 A 47) -->
+<script>
+  const AULA_CONFIG = {
+    numero: 4,
+    id: 'eletrica-aula-4.html',
+    retornoUrl: 'cursos/eletrica/aula-4.html',
+    menuUrl: 'menu-aulas.html',
+    arquivosUrl: '../../arquivos.html',
+    quizUrl: '../../avaliacao-tv.html?modo=eletrica_aula_4&retorno=cursos/eletrica/aula-4.html',
+    titulo: 'AULA 4 — FERRAMENTAS DO ELETRICISTA E USO DO MULTÍMETRO',
+    subtitulo: 'Eletricista Residencial Básico • Instrutor: Cláudio Barros • Instituto Maria da Hora / SPS Ceará • 80h',
+    cargaHoraria: '8 HORAS',
+    simuladorPadrao: null,
+    simuladorNomePadrao: 'Multímetro Digital LS-6200',
+    pastaImagensItens: null,
+    apostilaOficialBase: 'apostila_paginas/pagina_',
+    apostilaOficialExt: '.jpg',
+    apostilaOficialPad: 2,
+    totalPaginasOficial: 96,
+    tituloApostilaOficial: 'Apostila Eletricista Residencial — Instituto Maria da Hora / SPS',
+    tituloApostilaClautec: 'Apostila Eletricista Residencial'
+  };
+
+  const topicos = [
+    // ==================== MANHÃ (5 TÓPICOS) ====================
+    {
+      id: 0,
+      periodo: 'manha',
+      numero: 1,
+      titulo: '1. Panorama da Aula 4 & Objetivo Prático',
+      subtitulo: 'Ferramentas Isoladas 1000 V, Fitas Isolantes e Domínio do Multímetro Digital',
+      horario: '⏱️ 08h00 às 08h45 (45 min)',
+      paginaApostila: 'Página 40',
+      imagemApostila: 'apostila_paginas/pagina_40.jpg',
+      paginaOficial: 40,
+      rotuloOficial: 'Pág. 40 (Capa Aula 04)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🎯',
+          title: 'Objetivo Prático da Aula 4',
+          text: 'Selecionar e conservar ferramentas isoladas corretamente, executar isolamentos seguros em emendas e dominar o multímetro digital para diagnosticar tensões, resistências e falhas com precisão.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🧰',
+          title: 'Ferramentas Isoladas 1000 V',
+          text: 'Alicates (universal, corte diagonal, bico e desencapador), chaves de fenda e Phillips, chave teste néon, trena, nível e passa-fio dentro do padrão de segurança NBR 9699.'
+        },
+        {
+          tipo: 'success',
+          icon: '🎞️',
+          title: 'Fitas Isolantes e Sobreposição 50%',
+          text: 'Escolha certa entre fita PVC anti-chamas, autofusão (EPR), isolante líquida (6.500 V) e fitas coloridas, aplicando a técnica profissional de sobreposição de 50% em duas camadas.'
+        },
+        {
+          tipo: 'alert',
+          icon: '📟',
+          title: 'Multímetro Digital na Prática',
+          text: 'Anatomia completa (visor LCD, chave seletora, bornes COM, VΩmA e 10A) e medições reais de Tensão Contínua (DCV), Tensão Alternada (ACV), Resistência (Ω) e Continuidade (bip).'
+        }
+      ],
+      dicaInstrutor: 'Dominar boas ferramentas isoladas e a leitura segura do multímetro transforma o eletricista: você deixa de adivinhar defeitos e passa a diagnosticar com certeza absoluta!'
+    },
+    {
+      id: 1,
+      periodo: 'manha',
+      numero: 2,
+      titulo: '2. Kit Essencial de Ferramentas Isoladas 1000 V',
+      subtitulo: 'Norma NBR 9699, Alicates, Chaves, Chave Teste Néon e Auxiliares',
+      horario: '⏱️ 08h45 às 09h35 (50 min)',
+      paginaApostila: 'Página 41',
+      imagemApostila: 'apostila_paginas/pagina_41.jpg',
+      paginaOficial: 41,
+      rotuloOficial: 'Pág. 41 (Ferramentas Isoladas)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '🛡️',
+          title: 'Isolação Certificada 1000 V (NBR 9699)',
+          text: 'Trabalhar com eletricidade exige ferramentas profissionais com cabos isolados e certificados para até 1.000 V (norma NBR 9699). Jamais improvise com ferramentas comuns ou fita no cabo metálico!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '✂️',
+          title: 'Alicates Certos na Hora Certa',
+          text: 'Use o alicate desencapador para remover o PVC sem cortar nem machucar os filamentos de cobre; o alicate de corte diagonal para acabamento rente; e o universal/bico para apertar e dobrar.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🪛',
+          title: 'Chaves de Fenda e Phillips Isoladas',
+          text: 'Escolha sempre a ponta no tamanho exato da fenda do parafuso do disjuntor ou tomada — ponta folgada espana o borne, gera mau contato e provoca aquecimento futuro.'
+        },
+        {
+          tipo: 'success',
+          icon: '💡',
+          title: 'Chave Teste Néon e Auxiliares de Obra',
+          text: 'A chave teste com lâmpada néon interna identifica rapidamente qual borne possui potencial de fase. Trena, nível de bolha e passa-fio completam a maleta agilizando toda a instalação.'
+        }
+      ],
+      dicaInstrutor: 'Ferramenta improvisada provoca acidentes e destrói o acabamento: invista desde cedo em alicates e chaves com isolação certificada de 1.000 V!'
+    },
+    {
+      id: 2,
+      periodo: 'manha',
+      numero: 3,
+      titulo: '3. Inspeção e Conservação da Maleta Profissional',
+      subtitulo: 'Cuidados Antes de Cada Serviço, Erros Proibidos e Durabilidade do Kit',
+      horario: '⏱️ 09h35 às 10h25 (50 min)',
+      paginaApostila: 'Página 41',
+      imagemApostila: 'apostila_paginas/pagina_41.jpg',
+      paginaOficial: 41,
+      rotuloOficial: 'Pág. 41 (Conservação)',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '🔍',
+          title: 'Inspeção Visual Obrigatória da Isolação',
+          text: 'Antes de iniciar qualquer atendimento, examine o revestimento emborrachado de alicates e chaves buscando trincas, cortes, derretimentos ou desgaste. Isolação furada deve ser substituída na hora!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚫',
+          title: 'Erros que Destroem Suas Ferramentas',
+          text: 'Jamais afie pontas de chaves de fenda no esmeril (perde a têmpera do aço), nunca bata no cabo isolado usando martelo como talhadeira e não use o alicate de corte para cortar arames grossos ou pregos.'
+        },
+        {
+          tipo: 'success',
+          icon: '💧',
+          title: 'Limpeza, Lubrificação e Guarda Seca',
+          text: 'Após a obra, limpe poeira de alvenaria, aplique uma gota de óleo lubrificante nas articulações dos alicates e guarde o kit em local seco e protegido contra ferrugem.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '💼',
+          title: 'Maleta Organizada Passa Confiança',
+          text: 'Abrir uma maleta limpa, com ferramentas isoladas bem conservadas e cada item no seu lugar, transmite respeito imediato ao cliente e acelera muito a execução do serviço.'
+        }
+      ],
+      dicaInstrutor: 'Suas ferramentas são o seu ganha-pão e a sua proteção de vida! Cuide bem da isolação 1.000 V e nunca empreste ou use suas chaves como talhadeira.'
+    },
+    {
+      id: 3,
+      periodo: 'manha',
+      numero: 4,
+      titulo: '4. Tipos de Fitas Isolantes por Ambiente',
+      subtitulo: 'PVC Anti-Chamas, Autofusão (EPR), Isolante Líquida e Fitas Coloridas',
+      horario: '⏱️ 10h25 às 11h15 (50 min)',
+      paginaApostila: 'Página 42',
+      imagemApostila: 'apostila_paginas/pagina_42.jpg',
+      paginaOficial: 42,
+      rotuloOficial: 'Pág. 42 (Fitas Isolantes)',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🖤',
+          title: 'Fita PVC Anti-Chamas (até 750 V)',
+          text: 'É o padrão para instalações residenciais internas secas. Oferece boa flexibilidade, aderência firme, proteção mecânica e característica antichama para evitar propagação de fogo.'
+        },
+        {
+          tipo: 'success',
+          icon: '💧',
+          title: 'Fita de Autofusão (Borracha EPR)',
+          text: 'Fita de borracha sem cola que, ao ser esticada durante o enrolamento, se funde a frio formando uma capa contínua vedada — ideal para áreas úmidas, bombas d’água, caixas externas e altas temperaturas.'
+        },
+        {
+          tipo: 'normal',
+          icon: '🧪',
+          title: 'Isolante Líquida (6.500 V) e Fitas Coloridas',
+          text: 'A fita isolante líquida (pincelada) suporta até 6.500 V com 1 mm de camada e resolve locais apertados. Já as fitas coloridas servem para identificar fases, retornos e circuitos no QDC.'
+        },
+        {
+          tipo: 'alert',
+          icon: '⚠️',
+          title: 'Regra de Ouro em Áreas Úmidas e Bombas',
+          text: 'Fuja de fita isolante barata que resseca e solta a cola em poucos meses! Em emendas de áreas úmidas ou motobombas, aplique autofusão (EPR) por baixo para vedar e fita PVC por cima para proteção mecânica.'
+        }
+      ],
+      dicaInstrutor: 'Fita isolante barata resseca, solta cola e abre em poucos meses! Use fita PVC de boa marca no dia a dia e combine autofusão por baixo + PVC por cima em locais úmidos.'
+    },
+    {
+      id: 4,
+      periodo: 'manha',
+      numero: 5,
+      titulo: '5. Técnica de Isolamento Seguro (Sobreposição 50%)',
+      subtitulo: 'Passo a Passo para Reconstituir a Proteção Original do Cabo',
+      horario: '⏱️ 11h15 às 12h00 (45 min)',
+      paginaApostila: 'Página 42',
+      imagemApostila: 'apostila_paginas/pagina_42.jpg',
+      paginaOficial: 42,
+      rotuloOficial: 'Pág. 42 (Sobreposição 50%)',
+      cards: [
+        {
+          tipo: 'normal',
+          icon: '✨',
+          title: 'Limpeza e Acabamento do Cobre',
+          text: 'Antes de isolar, certifique-se de que a emenda está bem apertada, limpa (sem poeira ou graxa) e sem nenhuma ponta espetada de filamento de cobre capaz de furar a fita isolante.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '📏',
+          title: 'Comece 2 cm Sobre a Capa Original',
+          text: 'Inicie o enrolamento cerca de 2 cm antes da emenda, já sobre a capa plástica original do cabo, garantindo vedação perfeita na transição entre o PVC do fio e o cobre emendado.'
+        },
+        {
+          tipo: 'success',
+          icon: '🔄',
+          title: 'Meia Sobreposição (50%) Esticando Levemente',
+          text: 'Enrole aplicando tensão moderada (esticando levemente a fita) de modo que cada nova volta cubra exatamente 50% da volta anterior, eliminando bolhas de ar e folgas.'
+        },
+        {
+          tipo: 'alert',
+          icon: '✅',
+          title: 'Duas Camadas Contínuas (Ida e Volta)',
+          text: 'Vá até 2 cm após o fim da emenda e retorne cobrindo novamente com 50% de sobreposição. Na última volta, solte a tensão ao cortar a fita para a ponta não descolar depois!'
+        }
+      ],
+      dicaInstrutor: 'Emenda bem isolada cobre 50% da volta anterior em duas camadas firmes de ida e volta, sem pontas de cobre furando a fita e sem tensão excessiva na última volta!'
+    },
+
+    // ==================== TARDE (5 TÓPICOS — TODOS COM MULTÍMETRO) ====================
+    {
+      id: 5,
+      periodo: 'tarde',
+      numero: 6,
+      titulo: '6. Anatomia do Multímetro Digital: Bornes e Escalas',
+      subtitulo: 'Visor LCD, Chave Seletora, Bornes (COM, VΩmA, 10A) e Bateria 9 V',
+      horario: '⏱️ 13h00 às 13h50 (50 min)',
+      paginaApostila: 'Página 43',
+      imagemApostila: 'apostila_paginas/pagina_43.jpg',
+      paginaOficial: 43,
+      rotuloOficial: 'Pág. 43 (Anatomia do Multímetro)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Multímetro Digital LS-6200',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '📟',
+          title: '4 Instrumentos em Um Só Aparelho',
+          text: 'O multímetro digital reúne voltímetro (tensão V~ e V⎓), ohmímetro (resistência Ω), amperímetro (corrente A) e teste sonoro de continuidade (bip) — o principal aliado de diagnóstico do eletricista.'
+        },
+        {
+          tipo: 'success',
+          icon: '🔌',
+          title: 'Bornes Certos: COM e VΩmA',
+          text: 'A ponteira PRETA vai SEMPRE conectada no borne COM (comum). A ponteira VERMELHA permanece no borne VΩmA para quase todas as medições do dia a dia (tensão, resistência e continuidade).'
+        },
+        {
+          tipo: 'alert',
+          icon: '💥',
+          title: 'CUIDADO EXTREMO COM O BORNE 10A!',
+          text: 'O borne 10A MAX serve exclusivamente para medir corrente alta em série. Se você esquecer a ponteira vermelha no borne 10A e encostar em uma tomada, causará um curto-circuito imediato!'
+        },
+        {
+          tipo: 'normal',
+          icon: '🔋',
+          title: 'Bateria Interna 9 V e Posição OFF',
+          text: 'A bateria de 9 V alimenta o visor LCD e os testes de resistência/bip. Quando o ícone de bateria fraca acender, troque-a logo para evitar leituras falsas — e sempre deixe a chave em OFF após o uso.'
+        }
+      ],
+      dicaInstrutor: 'Antes de encostar as pontas no circuito, faça o checklist triplo: grandeza certa, escala certa e bornes certos! Use as setas até o botão Simulador acima e aperte OK para explorar o Multímetro Digital na TV.'
+    },
+    {
+      id: 6,
+      periodo: 'tarde',
+      numero: 7,
+      titulo: '7. Medição de Tensão Contínua (DCV) na Bancada',
+      subtitulo: 'Pilhas, Baterias, Fontes Eletrônicas e Leitura de Polaridade',
+      horario: '⏱️ 13h50 às 14h40 (50 min)',
+      paginaApostila: 'Página 44',
+      imagemApostila: 'apostila_paginas/pagina_44.jpg',
+      paginaOficial: 44,
+      rotuloOficial: 'Pág. 44 (Tensão DCV)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Multímetro Digital LS-6200',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🔋',
+          title: 'Medição Sempre em Paralelo na Fonte',
+          text: 'Para medir tensão contínua (DCV / V⎓), encostamos as pontas de prova em PARALELO diretamente nos terminais positivo (+) e negativo (−) da pilha, bateria ou fonte energizada.'
+        },
+        {
+          tipo: 'success',
+          icon: '🎯',
+          title: 'Escala Prática: 20 DCV',
+          text: 'Para testar pilhas comuns (1,5 V), baterias de multímetro (9 V) ou baterias automotivas e fontes de LED (12 V), a escala 20 DCV é a mais usada por ser imediatamente superior à tensão medida.'
+        },
+        {
+          tipo: 'normal',
+          icon: '➖',
+          title: 'E Se Inverter as Pontas na Bateria?',
+          text: 'No multímetro digital, inverter as ponteiras em corrente contínua não queima nem danifica o aparelho: o visor simplesmente exibe o sinal negativo (−) indicando que a ponteira vermelha está no polo negativo!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🧤',
+          title: 'Posição Segura dos Dedos nas Ponteiras',
+          text: 'Crie o hábito desde a bancada de baixa tensão: segure sempre as ponteiras atrás da aba protetora (guarda plástica) para nunca escorregar os dedos até a ponta metálica.'
+        }
+      ],
+      dicaInstrutor: 'Na escala 20 DCV você testa pilhas, baterias 9 V e fontes 12 V com total segurança — e se aparecer sinal negativo (−), basta saber que as pontas estão invertidas!'
+    },
+    {
+      id: 7,
+      periodo: 'tarde',
+      numero: 8,
+      titulo: '8. Medição de Tensão Alternada (ACV) em Tomadas',
+      subtitulo: 'Escala 750 ACV (V~), Testes Fase-Neutro-Terra e Proteção Pessoal',
+      horario: '⏱️ 14h40 às 15h30 (50 min)',
+      paginaApostila: 'Página 44',
+      imagemApostila: 'apostila_paginas/pagina_44.jpg',
+      paginaOficial: 44,
+      rotuloOficial: 'Pág. 44 (Tensão ACV em Tomadas)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Multímetro Digital LS-6200',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '⚡',
+          title: 'Comece SEMPRE na Escala 750 ACV (V~)',
+          text: 'Ao testar tomadas, disjuntores ou QDC na dúvida entre 127 V e 220 V, selecione SEMPRE a maior escala de tensão alternada (750 ACV / V~). Isso protege o multímetro e você contra sobrecarga!'
+        },
+        {
+          tipo: 'alert',
+          icon: '🚫',
+          title: 'Nunca Gire a Chave Com as Pontas na Rede!',
+          text: 'Regra vital de segurança: jamais gire a chave seletora do multímetro enquanto as pontas de prova estiverem tocando a tomada ou o disjuntor energizado — retire sempre as pontas antes de mudar de escala!'
+        },
+        {
+          tipo: 'success',
+          icon: '🔌',
+          title: 'Diagnóstico Completo de Uma Tomada 220 V',
+          text: 'Em uma tomada 220 V (fase-neutro) bem aterrada você mede: cerca de 220 V entre Fase e Neutro, cerca de 220 V entre Fase e Terra, e próximo de 0 V entre Neutro e Terra.'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🔎',
+          title: 'Descobrindo Defeitos Pela Leitura',
+          text: 'Se Fase-Neutro dá 0 V mas Fase-Terra dá 220 V, o condutor Neutro está interrompido! Se Fase-Neutro dá 220 V mas Fase-Terra dá 0 V, a tomada está sem aterramento ligado.'
+        }
+      ],
+      dicaInstrutor: 'Em tomadas residenciais, comece sempre na escala 750 ACV (V~) e retire as pontas antes de girar a chave seletora! Abra o Simulador acima com as setas + OK para treinar a leitura com a turma.'
+    },
+    {
+      id: 8,
+      periodo: 'tarde',
+      numero: 9,
+      titulo: '9. Medição de Resistência (Ω) e Ajuste de Faixas',
+      subtitulo: 'Procedimento Desenergizado, Escalas Ôhmicas e Leitura "1 ." / "OL"',
+      horario: '⏱️ 15h30 às 16h15 (45 min)',
+      paginaApostila: 'Página 45',
+      imagemApostila: 'apostila_paginas/pagina_45.jpg',
+      paginaOficial: 45,
+      rotuloOficial: 'Pág. 45 (Resistência Ôhmica)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Multímetro Digital LS-6200',
+      cards: [
+        {
+          tipo: 'alert',
+          icon: '🛑',
+          title: 'Obrigatório: Circuito 100% Desenergizado!',
+          text: 'Na escala de resistência (Ω), o multímetro injeta uma pequena corrente da sua própria bateria interna de 9 V. Desligue o disjuntor, confirme ausência de tensão (0 V) e desconecte pelo menos um lado da peça!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '📈',
+          title: 'Ajustando a Faixa Ôhmica (200 Ω → 200 kΩ)',
+          text: 'Se ao medir um resistor ou bobina o visor continuar marcando "1 ." ou "OL" (acima do limite da faixa), retire as pontas e suba gradualmente a escala (200 Ω → 2 kΩ → 20 kΩ → 200 kΩ) até surgir o valor.'
+        },
+        {
+          tipo: 'success',
+          icon: '🚿',
+          title: 'Testando Resistência de Chuveiro na Prática',
+          text: 'Na escala 200 Ω (com chuveiro desligado!), uma resistência íntegra marca um valor baixo em ohms (ex.: 8 Ω a 15 Ω). Se marcar "1 ." ou "OL" (infinito), o filamento está partido/queimado!'
+        },
+        {
+          tipo: 'normal',
+          icon: '✋',
+          title: 'Não Segure os Dois Terminais Com os Dedos',
+          text: 'Ao medir resistências altas (em kΩ ou MΩ), evite tocar as duas pontas metálicas com os dedos ao mesmo tempo, pois a resistência do próprio corpo humano altera o resultado no visor.'
+        }
+      ],
+      dicaInstrutor: 'Regra de ouro do ohmímetro: disjuntor DESLIGADO, ausência de tensão confirmada e componente isolado de outras cargas antes de medir em Ohms (Ω)!'
+    },
+    {
+      id: 9,
+      periodo: 'tarde',
+      numero: 10,
+      titulo: '10. Teste de Continuidade (Bip) & Conclusão',
+      subtitulo: 'Localizando Cabos Rompidos, Fusíveis, Interruptores e Avaliação da Aula 4',
+      horario: '⏱️ 16h15 às 17h00 (45 min)',
+      paginaApostila: 'Página 45',
+      imagemApostila: 'apostila_paginas/pagina_45.jpg',
+      paginaOficial: 45,
+      rotuloOficial: 'Pág. 45 (Continuidade / Bip)',
+      simulador: '../../multimetro.html',
+      simuladorNome: 'Multímetro Digital LS-6200',
+      cards: [
+        {
+          tipo: 'highlight',
+          icon: '🔊',
+          title: 'Testando o Apito Antes de Medir',
+          text: 'Sempre encoste as duas pontas de prova (preta e vermelha) uma na outra antes de testar um fio: se o multímetro apitar e marcar perto de 0 Ω, você confirmou que o aparelho e os cabos estão bons!'
+        },
+        {
+          tipo: 'success',
+          icon: '✅',
+          title: 'Bip (Perto de 0 Ω) × "1 ." / "OL" (Sem Apito)',
+          text: 'Com energia desligada: fio inteiro, fusível bom ou interruptor ligado BIPA perto de 0 Ω (continuidade). Se o visor mostrar "1 ." ou "OL" sem apitar, o circuito está ABERTO (cabo rompido ou queimado).'
+        },
+        {
+          tipo: 'alert',
+          icon: '🛡️',
+          title: 'Teste de Curto e Isolação (Fase × Terra)',
+          text: 'Com o disjuntor desligado, entre condutor Fase e condutor Terra isolados o multímetro DEVE marcar sempre infinito ("1 ." / "OL", sem bip). Se apitar, há curto ou fuga grave na instalação!'
+        },
+        {
+          tipo: 'highlight',
+          icon: '🏆',
+          title: 'Avaliação da Aula 4: Quiz Show do Milhão',
+          text: 'Fechamento interativo do Dia 4! Use as setas até o botão Avaliação da Aula 4 e aperte OK no controle remoto para desafiar a turma nas 10 perguntas oficiais de Ferramentas, Fitas e Multímetro!'
+        }
+      ],
+      dicaInstrutor: 'Parabéns por dominar a maleta isolada 1.000 V, as fitas isolantes e o multímetro digital! Agora vamos testar todo esse aprendizado no Quiz Show do Milhão da Aula 4!'
+    }
+  ];
+</script>
+<script src="../../aulas-engine.js"></script>
+<script src="../../calculadora_global.js"></script>
+<script src="../../relogio_cronometro.js"></script>
+</body>
+</html>
