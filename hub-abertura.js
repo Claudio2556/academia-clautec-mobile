@@ -6,10 +6,17 @@ window.CLAUTEC_MOBILE = true;
 const $=s=>document.querySelector(s);
 const folha=$('#folha'),veu=$('#veu'),btn=$('#btnFerramentas');
 let ultimoFoco=null,arrasto=null;
+const BASE=location.pathname.indexOf('/cursos/')!==-1?'../../':'./';
+const PAGINA_ATUAL=(function(){
+  const p=location.pathname.replace(/\\/g,'/');
+  const idx=p.indexOf('/cursos/');
+  if(idx!==-1)return p.slice(idx+1);
+  return p.split('/').pop()||'index.html';
+})();
 
 /* Service Worker: mantém manifest/offline existentes */
 if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1')){
-  window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+  window.addEventListener('load',()=>navigator.serviceWorker.register(BASE+'sw.js').catch(()=>{}));
 }
 
 /* Instalação PWA */
@@ -104,24 +111,23 @@ if(btnCalc){
   });
 }
 
-const linkMulti=$('#linkMultimetro');
-if(linkMulti){
-  linkMulti.addEventListener('click',()=>{
+/* Salvar retorno automático para Multímetro e Precificação em qualquer tela */
+document.querySelectorAll('a[href*="multimetro.html"]').forEach(a=>{
+  a.addEventListener('click',()=>{
     try{
-      sessionStorage.setItem('multimetro_retorno_url','index.html');
-      sessionStorage.setItem('multimetro_retorno_titulo','Academia Clautec');
+      sessionStorage.setItem('multimetro_retorno_url',PAGINA_ATUAL);
+      sessionStorage.setItem('multimetro_retorno_titulo',document.title.split('—')[0].trim()||'Academia Clautec');
     }catch(e){}
   });
-}
+});
 
-const linkPrec=$('#linkPrecificacao');
-if(linkPrec){
-  linkPrec.addEventListener('click',()=>{
+document.querySelectorAll('a[href*="simulador-precificacao.html"]').forEach(a=>{
+  a.addEventListener('click',()=>{
     try{
-      sessionStorage.setItem('precificacao_retorno_url','index.html');
+      sessionStorage.setItem('precificacao_retorno_url',PAGINA_ATUAL);
     }catch(e){}
   });
-}
+});
 
 /* Sair: confirmação evita toque acidental; em PWA standalone tenta fechar */
 function sair(){

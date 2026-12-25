@@ -77,3 +77,20 @@ background:var(--superficie2);border:1px solid var(--borda);font-weight:800}
 @media(max-width:380px){.selo-pwa{display:none}.card-titulo{font-size:18px}.icone{width:48px;height:48px;flex-basis:48px}}
 @media(min-width:700px){.conteudo{padding-top:24px}.ferramentas{grid-template-columns:repeat(4,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+
+/* ===== Menus internos dos cursos — mesmo design system ===== */
+.ambar{--acento:#e8b34b}
+.pagina{width:min(680px,100%);margin:0 auto;padding:calc(16px + var(--safe-t)) 16px calc(var(--barra) + var(--safe-b) + 32px)}
+.topo-curso{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.voltar-topo{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--muted);
+padding:6px 10px;border:1px solid var(--borda);border-radius:999px;background:var(--superficie)}
+.voltar-topo:active{background:var(--superficie2);color:#fff}
+.selo-curso{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.1em;color:#c8d5e5;
+border:1px solid var(--borda);border-radius:999px;padding:7px 11px;background:var(--superficie)}
+.titulo-pagina{font-size:clamp(24px,6.4vw,34px);line-height:1.08;letter-spacing:.01em;margin:14px 0 6px;text-transform:uppercase}
+.subtitulo-pagina{margin:0 0 18px;color:var(--muted);font-size:14.5px;line-height:1.45}
+.pagina .card .card-titulo{text-transform:uppercase;letter-spacing:.02em;margin-top:0}
+.chips-breve{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.chips-breve span{font-size:12px;font-weight:650;color:#cbd5e1;padding:6px 11px;border-radius:999px;
+background:var(--superficie);border:1px solid var(--borda)}
+@media(max-width:380px){.pagina{padding-left:12px;padding-right:12px}.card{gap:11px;padding:14px}}
