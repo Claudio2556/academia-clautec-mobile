@@ -3189,11 +3189,9 @@
         font-size: 15px !important;
         padding: 0 !important;
       }
-      body.pg-avaliacao-tv header.top-bar .btn-calc-top {
-        min-height: 34px !important;
-        height: 34px !important;
-        padding: 0 10px !important;
-        font-size: 12px !important;
+      body.pg-avaliacao-tv header.top-bar .btn-calc-top,
+      body.pg-avaliacao-tv #btn-calc-global {
+        display: none !important;
       }
 
       /* 2. Disputa (~38px): faixa fina JOGADOR | cronômetro | CLAUTEC */
@@ -6137,7 +6135,10 @@ function carregarPerguntaAtual() {
 
 
 
-  let tagTexto = `${obterNomeModo(modoAtual)} • PERGUNTA ${numExibicao} DE 10`;
+  let nomeTagCurto = obterNomeModo(modoAtual)
+    .replace(/^(CURSO DE LAVADORA|ELETRICISTA RESIDENCIAL)\s*•\s*/i, '')
+    .replace(/\s*\(150 QUESTÕES\)/i, '');
+  let tagTexto = `${nomeTagCurto} • PERGUNTA ${numExibicao} DE 10`;
 
 
 
