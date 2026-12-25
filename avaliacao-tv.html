@@ -3146,13 +3146,20 @@
     /* Parte 7 — Quiz Compacto no Mobile (restrito a <= 760px; TV/desktop intocado) */
     @media (max-width: 760px) {
       body.pg-avaliacao-tv #tvApp {
-        padding: calc(6px + env(safe-area-inset-top, 0px)) 10px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+        padding: calc(6px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px)) !important;
         gap: 6px !important;
         height: auto !important;
         min-height: 100dvh !important;
-        justify-content: flex-start !important;
+        justify-content: space-between !important;
         display: flex !important;
         flex-direction: column !important;
+      }
+      body.pg-avaliacao-tv #tvApp > header.top-bar,
+      body.pg-avaliacao-tv #tvApp > .stage-row,
+      body.pg-avaliacao-tv #tvApp > #questionCard,
+      body.pg-avaliacao-tv #tvApp > #answersGrid,
+      body.pg-avaliacao-tv #tvApp > footer.bottom-bar {
+        flex: 0 0 auto !important;
       }
 
       /* 1. Topo (~38-42px): ocultar brand-badge e título repetido; manter 5 controles */
@@ -3350,6 +3357,45 @@
         font-size: 10.5px !important;
         line-height: 1.15 !important;
         white-space: nowrap !important;
+      }
+    }
+
+    /* Parte 7.1 — Crescimento moderado SOMENTE em telas mobile altas (>= 790px); 360x740 intocado */
+    @media (max-width: 760px) and (min-height: 790px) {
+      body.pg-avaliacao-tv #tvApp {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 12px calc(14px + env(safe-area-inset-bottom, 0px)) !important;
+        gap: clamp(8px, 1.4dvh, 14px) !important;
+      }
+      body.pg-avaliacao-tv #questionCard {
+        padding: clamp(10px, 1.6dvh, 14px) 12px !important;
+      }
+      body.pg-avaliacao-tv #qText {
+        font-size: clamp(15px, 2dvh, 17px) !important;
+        line-height: 1.32 !important;
+      }
+      body.pg-avaliacao-tv #answersGrid {
+        gap: clamp(8px, 1.3dvh, 12px) !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .answer-btn,
+      body.pg-avaliacao-tv #answersGrid .option-btn {
+        min-height: clamp(50px, 6.4dvh, 56px) !important;
+        font-size: clamp(13.5px, 1.75dvh, 15px) !important;
+        padding: 10px 12px !important;
+      }
+      body.pg-avaliacao-tv footer.bottom-bar {
+        gap: clamp(6px, 1.1dvh, 10px) !important;
+      }
+      body.pg-avaliacao-tv .lifelines-group .btn-help {
+        height: 44px !important;
+        min-height: 44px !important;
+        font-size: 9.5px !important;
+      }
+      body.pg-avaliacao-tv .prize-pills-row .prize-pill {
+        min-height: 42px !important;
+        padding: 5px 4px !important;
+      }
+      body.pg-avaliacao-tv .prize-pills-row .prize-val {
+        font-size: 11.5px !important;
       }
     }
   </style>
