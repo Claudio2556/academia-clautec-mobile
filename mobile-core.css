@@ -251,6 +251,63 @@ body.pg-hub-cursos .btn-tool {
   text-align: center !important;
 }
 
+body.pg-hub-cursos .btn-tool-sair {
+  grid-column: 1 / -1 !important;
+  background: linear-gradient(135deg, rgba(127, 29, 29, 0.85), rgba(69, 10, 10, 0.92)) !important;
+  border: 2px solid #f87171 !important;
+  color: #fecaca !important;
+  font-weight: 800 !important;
+}
+
+#clautec-exit-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(7, 9, 25, 0.94);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+#clautec-exit-overlay .exit-card {
+  width: 100%;
+  max-width: 340px;
+  background: #0f172a;
+  border: 2px solid #38bdf8;
+  border-radius: 20px;
+  padding: 24px 20px;
+  text-align: center;
+  color: #f8fafc;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+}
+
+#clautec-exit-overlay .exit-card h2 {
+  font-size: 22px;
+  font-weight: 900;
+  margin-bottom: 10px;
+}
+
+#clautec-exit-overlay .exit-card p {
+  font-size: 14px;
+  line-height: 1.45;
+  color: #cbd5e1;
+  margin-bottom: 18px;
+}
+
+#clautec-exit-overlay .exit-card button {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 2px solid #38bdf8;
+  background: linear-gradient(135deg, #0284c7, #0369a1);
+  color: #fff;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
 /* ==========================================================================
    MENUS DOS CURSOS (menu-curso, cursos/eletrica/menu, menu-lavadora, menu-aulas)
    ========================================================================== */

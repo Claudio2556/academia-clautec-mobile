@@ -40,8 +40,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./mobile-core.css?v=3">
-  <script src="./mobile-core.js?v=3"></script>
+  <link rel="stylesheet" href="./mobile-core.css?v=5">
+  <script src="./mobile-core.js?v=5"></script>
 </head>
 <body class="pg-hub-cursos">
 
@@ -130,6 +130,7 @@
       <button class="btn-tool btn-tool-green" id="hub-precificacao" onclick="abrirPrecificacaoHub()">💰 Precificação<span class="txt-extra"> &amp; MEI</span></button>
       <button class="btn-tool btn-tool-amber" id="hub-arquivos" onclick="abrirArquivosHub()">📂 Arquivos<span class="txt-extra"> (USB)</span></button>
       <button class="btn-tool btn-tool-usb" id="hub-usb" onclick="verificarUsbHub(true)">💻 Modo PC</button>
+      <button class="btn-tool btn-tool-sair" id="hub-sair" onclick="sairDoAppMobile()">🚪 Sair do App</button>
     </div>
     <div class="hints">
       <span>Navegação: <span class="pill">Setas ◀ ▶ ▲ ▼</span> • Abrir: <span class="pill">OK</span> • Sair: <span class="pill">2× Voltar</span></span>
@@ -204,6 +205,32 @@
       sessionStorage.removeItem('arquivos_retorno_card');
     } catch (e) {}
     window.location.href = 'arquivos.html';
+  }
+
+  function sairDoAppMobile() {
+    if (window.Android && typeof window.Android.sair === 'function') {
+      window.Android.sair();
+      return;
+    }
+    try { window.close(); } catch (e) {}
+    setTimeout(function () {
+      var overlay = document.getElementById('clautec-exit-overlay');
+      if (!overlay) {
+        overlay = document.createElement('div');
+        overlay.id = 'clautec-exit-overlay';
+        overlay.innerHTML =
+          '<div class="exit-card">' +
+            '<div style="font-size:44px;margin-bottom:8px;">👋</div>' +
+            '<h2>Até logo!</h2>' +
+            '<p>Para fechar totalmente o aplicativo no celular, toque no botão <b>Voltar (◀)</b> ou deslize para a tela inicial.</p>' +
+            '<button type="button" id="btn-voltar-app-exit">⬅ Continuar na Academia</button>' +
+          '</div>';
+        document.body.appendChild(overlay);
+        document.getElementById('btn-voltar-app-exit').onclick = function () {
+          overlay.remove();
+        };
+      }
+    }, 220);
   }
 
   function voltar() {
