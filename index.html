@@ -11,7 +11,7 @@
 <link rel="manifest" href="./manifest.json">
 <link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./hub-abertura.css?v=2">
+<link rel="stylesheet" href="./hub-abertura.css?v=3">
 </head>
 <body>
 <header class="topo">
@@ -26,7 +26,7 @@
 <main id="cursos" class="conteudo">
   <div class="titulo-linha"><h1>ESCOLHA O CURSO</h1><span>4 formações</span></div>
 
-  <a class="card verde" href="menu-curso.html">
+  <a class="card verde" href="menu-aulas.html">
     <span class="icone" aria-hidden="true">◎</span>
     <span class="card-corpo">
       <span class="card-meta"><b>CURSO 01</b><em class="ok">DISPONÍVEL • 10 AULAS (80h)</em></span>
@@ -44,7 +44,7 @@
     </span><span class="seta" aria-hidden="true">›</span>
   </a>
 
-  <a class="card azul" href="cursos/eletrica/menu.html">
+  <a class="card azul" href="cursos/eletrica/menu-aulas.html">
     <span class="icone" aria-hidden="true">ϟ</span>
     <span class="card-corpo">
       <span class="card-meta"><b>CURSO 03</b><em class="ok">DISPONÍVEL • 10 AULAS (80h)</em></span>
@@ -70,26 +70,34 @@
 
 <section id="folha" class="folha" role="dialog" aria-modal="true" aria-labelledby="folhaTitulo" hidden>
   <div id="alca" class="alca" aria-hidden="true"><span></span></div>
-  <h2 id="folhaTitulo">Ferramentas</h2>
-  <p class="folha-sub">Acesso rápido durante a aula e na bancada</p>
+  <h2 id="folhaTitulo">Menu &amp; Ferramentas</h2>
+  <p class="folha-sub">Simuladores, avaliações e ferramentas da bancada</p>
+  <div class="folha-secao">Simuladores &amp; Quiz</div>
   <nav class="ferramentas">
-    <button type="button" data-ferramenta="cronometro"><span>◷</span><b>Cronômetro</b><small>Tempo de teste e ciclo</small></button>
-    <button type="button" data-ferramenta="calculadora"><span>▦</span><b>Calculadora</b><small>Contas rápidas da bancada</small></button>
-    <a id="linkMultimetro" href="multimetro.html"><span>◉</span><b>Multímetro</b><small>Simulador de medições</small></a>
-    <a id="linkPrecificacao" href="simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamento do serviço</small></a>
+    <a href="bancada-eletrica.html?retorno=index.html"><span>ϟ</span><b>Bancada Elétrica</b><small>QDC, DR, DPS e circuitos</small></a>
+    <a href="bancada-eletrica.html?curso=lavadora&amp;retorno=index.html"><span>◎</span><b>Bancada Lavadora</b><small>Válvula, bomba e placa</small></a>
+    <a href="menu-lavadora.html"><span>⚙</span><b>Ciclo &amp; Defeitos</b><small>Simulador da lavadora</small></a>
+    <a href="avaliacao-tv.html"><span>★</span><b>Quiz Master</b><small>Avaliações interativas</small></a>
   </nav>
-  <button id="btnSairFolha" class="sair-folha" type="button">⏻&nbsp; Sair do aplicativo</button>
+  <div class="folha-secao">Ferramentas</div>
+  <nav class="ferramentas">
+    <a id="linkMultimetro" href="multimetro.html"><span>◉</span><b>Multímetro</b><small>Simulador de medições</small></a>
+    <a id="linkPrecificacao" href="simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamento e MEI</small></a>
+    <button type="button" data-ferramenta="calculadora"><span>▦</span><b>Calculadora</b><small>Contas rápidas</small></button>
+    <button type="button" data-ferramenta="cronometro"><span>◷</span><b>Cronômetro</b><small>Tempo de teste</small></button>
+  </nav>
+  <button id="btnSairFolha" class="sair-folha" type="button">✖&nbsp; Sair do aplicativo</button>
 </section>
 
 <nav class="barra" aria-label="Navegação principal">
   <a class="ativo" href="#cursos" aria-current="page"><span>▦</span>Cursos</a>
-  <a href="bancada-eletrica.html?retorno=index.html"><span>ϟ</span>Simuladores</a>
-  <button id="btnFerramentas" type="button" aria-haspopup="dialog" aria-expanded="false"><span>⚒</span>Ferramentas</button>
-  <button id="btnSair" type="button"><span>⏻</span>Sair</button>
+  <button id="btnSimuladores" type="button" aria-haspopup="dialog"><span>ϟ</span>Simuladores</button>
+  <button id="btnFerramentas" type="button" aria-haspopup="dialog" aria-expanded="false"><span>⚒</span>Menu</button>
+  <button id="btnSair" type="button"><span>✖</span>Sair</button>
 </nav>
 
-<script src="relogio_cronometro.js" defer></script>
 <script src="calculadora_global.js" defer></script>
-<script src="hub-abertura.js?v=2" defer></script>
+<script src="relogio_cronometro.js" defer></script>
+<script src="hub-abertura.js?v=3" defer></script>
 </body>
 </html>

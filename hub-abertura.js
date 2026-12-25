@@ -48,6 +48,8 @@ function fecharFolha(voltarHistorico=true){
   if(voltarHistorico&&history.state?.folha)history.back();
 }
 btn.addEventListener('click',abrirFolha);
+const btnSim=$('#btnSimuladores');
+if(btnSim)btnSim.addEventListener('click',abrirFolha);
 veu.addEventListener('click',()=>fecharFolha());
 window.addEventListener('popstate',()=>{if(!folha.hidden)fecharFolha(false);});
 

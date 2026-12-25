@@ -184,6 +184,110 @@
       });
       obs.observe(sidebar, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
     }
+
+    // Injetar botão "⚒ Menu" na barra inferior e a gaveta deslizável unificada nas aulas
+    setupLessonMenuDrawer();
+  }
+
+  function setupLessonMenuDrawer() {
+    var footer = document.querySelector('.app-screen footer.bottom-nav');
+    if (!footer || document.getElementById('btn-mobile-menu-aula')) return;
+
+    var btnVoltar = document.getElementById('btn-voltar-menu');
+    if (btnVoltar) btnVoltar.textContent = '‹ Aulas';
+
+    var btnMenu = document.createElement('button');
+    btnMenu.id = 'btn-mobile-menu-aula';
+    btnMenu.type = 'button';
+    btnMenu.className = 'nav-btn btn-mobile-menu-aula';
+    btnMenu.textContent = '⚒ Menu';
+    footer.appendChild(btnMenu);
+
+    var path = (window.location.pathname || '').replace(/\\/g, '/');
+    var isEletrica = path.indexOf('/cursos/eletrica/') !== -1;
+    var file = path.split('/').pop() || 'aula-1.html';
+    var m = file.match(/(\d+)/);
+    var numAula = m ? m[1] : '1';
+    var retornoRel = isEletrica ? ('cursos/eletrica/' + file) : file;
+
+    var quizHref = isEletrica
+      ? (BASE + 'avaliacao-tv.html?modo=eletrica_aula_' + numAula + '&retorno=' + encodeURIComponent(retornoRel))
+      : (BASE + 'avaliacao-tv.html?aula=' + numAula);
+    var bancadaHref = isEletrica
+      ? (BASE + 'bancada-eletrica.html?retorno=' + encodeURIComponent(retornoRel))
+      : (BASE + 'bancada-eletrica.html?curso=lavadora&retorno=' + encodeURIComponent(retornoRel));
+
+    var veu = document.createElement('div');
+    veu.id = 'clautec-aula-veu';
+    veu.hidden = true;
+
+    var folha = document.createElement('section');
+    folha.id = 'clautec-aula-folha';
+    folha.setAttribute('role', 'dialog');
+    folha.setAttribute('aria-modal', 'true');
+    folha.hidden = true;
+
+    var simuladoresHtml = isEletrica
+      ? '<a href="' + quizHref + '"><span>★</span><b>Quiz da Aula ' + numAula + '</b><small>Avaliação desta aula</small></a>' +
+        '<a href="' + bancadaHref + '"><span>ϟ</span><b>Bancada Elétrica</b><small>QDC, DR, DPS e circuitos</small></a>' +
+        '<a data-ret="multimetro" href="' + BASE + 'multimetro.html"><span>◉</span><b>Multímetro</b><small>Tensão e continuidade</small></a>' +
+        '<a data-ret="precificacao" href="' + BASE + 'simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamentos e MEI</small></a>'
+      : '<a href="' + quizHref + '"><span>★</span><b>Quiz da Aula ' + numAula + '</b><small>Avaliação desta aula</small></a>' +
+        '<a href="' + BASE + 'menu-lavadora.html"><span>⚙</span><b>Funcionamento</b><small>Ciclo normal e defeitos</small></a>' +
+        '<a href="' + bancadaHref + '"><span>ϟ</span><b>Bancada Virtual</b><small>Válvula, bomba e placa</small></a>' +
+        '<a data-ret="multimetro" href="' + BASE + 'multimetro.html"><span>◉</span><b>Multímetro</b><small>Medir tensões e peças</small></a>';
+
+    folha.innerHTML =
+      '<div class="alca" aria-hidden="true"><span></span></div>' +
+      '<h2>Menu da Aula ' + numAula + '</h2>' +
+      '<p class="folha-sub">Simuladores, avaliação e ferramentas da bancada</p>' +
+      '<div class="folha-secao">Simuladores &amp; Quiz</div>' +
+      '<nav class="ferramentas">' + simuladoresHtml + '</nav>' +
+      '<div class="folha-secao">Ferramentas</div>' +
+      '<nav class="ferramentas">' +
+        (isEletrica ? '' : '<a data-ret="precificacao" href="' + BASE + 'simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamento e MEI</small></a>') +
+        '<button type="button" id="m-aula-calc"><span>▦</span><b>Calculadora</b><small>Contas rápidas</small></button>' +
+        '<button type="button" id="m-aula-cron"><span>◷</span><b>Cronômetro</b><small>Tempo de teste</small></button>' +
+        '<a href="' + BASE + 'index.html"><span>▦</span><b>4 Cursos</b><small>Tela inicial</small></a>' +
+      '</nav>' +
+      '<button type="button" class="sair-folha" id="m-aula-fechar">✖&nbsp; Fechar Menu</button>';
+
+    document.body.appendChild(veu);
+    document.body.appendChild(folha);
+
+    function abrir() { veu.hidden = false; folha.hidden = false; }
+    function fechar() { veu.hidden = true; folha.hidden = true; }
+
+    btnMenu.addEventListener('click', abrir);
+    veu.addEventListener('click', fechar);
+    folha.querySelector('#m-aula-fechar').addEventListener('click', fechar);
+
+    folha.querySelector('#m-aula-calc').addEventListener('click', function () {
+      fechar();
+      setTimeout(function () {
+        if (window.ClautecCalc && typeof window.ClautecCalc.abrir === 'function') window.ClautecCalc.abrir();
+      }, 150);
+    });
+    folha.querySelector('#m-aula-cron').addEventListener('click', function () {
+      fechar();
+      setTimeout(function () {
+        if (window.ClautecArena && typeof window.ClautecArena.alternar === 'function') window.ClautecArena.alternar(true);
+      }, 150);
+    });
+
+    folha.querySelectorAll('a[data-ret="multimetro"]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        try {
+          sessionStorage.setItem('multimetro_retorno_url', retornoRel);
+          sessionStorage.setItem('multimetro_retorno_titulo', 'Aula ' + numAula);
+        } catch (e) {}
+      });
+    });
+    folha.querySelectorAll('a[data-ret="precificacao"]').forEach(function (a) {
+      a.addEventListener('click', function () {
+        try { sessionStorage.setItem('precificacao_retorno_url', retornoRel); } catch (e) {}
+      });
+    });
   }
 
   // 8. Barra auxiliar em simuladores complexos (botão Voltar + dica de paisagem)
