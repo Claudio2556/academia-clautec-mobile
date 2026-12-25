@@ -1768,6 +1768,324 @@ body.pg-bancada-eletrica #overlay .cards.c1 .card {
 }
 
 /* ==========================================================================
+   PARTE 8 — CICLO NORMAL & DEFEITOS DA LAVADORA (SOMENTE MOBILE <= 900px)
+   Isolado por :has(#washerCanvas) para não afetar Quiz, Aulas, Abertura ou TV/PC.
+   ========================================================================== */
+@media (max-width: 900px) {
+  body:has(#washerCanvas) {
+    background: var(--m-bg) !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    display: block !important;
+  }
+
+  /* Ocultar balão de paisagem que cobria botões e texto nas 6 telas */
+  body:has(#washerCanvas) #clautec-landscape-tip {
+    display: none !important;
+  }
+
+  /* Ocultar calculadora e relógio/cronômetro no mobile dessas 6 telas */
+  body:has(#washerCanvas) #btn-calc-global,
+  body:has(#washerCanvas) #clautec-top-widget {
+    display: none !important;
+  }
+
+  /* Container principal: fluxo contínuo de cima para baixo, buraco zero */
+  .container:has(#washerCanvas) {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 100dvh !important;
+    margin: 0 !important;
+    padding: calc(8px + var(--m-safe-top)) 4px calc(22px + var(--m-safe-bottom)) !important;
+    gap: 8px !important;
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    background: var(--m-bg) !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  /* Topo compacto em 1 linha */
+  .container:has(#washerCanvas) .header {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 2px 4px 6px !important;
+    gap: 6px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    flex-wrap: nowrap !important;
+    border-bottom: 1px solid var(--m-border) !important;
+    flex: 0 0 auto !important;
+  }
+
+  .container:has(#washerCanvas) .header > div:first-child {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+    overflow: hidden !important;
+  }
+
+  .container:has(#washerCanvas) .header > div:first-child > span:first-child {
+    background: var(--m-surface-2) !important;
+    border: 1px solid var(--m-border) !important;
+    border-left: 3px solid var(--m-green) !important;
+    color: var(--m-text) !important;
+    font-size: 12px !important;
+    font-weight: 750 !important;
+    padding: 6px 8px !important;
+    border-radius: 10px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  .container:has(#washerCanvas) #step-status-tag {
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    color: var(--m-green) !important;
+    background: rgba(67, 214, 138, 0.1) !important;
+    border: 1px solid rgba(67, 214, 138, 0.28) !important;
+    padding: 5px 7px !important;
+    border-radius: 999px !important;
+    white-space: nowrap !important;
+    flex: 0 0 auto !important;
+  }
+
+  .container:has(#washerCanvas) .header > div:last-child {
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 auto !important;
+    gap: 6px !important;
+  }
+
+  .container:has(#washerCanvas) #btn-menu {
+    min-height: 36px !important;
+    height: 36px !important;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    font-weight: 750 !important;
+    border-radius: 10px !important;
+    background: var(--m-surface-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--m-border) !important;
+    color: var(--m-text) !important;
+    box-shadow: none !important;
+    white-space: nowrap !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transform: none !important;
+  }
+
+  /* Diagrama encostado nas bordas (~352px em tela de 360px), buraco zero */
+  .container:has(#washerCanvas) .main-fullscreen {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    display: block !important;
+  }
+
+  .container:has(#washerCanvas) .canvas-box {
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #040710 !important;
+    border: 1px solid var(--m-border) !important;
+    border-radius: 10px !important;
+    overflow: hidden !important;
+    display: block !important;
+  }
+
+  .container:has(#washerCanvas) canvas#washerCanvas {
+    width: 100% !important;
+    height: auto !important;
+    aspect-ratio: 760 / 480 !important;
+    display: block !important;
+  }
+
+  /* Rodapé: controles fixos logo abaixo do diagrama + caixa de texto em seguida */
+  .container:has(#washerCanvas) .footer-bar {
+    width: 100% !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 4px !important;
+    border: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    flex: 0 0 auto !important;
+  }
+
+  /* Grade de 10 colunas para ações da bancada (linha 1) e navegação (linha 2) */
+  .container:has(#washerCanvas) .controls-row {
+    width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(10, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    align-items: stretch !important;
+  }
+
+  /* Estilo base unificado para todos os botões de controle (>= 44px) */
+  .container:has(#washerCanvas) .controls-row .btn {
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 44px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 8px 6px !important;
+    border-radius: 12px !important;
+    font-size: 12px !important;
+    font-weight: 750 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0 !important;
+    text-align: center !important;
+    white-space: normal !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: var(--m-surface-2) !important;
+    background-image: none !important;
+    border: 1px solid var(--m-border) !important;
+    color: var(--m-text) !important;
+    box-shadow: none !important;
+    transform: none !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row .btn:focus:not(:focus-visible) {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row .btn:active {
+    background: rgba(255, 255, 255, 0.11) !important;
+  }
+
+  /* Linha 1: Ações da bancada (Tampa, Raio-X, Tomada) */
+  .container:has(#washerCanvas) .controls-row #btn-toggle-lid {
+    order: 1 !important;
+    grid-column: 1 / -1 !important;
+    background: rgba(67, 214, 138, 0.1) !important;
+    border-color: rgba(67, 214, 138, 0.32) !important;
+    color: var(--m-text) !important;
+    font-size: 12.5px !important;
+    padding: 8px 10px !important;
+  }
+
+  /* Em Transbordando (com Raio-X e Tomada): Tampa + Raio-X em 2 colunas e Tomada em largura cheia */
+  .container:has(#washerCanvas) .controls-row:has(#btn-zoom) #btn-toggle-lid {
+    grid-column: span 5 !important;
+    font-size: 11.5px !important;
+    padding: 6px 6px !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row #btn-zoom {
+    order: 1 !important;
+    grid-column: span 5 !important;
+    background: var(--m-surface-2) !important;
+    border-color: rgba(255, 255, 255, 0.16) !important;
+    color: var(--m-text) !important;
+    font-size: 11.5px !important;
+    padding: 6px 6px !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row #btn-plug {
+    order: 1 !important;
+    grid-column: 1 / -1 !important;
+    background: rgba(67, 214, 138, 0.1) !important;
+    border-color: rgba(67, 214, 138, 0.32) !important;
+    color: var(--m-text) !important;
+    font-size: 12px !important;
+    padding: 8px 10px !important;
+  }
+
+  /* Linha 2: Navegação — Ant. | Pausar | Repetir | Próx. (Próx. em destaque verde) */
+  .container:has(#washerCanvas) .controls-row #btn-prev {
+    order: 2 !important;
+    grid-column: span 2 !important;
+    white-space: nowrap !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row #btn-pause {
+    order: 3 !important;
+    grid-column: span 2 !important;
+    white-space: nowrap !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row #btn-pause.paused {
+    border-color: rgba(67, 214, 138, 0.45) !important;
+    color: var(--m-green) !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row #btn-repeat {
+    order: 4 !important;
+    grid-column: span 3 !important;
+    font-size: 11.5px !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row #btn-next {
+    order: 5 !important;
+    grid-column: span 3 !important;
+    background: rgba(67, 214, 138, 0.2) !important;
+    border: 1.5px solid rgba(67, 214, 138, 0.65) !important;
+    color: #ffffff !important;
+    font-size: 13px !important;
+    font-weight: 850 !important;
+    white-space: nowrap !important;
+  }
+
+  /* Quando não há #btn-pause na controls-row (Transbordando): Ant.(3) | Repetir(3) | Próx.(4) */
+  .container:has(#washerCanvas) .controls-row:not(:has(#btn-pause)) #btn-prev {
+    grid-column: span 3 !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row:not(:has(#btn-pause)) #btn-repeat {
+    grid-column: span 3 !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row:not(:has(#btn-pause)) #btn-next {
+    grid-column: span 4 !important;
+  }
+
+  /* Caixa de texto explicativo: #1d2532, borda lateral de acento, 13.5px/1.45, sem pular botões */
+  .container:has(#washerCanvas) #explain-text,
+  .container:has(#washerCanvas) .explain-pill {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 12px 14px !important;
+    background: var(--m-panel) !important;
+    background-image: none !important;
+    border: 1px solid var(--m-border) !important;
+    border-left: 3px solid var(--m-green) !important;
+    border-radius: 14px !important;
+    box-shadow: none !important;
+    text-align: left !important;
+    font-size: 13.5px !important;
+    line-height: 1.45 !important;
+    color: #d6e0ec !important;
+  }
+}
+
+/* ==========================================================================
    MODO DESKTOP / PC (somente telas >= 1024px com mouse — não afeta celular)
    Evita ampliação exagerada e esticamento/borrão de canvas e imagens no PC.
    ========================================================================== */
