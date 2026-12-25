@@ -228,13 +228,19 @@
       ? (BASE + 'bancada-eletrica.html?retorno=' + encodeURIComponent(retornoRel))
       : (BASE + 'bancada-eletrica.html?curso=lavadora&retorno=' + encodeURIComponent(retornoRel));
 
-    // Card Próxima Aula: injetado SOMENTE em aula-1..10.html da Lavadora (Parte 3)
+    // Card Próxima Aula: Lavadora (Parte 3) e Elétrica (Parte 4)
     var proximaAulaCard = '';
     if (!isEletrica) {
       if (numInt >= 1 && numInt <= 9) {
         proximaAulaCard = '<a id="m-aula-proxima" href="aula-' + (numInt + 1) + '.html"><span>▶</span><b>Próxima Aula (Aula ' + (numInt + 1) + ')</b><small>Avançar no curso</small></a>';
       } else if (numInt === 10) {
         proximaAulaCard = '<a id="m-aula-proxima" href="avaliacao-tv.html?aula=10"><span>★</span><b>Avaliação da Aula 10</b><small>Quiz final do curso</small></a>';
+      }
+    } else {
+      if (numInt >= 1 && numInt <= 9) {
+        proximaAulaCard = '<a id="m-aula-proxima" href="aula-' + (numInt + 1) + '.html"><span>▶</span><b>Próxima Aula (Aula ' + (numInt + 1) + ')</b><small>Avançar no curso</small></a>';
+      } else if (numInt === 10) {
+        proximaAulaCard = '<a id="m-aula-proxima" href="' + quizHref + '"><span>★</span><b>Avaliação da Aula 10</b><small>Quiz final do curso</small></a>';
       }
     }
 
@@ -249,7 +255,8 @@
     folha.hidden = true;
 
     var simuladoresHtml = isEletrica
-      ? '<a href="' + quizHref + '"><span>★</span><b>Quiz da Aula ' + numAula + '</b><small>Avaliação desta aula</small></a>' +
+      ? proximaAulaCard +
+        (numInt === 10 ? '' : '<a href="' + quizHref + '"><span>★</span><b>Quiz da Aula ' + numAula + '</b><small>Avaliação desta aula</small></a>') +
         '<a href="' + bancadaHref + '"><span>ϟ</span><b>Bancada Elétrica</b><small>QDC, DR, DPS e circuitos</small></a>' +
         '<a data-ret="multimetro" href="' + BASE + 'multimetro.html"><span>◉</span><b>Multímetro</b><small>Tensão e continuidade</small></a>' +
         '<a data-ret="precificacao" href="' + BASE + 'simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamentos e MEI</small></a>'

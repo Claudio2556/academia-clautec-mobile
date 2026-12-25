@@ -1,7 +1,7 @@
 /* ==========================================================================
    ACADEMIA CLAUTEC MOBILE — SERVICE WORKER (PWA OFFLINE)
    ========================================================================== */
-const CACHE_NAME = 'clautec-mobile-v13';
+const CACHE_NAME = 'clautec-mobile-v14';
 
 const CORE_ASSETS = [
   './',
@@ -11,7 +11,7 @@ const CORE_ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './mobile-core.css?v=10',
-  './mobile-core.js?v=11',
+  './mobile-core.js?v=12',
   './hub-abertura.css?v=5',
   './hub-abertura.js?v=5',
   './ui-improvements.css',
