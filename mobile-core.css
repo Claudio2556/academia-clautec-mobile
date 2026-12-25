@@ -81,6 +81,8 @@ img.mobile-img-hidden {
 #hub-usb,
 #btn-arquivos,
 #btn-arquivos-nav,
+#btnArquivosTop,
+[onclick*="abrirCentralArquivos"],
 #btn-apostila-oficial,
 #btn-apostila-nav,
 #btn-apostila,

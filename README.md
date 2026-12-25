@@ -52,12 +52,25 @@ python -m http.server 8095
 Acesse `http://localhost:8095`.
 
 ## Como Atualizar a Versão Publicada
-1. Edite os arquivos desejados nesta pasta.
-2. Caso altere CSS/JS em cache, incremente `CACHE_NAME` em `sw.js`.
-3. Envie para o GitHub:
+
+### Estado atual das versões
+- `hub-abertura.css?v=5` e `hub-abertura.js?v=5`
+- `mobile-core.css?v=11`
+- `mobile-core.js?v=12`
+- `sw.js` → `CACHE_NAME = 'clautec-mobile-v16'` (88 arquivos pré-cacheados, ~3,58 MB)
+
+### Regras de cache e versionamento
+1. **Alterou CSS ou JS compartilhado** (`hub-abertura.*`, `mobile-core.*`, `aulas-engine.js`, etc.):
+   - Suba o `?v=` dele em **todos os HTMLs** que o carregam;
+   - Atualize o mesmo `?v=` dentro de `CORE_ASSETS` no `sw.js`;
+   - Incremente `CACHE_NAME` no `sw.js` (`v16` → `v17`, etc.) — sempre juntos, para o celular não ficar com cache antigo.
+2. **Alterou apenas HTML:** não precisa subir `CACHE_NAME` (o Service Worker usa estratégia *network-first* para HTML, então quem abrir online já recebe a página nova).
+3. **Adicionou caminho novo em `CORE_ASSETS` (`sw.js`):** confirme antes que o arquivo existe em disco no caminho exato — um único caminho inexistente pode falhar a instalação do cache.
+4. **Envie para o GitHub:**
    ```bash
    git add -A
    git commit -m "Descricao da melhoria"
    git push origin main
    ```
-O GitHub Pages publica automaticamente em ~1 minuto.
+   O GitHub Pages publica automaticamente em ~1 minuto.
+5. **Teste offline obrigatório após grandes mudanças:** instale o app no celular (ou atualize), ative o **Modo Avião** e abra o Hub, uma aula, um quiz e a **Bancada Virtual** para confirmar funcionamento sem internet.

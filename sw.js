@@ -1,7 +1,7 @@
 /* ==========================================================================
    ACADEMIA CLAUTEC MOBILE — SERVICE WORKER (PWA OFFLINE)
    ========================================================================== */
-const CACHE_NAME = 'clautec-mobile-v15';
+const CACHE_NAME = 'clautec-mobile-v16';
 
 const CORE_ASSETS = [
   './',
@@ -10,7 +10,7 @@ const CORE_ASSETS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './mobile-core.css?v=10',
+  './mobile-core.css?v=11',
   './mobile-core.js?v=12',
   './hub-abertura.css?v=5',
   './hub-abertura.js?v=5',
@@ -142,7 +142,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith(
-    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
+    caches.match(event.request).then((cached) => {
       const fetchPromise = fetch(event.request)
         .then((res) => {
           if (res && res.ok) {
@@ -151,7 +151,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => cached);
+        .catch(() => cached || caches.match(event.request, { ignoreSearch: true }));
       return cached || fetchPromise;
     })
   );
