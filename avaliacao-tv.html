@@ -3526,6 +3526,269 @@
         color: #eef2f7 !important;
         font-weight: 800 !important;
       }
+
+      /* ===== Parte 7.3 Etapa B — Todas as telas e modais no mesmo design ===== */
+
+      /* 1. #startScreen: fundo #161c26, grade 2 colunas, zero estouro horizontal */
+      body.pg-avaliacao-tv #startScreen {
+        background: #161c26 !important;
+        background-image: none !important;
+        justify-content: flex-start !important;
+        align-items: center !important;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        padding: calc(14px + env(safe-area-inset-top, 0px)) 14px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+        gap: 10px !important;
+      }
+      body.pg-avaliacao-tv #startScreen .start-host-avatar {
+        width: 58px !important;
+        height: 58px !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        background: rgba(255, 255, 255, 0.05) !important;
+        box-shadow: none !important;
+        margin: 0 auto 4px !important;
+      }
+      body.pg-avaliacao-tv #startScreen .start-host-banner {
+        background: rgba(251, 191, 36, 0.18) !important;
+        border: 1px solid rgba(251, 191, 36, 0.55) !important;
+        color: #fbbf24 !important;
+        font-size: 9px !important;
+        padding: 1px 6px !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv #startScreen .start-main-title {
+        font-size: 20px !important;
+        line-height: 1.15 !important;
+        background: none !important;
+        -webkit-text-fill-color: #f8fafc !important;
+        color: #f8fafc !important;
+        text-shadow: none !important;
+        margin: 0 !important;
+      }
+      body.pg-avaliacao-tv #startScreen .start-sub {
+        font-size: 13px !important;
+        color: #9aa7b8 !important;
+        margin: 0 0 4px !important;
+      }
+      body.pg-avaliacao-tv #startScreen .quiz-selector-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 8px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body.pg-avaliacao-tv #startScreen .btn-select-aula {
+        width: 100% !important;
+        min-width: 0 !important;
+        height: auto !important;
+        min-height: 68px !important;
+        padding: 10px 10px !important;
+        background: rgba(255, 255, 255, 0.035) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.09) !important;
+        border-left: 3px solid #5aa7ff !important;
+        border-radius: 14px !important;
+        box-shadow: none !important;
+        text-align: left !important;
+        align-items: flex-start !important;
+        gap: 3px !important;
+      }
+      body.pg-avaliacao-tv #startScreen .btn-select-aula.desafio,
+      body.pg-avaliacao-tv #startScreen .btn-select-aula[onclick*="desafio"] {
+        border-left-color: #fbbf24 !important;
+      }
+      body.pg-avaliacao-tv #startScreen .btn-select-aula[onclick*="eletrica"] {
+        border-left-color: #43d68a !important;
+      }
+      body.pg-avaliacao-tv #startScreen .aula-pill-num {
+        font-size: 10px !important;
+        font-weight: 800 !important;
+        color: #9aa7b8 !important;
+        background: none !important;
+        border: 0 !important;
+        padding: 0 !important;
+      }
+      body.pg-avaliacao-tv #startScreen .aula-pill-name {
+        font-size: 13px !important;
+        font-weight: 750 !important;
+        color: #eef2f7 !important;
+        line-height: 1.25 !important;
+      }
+      body.pg-avaliacao-tv #startScreen .aula-pill-sub {
+        font-size: 11px !important;
+        color: #9aa7b8 !important;
+        line-height: 1.25 !important;
+      }
+      body.pg-avaliacao-tv #startScreen .start-bottom-actions {
+        width: 100% !important;
+        margin-top: 6px !important;
+      }
+      body.pg-avaliacao-tv #startScreen .btn-start-voltar {
+        width: 100% !important;
+        min-height: 44px !important;
+        border-radius: 12px !important;
+        background: rgba(255, 255, 255, 0.06) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        color: #eef2f7 !important;
+        box-shadow: none !important;
+        font-size: 14px !important;
+      }
+
+      /* 2. #confirmBar: folha inferior compacta ~72px, sem laranja/amarelo, 0 rolagem */
+      body.pg-avaliacao-tv #confirmBar {
+        position: fixed !important;
+        left: 10px !important;
+        right: 10px !important;
+        bottom: calc(98px + env(safe-area-inset-bottom, 0px)) !important;
+        z-index: 65 !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 9px 12px !important;
+        background: #1e2736 !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        border-radius: 14px !important;
+        box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65) !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 7px !important;
+      }
+      body.pg-avaliacao-tv #confirmBar .confirm-bar-text {
+        font-size: 13px !important;
+        line-height: 1.25 !important;
+        color: #eef2f7 !important;
+        text-align: center !important;
+        justify-content: center !important;
+      }
+      body.pg-avaliacao-tv #confirmBar .confirm-bar-text > span:first-child {
+        display: none !important;
+      }
+      body.pg-avaliacao-tv #confirmBar .confirm-bar-actions {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr !important;
+        gap: 8px !important;
+        width: 100% !important;
+      }
+      body.pg-avaliacao-tv #confirmBar .btn-confirm-action {
+        width: 100% !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 10px !important;
+        border-radius: 10px !important;
+        font-size: 13px !important;
+        font-weight: 750 !important;
+        box-shadow: none !important;
+        background-image: none !important;
+        transform: none !important;
+      }
+      body.pg-avaliacao-tv #confirmBar .btn-confirm-action.sim {
+        background: #16a34a !important;
+        border: 1px solid #43d68a !important;
+        color: #ffffff !important;
+      }
+      body.pg-avaliacao-tv #confirmBar .btn-confirm-action.mudar {
+        background: rgba(255, 255, 255, 0.07) !important;
+        border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        color: #cbd5e1 !important;
+      }
+
+      /* 3. Modais unificados (.modal-card, .feedback-card, .gameover-card) */
+      body.pg-avaliacao-tv .modal-overlay,
+      body.pg-avaliacao-tv .feedback-overlay,
+      body.pg-avaliacao-tv .gameover-modal-overlay {
+        background: rgba(5, 8, 13, 0.78) !important;
+        backdrop-filter: blur(8px) !important;
+        padding: 14px !important;
+      }
+      body.pg-avaliacao-tv .modal-card,
+      body.pg-avaliacao-tv .feedback-card,
+      body.pg-avaliacao-tv .gameover-card {
+        width: min(340px, 92vw) !important;
+        max-width: 92vw !important;
+        max-height: 86dvh !important;
+        overflow-y: auto !important;
+        background: #1d2532 !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        border-radius: 20px !important;
+        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65) !important;
+        padding: 18px 16px !important;
+      }
+      body.pg-avaliacao-tv .modal-title,
+      body.pg-avaliacao-tv .feedback-title,
+      body.pg-avaliacao-tv .gameover-title {
+        color: #f8fafc !important;
+        text-shadow: none !important;
+        font-size: 18px !important;
+      }
+      body.pg-avaliacao-tv .feedback-card.acerto {
+        border-color: rgba(67, 214, 138, 0.5) !important;
+      }
+      body.pg-avaliacao-tv .feedback-card.acerto .feedback-title {
+        color: #43d68a !important;
+      }
+      body.pg-avaliacao-tv .feedback-card.erro {
+        border-color: rgba(248, 113, 113, 0.5) !important;
+      }
+      body.pg-avaliacao-tv .feedback-card.erro .feedback-title {
+        color: #f87171 !important;
+      }
+      body.pg-avaliacao-tv .modal-body-text,
+      body.pg-avaliacao-tv .feedback-msg {
+        color: #cbd5e1 !important;
+        font-size: 13.5px !important;
+        line-height: 1.45 !important;
+      }
+      body.pg-avaliacao-tv .btn-modal-action,
+      body.pg-avaliacao-tv .feedback-btn-ok {
+        min-height: 44px !important;
+        border-radius: 12px !important;
+        font-size: 13.5px !important;
+        font-weight: 750 !important;
+        background: rgba(255, 255, 255, 0.07) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        color: #eef2f7 !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv .feedback-card.acerto .feedback-btn-ok {
+        background: #16a34a !important;
+        border-color: #43d68a !important;
+        color: #ffffff !important;
+      }
+      body.pg-avaliacao-tv #modalParar .btn-modal-action.yes,
+      body.pg-avaliacao-tv #modalConfirmarSaida .btn-modal-action.yes {
+        background: rgba(220, 38, 38, 0.28) !important;
+        border-color: #f87171 !important;
+        color: #fecaca !important;
+      }
+      /* Cartas: superfícies discretas, preservando cor natural dos naipes */
+      body.pg-avaliacao-tv #modalCartas .carta-btn,
+      body.pg-avaliacao-tv #modalCartas button[onclick*="escolherCarta"] {
+        background: rgba(255, 255, 255, 0.05) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        box-shadow: none !important;
+      }
+      /* Universitários: visual limpo e legível */
+      body.pg-avaliacao-tv #modalUniv .modal-body-text {
+        background: rgba(255, 255, 255, 0.035) !important;
+        border: 1px solid rgba(255, 255, 255, 0.09) !important;
+        border-radius: 12px !important;
+        padding: 12px !important;
+        color: #eef2f7 !important;
+      }
+      /* Fim de jogo: preservar botão WhatsApp verde */
+      body.pg-avaliacao-tv #gameoverModal button[onclick*="WhatsApp"],
+      body.pg-avaliacao-tv #gameoverModal button[onclick*="whatsapp"],
+      body.pg-avaliacao-tv #gameoverModal .btn-whatsapp {
+        background: #16a34a !important;
+        border-color: #43d68a !important;
+        color: #ffffff !important;
+      }
     }
 
     /* Parte 7.1 / 7.3 — Crescimento moderado SOMENTE em telas >= 380px de largura E >= 820px de altura
@@ -6358,7 +6621,14 @@ function selecionarAlternativa(indice) {
   if (confirmBar) {
     const confirmText = document.getElementById('confirmText');
     if (confirmText) {
-      confirmText.innerHTML = `<strong>"Você está certo da Alternativa ${indice + 1}?"</strong> — Pressione [OK] para confirmar ou escolha outra`;
+      const __mQuiz = window.innerWidth <= 760;
+      confirmText.innerHTML = __mQuiz
+        ? `<strong>Confirmar a alternativa ${indice + 1}?</strong>`
+        : `<strong>"Você está certo da Alternativa ${indice + 1}?"</strong> — Pressione [OK] para confirmar ou escolha outra`;
+      const __bSim = document.getElementById('btnConfirmarSim');
+      const __bMud = document.getElementById('btnConfirmarMudar');
+      if (__bSim) __bSim.textContent = __mQuiz ? 'Confirmar' : '✅ SIM, CONFIRMAR [OK]';
+      if (__bMud) __bMud.textContent = __mQuiz ? 'Mudar' : '↩️ MUDAR RESPOSTA [Voltar]';
     }
     confirmBar.classList.add('visible');
     const btnSim = document.getElementById('btnConfirmarSim');
@@ -9325,6 +9595,16 @@ document.onkeydown = function(e) {
 
 
   <script src="relogio_cronometro.js"></script>
+<script>
+window.addEventListener('DOMContentLoaded', function(){
+  if (window.innerWidth <= 760) {
+    var t = document.querySelector('#startScreen .start-main-title');
+    if (t) t.textContent = 'CLAUTEC QUIZ MASTER';
+    var s = document.querySelector('#startScreen .start-sub');
+    if (s) s.textContent = 'Escolha a avaliação para começar:';
+  }
+});
+</script>
 </body>
 
 
