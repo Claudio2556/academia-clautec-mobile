@@ -3155,8 +3155,8 @@
         padding: 0 !important;
       }
       body.pg-avaliacao-tv #tvApp {
-        padding: calc(8px + env(safe-area-inset-top, 0px)) 10px calc(16px + env(safe-area-inset-bottom, 0px)) !important;
-        gap: clamp(8px, 1.3dvh, 12px) !important;
+        padding: calc(6px + env(safe-area-inset-top, 0px)) 10px calc(20px + env(safe-area-inset-bottom, 0px)) !important;
+        gap: 12px !important;
         width: 100% !important;
         height: 100dvh !important;
         max-height: 100dvh !important;
@@ -3172,19 +3172,20 @@
         flex: 0 0 auto !important;
       }
       body.pg-avaliacao-tv #tvApp > #questionCard {
-        flex: 1 1 auto !important;
+        flex: 1 1 0% !important;
         min-height: 88px !important;
-        max-height: 195px !important;
+        max-height: 145px !important;
         margin: 0 !important;
       }
       body.pg-avaliacao-tv #tvApp > #answersGrid {
-        flex: 2 1 auto !important;
+        flex: 3 1 0% !important;
         min-height: 0 !important;
+        max-height: 376px !important;
         margin: 0 !important;
       }
       body.pg-avaliacao-tv #tvApp > footer.bottom-bar {
         flex: 0 0 auto !important;
-        margin-top: auto !important;
+        margin-top: 0 !important;
       }
 
       /* 1. Topo (~38-42px): ocultar brand-badge e título repetido; manter 5 controles */
@@ -3279,11 +3280,11 @@
         justify-content: center !important;
       }
 
-      /* 3. Cartão da Pergunta: cresce proporcionalmente com a tela (88px..195px) */
+      /* 3. Cartão da Pergunta: compacto (teto 145px), cresce só se o texto pedir */
       body.pg-avaliacao-tv #questionCard {
-        padding: clamp(10px, 1.6dvh, 18px) 12px !important;
+        padding: 10px 12px !important;
         margin: 0 !important;
-        border-radius: 16px !important;
+        border-radius: 15px !important;
         height: auto !important;
         display: flex !important;
         flex-direction: column !important;
@@ -3292,23 +3293,23 @@
       body.pg-avaliacao-tv #qTag {
         font-size: 10px !important;
         line-height: 1.3 !important;
-        padding: 3px 10px !important;
+        padding: 2px 10px !important;
         margin: 0 auto 6px auto !important;
         white-space: normal !important;
         overflow: visible !important;
         text-overflow: clip !important;
       }
       body.pg-avaliacao-tv #qText {
-        font-size: clamp(15px, 2.2dvh, 18px) !important;
-        line-height: 1.32 !important;
+        font-size: clamp(14.5px, 2.05dvh, 17px) !important;
+        line-height: 1.3 !important;
       }
 
-      /* 4. Alternativas: dividem a grade proporcionalmente (48px..108px) sem buraco */
+      /* 4. Alternativas: crescem até o teto (88px) preenchendo a grade sem folga sobrando */
       body.pg-avaliacao-tv #answersGrid {
         display: flex !important;
         flex-direction: column !important;
         justify-content: flex-start !important;
-        gap: clamp(6px, 1.1dvh, 10px) !important;
+        gap: 8px !important;
         margin: 0 !important;
         overflow: hidden !important;
       }
@@ -3316,13 +3317,13 @@
       body.pg-avaliacao-tv #answersGrid .option-btn {
         flex: 1 1 0% !important;
         min-height: 48px !important;
-        max-height: 108px !important;
+        max-height: 88px !important;
         height: auto !important;
         display: flex !important;
         align-items: center !important;
-        padding: clamp(7px, 1.1dvh, 12px) 12px !important;
-        font-size: clamp(14px, 1.95dvh, 16px) !important;
-        line-height: 1.32 !important;
+        padding: 8px 12px !important;
+        font-size: clamp(13.5px, 1.9dvh, 15.5px) !important;
+        line-height: 1.28 !important;
         border-radius: 13px !important;
         gap: 10px !important;
         transform: none !important;
@@ -3342,14 +3343,15 @@
         box-shadow: none !important;
       }
 
-      /* 5. Ajudas (1 linha repeat 5) e Prêmios (1 linha repeat 3) ancorados no fim */
+      /* 5. Ajudas + Prêmios sempre 100% visíveis no rodapé (sem cortar atrás da barra Android) */
       body.pg-avaliacao-tv footer.bottom-bar {
         display: flex !important;
         flex-direction: column !important;
-        gap: 6px !important;
-        margin: auto 0 0 0 !important;
+        gap: 5px !important;
+        margin: 0 !important;
         padding: 0 !important;
         height: auto !important;
+        flex: 0 0 auto !important;
       }
       body.pg-avaliacao-tv .lifelines-group {
         display: grid !important;
@@ -3363,12 +3365,17 @@
         min-height: 42px !important;
         height: 42px !important;
         padding: 2px 1px !important;
-        font-size: 8.5px !important;
+        font-size: 8.2px !important;
         letter-spacing: -0.02em !important;
         line-height: 1.1 !important;
         border-radius: 10px !important;
         flex: none !important;
         gap: 1px !important;
+      }
+      body.pg-avaliacao-tv .lifelines-group .btn-help .help-label {
+        font-size: 8px !important;
+        letter-spacing: 0 !important;
+        line-height: 1.1 !important;
       }
       body.pg-avaliacao-tv .prize-pills-row {
         display: grid !important;
@@ -3838,6 +3845,82 @@
         background: #16a34a !important;
         border-color: #43d68a !important;
         color: #ffffff !important;
+      }
+    }
+
+    /* Faixa 775px..819px (ex.: 360x780): gap 14px para manter folga final em 16-32px */
+    @media (max-width: 760px) and (min-height: 775px) {
+      body.pg-avaliacao-tv #tvApp {
+        gap: 14px !important;
+      }
+      body.pg-avaliacao-tv #tvApp > #answersGrid {
+        gap: 10px !important;
+        max-height: 382px !important;
+      }
+    }
+
+    /* Telas altas (ex.: 390x844): tetos sobem só aqui (botão 96px, pergunta 160px, fonte +1px) */
+    @media (max-width: 760px) and (min-height: 820px) {
+      body.pg-avaliacao-tv #tvApp {
+        padding-top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+        gap: 14px !important;
+      }
+      body.pg-avaliacao-tv #tvApp > #questionCard {
+        max-height: 160px !important;
+      }
+      body.pg-avaliacao-tv #tvApp > #answersGrid {
+        gap: 10px !important;
+        max-height: 414px !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .answer-btn,
+      body.pg-avaliacao-tv #answersGrid .option-btn {
+        max-height: 96px !important;
+        font-size: clamp(14.5px, 2.0dvh, 16.5px) !important;
+      }
+      body.pg-avaliacao-tv footer.bottom-bar {
+        gap: 8px !important;
+      }
+      body.pg-avaliacao-tv .lifelines-group .btn-help {
+        min-height: 46px !important;
+        height: 46px !important;
+      }
+      body.pg-avaliacao-tv .prize-pills-row .prize-pill {
+        min-height: 44px !important;
+      }
+    }
+
+    /* Telas muito altas (ex.: 412x915): mantém folga final em 16-32px sem buraco */
+    @media (max-width: 760px) and (min-height: 880px) {
+      body.pg-avaliacao-tv #tvApp {
+        padding-top: calc(14px + env(safe-area-inset-top, 0px)) !important;
+        gap: 16px !important;
+      }
+      body.pg-avaliacao-tv header.top-bar .top-btn {
+        width: 38px !important;
+        height: 38px !important;
+        min-width: 38px !important;
+      }
+      body.pg-avaliacao-tv .stage-row {
+        min-height: 46px !important;
+      }
+      body.pg-avaliacao-tv #tvApp > #questionCard {
+        max-height: 185px !important;
+      }
+      body.pg-avaliacao-tv #tvApp > #answersGrid {
+        gap: 12px !important;
+        max-height: 428px !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .answer-btn,
+      body.pg-avaliacao-tv #answersGrid .option-btn {
+        max-height: 98px !important;
+        font-size: clamp(15px, 2.0dvh, 17px) !important;
+      }
+      body.pg-avaliacao-tv .lifelines-group .btn-help {
+        min-height: 50px !important;
+        height: 50px !important;
+      }
+      body.pg-avaliacao-tv .prize-pills-row .prize-pill {
+        min-height: 48px !important;
       }
     }
   </style>
