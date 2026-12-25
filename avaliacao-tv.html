@@ -3358,6 +3358,170 @@
         line-height: 1.15 !important;
         white-space: nowrap !important;
       }
+
+      /* ===== Parte 7.2 — Hierarquia Visual Mobile (#161c26, cor só onde importa) ===== */
+      body.pg-avaliacao-tv,
+      body.pg-avaliacao-tv #tvApp {
+        background: #161c26 !important;
+        background-image: none !important;
+      }
+
+      /* 5. Topo e Disputa em tom neutro; amarelo vira acento raro (Timer + selo CLAUTEC) */
+      body.pg-avaliacao-tv header.top-bar .top-btn,
+      body.pg-avaliacao-tv header.top-bar .btn-calc-top {
+        background: rgba(255, 255, 255, 0.05) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.12) !important;
+        color: #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv .stage-row {
+        background: rgba(255, 255, 255, 0.03) !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv .stage-row .avatar-wrapper:first-child .avatar-label {
+        background: rgba(255, 255, 255, 0.06) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        color: #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv .stage-row .avatar-wrapper:last-child .avatar-label {
+        background: rgba(251, 191, 36, 0.16) !important;
+        background-image: none !important;
+        border: 1px solid rgba(251, 191, 36, 0.55) !important;
+        color: #fbbf24 !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv #timerDigital {
+        background: rgba(251, 191, 36, 0.1) !important;
+        border-color: #fbbf24 !important;
+        color: #fbbf24 !important;
+        box-shadow: 0 0 10px rgba(251, 191, 36, 0.22) !important;
+      }
+      body.pg-avaliacao-tv #timerDigital.urgente,
+      body.pg-avaliacao-tv #timerDigital.danger,
+      body.pg-avaliacao-tv #timerDigital.critico {
+        background: rgba(239, 68, 68, 0.2) !important;
+        border-color: #f87171 !important;
+        color: #fca5a5 !important;
+        box-shadow: 0 0 12px rgba(239, 68, 68, 0.35) !important;
+      }
+
+      /* 1. Pergunta (estrela da tela): 1 tom acima, borda fina discreta, #qText branco */
+      body.pg-avaliacao-tv #questionCard {
+        background: #1e2736 !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.14) !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+      }
+      body.pg-avaliacao-tv #qTag {
+        background: rgba(255, 255, 255, 0.05) !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: #9aa7b8 !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv #qText {
+        color: #f8fafc !important;
+        font-weight: 700 !important;
+        text-shadow: none !important;
+      }
+
+      /* 2. Alternativas (rebaixadas, superfície discreta, caixa normal, cor forte só no feedback) */
+      body.pg-avaliacao-tv #answersGrid .answer-btn,
+      body.pg-avaliacao-tv #answersGrid .option-btn {
+        background: rgba(255, 255, 255, 0.035) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: #e2e8f0 !important;
+        box-shadow: none !important;
+        text-transform: none !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .answer-btn *,
+      body.pg-avaliacao-tv #answersGrid .option-btn * {
+        text-transform: none !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .answer-btn .ans-text,
+      body.pg-avaliacao-tv #answersGrid .answer-btn span:last-child {
+        color: #e2e8f0 !important;
+        font-weight: 500 !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .ans-letter,
+      body.pg-avaliacao-tv #answersGrid .opt-num,
+      body.pg-avaliacao-tv #answersGrid .btn-badge {
+        background: rgba(255, 255, 255, 0.06) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.16) !important;
+        color: #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      /* Seleção discreta antes de confirmar */
+      body.pg-avaliacao-tv #answersGrid .answer-btn.selecionado {
+        background: rgba(90, 167, 255, 0.16) !important;
+        background-image: none !important;
+        border: 1.5px solid rgba(90, 167, 255, 0.7) !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .answer-btn.selecionado .ans-letter,
+      body.pg-avaliacao-tv #answersGrid .answer-btn.selecionado .opt-num {
+        background: rgba(90, 167, 255, 0.25) !important;
+        border-color: #5aa7ff !important;
+        color: #ffffff !important;
+      }
+      /* Acerto = VERDE forte */
+      body.pg-avaliacao-tv #answersGrid .answer-btn.correta {
+        background: rgba(22, 163, 74, 0.3) !important;
+        background-image: none !important;
+        border: 1.5px solid #43d68a !important;
+        box-shadow: 0 0 18px rgba(67, 214, 138, 0.25) !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .answer-btn.correta .ans-letter,
+      body.pg-avaliacao-tv #answersGrid .answer-btn.correta .opt-num {
+        background: #43d68a !important;
+        border-color: #43d68a !important;
+        color: #0b1410 !important;
+      }
+      /* Erro = VERMELHO forte */
+      body.pg-avaliacao-tv #answersGrid .answer-btn.errada {
+        background: rgba(220, 38, 38, 0.3) !important;
+        background-image: none !important;
+        border: 1.5px solid #f87171 !important;
+        box-shadow: 0 0 18px rgba(248, 113, 113, 0.25) !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .answer-btn.errada .ans-letter,
+      body.pg-avaliacao-tv #answersGrid .answer-btn.errada .opt-num {
+        background: #f87171 !important;
+        border-color: #f87171 !important;
+        color: #1f0909 !important;
+      }
+
+      /* 4. Ajudas e Prêmios neutros (sem saturação) */
+      body.pg-avaliacao-tv .lifelines-group .btn-help {
+        background: rgba(255, 255, 255, 0.04) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        color: #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv .lifelines-group .btn-help:disabled,
+      body.pg-avaliacao-tv .lifelines-group .btn-help.usada {
+        opacity: 0.3 !important;
+        filter: grayscale(1) !important;
+      }
+      body.pg-avaliacao-tv .prize-pills-row .prize-pill {
+        background: rgba(255, 255, 255, 0.035) !important;
+        background-image: none !important;
+        border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        box-shadow: none !important;
+      }
+      body.pg-avaliacao-tv .prize-pills-row .prize-title {
+        color: #9aa7b8 !important;
+      }
+      body.pg-avaliacao-tv .prize-pills-row .prize-val {
+        color: #eef2f7 !important;
+        font-weight: 800 !important;
+      }
     }
 
     /* Parte 7.1 — Crescimento moderado SOMENTE em telas mobile altas (>= 790px); 360x740 intocado */
