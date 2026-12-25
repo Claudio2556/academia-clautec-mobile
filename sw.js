@@ -1,7 +1,7 @@
 /* ==========================================================================
    ACADEMIA CLAUTEC MOBILE — SERVICE WORKER (PWA OFFLINE)
    ========================================================================== */
-const CACHE_NAME = 'clautec-mobile-v11';
+const CACHE_NAME = 'clautec-mobile-v12';
 
 const CORE_ASSETS = [
   './',
@@ -10,10 +10,10 @@ const CORE_ASSETS = [
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './mobile-core.css',
-  './mobile-core.js',
-  './hub-abertura.css',
-  './hub-abertura.js',
+  './mobile-core.css?v=10',
+  './mobile-core.js?v=10',
+  './hub-abertura.css?v=5',
+  './hub-abertura.js?v=5',
   './ui-improvements.css',
   './aulas-base.css',
   './demanda-planta.css',
@@ -23,6 +23,16 @@ const CORE_ASSETS = [
   './menu-curso.html',
   './menu-aulas.html',
   './menu-lavadora.html',
+  './aula-1.html',
+  './aula-2.html',
+  './aula-3.html',
+  './aula-4.html',
+  './aula-5.html',
+  './aula-6.html',
+  './aula-7.html',
+  './aula-8.html',
+  './aula-9.html',
+  './aula-10.html',
   './avaliacao-tv.html',
   './banco_questoes_tv.js',
   './banco_eletrica.js',
@@ -38,6 +48,16 @@ const CORE_ASSETS = [
   './render_nao_lava.js',
   './cursos/eletrica/menu.html',
   './cursos/eletrica/menu-aulas.html',
+  './cursos/eletrica/aula-1.html',
+  './cursos/eletrica/aula-2.html',
+  './cursos/eletrica/aula-3.html',
+  './cursos/eletrica/aula-4.html',
+  './cursos/eletrica/aula-5.html',
+  './cursos/eletrica/aula-6.html',
+  './cursos/eletrica/aula-7.html',
+  './cursos/eletrica/aula-8.html',
+  './cursos/eletrica/aula-9.html',
+  './cursos/eletrica/aula-10.html',
   './cursos/eletrica/banco_questoes_eletrica.js',
   './cursos/microondas/menu.html',
   './cursos/ar-condicionado/menu.html'
