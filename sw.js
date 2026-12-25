@@ -1,7 +1,7 @@
 /* ==========================================================================
    ACADEMIA CLAUTEC MOBILE — SERVICE WORKER (PWA OFFLINE)
    ========================================================================== */
-const CACHE_NAME = 'clautec-mobile-v14';
+const CACHE_NAME = 'clautec-mobile-v15';
 
 const CORE_ASSETS = [
   './',
@@ -40,6 +40,36 @@ const CORE_ASSETS = [
   './simulador-precificacao.html',
   './maquina-lavar.html',
   './bancada-eletrica.html',
+  './bancada-motor.js',
+  './bancada-lavadora.js',
+  './bancada-recursos-avancados.js',
+  './bancada-ui.js',
+  './demanda-nbr5410.js',
+  './planta-demanda.js',
+  './prancha-qdc-pro.js',
+  './padrao-enel-ce-modulos.js',
+  './atuador-consul-modulo.js',
+  './capacitor-12uf-modulo.js',
+  './microswitch-tampa-cwh11-modulo.js',
+  './placa-bwl11-cp3621500-modulo.js',
+  './placa-cp3631575-modulo.js',
+  './placa-cwh11-cp3611548-modulo.js',
+  './placa-cwh12-cp3611543-modulo.js',
+  './placa-interface-bwl11-modulo.js',
+  './placa-interface-lac13-modulo.js',
+  './pressostato-cwh12-modulo.js',
+  './trava-da072-modulo.js',
+  './qdc-studio-estudo/index.html',
+  './qdc-studio-estudo/styles.css',
+  './qdc-studio-estudo/js/model-casa-basica.js',
+  './qdc-studio-estudo/js/simulation-engine.js',
+  './qdc-studio-estudo/js/prancha-qdc-pro.js',
+  './qdc-studio-estudo/js/demanda-nbr5410.js',
+  './qdc-studio-estudo/js/demanda-workspace.js',
+  './qdc-studio-estudo/js/instruments.js',
+  './qdc-studio-estudo/js/canvas-renderer.js',
+  './qdc-studio-estudo/js/ui-panels.js',
+  './qdc-studio-estudo/js/app.js',
   './defeito-nao-liga.html',
   './defeito-nao-enche.html',
   './defeito-nao-lava.html',
@@ -104,13 +134,15 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(event.request).then((c) => c || caches.match('./index.html')))
+        .catch(() =>
+          caches.match(event.request, { ignoreSearch: true }).then((c) => c || caches.match('./index.html'))
+        )
     );
     return;
   }
 
   event.respondWith(
-    caches.match(event.request).then((cached) => {
+    caches.match(event.request, { ignoreSearch: true }).then((cached) => {
       const fetchPromise = fetch(event.request)
         .then((res) => {
           if (res && res.ok) {
