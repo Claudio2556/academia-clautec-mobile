@@ -196,6 +196,14 @@
     var btnVoltar = document.getElementById('btn-voltar-menu');
     if (btnVoltar) btnVoltar.textContent = '‹ Aulas';
 
+    // Encurtar botões do modal de card expandido para caberem elegantes em 1 linha
+    var btnFecharCard = document.getElementById('btn-fechar-card');
+    if (btnFecharCard) btnFecharCard.textContent = '✖ Fechar';
+    var btnExpPrev = document.getElementById('btn-exp-prev');
+    if (btnExpPrev) btnExpPrev.textContent = '◀ Anterior';
+    var btnExpNext = document.getElementById('btn-exp-next');
+    if (btnExpNext) btnExpNext.textContent = 'Próximo ▶';
+
     var btnMenu = document.createElement('button');
     btnMenu.id = 'btn-mobile-menu-aula';
     btnMenu.type = 'button';

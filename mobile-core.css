@@ -1531,6 +1531,113 @@ body:has(.app-screen) > .top-controls {
 }
 
 /* ==========================================================================
+   MODAL DE CARD EXPANDIDO NAS AULAS (RETRATO & PAISAGEM LIMPOS)
+   ========================================================================== */
+#modal-card-expandido {
+  padding: 14px !important;
+  background: rgba(5, 8, 13, 0.78) !important;
+  backdrop-filter: blur(8px) !important;
+}
+
+#modal-card-expandido .card-expandido-container {
+  width: min(560px, 94vw) !important;
+  max-width: 94vw !important;
+  height: auto !important;
+  max-height: 86dvh !important;
+  background: #1d2532 !important;
+  background-image: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65) !important;
+  padding: 16px !important;
+  gap: 14px !important;
+}
+
+#modal-card-expandido .card-expandido-header {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 10px !important;
+  padding: 0 0 12px 0 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09) !important;
+}
+
+#modal-card-expandido .card-expandido-tag {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.08em !important;
+  color: #9aa7b8 !important;
+  white-space: nowrap !important;
+}
+
+#modal-card-expandido .btn-fechar-card {
+  padding: 8px 14px !important;
+  min-height: 36px !important;
+  height: auto !important;
+  border-radius: 12px !important;
+  font-size: 13px !important;
+  font-weight: 750 !important;
+  white-space: nowrap !important;
+  background: rgba(255, 138, 122, 0.14) !important;
+  border: 1px solid rgba(255, 138, 122, 0.4) !important;
+  color: #ff8a7a !important;
+  box-shadow: none !important;
+  flex-shrink: 0 !important;
+}
+
+#modal-card-expandido .card-expandido-body {
+  padding: 8px 4px !important;
+  overflow-y: auto !important;
+}
+
+#modal-card-expandido .card-expandido-footer {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 12px 0 0 0 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.09) !important;
+  gap: 0 !important;
+}
+
+/* Ocultar dica de controle remoto TV dentro do modal */
+#modal-card-expandido .card-expandido-footer > div:first-child {
+  display: none !important;
+}
+
+/* Botões Anterior / Próximo finos, elegantes e em 1 linha */
+#modal-card-expandido .card-expandido-footer > div:last-child {
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+
+#modal-card-expandido .btn-card-nav {
+  width: 100% !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 12px !important;
+  border-radius: 12px !important;
+  font-size: 13.5px !important;
+  font-weight: 750 !important;
+  white-space: nowrap !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #eef2f7 !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+
+#modal-card-expandido .btn-card-nav.primary {
+  background: rgba(90, 167, 255, 0.2) !important;
+  border-color: rgba(90, 167, 255, 0.55) !important;
+  color: #ffffff !important;
+}
+
+/* ==========================================================================
    BANCADA VIRTUAL ELÉTRICA — OVERLAYS COMPACTOS & VOLTAR SEMPRE VISÍVEL
    ========================================================================== */
 body.pg-bancada-eletrica #overlay {
