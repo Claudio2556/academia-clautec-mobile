@@ -3174,12 +3174,12 @@
         min-height: 0 !important;
       }
       body.pg-avaliacao-tv #tvApp > #answersGrid {
-        flex: 0 1 auto !important;
+        flex: 1 1 0% !important;
         min-height: 0 !important;
       }
       body.pg-avaliacao-tv #tvApp > footer.bottom-bar {
         flex: 0 0 auto !important;
-        margin-top: auto !important;
+        margin-top: 0 !important;
       }
 
       /* 1. Topo (~38-42px): ocultar brand-badge e título repetido; manter 5 controles */
@@ -3296,20 +3296,22 @@
         line-height: 1.28 !important;
       }
 
-      /* 4. Alternativas: bloco contínuo logo abaixo da pergunta, sem buraco */
+      /* 4. Alternativas: ocupam toda a altura restante dividindo o espaço igualmente, sem buracos */
       body.pg-avaliacao-tv #answersGrid {
         display: flex !important;
         flex-direction: column !important;
-        justify-content: flex-start !important;
-        gap: 6px !important;
+        justify-content: stretch !important;
+        gap: 8px !important;
         margin: 0 !important;
         overflow: hidden !important;
       }
       body.pg-avaliacao-tv #answersGrid .answer-btn,
       body.pg-avaliacao-tv #answersGrid .option-btn {
-        flex: 0 1 auto !important;
+        flex: 1 1 auto !important;
         min-height: 48px !important;
         height: auto !important;
+        display: flex !important;
+        align-items: center !important;
         padding: 7px 10px !important;
         font-size: 13px !important;
         line-height: 1.22 !important;
@@ -3326,12 +3328,12 @@
         font-size: 12.5px !important;
       }
 
-      /* 5. Ajudas (1 linha repeat 5) e Prêmios (1 linha repeat 3) ancorados no fim via margin-top: auto */
+      /* 5. Ajudas (1 linha repeat 5) e Prêmios (1 linha repeat 3) colados logo abaixo da grade */
       body.pg-avaliacao-tv footer.bottom-bar {
         display: flex !important;
         flex-direction: column !important;
         gap: 6px !important;
-        margin: auto 0 0 0 !important;
+        margin: 0 !important;
         padding: 0 !important;
         height: auto !important;
       }
