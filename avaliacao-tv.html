@@ -3145,27 +3145,38 @@
   <style id="quiz-mobile-compact">
     /* Parte 7 — Quiz Compacto no Mobile (restrito a <= 760px; TV/desktop intocado) */
     @media (max-width: 760px) {
+      html:has(body.pg-avaliacao-tv),
       body.pg-avaliacao-tv {
         height: 100dvh !important;
         max-height: 100dvh !important;
         overflow: hidden !important;
+        margin: 0 !important;
+        padding: 0 !important;
       }
       body.pg-avaliacao-tv #tvApp {
         padding: calc(4px + env(safe-area-inset-top, 0px)) 10px calc(6px + env(safe-area-inset-bottom, 0px)) !important;
-        gap: 5px !important;
+        gap: 4px !important;
         height: 100dvh !important;
-        min-height: 100dvh !important;
-        overflow-y: auto !important;
+        max-height: 100dvh !important;
+        min-height: 0 !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
         justify-content: space-between !important;
         display: flex !important;
         flex-direction: column !important;
       }
       body.pg-avaliacao-tv #tvApp > header.top-bar,
       body.pg-avaliacao-tv #tvApp > .stage-row,
-      body.pg-avaliacao-tv #tvApp > #questionCard,
-      body.pg-avaliacao-tv #tvApp > #answersGrid,
       body.pg-avaliacao-tv #tvApp > footer.bottom-bar {
         flex: 0 0 auto !important;
+      }
+      body.pg-avaliacao-tv #tvApp > #questionCard {
+        flex: 0 1 auto !important;
+        min-height: 0 !important;
+      }
+      body.pg-avaliacao-tv #tvApp > #answersGrid {
+        flex: 1 1 auto !important;
+        min-height: 0 !important;
       }
 
       /* 1. Topo (~38-42px): ocultar brand-badge e título repetido; manter 5 controles */
@@ -3282,20 +3293,23 @@
         line-height: 1.28 !important;
       }
 
-      /* 4. Alternativas: 1 coluna, gap 6px, padding 8px 10px, min-height 48px, fonte 13px */
+      /* 4. Alternativas: flex coluna que encolhe sem empurrar o rodapé para fora */
       body.pg-avaliacao-tv #answersGrid {
-        display: grid !important;
-        grid-template-columns: 1fr !important;
-        gap: 6px !important;
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: center !important;
+        gap: 5px !important;
         margin: 0 !important;
+        overflow: hidden !important;
       }
       body.pg-avaliacao-tv #answersGrid .answer-btn,
       body.pg-avaliacao-tv #answersGrid .option-btn {
-        min-height: 48px !important;
+        flex: 0 1 auto !important;
+        min-height: 0 !important;
         height: auto !important;
-        padding: 8px 10px !important;
+        padding: 7px 10px !important;
         font-size: 13px !important;
-        line-height: 1.24 !important;
+        line-height: 1.22 !important;
         border-radius: 12px !important;
         gap: 8px !important;
         transform: none !important;
@@ -3788,6 +3802,34 @@
         background: #16a34a !important;
         border-color: #43d68a !important;
         color: #ffffff !important;
+      }
+    }
+
+    /* Faixa curta (ex.: 360x720 com barra do navegador no Galaxy A16): compactação extra para nunca cortar */
+    @media (max-width: 760px) and (max-height: 750px) {
+      body.pg-avaliacao-tv #questionCard {
+        padding: 6px 9px !important;
+      }
+      body.pg-avaliacao-tv #qText {
+        font-size: 13.5px !important;
+        line-height: 1.22 !important;
+      }
+      body.pg-avaliacao-tv #answersGrid {
+        gap: 4px !important;
+      }
+      body.pg-avaliacao-tv #answersGrid .answer-btn,
+      body.pg-avaliacao-tv #answersGrid .option-btn {
+        padding: 5px 9px !important;
+        font-size: 12.2px !important;
+        line-height: 1.18 !important;
+      }
+      body.pg-avaliacao-tv .lifelines-group .btn-help {
+        height: 38px !important;
+        min-height: 38px !important;
+      }
+      body.pg-avaliacao-tv .prize-pills-row .prize-pill {
+        min-height: 34px !important;
+        padding: 3px 3px !important;
       }
     }
 
