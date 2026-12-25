@@ -56,12 +56,12 @@ font-size:11px;font-weight:650;color:var(--muted);border-radius:14px;min-height:
 
 /* Bottom sheet */
 .veu{position:fixed;inset:0;z-index:40;background:rgba(5,8,13,.62)}
-.folha{position:fixed;left:50%;bottom:0;z-index:41;width:min(680px,100%);max-height:88dvh;overflow:auto;
+.folha{position:fixed;left:50%;bottom:0;z-index:41;width:min(680px,100%);max-height:88dvh;overflow:auto;-webkit-overflow-scrolling:touch;
 transform:translate(-50%,0);background:#1d2532;border:1px solid var(--borda);border-bottom:0;
 border-radius:24px 24px 0 0;padding:8px 16px calc(18px + var(--safe-b));box-shadow:0 -18px 50px rgba(0,0,0,.4);
-transition:transform .24s ease;touch-action:none}
+transition:transform .24s ease}
 .folha[hidden],.veu[hidden]{display:none}.folha.fechando{transform:translate(-50%,105%)}
-.alca{padding:8px 0 10px;display:grid;place-items:center;cursor:grab}.alca span{width:44px;height:5px;border-radius:99px;background:rgba(255,255,255,.28)}
+.alca{padding:8px 0 10px;display:grid;place-items:center;cursor:grab;touch-action:none}.alca span{width:44px;height:5px;border-radius:99px;background:rgba(255,255,255,.28)}
 .folha h2{margin:0;font-size:20px}.folha-sub{margin:4px 0 14px;color:var(--muted);font-size:13px}
 .ferramentas{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .ferramentas a,.ferramentas button{text-align:left;padding:15px;background:var(--superficie);
@@ -105,3 +105,16 @@ color:var(--acento);background:rgba(255,255,255,.045);border:1px solid var(--bor
 /* ===== menu-lavadora.html ===== */
 .vermelho{--acento:#f87171}.rosa{--acento:#fb7185}
 .pagina .card .resumo{font-size:12.5px}
+
+/* ===== Modal de confirmação de saída ===== */
+.modal-sair-veu{position:fixed;inset:0;z-index:60;background:rgba(5,8,13,.72);display:grid;place-items:center;padding:20px;backdrop-filter:blur(4px)}
+.modal-sair-veu[hidden]{display:none}
+.modal-sair{width:min(360px,100%);background:#1d2532;border:1px solid var(--borda);border-radius:20px;padding:22px 20px 18px;
+box-shadow:0 20px 60px rgba(0,0,0,.5);text-align:center}
+.modal-sair h3{margin:0 0 8px;font-size:19px;color:#fff}
+.modal-sair p{margin:0 0 18px;font-size:14px;line-height:1.45;color:var(--muted)}
+.modal-sair-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal-sair-acoes button{padding:13px 14px;border-radius:12px;font-size:14px;font-weight:750;border:1px solid var(--borda)}
+.btn-cancelar-sair{background:var(--superficie2);color:#eef2f7}
+.btn-confirmar-sair{background:rgba(255,138,122,.16);border-color:rgba(255,138,122,.4)!important;color:var(--perigo)}
+.btn-cancelar-sair:active,.btn-confirmar-sair:active{transform:scale(.98)}

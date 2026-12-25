@@ -68,9 +68,10 @@ document.addEventListener('keydown',e=>{
   }
 });
 
-/* Arrastar para baixo pela alça (ou pelo topo da folha) */
+/* Arrastar para baixo pela alça (ou pelo topo da folha quando scrollTop === 0) */
 folha.addEventListener('pointerdown',e=>{
-  if(e.target.closest('a,button')&&!e.target.closest('.alca'))return;
+  const naAlca=!!e.target.closest('.alca');
+  if(!naAlca&&(e.target.closest('a,button')||folha.scrollTop>0))return;
   arrasto={y:e.clientY,dy:0};folha.setPointerCapture?.(e.pointerId);folha.style.transition='none';
 });
 folha.addEventListener('pointermove',e=>{
@@ -131,19 +132,65 @@ document.querySelectorAll('a[href*="simulador-precificacao.html"]').forEach(a=>{
   });
 });
 
-/* Sair: confirmação evita toque acidental; em PWA standalone tenta fechar */
-function sair(){
-  if(!confirm('Sair da Academia Clautec?'))return;
+/* Sair: modal próprio (evita bloqueio de confirm() em WebView) + retorno real aos cursos */
+let modalSairVeu=null;
+function criarModalSair(){
+  if(modalSairVeu)return modalSairVeu;
+  modalSairVeu=document.createElement('div');
+  modalSairVeu.className='modal-sair-veu';
+  modalSairVeu.hidden=true;
+  modalSairVeu.innerHTML=
+    '<div class="modal-sair" role="alertdialog" aria-modal="true" aria-labelledby="modalSairTitulo" aria-describedby="modalSairDesc">'+
+      '<h3 id="modalSairTitulo">Sair da Academia Clautec?</h3>'+
+      '<p id="modalSairDesc">Você pode voltar às aulas quando quiser.</p>'+
+      '<div class="modal-sair-acoes">'+
+        '<button type="button" class="btn-cancelar-sair" id="btnCancelarSair">Cancelar</button>'+
+        '<button type="button" class="btn-confirmar-sair" id="btnConfirmarSair">✖ Sair</button>'+
+      '</div>'+
+    '</div>';
+  document.body.appendChild(modalSairVeu);
+  modalSairVeu.addEventListener('click',e=>{if(e.target===modalSairVeu)fecharModalSair();});
+  modalSairVeu.querySelector('#btnCancelarSair').addEventListener('click',fecharModalSair);
+  modalSairVeu.querySelector('#btnConfirmarSair').addEventListener('click',executarSaida);
+  return modalSairVeu;
+}
+function fecharModalSair(){
+  if(!modalSairVeu||modalSairVeu.hidden)return;
+  modalSairVeu.hidden=true;
+  ultimoFoco?.focus?.();
+}
+function abrirModalSair(){
+  ultimoFoco=document.activeElement;
+  const m=criarModalSair();
+  m.hidden=false;
+  requestAnimationFrame(()=>m.querySelector('#btnCancelarSair')?.focus());
+}
+function executarSaida(){
+  fecharModalSair();
+  if(folha&&!folha.hidden){
+    folha.hidden=true;
+    if(veu)veu.hidden=true;
+    if(btn)btn.setAttribute('aria-expanded','false');
+    if(history.state?.folha)history.replaceState(null,'');
+  }
   if(window.Android && typeof window.Android.sair==='function'){
     window.Android.sair();
     return;
   }
   try{window.close();}catch(e){}
+  const urlInicio=BASE+'index.html';
   setTimeout(()=>{
     document.body.innerHTML=
-      '<main style="min-height:100dvh;display:grid;place-items:center;text-align:center;padding:24px;font-family:system-ui;background:#161c26;color:#eef2f7"><div><div style="font-size:44px;margin-bottom:8px">👋</div><h1 style="font-size:22px;letter-spacing:0;margin:0 0 10px">Até a próxima aula.</h1><p style="color:#9aa7b8;font-size:14px;margin:0 0 20px">Use o botão Voltar (◀) ou Home do celular para fechar o aplicativo.</p><button onclick="location.reload()" style="padding:13px 22px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-weight:700;cursor:pointer">⬅ Voltar aos cursos</button></div></main>';
+      '<main style="min-height:100dvh;display:grid;place-items:center;text-align:center;padding:24px;font-family:system-ui;background:#161c26;color:#eef2f7"><div><div style="font-size:44px;margin-bottom:8px">👋</div><h1 style="font-size:22px;letter-spacing:0;margin:0 0 10px">Até a próxima aula.</h1><p style="color:#9aa7b8;font-size:14px;margin:0 0 20px">Use o botão Voltar (◀) ou Home do celular para fechar o aplicativo.</p><a href="'+urlInicio+'" style="display:inline-block;padding:13px 22px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.08);color:#fff;font-weight:700;text-decoration:none">⬅ Voltar aos cursos</a></div></main>';
   },250);
 }
-$('#btnSair').addEventListener('click',sair);
-$('#btnSairFolha').addEventListener('click',sair);
+document.addEventListener('keydown',e=>{
+  if(modalSairVeu&&!modalSairVeu.hidden&&(['Escape','BrowserBack','GoBack'].includes(e.key)||e.keyCode===10009)){
+    e.preventDefault();fecharModalSair();
+  }
+});
+const btnSair=$('#btnSair');
+const btnSairFolha=$('#btnSairFolha');
+if(btnSair)btnSair.addEventListener('click',abrirModalSair);
+if(btnSairFolha)btnSairFolha.addEventListener('click',abrirModalSair);
 })();
