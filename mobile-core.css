@@ -1,23 +1,31 @@
 /* ==========================================================================
-   ACADEMIA CLAUTEC MOBILE — CAMADA RESPONSIVA & TOUCH (PWA) v2
+   ACADEMIA CLAUTEC MOBILE — DESIGN SYSTEM UNIFICADO (v6)
    Arquivo: mobile-core.css
-   Mantém a identidade visual Clautec adaptada para celulares e tablets.
+   Mesma identidade limpa da tela de abertura (#161c26, cards planos com
+   borda lateral de acento, tipografia system-ui) em todas as telas internas.
    ========================================================================== */
 
 :root {
-  --m-bg: #070919;
-  --m-surface: rgba(15, 23, 42, 0.92);
-  --m-border: rgba(148, 163, 184, 0.25);
-  --m-accent: #38bdf8;
-  --m-green: #34d399;
+  --m-bg: #161c26;
+  --m-surface: rgba(255, 255, 255, 0.035);
+  --m-surface-2: rgba(255, 255, 255, 0.06);
+  --m-panel: #1d2532;
+  --m-border: rgba(255, 255, 255, 0.09);
+  --m-text: #eef2f7;
+  --m-muted: #9aa7b8;
+  --m-accent: #5aa7ff;
+  --m-green: #43d68a;
+  --m-purple: #a78bfa;
+  --m-cyan: #55c7d9;
   --m-gold: #fbbf24;
+  --m-danger: #ff8a7a;
   --m-safe-top: env(safe-area-inset-top, 0px);
   --m-safe-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* 1. Reset touch e scroll fluido */
+/* 1. Reset touch, tipografia e fundo unificados */
 * {
-  -webkit-tap-highlight-color: rgba(56, 189, 248, 0.22);
+  -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   box-sizing: border-box;
 }
@@ -28,7 +36,7 @@
 }
 
 *:focus-visible {
-  outline: 3px solid #38bdf8 !important;
+  outline: 2px solid #eef2f7 !important;
   outline-offset: 2px !important;
 }
 
@@ -40,6 +48,10 @@ html, body {
   overflow-x: hidden !important;
   overflow-y: auto !important;
   -webkit-overflow-scrolling: touch;
+  background: var(--m-bg) !important;
+  background-image: none !important;
+  color: var(--m-text) !important;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important;
 }
 
 img.mobile-img-hidden {
@@ -100,9 +112,13 @@ body.pg-menu-aulas #btn-arquivos {
 
 .btn-calc-top {
   padding: 7px 12px !important;
-  font-size: 13px !important;
+  font-size: 12.5px !important;
   border-radius: 10px !important;
   min-height: 36px !important;
+  background: var(--m-surface-2) !important;
+  border: 1px solid var(--m-border) !important;
+  color: var(--m-text) !important;
+  box-shadow: none !important;
 }
 
 @media (max-width: 640px) {
@@ -326,26 +342,43 @@ body.pg-menu-aulas .container,
 }
 
 .header {
-  margin-bottom: 4px !important;
+  margin-bottom: 6px !important;
   width: 100% !important;
-  max-width: 960px !important;
+  max-width: 680px !important;
+  text-align: left !important;
 }
 
 .badge-top {
-  font-size: 11px !important;
-  padding: 6px 14px !important;
+  display: inline-block !important;
+  font-size: 10px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.09em !important;
+  padding: 5px 10px !important;
   margin-bottom: 8px !important;
+  background: var(--m-surface) !important;
+  border: 1px solid var(--m-border) !important;
+  color: #c8d5e5 !important;
+  border-radius: 999px !important;
+  box-shadow: none !important;
 }
 
 .title {
-  font-size: clamp(23px, 6.5vw, 42px) !important;
-  line-height: 1.15 !important;
+  font-size: clamp(22px, 6vw, 30px) !important;
+  font-weight: 800 !important;
+  line-height: 1.18 !important;
+  letter-spacing: 0.02em !important;
+  background: none !important;
+  -webkit-background-clip: border-box !important;
+  -webkit-text-fill-color: var(--m-text) !important;
+  color: var(--m-text) !important;
+  text-shadow: none !important;
 }
 
 .subtitle {
-  font-size: 14px !important;
-  line-height: 1.4 !important;
-  margin-top: 6px !important;
+  font-size: 13px !important;
+  line-height: 1.45 !important;
+  margin-top: 4px !important;
+  color: var(--m-muted) !important;
 }
 
 body .menu-grid,
@@ -356,7 +389,7 @@ body .grid-aulas {
   grid-template-columns: 1fr !important;
   gap: 12px !important;
   width: 100% !important;
-  max-width: 960px !important;
+  max-width: 680px !important;
   max-height: none !important;
   flex: none !important;
   overflow: visible !important;
@@ -368,48 +401,99 @@ body .grid-aulas {
   body .aulas-grid,
   body .grid-aulas {
     grid-template-columns: repeat(2, 1fr) !important;
+    max-width: 860px !important;
   }
 }
 
-/* Cards de menu-curso.html: empilhar ícone + título + descrição de forma limpa */
-body.pg-menu-curso .menu-grid .card-btn {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: flex-start !important;
-  justify-content: center !important;
-  text-align: left !important;
-  gap: 8px !important;
-  padding: 18px 16px !important;
-  border-radius: 18px !important;
-  width: 100% !important;
-}
-
-body.pg-menu-curso .menu-grid .btn-icon {
-  font-size: 36px !important;
-}
-
-body.pg-menu-curso .menu-grid .btn-title {
-  font-size: 19px !important;
-  text-align: left !important;
-}
-
-body.pg-menu-curso .menu-grid .btn-desc {
-  font-size: 13.5px !important;
-  text-align: left !important;
-  line-height: 1.4 !important;
-  max-width: none !important;
-}
-
-/* Cards de menu-eletrica e menu-lavadora */
+/* Cartões planos unificados (mesma linguagem da abertura) */
+body.pg-menu-curso .menu-grid .card-btn,
+body.pg-menu-curso .container > div[style*="display: flex"] .card-btn,
+body.pg-eletrica-menu .card-btn,
+body.pg-menu-lavadora .card-btn,
 .card-btn,
 body.pg-menu-aulas .aula-card,
 .aula-card {
   width: 100% !important;
-  padding: 16px 14px !important;
-  border-radius: 16px !important;
+  background: var(--m-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--m-border) !important;
+  border-left: 3px solid var(--m-accent) !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
+  padding: 15px 16px !important;
   min-height: 76px !important;
   height: auto !important;
   overflow: visible !important;
+  transition: background 0.15s ease, transform 0.15s ease !important;
+}
+
+.card-btn:active,
+.aula-card:active {
+  background: var(--m-surface-2) !important;
+  transform: scale(0.99) !important;
+}
+
+/* Cores de acento laterais coerentes com a abertura */
+.card-btn.aulas,
+#btn-5 {
+  border-left-color: var(--m-green) !important;
+}
+.card-btn.simulador,
+.card-btn.multimetro,
+#btn-6 {
+  border-left-color: var(--m-accent) !important;
+}
+.card-btn.bancada {
+  border-left-color: var(--m-cyan) !important;
+}
+.card-btn.quiz {
+  border-left-color: var(--m-gold) !important;
+}
+.card-btn.precificacao {
+  border-left-color: var(--m-purple) !important;
+}
+
+/* Cards de menu-curso.html: ícone em caixa limpa + título e descrição à direita */
+body.pg-menu-curso .menu-grid .card-btn {
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  text-align: left !important;
+  gap: 8px 14px !important;
+}
+
+body.pg-menu-curso .menu-grid .btn-icon,
+body.pg-eletrica-menu .btn-icon,
+body.pg-menu-lavadora .btn-icon {
+  width: 50px !important;
+  height: 50px !important;
+  flex: 0 0 50px !important;
+  display: grid !important;
+  place-items: center !important;
+  font-size: 26px !important;
+  background: rgba(255, 255, 255, 0.045) !important;
+  border: 1px solid var(--m-border) !important;
+  border-radius: 14px !important;
+  filter: none !important;
+}
+
+body.pg-menu-curso .menu-grid .btn-title {
+  font-size: 18px !important;
+  font-weight: 800 !important;
+  color: var(--m-text) !important;
+  text-align: left !important;
+  flex: 1 1 calc(100% - 70px) !important;
+}
+
+body.pg-menu-curso .menu-grid .btn-desc {
+  font-size: 13px !important;
+  color: var(--m-muted) !important;
+  text-align: left !important;
+  line-height: 1.45 !important;
+  max-width: none !important;
+  width: 100% !important;
 }
 
 body.pg-menu-aulas .aula-card {
@@ -418,6 +502,7 @@ body.pg-menu-aulas .aula-card {
   align-items: flex-start !important;
   text-align: left !important;
   gap: 6px !important;
+  border-left-color: var(--m-green) !important;
 }
 
 body.pg-menu-aulas .aula-card * {
@@ -429,13 +514,16 @@ body.pg-menu-aulas .aula-card * {
 body.pg-menu-aulas .aula-title,
 body.pg-menu-aulas .card-title {
   font-size: 16px !important;
+  font-weight: 800 !important;
+  color: var(--m-text) !important;
   line-height: 1.3 !important;
 }
 
 body.pg-menu-aulas .aula-desc,
 body.pg-menu-aulas .card-desc {
   font-size: 13px !important;
-  line-height: 1.35 !important;
+  color: var(--m-muted) !important;
+  line-height: 1.4 !important;
 }
 
 body.pg-eletrica-menu .card-btn {
@@ -445,46 +533,45 @@ body.pg-eletrica-menu .card-btn {
   gap: 14px !important;
 }
 
-.btn-icon {
-  font-size: 36px !important;
-  flex-shrink: 0 !important;
-}
-
 .btn-title {
   font-size: 17px !important;
+  font-weight: 800 !important;
+  color: var(--m-text) !important;
   text-align: left !important;
 }
 
 .btn-desc {
   font-size: 13px !important;
+  color: var(--m-muted) !important;
   text-align: left !important;
-  line-height: 1.35 !important;
+  line-height: 1.4 !important;
 }
 
 /* Linha secundária de botões em menu-curso.html */
 body.pg-menu-curso .container > div[style*="display: flex"] {
   flex-direction: column !important;
-  gap: 10px !important;
+  gap: 12px !important;
   margin-top: 0 !important;
-  max-width: 960px !important;
+  max-width: 680px !important;
 }
 
 body.pg-menu-curso .container > div[style*="display: flex"] .card-btn {
-  padding: 14px 16px !important;
+  padding: 15px 16px !important;
   flex-direction: row !important;
+  gap: 14px !important;
 }
 
 body.pg-menu-curso .container > div[style*="display: flex"] div[style*="white-space: nowrap"] {
   white-space: normal !important;
-  font-size: 14.5px !important;
+  font-size: 15px !important;
 }
 
 /* Rodapés dos menus */
 .footer-bar,
 .footer-hints {
   width: 100% !important;
-  max-width: 960px !important;
-  margin-top: 6px !important;
+  max-width: 680px !important;
+  margin-top: 8px !important;
   flex-wrap: wrap !important;
   justify-content: center !important;
   gap: 10px !important;
@@ -502,15 +589,23 @@ body.pg-menu-curso .container > div[style*="display: flex"] div[style*="white-sp
 #btn-hub,
 .btn-voltar,
 .btn-back {
-  min-height: 44px !important;
-  padding: 10px 16px !important;
+  min-height: 46px !important;
+  padding: 11px 18px !important;
   font-size: 14px !important;
-  border-radius: 12px !important;
+  font-weight: 700 !important;
+  border-radius: 14px !important;
+  background: var(--m-surface-2) !important;
+  background-image: none !important;
+  border: 1px solid var(--m-border) !important;
+  color: var(--m-text) !important;
+  box-shadow: none !important;
 }
 
 /* Cursos em breve (micro-ondas, ar-condicionado) */
 body.pg-curso-breve .breve-container {
   width: 100% !important;
+  max-width: 680px !important;
+  margin: 0 auto !important;
   height: auto !important;
   min-height: 100dvh !important;
   padding: calc(36px + var(--m-safe-top)) 18px calc(32px + var(--m-safe-bottom)) !important;
@@ -518,12 +613,26 @@ body.pg-curso-breve .breve-container {
 }
 
 body.pg-curso-breve .breve-title {
-  font-size: clamp(24px, 7vw, 40px) !important;
+  font-size: clamp(22px, 6.5vw, 34px) !important;
+  color: var(--m-text) !important;
+  background: none !important;
+  -webkit-text-fill-color: var(--m-text) !important;
+  text-shadow: none !important;
 }
 
 body.pg-curso-breve .breve-desc {
-  font-size: 15px !important;
+  font-size: 14px !important;
+  color: var(--m-muted) !important;
   line-height: 1.5 !important;
+}
+
+body.pg-curso-breve .breve-chips span {
+  background: var(--m-surface) !important;
+  border: 1px solid var(--m-border) !important;
+  color: var(--m-text) !important;
+  border-radius: 999px !important;
+  padding: 6px 12px !important;
+  font-size: 12.5px !important;
 }
 
 body.pg-curso-breve .breve-actions {
@@ -536,7 +645,12 @@ body.pg-curso-breve .breve-actions {
 body.pg-curso-breve .breve-actions button {
   width: 100% !important;
   min-height: 48px !important;
-  font-size: 15px !important;
+  font-size: 14.5px !important;
+  border-radius: 14px !important;
+  background: var(--m-surface-2) !important;
+  border: 1px solid var(--m-border) !important;
+  color: var(--m-text) !important;
+  box-shadow: none !important;
 }
 
 /* ==========================================================================
@@ -556,9 +670,12 @@ body.pg-curso-breve .breve-actions button {
   flex-direction: column !important;
   align-items: stretch !important;
   max-height: none !important;
-  padding: 12px !important;
+  padding: 14px !important;
   gap: 10px !important;
-  border-radius: 16px !important;
+  border-radius: 18px !important;
+  background: var(--m-surface) !important;
+  border: 1px solid var(--m-border) !important;
+  box-shadow: none !important;
 }
 
 .top-left {
@@ -569,20 +686,27 @@ body.pg-curso-breve .breve-actions button {
 }
 
 .badge-aula {
-  font-size: 11px !important;
+  font-size: 10.5px !important;
   padding: 4px 10px !important;
+  background: rgba(67, 214, 138, 0.12) !important;
+  border: 1px solid rgba(67, 214, 138, 0.35) !important;
+  color: var(--m-green) !important;
+  box-shadow: none !important;
 }
 
 .aula-title-main {
   font-size: 17px !important;
+  font-weight: 800 !important;
+  color: var(--m-text) !important;
   line-height: 1.25 !important;
   -webkit-line-clamp: 3 !important;
 }
 
 .aula-sub-main {
   font-size: 12px !important;
+  color: var(--m-muted) !important;
   white-space: normal !important;
-  line-height: 1.3 !important;
+  line-height: 1.35 !important;
 }
 
 .period-tabs {
@@ -600,6 +724,23 @@ body.pg-curso-breve .breve-actions button {
   font-size: 12.5px !important;
   text-align: center !important;
   white-space: normal !important;
+  border-radius: 12px !important;
+  background: var(--m-surface-2) !important;
+  border: 1px solid var(--m-border) !important;
+  color: var(--m-muted) !important;
+  box-shadow: none !important;
+}
+
+.period-tabs .tab-btn.active {
+  background: rgba(90, 167, 255, 0.16) !important;
+  border-color: rgba(90, 167, 255, 0.5) !important;
+  color: #fff !important;
+}
+
+.period-tabs .btn-quiz-top {
+  background: rgba(251, 191, 36, 0.12) !important;
+  border-color: rgba(251, 191, 36, 0.4) !important;
+  color: var(--m-gold) !important;
 }
 
 .content-area {
@@ -623,8 +764,10 @@ body.pg-curso-breve .breve-actions button {
   overflow-x: auto !important;
   overflow-y: hidden !important;
   gap: 8px !important;
-  padding: 10px !important;
+  padding: 8px !important;
   border-radius: 14px !important;
+  background: var(--m-surface) !important;
+  border: 1px solid var(--m-border) !important;
   -webkit-overflow-scrolling: touch;
   scroll-snap-type: x proximity;
 }
@@ -639,8 +782,16 @@ body.pg-curso-breve .breve-actions button {
   max-width: 215px !important;
   padding: 10px 12px !important;
   border-radius: 12px !important;
+  background: var(--m-surface-2) !important;
+  border: 1px solid var(--m-border) !important;
   scroll-snap-align: start;
   font-size: 13px !important;
+  box-shadow: none !important;
+}
+
+.topics-sidebar .topic-item.active {
+  background: rgba(90, 167, 255, 0.16) !important;
+  border-color: rgba(90, 167, 255, 0.55) !important;
 }
 
 .main-slide {
@@ -649,6 +800,9 @@ body.pg-curso-breve .breve-actions button {
   overflow: visible !important;
   padding: 16px 14px !important;
   border-radius: 18px !important;
+  background: var(--m-surface) !important;
+  border: 1px solid var(--m-border) !important;
+  box-shadow: none !important;
   gap: 14px !important;
 }
 
@@ -697,7 +851,11 @@ body.pg-curso-breve .breve-actions button {
 .info-card,
 .topic-card {
   padding: 15px !important;
-  border-radius: 14px !important;
+  border-radius: 16px !important;
+  background: var(--m-panel) !important;
+  border: 1px solid var(--m-border) !important;
+  border-left: 3px solid var(--m-accent) !important;
+  box-shadow: none !important;
   min-height: auto !important;
   height: auto !important;
   overflow: visible !important;
@@ -706,6 +864,7 @@ body.pg-curso-breve .breve-actions button {
 .slide-card h3,
 .slide-card .card-title {
   font-size: 16px !important;
+  color: var(--m-text) !important;
   line-height: 1.3 !important;
   margin-bottom: 6px !important;
 }
@@ -713,28 +872,33 @@ body.pg-curso-breve .breve-actions button {
 .slide-card p,
 .slide-card .card-text,
 .slide-card li {
-  font-size: 14.5px !important;
+  font-size: 14px !important;
+  color: #cbd5e1 !important;
   line-height: 1.5 !important;
 }
 
 .instructor-tip-box {
   width: 100% !important;
   padding: 14px !important;
-  border-radius: 14px !important;
+  border-radius: 16px !important;
+  background: rgba(251, 191, 36, 0.07) !important;
+  border: 1px solid rgba(251, 191, 36, 0.28) !important;
+  border-left: 3px solid var(--m-gold) !important;
+  box-shadow: none !important;
   margin-top: 6px !important;
   text-align: left !important;
 }
 
-/* Barra inferior fixa nas aulas — cabe 100% em 390px sem cortar */
+/* Barra inferior fixa nas aulas — mesmo visual da barra inferior da abertura */
 footer.bottom-nav {
   position: fixed !important;
   left: 0 !important;
   right: 0 !important;
   bottom: 0 !important;
   z-index: 800 !important;
-  background: rgba(7, 9, 25, 0.96) !important;
+  background: rgba(20, 26, 36, 0.97) !important;
   backdrop-filter: blur(12px) !important;
-  border-top: 1px solid rgba(56, 189, 248, 0.3) !important;
+  border-top: 1px solid var(--m-border) !important;
   border-radius: 0 !important;
   padding: 8px 8px calc(8px + var(--m-safe-bottom)) !important;
   height: auto !important;
@@ -758,12 +922,23 @@ footer.bottom-nav .progress-track {
 }
 
 footer.bottom-nav .nav-btn {
-  min-height: 40px !important;
-  padding: 6px 9px !important;
-  font-size: 12px !important;
-  border-radius: 10px !important;
+  min-height: 42px !important;
+  padding: 6px 10px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  border-radius: 12px !important;
+  background: var(--m-surface-2) !important;
+  border: 1px solid var(--m-border) !important;
+  color: var(--m-text) !important;
+  box-shadow: none !important;
   white-space: nowrap !important;
   flex-shrink: 1 !important;
+}
+
+footer.bottom-nav .nav-btn.primary {
+  background: rgba(90, 167, 255, 0.2) !important;
+  border-color: rgba(90, 167, 255, 0.55) !important;
+  color: #fff !important;
 }
 
 /* ==========================================================================
@@ -1043,7 +1218,22 @@ body.pg-simulador-precificacao .panel,
   overflow: visible !important;
   padding: 14px 12px !important;
   gap: 10px !important;
+  background: var(--m-surface) !important;
+  border: 1px solid var(--m-border) !important;
+  border-radius: 18px !important;
+  box-shadow: none !important;
 }
+
+body.pg-simulador-precificacao .control-row,
+body.pg-simulador-precificacao .kpi-card {
+  background: var(--m-panel) !important;
+  border: 1px solid var(--m-border) !important;
+  border-radius: 14px !important;
+}
+
+body.pg-simulador-precificacao .kpi-card.seu { border-left: 3px solid var(--m-accent) !important; }
+body.pg-simulador-precificacao .kpi-card.empresa { border-left: 3px solid var(--m-green) !important; }
+body.pg-simulador-precificacao .kpi-card.alerta { border-left: 3px solid var(--m-danger) !important; }
 
 .panel-title {
   white-space: normal !important;
@@ -1177,7 +1367,8 @@ body.pg-bancada-eletrica #overlay {
   justify-content: flex-start !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
-  padding: calc(14px + var(--m-safe-top)) 12px calc(78px + var(--m-safe-bottom)) !important;
+  background: rgba(22, 28, 38, 0.98) !important;
+  padding: calc(14px + var(--m-safe-top)) 14px calc(78px + var(--m-safe-bottom)) !important;
   -webkit-overflow-scrolling: touch;
 }
 
@@ -1225,12 +1416,20 @@ body.pg-bancada-eletrica #overlay .card {
   align-items: center !important;
   justify-content: flex-start !important;
   text-align: left !important;
-  padding: 12px 14px !important;
+  padding: 14px 16px !important;
   gap: 12px !important;
-  border-radius: 14px !important;
-  border-width: 2px !important;
-  min-height: 54px !important;
+  border-radius: 16px !important;
+  background: var(--m-surface) !important;
+  background-image: none !important;
+  border: 1px solid var(--m-border) !important;
+  border-left: 3px solid var(--m-accent) !important;
+  box-shadow: none !important;
+  min-height: 58px !important;
 }
+
+body.pg-bancada-eletrica #overlay .card.montar { border-left-color: var(--m-gold) !important; }
+body.pg-bancada-eletrica #overlay .card.montado { border-left-color: var(--m-green) !important; }
+body.pg-bancada-eletrica #overlay .card.livre { border-left-color: var(--m-purple) !important; }
 
 body.pg-bancada-eletrica #overlay .card .ico {
   font-size: 26px !important;
@@ -1270,9 +1469,9 @@ body.pg-bancada-eletrica #overlay .cards.c1 {
   max-width: 100% !important;
   width: 100% !important;
   padding: 10px 14px calc(10px + var(--m-safe-bottom)) !important;
-  background: rgba(3, 6, 23, 0.96) !important;
-  backdrop-filter: blur(10px) !important;
-  border-top: 1px solid rgba(56, 189, 248, 0.35) !important;
+  background: rgba(20, 26, 36, 0.97) !important;
+  backdrop-filter: blur(12px) !important;
+  border-top: 1px solid var(--m-border) !important;
   z-index: 70 !important;
 }
 
@@ -1280,8 +1479,9 @@ body.pg-bancada-eletrica #overlay .cards.c1 .card {
   justify-content: center !important;
   padding: 11px 16px !important;
   min-height: 46px !important;
-  background: #1e293b !important;
-  border-color: #64748b !important;
+  background: var(--m-surface-2) !important;
+  border: 1px solid var(--m-border) !important;
+  border-left: 1px solid var(--m-border) !important;
   max-width: 480px !important;
   margin: 0 auto !important;
   width: 100% !important;
