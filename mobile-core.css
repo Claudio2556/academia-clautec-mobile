@@ -1766,3 +1766,156 @@ body.pg-bancada-eletrica #overlay .cards.c1 .card {
   margin: 0 auto !important;
   width: 100% !important;
 }
+
+/* ==========================================================================
+   MODO DESKTOP / PC (somente telas >= 1024px com mouse — não afeta celular)
+   Evita ampliação exagerada e esticamento/borrão de canvas e imagens no PC.
+   ========================================================================== */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  /* 1. Aulas: largura confortável centralizada e barra inferior alinhada */
+  .app-screen {
+    max-width: 1080px !important;
+    margin: 0 auto !important;
+    padding: 18px 24px 86px !important;
+  }
+
+  .app-screen footer.bottom-nav {
+    max-width: 1080px !important;
+    left: 50% !important;
+    right: auto !important;
+    transform: translateX(-50%) !important;
+    border-radius: 16px 16px 0 0 !important;
+    border-left: 1px solid var(--m-border) !important;
+    border-right: 1px solid var(--m-border) !important;
+  }
+
+  /* 2. Modal de card expandido: fontes proporcionais ao PC (sem explosão por vw) */
+  #modal-card-expandido .card-expandido-container {
+    width: min(620px, 88vw) !important;
+    padding: 20px 24px !important;
+  }
+
+  #modal-card-expandido .card-exp-icon {
+    font-size: 46px !important;
+    line-height: 1.1 !important;
+  }
+
+  #modal-card-expandido .card-exp-title {
+    font-size: 24px !important;
+    line-height: 1.25 !important;
+  }
+
+  #modal-card-expandido .card-exp-text {
+    font-size: 16.5px !important;
+    line-height: 1.55 !important;
+    max-width: 540px !important;
+  }
+
+  /* 3. Imagens em aulas e modais: nunca esticar além da nitidez confortável */
+  #modal-card-expandido img,
+  .slide-card img,
+  .modal-img-wrap img,
+  .card-img-wrap img {
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: 46vh !important;
+    object-fit: contain !important;
+  }
+
+  /* 4. Simuladores da Lavadora & Defeitos (canvas 760x480 nítido, sem borrão/corte) */
+  .container:has(#washerCanvas) {
+    max-width: 1120px !important;
+    margin: 0 auto !important;
+    height: 100dvh !important;
+    max-height: 100dvh !important;
+    min-height: 0 !important;
+    padding: 12px 20px !important;
+    gap: 10px !important;
+    justify-content: space-between !important;
+    overflow: hidden !important;
+  }
+
+  .container:has(#washerCanvas) .header {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin-bottom: 0 !important;
+    padding: 4px 0 8px !important;
+    gap: 12px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .container:has(#washerCanvas) .header span {
+    font-size: 14px !important;
+    padding: 6px 12px !important;
+    white-space: nowrap !important;
+  }
+
+  .container:has(#washerCanvas) .main-fullscreen {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+  }
+
+  .container:has(#washerCanvas) .canvas-box {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+    padding: 10px !important;
+  }
+
+  .container:has(#washerCanvas) canvas#washerCanvas {
+    width: auto !important;
+    height: auto !important;
+    max-width: min(100%, 860px) !important;
+    max-height: min(100%, 543px) !important;
+    aspect-ratio: 760 / 480 !important;
+    margin: 0 auto !important;
+  }
+
+  .container:has(#washerCanvas) .footer-bar {
+    max-width: 100% !important;
+    width: 100% !important;
+    margin-top: 0 !important;
+    padding-top: 4px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .container:has(#washerCanvas) .controls-row {
+    justify-content: center !important;
+    flex-wrap: wrap !important;
+    gap: 10px !important;
+  }
+
+  .container:has(#washerCanvas) .btn {
+    font-size: 14px !important;
+    padding: 9px 16px !important;
+    min-height: 40px !important;
+  }
+
+  .container:has(#washerCanvas) .desc-box,
+  .container:has(#washerCanvas) .info-bar {
+    font-size: 14px !important;
+  }
+
+  /* 5. Precificação & Quiz: largura centralizada no PC */
+  body.pg-simulador-precificacao .app {
+    max-width: 1120px !important;
+    margin: 0 auto !important;
+  }
+
+  body.pg-simulador-precificacao .main-grid {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    align-items: start !important;
+  }
+
+  body.pg-avaliacao-tv .game-container,
+  body.pg-avaliacao-tv .main-wrapper {
+    max-width: 1040px !important;
+    margin: 0 auto !important;
+  }
+}
