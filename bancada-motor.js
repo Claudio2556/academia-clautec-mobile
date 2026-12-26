@@ -32,7 +32,7 @@
     barramento:  { bornes: ['p1', 'p2', 'p3', 'p4'] },
     interruptor: { bornes: ['a', 'b'] },
     gangorra:    { bornes: ['a', 'b'] },
-    interruptor_duplo: { bornes: ['a1', 'b1', 'a2', 'b2'] },
+    interruptor_duplo: { bornes: ['r1', 'fase', 'r2'] },
     threeway:    { bornes: ['c', 'a', 'b'] },
     fourway:     { bornes: ['a1', 'b1', 'a2', 'b2'] },
     pulsador:    { bornes: ['a', 'b'] },
@@ -330,10 +330,10 @@
       } else if (c.tipo === 'interruptor_duplo') {
         var Rsw1 = c.estado.t1 ? R_FECHADO : R_ABERTO;
         var Rsw2 = c.estado.t2 ? R_FECHADO : R_ABERTO;
-        estampa(no(t + 'a1'), no(t + 'b1'), Rsw1);
-        estampa(no(t + 'a2'), no(t + 'b2'), Rsw2);
-        elementos.push({ comp: c.id, tipo: c.tipo, a: no(t + 'a1'), b: no(t + 'b1'), R: Rsw1 });
-        elementos.push({ comp: c.id, tipo: c.tipo, a: no(t + 'a2'), b: no(t + 'b2'), R: Rsw2 });
+        estampa(no(t + 'fase'), no(t + 'r1'), Rsw1);
+        estampa(no(t + 'fase'), no(t + 'r2'), Rsw2);
+        elementos.push({ comp: c.id, tipo: c.tipo, a: no(t + 'fase'), b: no(t + 'r1'), R: Rsw1 });
+        elementos.push({ comp: c.id, tipo: c.tipo, a: no(t + 'fase'), b: no(t + 'r2'), R: Rsw2 });
       } else if (c.tipo === 'pulsador') {
         var Rpu = c.estado.pressionado ? R_FECHADO : R_ABERTO;
         estampa(no(t + 'a'), no(t + 'b'), Rpu);
@@ -836,8 +836,8 @@
         else if (comp.tipo === 'trava_da072_lac13' && comp.estado.fechada && !comp.estado.defeito && (b === 'LID_1' || b === 'LID_2')) add(b === 'LID_1' ? t + 'LID_2' : t + 'LID_1');
         else if ((comp.tipo === 'interruptor' || comp.tipo === 'gangorra') && comp.estado.ligado) add(b === 'a' ? t + 'b' : t + 'a');
         else if (comp.tipo === 'interruptor_duplo') {
-          if (comp.estado.t1 && (b === 'a1' || b === 'b1')) add(b === 'a1' ? t + 'b1' : t + 'a1');
-          if (comp.estado.t2 && (b === 'a2' || b === 'b2')) add(b === 'a2' ? t + 'b2' : t + 'a2');
+          if (comp.estado.t1 && (b === 'fase' || b === 'r1')) add(b === 'fase' ? t + 'r1' : t + 'fase');
+          if (comp.estado.t2 && (b === 'fase' || b === 'r2')) add(b === 'fase' ? t + 'r2' : t + 'fase');
         }
         else if (comp.tipo === 'disjuntor' && comp.estado.ligado && !comp.estado.desarmado) add(b === 'in' ? t + 'out' : t + 'in');
         else if ((comp.tipo === 'conector_cn1_lac13' || comp.tipo === 'conector_cn2_lac13') && comp.estado.conectado !== false) {

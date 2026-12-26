@@ -48,10 +48,9 @@
       a: { x: 0,  y: 44, lab: 'A', dx: -14, dy: -12, anc: 'end' },
       b: { x: 96, y: 44, lab: 'B', dx: 14,  dy: -12, anc: 'start' } } },
     interruptor_duplo: { w: 100, h: 118, bornes: {
-      a1: { x: 0,   y: 35, lab: '1A', dx: -14, dy: -10, anc: 'end' },
-      b1: { x: 100, y: 35, lab: '1B', dx: 14,  dy: -10, anc: 'start' },
-      a2: { x: 0,   y: 81, lab: '2A', dx: -14, dy: 14,  anc: 'end' },
-      b2: { x: 100, y: 81, lab: '2B', dx: 14,  dy: 14,  anc: 'start' } } },
+      r1:   { x: 33.5, y: 43.8, lab: 'R1', dx: -16, dy: -4, anc: 'end' },
+      fase: { x: 33.5, y: 59.2, lab: 'F',  dx: -16, dy: 4,  anc: 'end' },
+      r2:   { x: 33.5, y: 74.6, lab: 'R2', dx: -16, dy: 12, anc: 'end' } } },
     threeway:    { w: 96, h: 112, bornes: {
       c: { x: 0,  y: 56, lab: 'C', dx: -14, dy: -12, anc: 'end' },
       a: { x: 96, y: 32, lab: 'A', dx: 14,  dy: -10, anc: 'start' },
@@ -360,6 +359,34 @@
                '3) 📟 Medir em VAC na lâmpada: ~220 V.', '4) Teste 🖊 Fase: acende no centro, apaga na rosca.',
                '5) Use 🔧 Ajustar na lâmpada para 127 V e veja ela queimar na rede 220 V!'],
       dica: 'Regra de ouro: interruptor sempre corta a FASE; neutro vai direto à rosca do soquete.' },
+
+    { id: 'interruptor_duplo', icone: '🎛️', titulo: 'Interruptor Duplo (2 Lâmpadas)',
+      resumo: 'Comande 2 lâmpadas independentes com 1 Fase comum e 2 Retornos (R1 e R2).',
+      rede: '220', mostrarCorrente: false,
+      comps: [
+        { id: 'fonte', tipo: 'fonte', x: 20, y: 225 },
+        { id: 'disj', tipo: 'disjuntor', x: 195, y: 120, props: { In: 10 } },
+        { id: 'swd', tipo: 'interruptor_duplo', x: 380, y: 140 },
+        { id: 'lamp1', tipo: 'lampada', x: 585, y: 35, props: { vnom: 220, P: 60 } },
+        { id: 'lamp2', tipo: 'lampada', x: 585, y: 235, props: { vnom: 220, P: 60 } }
+      ],
+      fios: [
+        { a: 'fonte.F',  b: 'disj.in',  cor: 'fase',    txt: 'Fase: Rede F → Disjuntor (ENT cima)',
+          pontos: [{ x: 170, y: 265 }, { x: 170, y: 80 }, { x: 241, y: 80 }] },
+        { a: 'disj.out', b: 'swd.fase', cor: 'fase',    txt: 'Fase Comum: Disjuntor (SAÍ) → Interruptor Duplo (Fase)',
+          pontos: [{ x: 241, y: 285 }, { x: 335, y: 285 }, { x: 335, y: 199 }] },
+        { a: 'swd.r1',   b: 'lamp1.c',  cor: 'retorno', txt: 'Retorno 1: Tecla Superior (R1) → Lâmpada 1 (centro)',
+          pontos: [{ x: 355, y: 184 }, { x: 355, y: 90 }, { x: 530, y: 90 }, { x: 530, y: 130 }] },
+        { a: 'swd.r2',   b: 'lamp2.c',  cor: 'retorno', txt: 'Retorno 2: Tecla Inferior (R2) → Lâmpada 2 (centro)',
+          pontos: [{ x: 355, y: 215 }, { x: 355, y: 330 }] },
+        { a: 'lamp1.r',  b: 'lamp2.r',  cor: 'neutro',  txt: 'Neutro: Lâmpada 1 (rosca) → Lâmpada 2 (rosca)',
+          pontos: [{ x: 725, y: 130 }, { x: 725, y: 330 }] },
+        { a: 'lamp2.r',  b: 'fonte.N',  cor: 'neutro',  txt: 'Neutro: Lâmpada 2 (rosca) → Rede N',
+          pontos: [{ x: 725, y: 330 }, { x: 725, y: 425 }, { x: 165, y: 425 }, { x: 165, y: 310 }] }
+      ],
+      passos: ['1) Aperte ⚡ ENERGIZAR e ligue o Disjuntor.', '2) Clique na Tecla Superior (R1): Lâmpada 1 acende.',
+               '3) Clique na Tecla Inferior (R2): Lâmpada 2 acende independente.', '4) Meça 220 V em cada lâmpada com o Multímetro.'],
+      dica: 'A Fase entra no borne central (Comum) e cada tecla envia um Retorno independente (R1 / R2) para sua lâmpada.' },
 
     { id: 'threeway', icone: '🔁', titulo: 'Interruptor Paralelo (Three-Way)',
       resumo: 'Comande a mesma lâmpada 220 V de 2 pontos usando 2 paralelos (3 bornes) e 2 fios alternativos.',
@@ -738,6 +765,22 @@
         }
       }
     }
+    if (c.tipo === 'interruptor_duplo' && dyn[c.id] && dyn[c.id].duploMod) {
+      var dmod = dyn[c.id].duploMod;
+      var dbEl = (p[1] === 'r1') ? dmod.borneRetorno1 : (p[1] === 'fase' ? dmod.borneFase : (p[1] === 'r2' ? dmod.borneRetorno2 : null));
+      var dsvg = $('mesa');
+      if (dbEl && dsvg && typeof dsvg.getScreenCTM === 'function') {
+        var drect = dbEl.getBoundingClientRect();
+        var dctm = dsvg.getScreenCTM();
+        if (drect && drect.width > 0 && drect.height > 0 && dctm) {
+          var dpt = dsvg.createSVGPoint();
+          dpt.x = drect.left + drect.width / 2;
+          dpt.y = drect.top + drect.height / 2;
+          var dloc = dpt.matrixTransform(dctm.inverse());
+          return { x: Math.round(dloc.x * 10) / 10, y: Math.round(dloc.y * 10) / 10 };
+        }
+      }
+    }
     var g = GEO[c.tipo], b = g.bornes[p[1]];
     var rp = rotPt(b.x, b.y, g.w / 2, g.h / 2, c.rot);
     return { x: Math.round(c.x + rp.x), y: Math.round(c.y + rp.y) };
@@ -828,10 +871,9 @@
       l1: 'L1', l2: 'L2',
       c: c.tipo === 'lampada' ? 'centro' : 'C (central)', r: 'rosca',
       a: 'A', b: 'B',
-      a1: c.tipo === 'interruptor_duplo' ? '1A (Tecla 1)' : '1',
-      b1: c.tipo === 'interruptor_duplo' ? '1B (Tecla 1)' : '2',
-      a2: c.tipo === 'interruptor_duplo' ? '2A (Tecla 2)' : '3',
-      b2: c.tipo === 'interruptor_duplo' ? '2B (Tecla 2)' : '4',
+      r1: 'R1 (Retorno 1 — Tecla Superior)',
+      fase: 'Fase (Comum)',
+      r2: 'R2 (Retorno 2 — Tecla Inferior)',
       p1: '1', p2: '2', p3: '3', p4: '4',
       AC2: c.tipo === 'placa_cp3631575' ? 'AC2 (CN1 Rede)' : 'AC2',
       AC1: c.tipo === 'placa_cp3631575' ? 'AC1 (CN1 Rede)' : 'AC1',
@@ -1342,50 +1384,26 @@
       d.st = el('text', { x: 48, y: 83, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 8.8, 'font-weight': 900 }, rotGng + ' • O');
       g.appendChild(d.st);
     } else if (c.tipo === 'interruptor_duplo') {
-      // Terminais laterais dos 2 canais (1A/1B em y=35, 2A/2B em y=81)
-      g.appendChild(el('line', { x1: 0, y1: 35, x2: 14, y2: 35, stroke: '#94a3b8', 'stroke-width': 5.5 }));
-      g.appendChild(el('line', { x1: 86, y1: 35, x2: 100, y2: 35, stroke: '#94a3b8', 'stroke-width': 5.5 }));
-      g.appendChild(el('line', { x1: 0, y1: 81, x2: 14, y2: 81, stroke: '#94a3b8', 'stroke-width': 5.5 }));
-      g.appendChild(el('line', { x1: 86, y1: 81, x2: 100, y2: 81, stroke: '#94a3b8', 'stroke-width': 5.5 }));
-
-      // Espelho 4x2 Tramontina Liz (bordas superior e inferior suavemente curvas)
-      g.appendChild(el('path', {
-        d: 'M 13,8 Q 50,1 87,8 L 87,110 Q 50,117 13,110 Z',
-        fill: 'url(#liz-plate)', stroke: '#cbd5e1', 'stroke-width': 1.2
-      }));
-      // Reflexo brilhante sutil no espelho
-      g.appendChild(el('path', {
-        d: 'M 14,9 Q 42,3 56,5 L 40,113 Q 24,113 14,109 Z',
-        fill: '#ffffff', opacity: 0.28, 'pointer-events': 'none'
-      }));
-
-      // Duas Teclas Horizontais Independentes (Canal 1: y=24, Canal 2: y=70)
-      function criarTeclaLiz(chave, yTop, num) {
-        var tg = el('g', { style: 'cursor:pointer', 'data-canal': String(num) });
-        tg.appendChild(el('rect', { x: 28, y: yTop, width: 44, height: 22, rx: 1.8, fill: '#1f2937', stroke: '#9ca3af', 'stroke-width': 0.7 }));
-        var rk = el('rect', { x: 29.2, y: yTop + 1.2, width: 41.6, height: 19.6, rx: 1.2, fill: 'url(#liz-rocker-off)', stroke: '#cbd5e1', 'stroke-width': 0.5 });
-        var lB = el('rect', { x: 29.5, y: yTop + 1.5, width: 3.4, height: 19, rx: 0.6, fill: '#ffffff', opacity: 0.9 });
-        var rB = el('rect', { x: 67.1, y: yTop + 1.5, width: 3.4, height: 19, rx: 0.6, fill: '#0f172a', opacity: 0.22 });
-        var dot = el('circle', { cx: 64, cy: yTop + 11, r: 2, fill: '#cbd5e1' });
-        var lbl = el('text', { x: 35, y: yTop + 13, fill: '#64748b', 'font-size': 5.6, 'font-weight': 900 }, num + ' OFF');
-        tg.appendChild(rk); tg.appendChild(lB); tg.appendChild(rB); tg.appendChild(dot); tg.appendChild(lbl);
-        tg.addEventListener('click', function (ev) {
-          if (ferramenta === 'mover' || ferramenta === 'girar' || ferramenta === 'ajustar' || ferramenta === 'borracha') return;
-          ev.stopPropagation();
-          c.estado[chave] = !c.estado[chave];
-          somCliqueDuplo(c.estado[chave]);
-          toast('Interruptor Duplo — Tecla ' + num + ': ' + (c.estado[chave] ? 'LIGADA' : 'DESLIGADA') + '.', 'info', 2200);
-          passoAgora(0.001);
+      if (window.InterruptorDuploModulo && typeof window.InterruptorDuploModulo.montarInterruptorDuploSVG === 'function') {
+        var duploMod = window.InterruptorDuploModulo.montarInterruptorDuploSVG({
+          scale: 0.44, offsetX: 19, offsetY: -20,
+          canInteract: function () {
+            return !(ferramenta === 'mover' || ferramenta === 'girar' || ferramenta === 'ajustar' || ferramenta === 'borracha');
+          },
+          onToggle: function (det) {
+            c.estado.t1 = !!(det && det.estado ? det.estado.tecla1 : c.estado.t1);
+            c.estado.t2 = !!(det && det.estado ? det.estado.tecla2 : c.estado.t2);
+            toast('Interruptor Duplo — Tecla ' + det.tecla + ': ' + (det.ligado ? 'LIGADA' : 'DESLIGADA') + '.', 'info', 2200);
+            passoAgora(0.001);
+          }
         });
-        g.appendChild(tg);
-        return { rk: rk, lB: lB, rB: rB, dot: dot, lbl: lbl };
+        d.duploMod = duploMod;
+        g.appendChild(duploMod.group);
       }
-      d.ch1 = criarTeclaLiz('t1', 24, 1);
-      d.ch2 = criarTeclaLiz('t2', 70, 2);
-
-      // Marca em relevo "TRAMONTINA" abaixo da tecla inferior
-      g.appendChild(el('text', { x: 49.7, y: 103.5, 'text-anchor': 'middle', fill: '#9ca3af', 'font-size': 4.1, 'font-weight': 800, 'letter-spacing': 0.85, opacity: 0.68 }, 'TRAMONTINA'));
-      g.appendChild(el('text', { x: 50.2, y: 104, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 4.1, 'font-weight': 800, 'letter-spacing': 0.85, opacity: 0.95 }, 'TRAMONTINA'));
+      d.stBg = el('rect', { x: 14, y: -32, width: 72, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#64748b', 'stroke-width': 1 });
+      g.appendChild(d.stBg);
+      d.st = el('text', { x: 50, y: -22.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.4, 'font-weight': 900 }, '1 OFF • 2 OFF');
+      g.appendChild(d.st);
     } else if (c.tipo === 'threeway') {
       g.appendChild(el('line', { x1: 0, y1: 56, x2: 12, y2: 56, stroke: '#94a3b8', 'stroke-width': 6 }));
       g.appendChild(el('line', { x1: 84, y1: 32, x2: 96, y2: 32, stroke: '#94a3b8', 'stroke-width': 6 }));
@@ -2929,7 +2947,7 @@
         if (c.tipo === 'fonte' || c.tipo === 'tomada') anelCor = (b === 'F') ? '#ef4444' : (b === 'N' ? (circ.rede === 'DC' && c.tipo === 'fonte' ? '#9ca3af' : '#38bdf8') : '#22c55e');
         if (b === 'pe' || b === 'GND') anelCor = '#22c55e';
         var g = el('g', { 'class': 'fx borne', tabindex: '0', 'data-key': 'b:' + bid, 'data-borne': bid, 'data-tool': borneTool });
-        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'tomada' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
+        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'interruptor_duplo' || c.tipo === 'tomada' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
         var bComp = (c.tipo === 'motor_weg_lac13' || c.tipo === 'valvula_dupla_lac13' || c.tipo === 'valvula_simples_cwh11' || c.tipo === 'atuador_lac13' || c.tipo === 'pressostato_emicol_lac13');
         g.appendChild(el('circle', { 'class': 'anel', cx: p.x, cy: p.y, r: bMicro ? 7 : (bComp ? 14 : 22) }));
         g.appendChild(el('circle', { cx: p.x, cy: p.y, r: bMicro ? 5 : (bComp ? 12 : 17), fill: 'rgba(0,0,0,0.001)' }));
@@ -3052,16 +3070,12 @@
         d.st.setAttribute('fill', e.ligado ? '#4ade80' : '#94a3b8');
         if (d.stBg) d.stBg.setAttribute('stroke', e.ligado ? '#22c55e' : '#64748b');
       } else if (c.tipo === 'interruptor_duplo') {
-        [{ ch: d.ch1, on: !!e.t1, num: 1 }, { ch: d.ch2, on: !!e.t2, num: 2 }].forEach(function (item) {
-          item.ch.rk.setAttribute('fill', item.on ? 'url(#liz-rocker-on)' : 'url(#liz-rocker-off)');
-          item.ch.lB.setAttribute('fill', item.on ? '#0f172a' : '#ffffff');
-          item.ch.lB.setAttribute('opacity', item.on ? '0.24' : '0.92');
-          item.ch.rB.setAttribute('fill', item.on ? '#ffffff' : '#0f172a');
-          item.ch.rB.setAttribute('opacity', item.on ? '0.92' : '0.24');
-          item.ch.dot.setAttribute('fill', item.on ? '#22c55e' : '#cbd5e1');
-          item.ch.lbl.textContent = item.num + (item.on ? ' ON' : ' OFF');
-          item.ch.lbl.setAttribute('fill', item.on ? '#15803d' : '#64748b');
-        });
+        if (d.duploMod) d.duploMod.syncEstado(e);
+        if (d.st) {
+          d.st.textContent = '1 ' + (e.t1 ? 'ON' : 'OFF') + ' • 2 ' + (e.t2 ? 'ON' : 'OFF');
+          d.st.setAttribute('fill', (e.t1 || e.t2) ? '#4ade80' : '#94a3b8');
+        }
+        if (d.stBg) d.stBg.setAttribute('stroke', (e.t1 || e.t2) ? '#22c55e' : '#64748b');
       } else if (c.tipo === 'gangorra') {
         d.rocker.setAttribute('fill', e.ligado ? 'url(#gng-on)' : 'url(#gng-off)');
         d.rkTop.setAttribute('fill', e.ligado ? '#000000' : '#ffffff');
