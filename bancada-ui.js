@@ -56,10 +56,10 @@
       c: { x: 31.5, y: 56.2, lab: 'C', dx: -16, dy: 4,  anc: 'end' },
       b: { x: 31.5, y: 71.6, lab: 'B', dx: -16, dy: 12, anc: 'end' } } },
     fourway:     { w: 104, h: 112, bornes: {
-      a1: { x: 0,   y: 32, lab: '1', dx: -14, dy: -10, anc: 'end' },
-      b1: { x: 0,   y: 80, lab: '2', dx: -14, dy: 18,  anc: 'end' },
-      a2: { x: 104, y: 32, lab: '3', dx: 14,  dy: -10, anc: 'start' },
-      b2: { x: 104, y: 80, lab: '4', dx: 14,  dy: 18,  anc: 'start' } } },
+      a1: { x: 35.5, y: 43.4, lab: '1', dx: -16, dy: -4, anc: 'end' },
+      b1: { x: 35.5, y: 68.1, lab: '2', dx: -16, dy: 12, anc: 'end' },
+      a2: { x: 75.1, y: 43.4, lab: '3', dx: 16,  dy: -4, anc: 'start' },
+      b2: { x: 75.1, y: 68.1, lab: '4', dx: 16,  dy: 12, anc: 'start' } } },
     tomada:      { w: 106, h: 116, bornes: {
       F: { x: 36.5, y: 42.8, lab: 'F', dx: -16, dy: -4, anc: 'end' },
       T: { x: 36.5, y: 58.2, lab: 'T', dx: -16, dy: 4,  anc: 'end' },
@@ -429,12 +429,14 @@
       fios: [
         { a: 'fonte.F', b: 'sw1.c',  cor: 'fase',    txt: 'Fase: Rede F → Paralelo 1 (C)',
           pontos: [{ x: 175, y: 270 }, { x: 175, y: 136 }] },
-        { a: 'sw1.a',   b: 'fw.a1',  cor: 'retorno', txt: 'Alt. 1: Paralelo 1 (A) → Interm. (1)' },
-        { a: 'sw1.b',   b: 'fw.b1',  cor: 'retorno', txt: 'Alt. 2: Paralelo 1 (B) → Interm. (2)' },
+        { a: 'sw1.a',   b: 'fw.a1',  cor: 'retorno', txt: 'Alt. 1: Paralelo 1 (A) → Interm. (1)',
+          pontos: [{ x: 198, y: 121 }, { x: 198, y: 42 }, { x: 350, y: 42 }, { x: 350, y: 123 }] },
+        { a: 'sw1.b',   b: 'fw.b1',  cor: 'retorno', txt: 'Alt. 2: Paralelo 1 (B) → Interm. (2)',
+          pontos: [{ x: 198, y: 152 }, { x: 198, y: 228 }, { x: 350, y: 228 }, { x: 350, y: 148 }] },
         { a: 'fw.a2',   b: 'sw2.a',  cor: 'retorno', txt: 'Alt. 3: Interm. (3) → Paralelo 2 (A)',
-          pontos: [{ x: 510, y: 112 }, { x: 510, y: 50 }, { x: 685, y: 50 }, { x: 685, y: 112 }] },
+          pontos: [{ x: 525, y: 123 }, { x: 525, y: 121 }] },
         { a: 'fw.b2',   b: 'sw2.b',  cor: 'retorno', txt: 'Alt. 4: Interm. (4) → Paralelo 2 (B)',
-          pontos: [{ x: 510, y: 160 }, { x: 510, y: 225 }, { x: 685, y: 225 }, { x: 685, y: 160 }] },
+          pontos: [{ x: 525, y: 148 }, { x: 525, y: 152 }] },
         { a: 'sw2.c',   b: 'lamp.c', cor: 'retorno', txt: 'Retorno: Paralelo 2 (C) → Lâmpada (centro)',
           pontos: [{ x: 540, y: 136 }, { x: 540, y: 270 }, { x: 390, y: 270 }, { x: 390, y: 435 }] },
         { a: 'lamp.r',  b: 'fonte.N', cor: 'neutro', txt: 'Neutro: Lâmpada (rosca) → Rede N',
@@ -794,6 +796,22 @@
           twpt.y = twrect.top + twrect.height / 2;
           var twloc = twpt.matrixTransform(twctm.inverse());
           return { x: Math.round(twloc.x * 10) / 10, y: Math.round(twloc.y * 10) / 10 };
+        }
+      }
+    }
+    if (c.tipo === 'fourway' && dyn[c.id] && dyn[c.id].fwMod) {
+      var fwm = dyn[c.id].fwMod;
+      var fwEl = (p[1] === 'a1') ? fwm.borneA1 : (p[1] === 'b1' ? fwm.borneB1 : (p[1] === 'a2' ? fwm.borneA2 : (p[1] === 'b2' ? fwm.borneB2 : null)));
+      var fwsvg = $('mesa');
+      if (fwEl && fwsvg && typeof fwsvg.getScreenCTM === 'function') {
+        var fwrect = fwEl.getBoundingClientRect();
+        var fwctm = fwsvg.getScreenCTM();
+        if (fwrect && fwrect.width > 0 && fwrect.height > 0 && fwctm) {
+          var fwpt = fwsvg.createSVGPoint();
+          fwpt.x = fwrect.left + fwrect.width / 2;
+          fwpt.y = fwrect.top + fwrect.height / 2;
+          var fwloc = fwpt.matrixTransform(fwctm.inverse());
+          return { x: Math.round(fwloc.x * 10) / 10, y: Math.round(fwloc.y * 10) / 10 };
         }
       }
     }
@@ -1441,17 +1459,24 @@
       d.st = el('text', { x: 48, y: -23.5, 'text-anchor': 'middle', fill: '#c4b5fd', 'font-size': 5.6, 'font-weight': 900 }, 'C → A');
       g.appendChild(d.st);
     } else if (c.tipo === 'fourway') {
-      g.appendChild(el('line', { x1: 0, y1: 32, x2: 12, y2: 32, stroke: '#94a3b8', 'stroke-width': 6 }));
-      g.appendChild(el('line', { x1: 0, y1: 80, x2: 12, y2: 80, stroke: '#94a3b8', 'stroke-width': 6 }));
-      g.appendChild(el('line', { x1: 92, y1: 32, x2: 104, y2: 32, stroke: '#94a3b8', 'stroke-width': 6 }));
-      g.appendChild(el('line', { x1: 92, y1: 80, x2: 104, y2: 80, stroke: '#94a3b8', 'stroke-width': 6 }));
-      g.appendChild(el('rect', { x: 12, y: 4, width: 80, height: 104, rx: 10, fill: '#f1f5f9', stroke: '#0d9488', 'stroke-width': 3 }));
-      g.appendChild(el('text', { x: 52, y: 18, 'text-anchor': 'middle', fill: '#115e59', 'font-size': 7.5, 'font-weight': 900 }, 'INTERMED.'));
-      g.appendChild(el('text', { x: 52, y: 29, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 7.5, 'font-weight': 800 }, '4-WAY'));
-      d.l1 = el('line', { x1: 24, y1: 44, x2: 80, y2: 44, stroke: '#0d9488', 'stroke-width': 4, 'stroke-linecap': 'round' });
-      d.l2 = el('line', { x1: 24, y1: 68, x2: 80, y2: 68, stroke: '#0d9488', 'stroke-width': 4, 'stroke-linecap': 'round' });
-      g.appendChild(d.l1); g.appendChild(d.l2);
-      d.st = el('text', { x: 52, y: 98, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': 8.2, 'font-weight': 900 }, 'RETO ═');
+      if (window.InterruptorSimplesModulo && typeof window.InterruptorSimplesModulo.montarIntermediarioSVG === 'function') {
+        var fwMod = window.InterruptorSimplesModulo.montarIntermediarioSVG({
+          scale: 0.44, offsetX: 21, offsetY: -23,
+          canInteract: function () {
+            return !(ferramenta === 'mover' || ferramenta === 'girar' || ferramenta === 'ajustar' || ferramenta === 'borracha');
+          },
+          onToggle: function (pos) {
+            c.estado.pos = pos;
+            toast('Intermediário (4-Way): ' + (pos === 0 ? 'RETO (═)' : 'CRUZADO (✕)') + '.', 'info', 2000);
+            passoAgora(0.001);
+          }
+        });
+        d.fwMod = fwMod;
+        g.appendChild(fwMod.group);
+      }
+      d.stBg = el('rect', { x: 18, y: -33, width: 68, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#0d9488', 'stroke-width': 1 });
+      g.appendChild(d.stBg);
+      d.st = el('text', { x: 52, y: -23.5, 'text-anchor': 'middle', fill: '#5eead4', 'font-size': 5.6, 'font-weight': 900 }, 'RETO ═');
       g.appendChild(d.st);
     } else if (c.tipo === 'tomada') {
       if (window.TomadaModularModulo && typeof window.TomadaModularModulo.montarTomadaSVG === 'function') {
@@ -2968,7 +2993,7 @@
         if (c.tipo === 'fonte' || c.tipo === 'tomada') anelCor = (b === 'F') ? '#ef4444' : (b === 'N' ? (circ.rede === 'DC' && c.tipo === 'fonte' ? '#9ca3af' : '#38bdf8') : '#22c55e');
         if (b === 'pe' || b === 'GND') anelCor = '#22c55e';
         var g = el('g', { 'class': 'fx borne', tabindex: '0', 'data-key': 'b:' + bid, 'data-borne': bid, 'data-tool': borneTool });
-        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'interruptor_duplo' || c.tipo === 'threeway' || c.tipo === 'tomada' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
+        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'interruptor_duplo' || c.tipo === 'threeway' || c.tipo === 'fourway' || c.tipo === 'tomada' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
         var bComp = (c.tipo === 'motor_weg_lac13' || c.tipo === 'valvula_dupla_lac13' || c.tipo === 'valvula_simples_cwh11' || c.tipo === 'atuador_lac13' || c.tipo === 'pressostato_emicol_lac13');
         g.appendChild(el('circle', { 'class': 'anel', cx: p.x, cy: p.y, r: bMicro ? 7 : (bComp ? 14 : 22) }));
         g.appendChild(el('circle', { cx: p.x, cy: p.y, r: bMicro ? 5 : (bComp ? 12 : 17), fill: 'rgba(0,0,0,0.001)' }));
@@ -3169,15 +3194,8 @@
         if (d.twMod) d.twMod.syncEstado(e);
         if (d.st) d.st.textContent = e.pos === 0 ? 'C → A' : 'C → B';
       } else if (c.tipo === 'fourway') {
-        if (e.pos === 0) {
-          d.l1.setAttribute('y1', 44); d.l1.setAttribute('y2', 44);
-          d.l2.setAttribute('y1', 68); d.l2.setAttribute('y2', 68);
-          d.st.textContent = 'RETO ═';
-        } else {
-          d.l1.setAttribute('y1', 44); d.l1.setAttribute('y2', 68);
-          d.l2.setAttribute('y1', 68); d.l2.setAttribute('y2', 44);
-          d.st.textContent = 'CRUZADO ✕';
-        }
+        if (d.fwMod) d.fwMod.syncEstado(e);
+        if (d.st) d.st.textContent = e.pos === 0 ? 'RETO ═' : 'CRUZADO ✕';
       } else if (c.tipo === 'tomada') {
         var vt = Math.abs(M.medirTensao(circ, res, c.id + '.F', c.id + '.N', 'VAC'));
         var cg = e.carga || 0;

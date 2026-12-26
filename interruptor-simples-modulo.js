@@ -93,6 +93,30 @@
     '  border-color: #22c55e;',
     '  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);',
     '}',
+    '.interruptor-component.intermediario .corpo-traseiro-dir {',
+    '  position: absolute;',
+    '  left: 106px;',
+    '  top: 128px;',
+    '  width: 34px;',
+    '  height: 104px;',
+    '  background: linear-gradient(90deg, #dcdedf 0%, #b8bcc0 100%);',
+    '  border-radius: 0 4px 4px 0;',
+    '  box-shadow: 4px 4px 10px rgba(0, 0, 0, 0.35);',
+    '  display: flex;',
+    '  flex-direction: column;',
+    '  justify-content: space-between;',
+    '  padding: 6px 0;',
+    '  z-index: 1;',
+    '}',
+    '.interruptor-component.intermediario .corpo-traseiro-dir .borne { left: 10px; }',
+    '.interruptor-component.intermediario .borne {',
+    '  border-color: #14b8a6;',
+    '  box-shadow: 0 0 6px rgba(20, 184, 166, 0.55);',
+    '}',
+    '.interruptor-component.intermediario.ligado .borne {',
+    '  border-color: #f59e0b;',
+    '  box-shadow: 0 0 8px rgba(245, 158, 11, 0.7);',
+    '}',
     '/* Bloco intermediário (chassi) */',
     '.interruptor-component .chassi-lateral {',
     '  position: absolute;',
@@ -435,8 +459,121 @@
     };
   }
 
+  var HTML_INTERMEDIARIO = [
+    '<div class="interruptor-component intermediario" role="switch" aria-checked="false" aria-label="Interruptor intermediário (4 vias)" tabindex="0">',
+    '  <div class="corpo-traseiro">',
+    '    <div class="borne borne-superior" data-borne="a1" title="Borne 1 (Entrada A)"></div>',
+    '    <div class="borne borne-inferior" data-borne="b1" title="Borne 2 (Entrada B)"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '  </div>',
+    '  <div class="corpo-traseiro-dir">',
+    '    <div class="borne borne-superior" data-borne="a2" title="Borne 3 (Saída A)"></div>',
+    '    <div class="borne borne-inferior" data-borne="b2" title="Borne 4 (Saída B)"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '  </div>',
+    '  <div class="chassi-lateral"></div>',
+    '  <div class="suporte">',
+    '    <div class="grupo-furos">',
+    '      <div class="furo-oblongo"></div>',
+    '      <div class="furo-redondo"></div>',
+    '    </div>',
+    '    <div class="grupo-furos">',
+    '      <div class="furo-redondo"></div>',
+    '      <div class="furo-oblongo"></div>',
+    '    </div>',
+    '  </div>',
+    '  <div class="moldura">',
+    '    <div class="cavidade">',
+    '      <div class="tecla"></div>',
+    '    </div>',
+    '  </div>',
+    '</div>'
+  ].join('\n');
+
+  function montarIntermediario(opts) {
+    opts = opts || {};
+    injectStyles();
+
+    var scale = typeof opts.scale === 'number' ? opts.scale : 0.44;
+    var ox = typeof opts.offsetX === 'number' ? opts.offsetX : 21;
+    var oy = typeof opts.offsetY === 'number' ? opts.offsetY : -23;
+
+    var wrap = document.createElementNS(NS, 'g');
+    wrap.setAttribute('class', 'int-simples-modulo int-intermediario-modulo');
+    wrap.setAttribute('transform', 'translate(' + ox + ',' + oy + ') scale(' + scale + ')');
+
+    var fo = document.createElementNS(NS, 'foreignObject');
+    fo.setAttribute('x', '0');
+    fo.setAttribute('y', '0');
+    fo.setAttribute('width', '156');
+    fo.setAttribute('height', '360');
+    fo.setAttribute('style', 'overflow:visible;');
+
+    var host = document.createElement('div');
+    host.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+    host.style.width = '156px';
+    host.style.height = '360px';
+    host.innerHTML = HTML_INTERMEDIARIO;
+
+    var interruptor = host.firstElementChild;
+    var pos = 0;
+
+    function syncEstado(st) {
+      pos = (st && st.pos === 1) ? 1 : 0;
+      interruptor.classList.toggle('ligado', pos === 1);
+      interruptor.setAttribute('aria-checked', String(pos === 1));
+    }
+
+    function alternar() {
+      if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
+      pos = pos === 0 ? 1 : 0;
+      syncEstado({ pos: pos });
+      tocarClique(pos === 1);
+      if (typeof opts.onToggle === 'function') opts.onToggle(pos);
+    }
+
+    interruptor.addEventListener('click', function (e) {
+      if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
+      e.stopPropagation();
+      alternar();
+    });
+
+    interruptor.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        alternar();
+      }
+    });
+
+    fo.appendChild(host);
+    wrap.appendChild(fo);
+
+    return {
+      group: wrap,
+      el: interruptor,
+      borneA1: interruptor.querySelector('.borne[data-borne="a1"]'),
+      borneB1: interruptor.querySelector('.borne[data-borne="b1"]'),
+      borneA2: interruptor.querySelector('.borne[data-borne="a2"]'),
+      borneB2: interruptor.querySelector('.borne[data-borne="b2"]'),
+      syncEstado: syncEstado
+    };
+  }
+
   root.InterruptorSimplesModulo = {
     montarInterruptorSVG: montar,
-    montarParaleloSVG: montarParalelo
+    montarParaleloSVG: montarParalelo,
+    montarIntermediarioSVG: montarIntermediario
   };
 })(typeof window !== 'undefined' ? window : globalThis);
