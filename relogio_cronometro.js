@@ -459,6 +459,436 @@
       border-radius: 6px;
       font-weight: 800;
     }
+
+    /* VISIBILIDADE DE RÓTULOS TV vs MOBILE */
+    .arena-mob-only {
+      display: none;
+    }
+
+    /* PILL FLUTUANTE MINIMIZADO (EXCLUSIVO MOBILE <= 900px) */
+    #clautec-mob-pill {
+      display: none;
+    }
+
+    /* =====================================================================
+       PARTE 9 — DESIGN MOBILE (<= 900px) • TV/DESKTOP (> 900px) INTOCADO
+       ===================================================================== */
+    @media (max-width: 900px) {
+      .arena-tv-only {
+        display: none !important;
+      }
+      .arena-mob-only {
+        display: inline !important;
+      }
+
+      /* PILL FLUTUANTE MINIMIZADO */
+      #clautec-mob-pill {
+        position: fixed;
+        right: 12px;
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        z-index: 99990;
+        display: none;
+        align-items: center;
+        gap: 7px;
+        background: #1d2532;
+        border: 1px solid rgba(90, 167, 255, 0.45);
+        color: #eef2f7;
+        border-radius: 999px;
+        padding: 9px 14px;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 14px;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        cursor: pointer;
+        user-select: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      #clautec-mob-pill.visivel {
+        display: inline-flex;
+      }
+      #clautec-mob-pill .mob-pill-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #5aa7ff;
+        flex-shrink: 0;
+      }
+      #clautec-mob-pill.pausado .mob-pill-dot {
+        background: #9aa7b8;
+      }
+      #clautec-mob-pill.warning {
+        border-color: rgba(251, 191, 36, 0.65);
+        color: #fbbf24;
+      }
+      #clautec-mob-pill.warning .mob-pill-dot {
+        background: #fbbf24;
+      }
+      #clautec-mob-pill.danger {
+        border-color: rgba(239, 68, 68, 0.75);
+        color: #ff8a7a;
+      }
+      #clautec-mob-pill.danger .mob-pill-dot {
+        background: #ef4444;
+      }
+      #clautec-mob-pill:active {
+        transform: scale(0.97);
+      }
+
+      /* MODAL E CONTAINER */
+      #clautec-arena-modal {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 10px calc(10px + env(safe-area-inset-bottom, 0px));
+        background: rgba(10, 14, 22, 0.92);
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      }
+      .arena-container {
+        width: 100%;
+        max-width: 520px;
+        height: 100%;
+        max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+        background: #161c26;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 18px;
+        box-shadow: 0 18px 48px rgba(0, 0, 0, 0.65);
+      }
+
+      /* 1. TOPO ~52px EM UMA LINHA */
+      .arena-header {
+        background: rgba(255, 255, 255, 0.025);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 8px 12px;
+        min-height: 52px;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+      .arena-title-box {
+        gap: 8px;
+        min-width: 0;
+        flex: 1;
+      }
+      .arena-badge-trophy {
+        font-size: 20px;
+        animation: none;
+        flex-shrink: 0;
+      }
+      .arena-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: #eef2f7;
+        letter-spacing: 0.05em;
+        text-shadow: none;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .arena-sub {
+        display: none;
+      }
+      .arena-top-actions {
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .btn-arena-tz {
+        display: none !important;
+      }
+      .btn-arena-header {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        color: #eef2f7;
+        border-radius: 10px;
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1;
+      }
+      .btn-arena-header.danger {
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.1);
+        color: #eef2f7;
+      }
+      .btn-arena-header:focus,
+      .btn-arena-header:hover {
+        background: rgba(255, 255, 255, 0.12);
+        border-color: rgba(255, 255, 255, 0.2) !important;
+        outline: none !important;
+        transform: none !important;
+        box-shadow: none !important;
+      }
+
+      /* 2. ABAS ~44px SEGMENT CONTROL 50/50 */
+      .arena-mode-tabs {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        background: #111722;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding: 5px 12px;
+        flex-shrink: 0;
+      }
+      .mode-tab-btn {
+        justify-content: center;
+        padding: 6px 8px;
+        min-height: 34px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #9aa7b8;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        white-space: nowrap;
+        gap: 5px;
+      }
+      .mode-tab-btn.active {
+        background: rgba(90, 167, 255, 0.16);
+        color: #eef2f7;
+        border-color: rgba(90, 167, 255, 0.45);
+        box-shadow: none;
+      }
+      .mode-tab-btn:focus,
+      .mode-tab-btn:hover {
+        color: #eef2f7;
+        border-color: rgba(90, 167, 255, 0.35) !important;
+        outline: none !important;
+        background: rgba(255, 255, 255, 0.06);
+      }
+
+      /* CORPO */
+      .arena-body {
+        padding: 12px;
+        gap: 10px;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+        align-items: stretch;
+      }
+
+      /* 3. MOSTRADOR ESTRELA */
+      .arena-display-stage {
+        background: #111722;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 14px;
+        padding: 14px 12px 12px;
+        box-shadow: none;
+        flex-shrink: 0;
+      }
+      .arena-realtime-sub {
+        color: #9aa7b8;
+        font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+        font-size: 12px;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.04em;
+        margin-bottom: 6px;
+      }
+      .arena-huge-digits {
+        font-family: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+        font-size: clamp(56px, 16vw, 72px);
+        font-weight: 800;
+        color: #eef2f7;
+        letter-spacing: 0.02em;
+        font-variant-numeric: tabular-nums;
+        text-shadow: none;
+      }
+      .arena-huge-digits.warning {
+        color: #fbbf24;
+        text-shadow: none;
+      }
+      .arena-huge-digits.danger {
+        color: #ef4444;
+        text-shadow: none;
+      }
+      .digits-millis {
+        font-size: clamp(24px, 7vw, 32px);
+        color: #5aa7ff;
+        margin-left: 2px;
+      }
+      .arena-huge-digits.warning .digits-millis {
+        color: #fbbf24;
+      }
+      .arena-huge-digits.danger .digits-millis {
+        color: #ef4444;
+      }
+      .arena-progress-wrap {
+        height: 6px;
+        margin-top: 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 0;
+      }
+      #clautec-arena-modal[data-modo="cronometro"] .arena-progress-wrap {
+        display: none;
+      }
+
+      /* 4. PRESETS EM 1 LINHA (~36px) */
+      .arena-presets-bar {
+        flex-wrap: nowrap;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .btn-preset {
+        flex: 1 1 0;
+        min-width: 0;
+        height: 36px;
+        padding: 0 4px;
+        font-size: 13px;
+        font-weight: 700;
+        background: rgba(255, 255, 255, 0.045);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        color: #cbd5e1;
+        border-radius: 10px;
+        white-space: nowrap;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .btn-preset.active {
+        background: rgba(90, 167, 255, 0.2);
+        border-color: #5aa7ff;
+        color: #eef2f7;
+        box-shadow: none;
+      }
+      .btn-preset:focus,
+      .btn-preset:hover {
+        background: rgba(90, 167, 255, 0.16);
+        border-color: #5aa7ff !important;
+        outline: none !important;
+        color: #eef2f7;
+        transform: none !important;
+      }
+
+      /* 5. BOTÕES UNIFORMES 48px */
+      .arena-controls-bar {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: minmax(0, 1fr);
+        gap: 8px;
+        margin-top: 0;
+        flex-shrink: 0;
+      }
+      .btn-arena-action {
+        height: 48px;
+        padding: 0 6px;
+        border-radius: 12px;
+        font-size: 12.5px;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        justify-content: center;
+        gap: 4px;
+        white-space: nowrap;
+        border: 1px solid transparent;
+        box-shadow: none;
+        text-transform: none;
+      }
+      .btn-arena-action:focus,
+      .btn-arena-action:hover {
+        transform: none !important;
+        outline: none !important;
+        outline-offset: 0 !important;
+        box-shadow: none !important;
+        border-color: rgba(255, 255, 255, 0.18) !important;
+      }
+      .btn-arena-action.play,
+      .btn-arena-action.pause {
+        background: #5aa7ff;
+        color: #0b1320;
+        border-color: #5aa7ff;
+        box-shadow: none;
+      }
+      .btn-arena-action.play:focus,
+      .btn-arena-action.play:hover,
+      .btn-arena-action.pause:focus,
+      .btn-arena-action.pause:hover {
+        border-color: #5aa7ff !important;
+      }
+      .btn-arena-action.lap,
+      .btn-arena-action.reset {
+        background: rgba(255, 255, 255, 0.06);
+        color: #eef2f7;
+        border-color: rgba(255, 255, 255, 0.1);
+        box-shadow: none;
+      }
+      .btn-arena-action:active {
+        opacity: 0.88;
+      }
+
+      /* 6. RANKING COM ALTURA PRÓPRIA E ROLAGEM INTERNA */
+      .arena-laps-box {
+        flex: 1 1 150px;
+        min-height: 150px;
+        max-height: none;
+        background: #111722;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 14px;
+        padding: 10px 12px;
+        gap: 8px;
+        overflow: hidden;
+      }
+      .arena-laps-header {
+        flex: 0 0 auto;
+        font-size: 11px;
+        letter-spacing: 0.04em;
+        color: #9aa7b8;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        padding-bottom: 8px;
+        gap: 8px;
+      }
+      .arena-laps-header .btn-arena-header {
+        width: auto;
+        height: 28px;
+        padding: 0 10px;
+        font-size: 11px;
+        border-radius: 8px;
+        white-space: nowrap;
+      }
+      #arena-laps-list {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        padding-right: 2px;
+      }
+      .arena-lap-row {
+        padding: 8px 10px;
+        background: rgba(255, 255, 255, 0.035);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 10px;
+        font-size: 13px;
+        flex-shrink: 0;
+      }
+      .arena-lap-row.recorde {
+        background: rgba(251, 191, 36, 0.12);
+        border-color: rgba(251, 191, 36, 0.3);
+        border-left: 3px solid #fbbf24;
+        color: #eef2f7;
+      }
+      .lap-num {
+        color: #eef2f7;
+        font-weight: 700;
+      }
+      .lap-time {
+        font-family: ui-monospace, "SFMono-Regular", Consolas, monospace;
+        font-variant-numeric: tabular-nums;
+        font-size: 13.5px;
+        color: #eef2f7;
+      }
+      .lap-badge-rec {
+        font-size: 10.5px;
+        padding: 2px 7px;
+        margin-left: 6px;
+      }
+
+      /* 7. RODAPÉ CONTROLE REMOTO OCULTO NO MOBILE */
+      .arena-footer {
+        display: none;
+      }
+    }
   `;
   document.head.appendChild(style);
 
@@ -685,9 +1115,12 @@
       const elDec = document.getElementById('arena-digits-dec');
       const digitosMain = document.getElementById('arena-digits-main');
       const progressFill = document.getElementById('arena-prog-fill');
+      const modalEl = document.getElementById('clautec-arena-modal');
+      if (modalEl) modalEl.dataset.modo = modoAtual;
 
       let msExibir = 0;
       let pct = 0;
+      let nivelAlerta = '';
 
       if (modoAtual === 'cronometro') {
         msExibir = tempoDecorrido;
@@ -712,6 +1145,7 @@
 
         if (digitosMain) {
           if (restante <= 10000 && restante > 0) {
+            nivelAlerta = 'danger';
             digitosMain.className = 'arena-huge-digits danger';
             const segRest = Math.ceil(restante / 1000);
             if (segRest !== ultimoSegundoAlerta && estadoExecucao === 'rodando') {
@@ -719,6 +1153,7 @@
               somAlertaContagem();
             }
           } else if (restante <= (tempoAlvoTemporizador * 0.35)) {
+            nivelAlerta = 'warning';
             digitosMain.className = 'arena-huge-digits warning';
           } else {
             digitosMain.className = 'arena-huge-digits';
@@ -737,6 +1172,26 @@
         }
       }
       if (elDec) elDec.textContent = fmt.decimo;
+
+      // Atualiza pill flutuante mobile reaproveitando o mesmo ciclo de atualização (sem 2º interval)
+      const mobPill = document.getElementById('clautec-mob-pill');
+      if (mobPill) {
+        const modalAberto = Boolean(modalEl && modalEl.classList.contains('aberto'));
+        const deveMostrarPill = !modalAberto && (
+          estadoExecucao === 'rodando' ||
+          (estadoExecucao === 'pausado' && tempoDecorrido > 0)
+        );
+        mobPill.classList.toggle('visivel', deveMostrarPill);
+        mobPill.classList.toggle('pausado', estadoExecucao === 'pausado');
+        mobPill.classList.toggle('warning', nivelAlerta === 'warning');
+        mobPill.classList.toggle('danger', nivelAlerta === 'danger');
+        if (deveMostrarPill) {
+          const icone = modoAtual === 'cronometro' ? '⏱' : '⏳';
+          const pausaTxt = estadoExecucao === 'pausado' ? ' ⏸' : '';
+          const txtEl = document.getElementById('clautec-mob-pill-txt');
+          if (txtEl) txtEl.textContent = `${icone} ${fmt.principal}${pausaTxt}`;
+        }
+      }
     } catch (e) {
       console.warn("Erro ao atualizar relogio:", e);
     }
@@ -754,7 +1209,7 @@
       timerInterval = null;
       if (btnAction) {
         btnAction.className = 'btn-arena-action play';
-        btnAction.innerHTML = '▶️ CONTINUAR [OK]';
+        btnAction.innerHTML = '▶️ CONTINUAR<span class="arena-tv-only"> [OK]</span>';
       }
       atualizarBadgeTopo();
       salvarEstado();
@@ -769,7 +1224,7 @@
 
       if (btnAction) {
         btnAction.className = 'btn-arena-action pause';
-        btnAction.innerHTML = '⏸ PAUSAR [OK]';
+        btnAction.innerHTML = '⏸ PAUSAR<span class="arena-tv-only"> [OK]</span>';
       }
 
       timerInterval = setInterval(() => {
@@ -784,7 +1239,7 @@
             somFimDeTempo();
             if (btnAction) {
               btnAction.className = 'btn-arena-action play';
-              btnAction.innerHTML = '▶️ REINICIAR [OK]';
+              btnAction.innerHTML = '▶️ REINICIAR<span class="arena-tv-only"> [OK]</span>';
             }
           }
 
@@ -809,7 +1264,7 @@
     const btnAction = document.getElementById('btn-arena-start');
     if (btnAction) {
       btnAction.className = 'btn-arena-action play';
-      btnAction.innerHTML = '▶️ INICIAR [OK]';
+      btnAction.innerHTML = '▶️ INICIAR<span class="arena-tv-only"> [OK]</span>';
     }
 
     atualizarDisplay();
@@ -1040,6 +1495,7 @@
       }, 50);
     } else {
       modal.classList.remove('aberto');
+      atualizarDisplay();
       if (elementoFocadoAntesDaArena && document.body.contains(elementoFocadoAntesDaArena) && elementoFocadoAntesDaArena.offsetParent !== null) {
         elementoFocadoAntesDaArena.focus();
       } else {
@@ -1134,25 +1590,25 @@
           <div class="arena-title-box">
             <span class="arena-badge-trophy">🏆</span>
             <div>
-              <div class="arena-title">ARENA DE DESAFIOS CLAUTEC</div>
+              <div class="arena-title">ARENA DE DESAFIOS<span class="arena-tv-only"> CLAUTEC</span></div>
               <div class="arena-sub">Cronômetro de Bancada • Competição Prática entre Alunos</div>
             </div>
           </div>
           <div class="arena-top-actions">
-            <button class="btn-arena-header" title="Ajustar fuso -1 hora" onclick="window.ClautecArena.ajustarHora(-1)">-1h</button>
-            <button class="btn-arena-header" title="Ajustar fuso +1 hora" onclick="window.ClautecArena.ajustarHora(1)">+1h</button>
-            <button class="btn-arena-header" id="btn-arena-minimizar" onclick="window.ClautecArena.alternar(false)">📌 Minimizar na Tela</button>
-            <button class="btn-arena-header danger" id="btn-arena-fechar" onclick="window.ClautecArena.alternar(false)">✖ Fechar [ESC]</button>
+            <button class="btn-arena-header btn-arena-tz" title="Ajustar fuso -1 hora" onclick="window.ClautecArena.ajustarHora(-1)">-1h</button>
+            <button class="btn-arena-header btn-arena-tz" title="Ajustar fuso +1 hora" onclick="window.ClautecArena.ajustarHora(1)">+1h</button>
+            <button class="btn-arena-header" id="btn-arena-minimizar" title="Minimizar na tela" aria-label="Minimizar na tela" onclick="window.ClautecArena.alternar(false)"><span class="arena-tv-only">📌 Minimizar na Tela</span><span class="arena-mob-only" aria-hidden="true">—</span></button>
+            <button class="btn-arena-header danger" id="btn-arena-fechar" title="Fechar" aria-label="Fechar" onclick="window.ClautecArena.alternar(false)"><span class="arena-tv-only">✖ Fechar [ESC]</span><span class="arena-mob-only" aria-hidden="true">✖</span></button>
           </div>
         </div>
 
         <!-- ABAS DE MODO -->
         <div class="arena-mode-tabs">
           <button class="mode-tab-btn active" id="mode-tab-cron" onclick="window.ClautecArena.selecionarModo('cronometro')">
-            ⏱️ Cronômetro Livre (Tempo de Prova)
+            <span class="arena-tv-only">⏱️ Cronômetro Livre (Tempo de Prova)</span><span class="arena-mob-only">⏱ Cronômetro</span>
           </button>
           <button class="mode-tab-btn" id="mode-tab-timer" onclick="window.ClautecArena.selecionarModo('temporizador')">
-            ⏳ Desafio Contra o Relógio (Temporizador)
+            <span class="arena-tv-only">⏳ Desafio Contra o Relógio (Temporizador)</span><span class="arena-mob-only">⏳ Desafio</span>
           </button>
         </div>
 
@@ -1171,23 +1627,23 @@
 
           <!-- PRESETS DE TEMPO PARA DESAFIOS (Aparece no modo Temporizador) -->
           <div class="arena-presets-bar" id="arena-presets-bar" style="display:none;">
-            <button class="btn-preset" onclick="window.ClautecArena.selecionarPreset(30, this)">⚡ 30s</button>
-            <button class="btn-preset" onclick="window.ClautecArena.selecionarPreset(60, this)">⏱️ 1 Min</button>
-            <button class="btn-preset active" onclick="window.ClautecArena.selecionarPreset(120, this)">🔥 2 Min (Desafio)</button>
-            <button class="btn-preset" onclick="window.ClautecArena.selecionarPreset(180, this)">⚙️ 3 Min</button>
-            <button class="btn-preset" onclick="window.ClautecArena.selecionarPreset(300, this)">🏆 5 Min (Prova)</button>
+            <button class="btn-preset" onclick="window.ClautecArena.selecionarPreset(30, this)"><span class="arena-tv-only">⚡ 30s</span><span class="arena-mob-only">30s</span></button>
+            <button class="btn-preset" onclick="window.ClautecArena.selecionarPreset(60, this)"><span class="arena-tv-only">⏱️ 1 Min</span><span class="arena-mob-only">1m</span></button>
+            <button class="btn-preset active" onclick="window.ClautecArena.selecionarPreset(120, this)"><span class="arena-tv-only">🔥 2 Min (Desafio)</span><span class="arena-mob-only">2m</span></button>
+            <button class="btn-preset" onclick="window.ClautecArena.selecionarPreset(180, this)"><span class="arena-tv-only">⚙️ 3 Min</span><span class="arena-mob-only">3m</span></button>
+            <button class="btn-preset" onclick="window.ClautecArena.selecionarPreset(300, this)"><span class="arena-tv-only">🏆 5 Min (Prova)</span><span class="arena-mob-only">5m</span></button>
           </div>
 
           <!-- CONTROLES -->
           <div class="arena-controls-bar">
             <button class="btn-arena-action play" id="btn-arena-start" onclick="window.ClautecArena.iniciarOuPausar()">
-              ▶️ INICIAR [OK]
+              ▶️ INICIAR<span class="arena-tv-only"> [OK]</span>
             </button>
             <button class="btn-arena-action lap" id="btn-arena-lap" onclick="window.ClautecArena.marcarVolta()">
-              🚩 MARCAR ALUNO
+              🚩 <span class="arena-tv-only">MARCAR ALUNO</span><span class="arena-mob-only">Marcar</span>
             </button>
             <button class="btn-arena-action reset" id="btn-arena-reset" onclick="window.ClautecArena.zerar()">
-              🔄 ZERAR
+              🔄 <span class="arena-tv-only">ZERAR</span><span class="arena-mob-only">Zerar</span>
             </button>
           </div>
 
@@ -1213,6 +1669,17 @@
       </div>
     `;
     document.body.appendChild(modal);
+
+    // 3. Pill flutuante minimizado (exclusivo mobile <= 900px; só aparece com tempo rodando ou pausado > 0)
+    if (!document.getElementById('clautec-mob-pill')) {
+      const mobPill = document.createElement('button');
+      mobPill.type = 'button';
+      mobPill.id = 'clautec-mob-pill';
+      mobPill.setAttribute('aria-label', 'Abrir cronômetro da Arena de Desafios');
+      mobPill.innerHTML = '<span class="mob-pill-dot" aria-hidden="true"></span><span id="clautec-mob-pill-txt">⏱ 00:00</span>';
+      mobPill.onclick = () => alternarArena(true);
+      document.body.appendChild(mobPill);
+    }
 
     // Loop de atualização resiliente para Android TV (sem perda de ticks e sem travamentos)
     let ultimoSegundoTick = -1;
@@ -1254,7 +1721,7 @@
       const btnAction = document.getElementById('btn-arena-start');
       if (btnAction) {
         btnAction.className = 'btn-arena-action play';
-        btnAction.innerHTML = '▶️ CONTINUAR [OK]';
+        btnAction.innerHTML = '▶️ CONTINUAR<span class="arena-tv-only"> [OK]</span>';
       }
     }
 
