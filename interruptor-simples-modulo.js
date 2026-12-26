@@ -1,83 +1,219 @@
-/* interruptor-simples-modulo.js — Interruptor Simples Modular (Bancada Virtual)
-   Visual fiel ao modelo modular: corpo traseiro com 6 aletas e 2 bornes com
-   parafusos fenda (brilho verde quando ligado), chassi lateral, suporte vertical
-   com furos oblongos e redondos, moldura frontal, cavidade e tecla basculante 3D.
-   Uso: InterruptorSimplesModulo.montarInterruptorSVG({width,height,onToggle,onHotspotClick,canInteract})
-   Retorna {group, svg, syncEstado({ligado})} */
+/* interruptor-simples-modulo.js — Interruptor Simples Modular (HTML/CSS/JS exato)
+   Fidelidade absoluta ao HTML, CSS, proporções (140x360), cores, sombras,
+   ângulo da tecla (rotateX ±16deg), áudio Web Audio API e evento interruptor-toggle.
+   Montado via <foreignObject> dentro da bancada SVG; bornes ancorados via
+   getBoundingClientRect() diretamente nos elementos [data-borne="fase"] e [data-borne="retorno"]. */
 (function (root) {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
   var cssInjected = false;
 
   var CSS = [
-    '.int-simples-modulo .int-svg{width:100%;height:100%;display:block;overflow:visible}',
-    '.int-simples-modulo .hotspot{cursor:pointer;transition:filter .14s ease}',
-    '.int-simples-modulo .hotspot:hover{filter:drop-shadow(0 0 6px rgba(56,189,248,.9))}',
-    '.int-simples-modulo .int-borne-ring{transition:stroke .2s ease,filter .2s ease}',
-    '.int-simples-modulo.ligado .int-borne-ring{stroke:#22c55e;filter:drop-shadow(0 0 5px rgba(34,197,94,.85))}',
-    '.int-simples-modulo #intTecla{transition:transform .14s cubic-bezier(0.22,1,0.36,1);transform-origin:75px 180px}',
-    '.int-simples-modulo #intTeclaSombraBot,.int-simples-modulo #intTeclaSombraTop{transition:opacity .14s ease}'
+    '/* Container do componente na bancada */',
+    '.interruptor-component {',
+    '  position: relative;',
+    '  width: 140px;',
+    '  height: 360px;',
+    '  display: flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '  cursor: pointer;',
+    '  user-select: none;',
+    '  outline: none;',
+    '  transition: transform 0.15s ease;',
+    '  box-sizing: border-box;',
+    '}',
+    '.interruptor-component * { box-sizing: border-box; margin: 0; padding: 0; }',
+    '.interruptor-component:focus-visible {',
+    '  outline: 3px solid #38bdf8;',
+    '  outline-offset: 8px;',
+    '  border-radius: 12px;',
+    '}',
+    '/* Parte traseira (corpo com aletas e bornes) */',
+    '.interruptor-component .corpo-traseiro {',
+    '  position: absolute;',
+    '  left: 16px;',
+    '  top: 128px;',
+    '  width: 34px;',
+    '  height: 104px;',
+    '  background: linear-gradient(90deg, #b8bcc0 0%, #dcdedf 100%);',
+    '  border-radius: 4px 0 0 4px;',
+    '  box-shadow: -4px 4px 10px rgba(0, 0, 0, 0.35);',
+    '  display: flex;',
+    '  flex-direction: column;',
+    '  justify-content: space-between;',
+    '  padding: 6px 0;',
+    '  z-index: 1;',
+    '}',
+    '/* Aletas horizontais traseiras */',
+    '.interruptor-component .aleta {',
+    '  width: 100%;',
+    '  height: 7px;',
+    '  background: linear-gradient(180deg, #f3f4f5 0%, #c6cacd 100%);',
+    '  border-top: 1px solid #ffffff;',
+    '  border-bottom: 1px solid #9da2a7;',
+    '  border-radius: 2px 0 0 2px;',
+    '}',
+    '/* Parafusos/Bornes visíveis na lateral */',
+    '.interruptor-component .borne {',
+    '  position: absolute;',
+    '  left: 10px;',
+    '  width: 14px;',
+    '  height: 14px;',
+    '  border-radius: 50%;',
+    '  background: radial-gradient(circle at 35% 35%, #555, #181818);',
+    '  border: 1.5px solid #2b2b2b;',
+    '  box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.2);',
+    '  z-index: 2;',
+    '  transition: box-shadow 0.2s ease, border-color 0.2s ease;',
+    '}',
+    '.interruptor-component .borne::after {',
+    '  content: "";',
+    '  position: absolute;',
+    '  top: 50%;',
+    '  left: 2px;',
+    '  right: 2px;',
+    '  height: 2px;',
+    '  background: #0a0a0a;',
+    '  transform: translateY(-50%) rotate(25deg);',
+    '}',
+    '.interruptor-component .borne-superior { top: 16px; }',
+    '.interruptor-component .borne-inferior { bottom: 18px; }',
+    '/* Indicador visual quando o circuito está energizado/ligado */',
+    '.interruptor-component.ligado .borne {',
+    '  border-color: #22c55e;',
+    '  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);',
+    '}',
+    '/* Bloco intermediário (chassi) */',
+    '.interruptor-component .chassi-lateral {',
+    '  position: absolute;',
+    '  left: 42px;',
+    '  top: 86px;',
+    '  width: 18px;',
+    '  height: 188px;',
+    '  background: linear-gradient(90deg, #cfd2d5 0%, #e4e6e8 100%);',
+    '  border-radius: 4px 0 0 4px;',
+    '  box-shadow: -2px 3px 6px rgba(0, 0, 0, 0.25);',
+    '  z-index: 2;',
+    '}',
+    '/* Haste / Aba vertical de fixação (suporte) */',
+    '.interruptor-component .suporte {',
+    '  position: relative;',
+    '  width: 58px;',
+    '  height: 330px;',
+    '  margin-left: 16px;',
+    '  background: linear-gradient(90deg, #d7d9dc 0%, #eceef0 55%, #dcdfe2 100%);',
+    '  border-radius: 4px;',
+    '  border: 1px solid #c5c9cd;',
+    '  box-shadow: 4px 8px 18px rgba(0, 0, 0, 0.45), inset 1px 0 0 #ffffff;',
+    '  display: flex;',
+    '  flex-direction: column;',
+    '  align-items: center;',
+    '  justify-content: space-between;',
+    '  padding: 28px 0;',
+    '  z-index: 3;',
+    '}',
+    '/* Furos oblongos (rasgos de parafuso) */',
+    '.interruptor-component .furo-oblongo {',
+    '  width: 24px;',
+    '  height: 10px;',
+    '  background: #1e242b;',
+    '  border-radius: 5px;',
+    '  box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.6);',
+    '}',
+    '/* Furos redondos menores */',
+    '.interruptor-component .furo-redondo {',
+    '  width: 10px;',
+    '  height: 10px;',
+    '  background: #1e242b;',
+    '  border-radius: 50%;',
+    '  box-shadow: inset 2px 2px 3px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.6);',
+    '}',
+    '.interruptor-component .grupo-furos {',
+    '  display: flex;',
+    '  flex-direction: column;',
+    '  align-items: center;',
+    '  gap: 24px;',
+    '}',
+    '/* Moldura frontal do módulo */',
+    '.interruptor-component .moldura {',
+    '  position: absolute;',
+    '  left: 50%;',
+    '  top: 50%;',
+    '  transform: translate(-42%, -50%);',
+    '  width: 60px;',
+    '  height: 120px;',
+    '  background: linear-gradient(135deg, #f7f8f9 0%, #e1e3e6 100%);',
+    '  border-radius: 6px;',
+    '  border: 1px solid #c9cdd1;',
+    '  box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.35), inset 1px 1px 2px #ffffff, inset -2px -2px 4px rgba(0, 0, 0, 0.08);',
+    '  display: flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '  z-index: 4;',
+    '  perspective: 420px;',
+    '}',
+    '/* Recorte interno onde a tecla se encaixa */',
+    '.interruptor-component .cavidade {',
+    '  width: 42px;',
+    '  height: 98px;',
+    '  background: #cfd3d7;',
+    '  border-radius: 4px;',
+    '  padding: 2px;',
+    '  box-shadow: inset 2px 2px 5px rgba(0, 0, 0, 0.25);',
+    '  display: flex;',
+    '  align-items: center;',
+    '  justify-content: center;',
+    '}',
+    '/* Tecla basculante */',
+    '.interruptor-component .tecla {',
+    '  width: 100%;',
+    '  height: 100%;',
+    '  border-radius: 3px;',
+    '  background: linear-gradient(180deg, #e7e9ec 0%, #f5f6f7 45%, #ffffff 100%);',
+    '  border: 1px solid #d0d4d8;',
+    '  box-shadow: 0 6px 8px rgba(0, 0, 0, 0.28), inset 0 2px 2px rgba(255, 255, 255, 0.9);',
+    '  transform-origin: center center;',
+    '  transform: rotateX(16deg) translateY(2px);',
+    '  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, background 0.14s ease;',
+    '}',
+    '/* Estado LIGADO (tecla inclinada para cima) */',
+    '.interruptor-component.ligado .tecla {',
+    '  transform: rotateX(-16deg) translateY(-2px);',
+    '  background: linear-gradient(180deg, #ffffff 0%, #f4f5f6 55%, #dfe2e6 100%);',
+    '  box-shadow: 0 -6px 8px rgba(0, 0, 0, 0.22), inset 0 -2px 2px rgba(255, 255, 255, 0.9);',
+    '}'
   ].join('\n');
 
-  var INNER = [
-    '<defs>',
-    '<linearGradient id="imCorpo" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#b8bcc0"/><stop offset="100%" stop-color="#dcdedf"/></linearGradient>',
-    '<linearGradient id="imAleta" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f3f4f5"/><stop offset="100%" stop-color="#c6cacd"/></linearGradient>',
-    '<linearGradient id="imChassi" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#cfd2d5"/><stop offset="100%" stop-color="#e4e6e8"/></linearGradient>',
-    '<linearGradient id="imSuporte" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#d7d9dc"/><stop offset="55%" stop-color="#eceef0"/><stop offset="100%" stop-color="#dcdfe2"/></linearGradient>',
-    '<linearGradient id="imMoldura" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f7f8f9"/><stop offset="100%" stop-color="#e1e3e6"/></linearGradient>',
-    '<linearGradient id="imTeclaOff" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e7e9ec"/><stop offset="45%" stop-color="#f5f6f7"/><stop offset="100%" stop-color="#ffffff"/></linearGradient>',
-    '<linearGradient id="imTeclaOn" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ffffff"/><stop offset="55%" stop-color="#f4f5f6"/><stop offset="100%" stop-color="#dfe2e6"/></linearGradient>',
-    '<radialGradient id="imBorne" cx="35%" cy="35%" r="65%"><stop offset="0%" stop-color="#555555"/><stop offset="100%" stop-color="#181818"/></radialGradient>',
-    '<filter id="imShadow" x="-25%" y="-10%" width="150%" height="125%"><feDropShadow dx="3" dy="6" stdDeviation="5" flood-color="#000000" flood-opacity=".48"/></filter>',
-    '<filter id="imMoldShadow" x="-20%" y="-15%" width="145%" height="135%"><feDropShadow dx="4" dy="4" stdDeviation="4" flood-color="#000000" flood-opacity=".35"/></filter>',
-    '</defs>',
-    '<g filter="url(#imShadow)">',
-    /* Corpo traseiro com 6 aletas e 2 bornes (fase / retorno) */
-    '<g class="hotspot" data-pin="TERMINAIS" data-info="Terminais do interruptor simples: fase entra em um borne e o retorno da lâmpada sai no outro. Nunca ligar neutro no interruptor.">',
-    '<rect x="16" y="128" width="34" height="104" rx="4" fill="url(#imCorpo)" stroke="#9da2a7" stroke-width="1"/>',
-    '<rect x="16" y="134" width="34" height="7" rx="2" fill="url(#imAleta)" stroke="#9da2a7" stroke-width="0.7"/>',
-    '<rect x="16" y="150" width="34" height="7" rx="2" fill="url(#imAleta)" stroke="#9da2a7" stroke-width="0.7"/>',
-    '<rect x="16" y="166" width="34" height="7" rx="2" fill="url(#imAleta)" stroke="#9da2a7" stroke-width="0.7"/>',
-    '<rect x="16" y="182" width="34" height="7" rx="2" fill="url(#imAleta)" stroke="#9da2a7" stroke-width="0.7"/>',
-    '<rect x="16" y="198" width="34" height="7" rx="2" fill="url(#imAleta)" stroke="#9da2a7" stroke-width="0.7"/>',
-    '<rect x="16" y="214" width="34" height="7" rx="2" fill="url(#imAleta)" stroke="#9da2a7" stroke-width="0.7"/>',
-    /* Borne superior (Fase) */
-    '<g transform="translate(33,151)">',
-    '<circle class="int-borne-ring" cx="0" cy="0" r="7" fill="url(#imBorne)" stroke="#2b2b2b" stroke-width="1.6"/>',
-    '<line x1="-4.5" y1="-2" x2="4.5" y2="2" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round"/>',
-    '</g>',
-    /* Borne inferior (Retorno) */
-    '<g transform="translate(33,207)">',
-    '<circle class="int-borne-ring" cx="0" cy="0" r="7" fill="url(#imBorne)" stroke="#2b2b2b" stroke-width="1.6"/>',
-    '<line x1="-4.5" y1="-2" x2="4.5" y2="2" stroke="#0a0a0a" stroke-width="2" stroke-linecap="round"/>',
-    '</g>',
-    '</g>',
-    /* Chassi lateral intermediário */
-    '<rect x="42" y="86" width="18" height="188" rx="4" fill="url(#imChassi)" stroke="#b8bcc0" stroke-width="1"/>',
-    /* Suporte vertical com furos oblongos e redondos */
-    '<rect x="49" y="15" width="58" height="330" rx="4" fill="url(#imSuporte)" stroke="#c5c9cd" stroke-width="1.2"/>',
-    '<line x1="50.5" y1="17" x2="50.5" y2="343" stroke="#ffffff" stroke-width="1.2" opacity="0.85"/>',
-    /* Furos superiores */
-    '<rect x="66" y="43" width="24" height="10" rx="5" fill="#1e242b" stroke="#9ea3a6" stroke-width="1"/>',
-    '<circle cx="78" cy="82" r="5" fill="#1e242b" stroke="#9ea3a6" stroke-width="1"/>',
-    /* Furos inferiores */
-    '<circle cx="78" cy="278" r="5" fill="#1e242b" stroke="#9ea3a6" stroke-width="1"/>',
-    '<rect x="66" y="307" width="24" height="10" rx="5" fill="#1e242b" stroke="#9ea3a6" stroke-width="1"/>',
-    /* Moldura frontal do módulo + cavidade + tecla basculante */
-    '<g filter="url(#imMoldShadow)">',
-    '<rect x="45" y="120" width="60" height="120" rx="6" fill="url(#imMoldura)" stroke="#c9cdd1" stroke-width="1.2"/>',
-    '<rect x="54" y="131" width="42" height="98" rx="4" fill="#cfd3d7" stroke="#aeb3b8" stroke-width="1"/>',
-    '<g class="hotspot" data-pin="TECLA" data-info="Tecla basculante do interruptor simples: para cima liga, para baixo desliga. Clique para alternar.">',
-    '<g id="intTecla">',
-    '<rect id="intTeclaBody" x="56" y="133" width="38" height="94" rx="3" fill="url(#imTeclaOff)" stroke="#d0d4d8" stroke-width="1"/>',
-    '<rect id="intTeclaSombraBot" x="57" y="218" width="36" height="8" rx="2" fill="#0f172a" opacity="0.22"/>',
-    '<rect id="intTeclaSombraTop" x="57" y="134" width="36" height="8" rx="2" fill="#0f172a" opacity="0"/>',
-    '<line id="intTeclaBrilho" x1="59" y1="136" x2="91" y2="136" stroke="#ffffff" stroke-width="2" opacity="0.9"/>',
-    '</g>',
-    '</g>',
-    '</g>',
-    '</g>'
+  var HTML_COMP = [
+    '<div class="interruptor-component" id="interruptor" role="switch" aria-checked="false" aria-label="Interruptor simples" tabindex="0">',
+    '  <div class="corpo-traseiro">',
+    '    <div class="borne borne-superior" data-borne="fase" title="Borne 1 (Fase)"></div>',
+    '    <div class="borne borne-inferior" data-borne="retorno" title="Borne 2 (Retorno)"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '  </div>',
+    '  <div class="chassi-lateral"></div>',
+    '  <div class="suporte">',
+    '    <div class="grupo-furos">',
+    '      <div class="furo-oblongo"></div>',
+    '      <div class="furo-redondo"></div>',
+    '    </div>',
+    '    <div class="grupo-furos">',
+    '      <div class="furo-redondo"></div>',
+    '      <div class="furo-oblongo"></div>',
+    '    </div>',
+    '  </div>',
+    '  <div class="moldura">',
+    '    <div class="cavidade">',
+    '      <div class="tecla"></div>',
+    '    </div>',
+    '  </div>',
+    '</div>'
   ].join('\n');
 
   function injectStyles() {
@@ -89,68 +225,101 @@
     cssInjected = true;
   }
 
-  function el(t, a) {
-    var e = document.createElementNS(NS, t);
-    for (var k in a) e.setAttribute(k, a[k]);
-    return e;
+  function tocarClique(estado) {
+    try {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      var ctx = new AudioCtx();
+      var osc = ctx.createOscillator();
+      var gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(estado ? 950 : 620, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + 0.03);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.04);
+    } catch (e) {}
   }
 
   function montar(opts) {
     opts = opts || {};
     injectStyles();
-    var wrap = el('g', { 'class': 'int-simples-modulo' });
-    var svg = el('svg', {
-      'class': 'int-svg',
-      x: 0,
-      y: 0,
-      width: opts.width || 90,
-      height: opts.height || 108,
-      viewBox: '0 0 140 360',
-      preserveAspectRatio: 'xMidYMid meet'
-    });
-    svg.innerHTML = INNER;
 
-    svg.querySelectorAll('.hotspot').forEach(function (h) {
-      h.addEventListener('click', function (e) {
-        if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
-        var pin = h.getAttribute('data-pin');
-        var info = h.getAttribute('data-info');
-        if (pin === 'TECLA' && typeof opts.onToggle === 'function') {
-          e.stopPropagation();
-          opts.onToggle();
-        } else if (typeof opts.onHotspotClick === 'function') {
-          e.stopPropagation();
-          opts.onHotspotClick(pin, info, e);
-        }
-      });
-    });
+    var scale = typeof opts.scale === 'number' ? opts.scale : 0.44;
+    var ox = typeof opts.offsetX === 'number' ? opts.offsetX : 14;
+    var oy = typeof opts.offsetY === 'number' ? opts.offsetY : -34;
 
-    var tecla = svg.querySelector('#intTecla');
-    var body = svg.querySelector('#intTeclaBody');
-    var sBot = svg.querySelector('#intTeclaSombraBot');
-    var sTop = svg.querySelector('#intTeclaSombraTop');
-    var brilho = svg.querySelector('#intTeclaBrilho');
+    var wrap = document.createElementNS(NS, 'g');
+    wrap.setAttribute('class', 'int-simples-modulo');
+    wrap.setAttribute('transform', 'translate(' + ox + ',' + oy + ') scale(' + scale + ')');
+
+    var fo = document.createElementNS(NS, 'foreignObject');
+    fo.setAttribute('x', '0');
+    fo.setAttribute('y', '0');
+    fo.setAttribute('width', '140');
+    fo.setAttribute('height', '360');
+    fo.setAttribute('style', 'overflow:visible;');
+
+    var host = document.createElement('div');
+    host.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+    host.style.width = '140px';
+    host.style.height = '360px';
+    host.innerHTML = HTML_COMP;
+
+    var interruptor = host.firstElementChild;
+    var ligado = false;
 
     function syncEstado(st) {
-      var ligado = !!(st && st.ligado);
-      wrap.classList.toggle('ligado', ligado);
-      if (tecla) {
-        tecla.style.transform = ligado
-          ? 'perspective(420px) rotateX(-16deg) translateY(-2px)'
-          : 'perspective(420px) rotateX(16deg) translateY(2px)';
-      }
-      if (body) body.setAttribute('fill', ligado ? 'url(#imTeclaOn)' : 'url(#imTeclaOff)');
-      if (sBot) sBot.setAttribute('opacity', ligado ? '0' : '0.22');
-      if (sTop) sTop.setAttribute('opacity', ligado ? '0.18' : '0');
-      if (brilho) {
-        brilho.setAttribute('y1', ligado ? '224' : '136');
-        brilho.setAttribute('y2', ligado ? '224' : '136');
-      }
+      ligado = !!(st && st.ligado);
+      interruptor.classList.toggle('ligado', ligado);
+      interruptor.setAttribute('aria-checked', String(ligado));
     }
 
-    syncEstado({ ligado: false });
-    wrap.appendChild(svg);
-    return { group: wrap, svg: svg, syncEstado: syncEstado };
+    function alternarInterruptor() {
+      if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
+      ligado = !ligado;
+      interruptor.classList.toggle('ligado', ligado);
+      interruptor.setAttribute('aria-checked', String(ligado));
+      tocarClique(ligado);
+      interruptor.dispatchEvent(new CustomEvent('interruptor-toggle', {
+        detail: { ligado: ligado },
+        bubbles: true
+      }));
+    }
+
+    interruptor.addEventListener('click', function (e) {
+      if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
+      e.stopPropagation();
+      alternarInterruptor();
+    });
+
+    interruptor.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        alternarInterruptor();
+      }
+    });
+
+    if (typeof opts.onToggle === 'function') {
+      interruptor.addEventListener('interruptor-toggle', function (e) {
+        opts.onToggle(e.detail.ligado, e);
+      });
+    }
+
+    fo.appendChild(host);
+    wrap.appendChild(fo);
+
+    return {
+      group: wrap,
+      el: interruptor,
+      borneFase: interruptor.querySelector('.borne.borne-superior[data-borne="fase"]'),
+      borneRetorno: interruptor.querySelector('.borne.borne-inferior[data-borne="retorno"]'),
+      syncEstado: syncEstado
+    };
   }
 
   root.InterruptorSimplesModulo = { montarInterruptorSVG: montar };

@@ -42,8 +42,8 @@
       p3: { x: 90,  y: 23, lab: '', dx: 0, dy: 0, anc: 'middle' },
       p4: { x: 125, y: 23, lab: '', dx: 0, dy: 0, anc: 'middle' } } },
     interruptor: { w: 90, h: 90, bornes: {
-      a: { x: 0,  y: 45, lab: 'A', dx: -14, dy: -14, anc: 'end' },
-      b: { x: 90, y: 45, lab: 'B', dx: 14,  dy: -14, anc: 'start' } } },
+      a: { x: 28.5, y: 32.4, lab: 'F', dx: -16, dy: -6, anc: 'end' },
+      b: { x: 28.5, y: 57.1, lab: 'R', dx: -16, dy: 12, anc: 'end' } } },
     gangorra:    { w: 96, h: 88, bornes: {
       a: { x: 0,  y: 44, lab: 'A', dx: -14, dy: -12, anc: 'end' },
       b: { x: 96, y: 44, lab: 'B', dx: 14,  dy: -12, anc: 'start' } } },
@@ -349,9 +349,10 @@
       fios: [
         { a: 'fonte.F',  b: 'disj.in',  cor: 'fase',    txt: 'Fase: Rede F → Disjuntor (ENT cima)',
           pontos: [{ x: 195, y: 255 }, { x: 195, y: 70 }, { x: 276, y: 70 }] },
-        { a: 'disj.out', b: 'sw.a',     cor: 'fase',    txt: 'Fase: Disjuntor (SAÍ baixo) → Interruptor A',
-          pontos: [{ x: 276, y: 275 }, { x: 365, y: 275 }, { x: 365, y: 170 }] },
-        { a: 'sw.b',     b: 'lamp.c',   cor: 'retorno', txt: 'Retorno: Interruptor B → Lâmpada (centro)' },
+        { a: 'disj.out', b: 'sw.a',     cor: 'fase',    txt: 'Fase: Disjuntor (SAÍ baixo) → Interruptor (Borne 1 Fase)',
+          pontos: [{ x: 276, y: 275 }, { x: 372, y: 275 }, { x: 372, y: 157 }] },
+        { a: 'sw.b',     b: 'lamp.c',   cor: 'retorno', txt: 'Retorno: Interruptor (Borne 2 Retorno) → Lâmpada (centro)',
+          pontos: [{ x: 392, y: 182 }, { x: 392, y: 266 }, { x: 525, y: 266 }, { x: 525, y: 170 }] },
         { a: 'lamp.r',   b: 'fonte.N',  cor: 'neutro',  txt: 'Neutro: Lâmpada (rosca) → Rede N',
           pontos: [{ x: 730, y: 170 }, { x: 730, y: 300 }] }
       ],
@@ -705,6 +706,22 @@
   function bornePos(bid) {
     var p = bid.split('.'), c = obter(p[0]);
     if (!c) return { x: 0, y: 0 };
+    if (c.tipo === 'interruptor' && dyn[c.id] && dyn[c.id].intMod) {
+      var mod = dyn[c.id].intMod;
+      var bEl = (p[1] === 'a') ? mod.borneFase : (p[1] === 'b' ? mod.borneRetorno : null);
+      var svg = $('mesa');
+      if (bEl && svg && typeof svg.getScreenCTM === 'function') {
+        var rect = bEl.getBoundingClientRect();
+        var ctm = svg.getScreenCTM();
+        if (rect && rect.width > 0 && rect.height > 0 && ctm) {
+          var pt = svg.createSVGPoint();
+          pt.x = rect.left + rect.width / 2;
+          pt.y = rect.top + rect.height / 2;
+          var loc = pt.matrixTransform(ctm.inverse());
+          return { x: Math.round(loc.x * 10) / 10, y: Math.round(loc.y * 10) / 10 };
+        }
+      }
+    }
     var g = GEO[c.tipo], b = g.bornes[p[1]];
     var rp = rotPt(b.x, b.y, g.w / 2, g.h / 2, c.rot);
     return { x: Math.round(c.x + rp.x), y: Math.round(c.y + rp.y) };
@@ -1260,32 +1277,26 @@
       g.appendChild(el('line', { x1: 16, y1: 23, x2: 128, y2: 23, stroke: '#d97706', 'stroke-width': 8, 'stroke-linecap': 'round' }));
       g.appendChild(el('text', { x: 72, y: 2, 'text-anchor': 'middle', fill: ehTerra ? '#86efac' : '#7dd3fc', 'font-size': 9.5, 'font-weight': 900 }, ehTerra ? 'BARRAMENTO PE (TERRA)' : 'BARRAMENTO NEUTRO'));
     } else if (c.tipo === 'interruptor') {
-      // Terminais laterais ligados aos bornes A (0,45) e B (90,45)
-      g.appendChild(el('line', { x1: 0, y1: 45, x2: 28, y2: 45, stroke: '#94a3b8', 'stroke-width': 6 }));
-      g.appendChild(el('line', { x1: 62, y1: 45, x2: 90, y2: 45, stroke: '#94a3b8', 'stroke-width': 6 }));
-
       if (window.InterruptorSimplesModulo && typeof window.InterruptorSimplesModulo.montarInterruptorSVG === 'function') {
         var intMod = window.InterruptorSimplesModulo.montarInterruptorSVG({
-          width: 90, height: 108,
+          scale: 0.44, offsetX: 14, offsetY: -34,
           canInteract: function () {
             return !(ferramenta === 'mover' || ferramenta === 'girar' || ferramenta === 'ajustar' || ferramenta === 'borracha');
           },
-          onToggle: function () {
-            operar(c);
-          },
-          onHotspotClick: function (pin, info) {
-            toast('🔌 ' + pin + ' — ' + info, 'info', 3400);
+          onToggle: function (ligado) {
+            c.estado.ligado = !!ligado;
+            toast('Interruptor Simples ' + (c.estado.ligado ? 'LIGADO' : 'DESLIGADO') + '.', 'info', 2200);
+            passoAgora(0.001);
           }
         });
-        intMod.svg.setAttribute('y', '-9');
         d.intMod = intMod;
         g.appendChild(intMod.group);
       }
 
-      // Etiqueta discreta de estado no topo (mesmo padrão do microswitch)
-      d.stBg = el('rect', { x: 15, y: -21, width: 60, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#64748b', 'stroke-width': 1 });
+      // Etiqueta discreta de estado no topo
+      d.stBg = el('rect', { x: 15, y: -44, width: 60, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#64748b', 'stroke-width': 1 });
       g.appendChild(d.stBg);
-      d.st = el('text', { x: 45, y: -11.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.6, 'font-weight': 900 }, 'DESLIGADO');
+      d.st = el('text', { x: 45, y: -34.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.6, 'font-weight': 900 }, 'DESLIGADO');
       g.appendChild(d.st);
     } else if (c.tipo === 'gangorra') {
       // Terminais metálicos laterais (faston) ligados aos bornes A (0,44) e B (96,44)
@@ -2905,7 +2916,7 @@
         if (c.tipo === 'fonte' || c.tipo === 'tomada') anelCor = (b === 'F') ? '#ef4444' : (b === 'N' ? (circ.rede === 'DC' && c.tipo === 'fonte' ? '#9ca3af' : '#38bdf8') : '#22c55e');
         if (b === 'pe' || b === 'GND') anelCor = '#22c55e';
         var g = el('g', { 'class': 'fx borne', tabindex: '0', 'data-key': 'b:' + bid, 'data-borne': bid, 'data-tool': borneTool });
-        var bMicro = (c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
+        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
         var bComp = (c.tipo === 'motor_weg_lac13' || c.tipo === 'valvula_dupla_lac13' || c.tipo === 'valvula_simples_cwh11' || c.tipo === 'atuador_lac13' || c.tipo === 'pressostato_emicol_lac13');
         g.appendChild(el('circle', { 'class': 'anel', cx: p.x, cy: p.y, r: bMicro ? 7 : (bComp ? 14 : 22) }));
         g.appendChild(el('circle', { cx: p.x, cy: p.y, r: bMicro ? 5 : (bComp ? 12 : 17), fill: 'rgba(0,0,0,0.001)' }));
