@@ -62,9 +62,9 @@
       a2: { x: 104, y: 32, lab: '3', dx: 14,  dy: -10, anc: 'start' },
       b2: { x: 104, y: 80, lab: '4', dx: 14,  dy: 18,  anc: 'start' } } },
     tomada:      { w: 106, h: 116, bornes: {
-      N: { x: 26, y: 98,  lab: 'N', dx: -16, dy: 4,  anc: 'end' },
-      T: { x: 53, y: 102, lab: 'T', dx: 0,   dy: 20, anc: 'middle' },
-      F: { x: 80, y: 98,  lab: 'F', dx: 16,  dy: 4,  anc: 'start' } } },
+      F: { x: 36.5, y: 42.8, lab: 'F', dx: -16, dy: -4, anc: 'end' },
+      T: { x: 36.5, y: 58.2, lab: 'T', dx: -16, dy: 4,  anc: 'end' },
+      N: { x: 36.5, y: 73.6, lab: 'N', dx: -16, dy: 10, anc: 'end' } } },
     lampada:     { w: 100, h: 148, bornes: {
       c: { x: 0,   y: 95, lab: 'centro', dx: -14, dy: 24, anc: 'end' },
       r: { x: 100, y: 95, lab: 'rosca',  dx: 14,  dy: 24, anc: 'start' } } },
@@ -428,12 +428,12 @@
       fios: [
         { a: 'fonte.F',  b: 'disj.in', cor: 'fase',   txt: 'Fase: Rede F → Disjuntor 20 A (ENT cima)',
           pontos: [{ x: 200, y: 240 }, { x: 200, y: 70 }, { x: 296, y: 70 }] },
-        { a: 'disj.out', b: 'tom.F',   cor: 'fase',   txt: 'Fase: Disjuntor (SAÍ baixo) → Tomada F (direita)',
-          pontos: [{ x: 296, y: 360 }, { x: 626, y: 360 }, { x: 626, y: 258 }] },
-        { a: 'fonte.N',  b: 'tom.N',   cor: 'neutro', txt: 'Neutro: Rede N → Tomada N (esquerda)',
-          pontos: [{ x: 465, y: 285 }, { x: 465, y: 258 }] },
-        { a: 'fonte.T',  b: 'tom.T',   cor: 'terra',  txt: 'Terra: Rede T → Tomada T (centro)',
-          pontos: [{ x: 553, y: 326 }] }
+        { a: 'disj.out', b: 'tom.F',   cor: 'fase',   txt: 'Fase: Disjuntor (SAÍ baixo) → Tomada (Borne Fase)',
+          pontos: [{ x: 296, y: 268 }, { x: 430, y: 268 }, { x: 430, y: 203 }] },
+        { a: 'fonte.N',  b: 'tom.N',   cor: 'neutro', txt: 'Neutro: Rede N → Tomada (Borne Neutro)',
+          pontos: [{ x: 475, y: 285 }, { x: 475, y: 234 }] },
+        { a: 'fonte.T',  b: 'tom.T',   cor: 'terra',  txt: 'Terra: Rede T → Tomada (Borne Terra PE)',
+          pontos: [{ x: 455, y: 326 }, { x: 455, y: 218 }] }
       ],
       passos: ['1) ⚡ ENERGIZAR e ligar o Disjuntor 20 A.', '2) 📟 Medir em VAC: F–N (~220 V), F–T (~220 V) e N–T (~0 V).',
                '3) Selecione 🖊 Fase: confirme FASE à direita (F) e 0 V em N e T!', '4) Aperte OK na tomada para plugar Furadeira 600 W ou Secador 1800 W!'],
@@ -719,6 +719,22 @@
           pt.y = rect.top + rect.height / 2;
           var loc = pt.matrixTransform(ctm.inverse());
           return { x: Math.round(loc.x * 10) / 10, y: Math.round(loc.y * 10) / 10 };
+        }
+      }
+    }
+    if (c.tipo === 'tomada' && dyn[c.id] && dyn[c.id].tomMod) {
+      var tmod = dyn[c.id].tomMod;
+      var tbEl = (p[1] === 'F') ? tmod.borneFase : (p[1] === 'T' ? tmod.borneTerra : (p[1] === 'N' ? tmod.borneNeutro : null));
+      var tsvg = $('mesa');
+      if (tbEl && tsvg && typeof tsvg.getScreenCTM === 'function') {
+        var trect = tbEl.getBoundingClientRect();
+        var tctm = tsvg.getScreenCTM();
+        if (trect && trect.width > 0 && trect.height > 0 && tctm) {
+          var tpt = tsvg.createSVGPoint();
+          tpt.x = trect.left + trect.width / 2;
+          tpt.y = trect.top + trect.height / 2;
+          var tloc = tpt.matrixTransform(tctm.inverse());
+          return { x: Math.round(tloc.x * 10) / 10, y: Math.round(tloc.y * 10) / 10 };
         }
       }
     }
@@ -1401,25 +1417,22 @@
     } else if (c.tipo === 'tomada') {
       if (window.TomadaModularModulo && typeof window.TomadaModularModulo.montarTomadaSVG === 'function') {
         var tomMod = window.TomadaModularModulo.montarTomadaSVG({
-          width: 106, height: 116,
+          scale: 0.44, offsetX: 22, offsetY: -21,
           corrente: c.props.In || 10,
           canInteract: function () {
             return !(ferramenta === 'mover' || ferramenta === 'girar' || ferramenta === 'ajustar' || ferramenta === 'borracha');
           },
           onToggle: function () {
             operar(c);
-          },
-          onHotspotClick: function (pin, info) {
-            toast('🔌 ' + pin + ' — ' + info, 'info', 3400);
           }
         });
         d.tomMod = tomMod;
         g.appendChild(tomMod.group);
       }
 
-      d.stBg = el('rect', { x: 16, y: -15, width: 74, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#64748b', 'stroke-width': 1 });
+      d.stBg = el('rect', { x: 16, y: -32, width: 74, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#64748b', 'stroke-width': 1 });
       g.appendChild(d.stBg);
-      d.st = el('text', { x: 53, y: -5.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.6, 'font-weight': 900 }, 'TOMADA ' + (c.props.In || 10) + ' A');
+      d.st = el('text', { x: 53, y: -22.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.6, 'font-weight': 900 }, 'TOMADA ' + (c.props.In || 10) + ' A');
       g.appendChild(d.st);
     } else if (c.tipo === 'lampada') {
       d.glow = el('circle', { cx: 50, cy: 42, r: 58, fill: 'url(#glow-lamp)', opacity: 0, 'pointer-events': 'none' });
@@ -2916,7 +2929,7 @@
         if (c.tipo === 'fonte' || c.tipo === 'tomada') anelCor = (b === 'F') ? '#ef4444' : (b === 'N' ? (circ.rede === 'DC' && c.tipo === 'fonte' ? '#9ca3af' : '#38bdf8') : '#22c55e');
         if (b === 'pe' || b === 'GND') anelCor = '#22c55e';
         var g = el('g', { 'class': 'fx borne', tabindex: '0', 'data-key': 'b:' + bid, 'data-borne': bid, 'data-tool': borneTool });
-        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
+        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'tomada' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
         var bComp = (c.tipo === 'motor_weg_lac13' || c.tipo === 'valvula_dupla_lac13' || c.tipo === 'valvula_simples_cwh11' || c.tipo === 'atuador_lac13' || c.tipo === 'pressostato_emicol_lac13');
         g.appendChild(el('circle', { 'class': 'anel', cx: p.x, cy: p.y, r: bMicro ? 7 : (bComp ? 14 : 22) }));
         g.appendChild(el('circle', { cx: p.x, cy: p.y, r: bMicro ? 5 : (bComp ? 12 : 17), fill: 'rgba(0,0,0,0.001)' }));
