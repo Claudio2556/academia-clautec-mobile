@@ -62,9 +62,9 @@
       a2: { x: 104, y: 32, lab: '3', dx: 14,  dy: -10, anc: 'start' },
       b2: { x: 104, y: 80, lab: '4', dx: 14,  dy: 18,  anc: 'start' } } },
     tomada:      { w: 106, h: 116, bornes: {
-      N: { x: 16, y: 116, lab: 'N', dx: -14, dy: 14, anc: 'end' },
-      T: { x: 53, y: 116, lab: 'T', dx: 0,   dy: 22, anc: 'middle' },
-      F: { x: 90, y: 116, lab: 'F', dx: 14,  dy: 14, anc: 'start' } } },
+      N: { x: 26, y: 98,  lab: 'N', dx: -16, dy: 4,  anc: 'end' },
+      T: { x: 53, y: 102, lab: 'T', dx: 0,   dy: 20, anc: 'middle' },
+      F: { x: 80, y: 98,  lab: 'F', dx: 16,  dy: 4,  anc: 'start' } } },
     lampada:     { w: 100, h: 148, bornes: {
       c: { x: 0,   y: 95, lab: 'centro', dx: -14, dy: 24, anc: 'end' },
       r: { x: 100, y: 95, lab: 'rosca',  dx: 14,  dy: 24, anc: 'start' } } },
@@ -428,9 +428,9 @@
         { a: 'fonte.F',  b: 'disj.in', cor: 'fase',   txt: 'Fase: Rede F → Disjuntor 20 A (ENT cima)',
           pontos: [{ x: 200, y: 240 }, { x: 200, y: 70 }, { x: 296, y: 70 }] },
         { a: 'disj.out', b: 'tom.F',   cor: 'fase',   txt: 'Fase: Disjuntor (SAÍ baixo) → Tomada F (direita)',
-          pontos: [{ x: 296, y: 360 }, { x: 590, y: 360 }] },
+          pontos: [{ x: 296, y: 360 }, { x: 626, y: 360 }, { x: 626, y: 258 }] },
         { a: 'fonte.N',  b: 'tom.N',   cor: 'neutro', txt: 'Neutro: Rede N → Tomada N (esquerda)',
-          pontos: [{ x: 516, y: 285 }] },
+          pontos: [{ x: 465, y: 285 }, { x: 465, y: 258 }] },
         { a: 'fonte.T',  b: 'tom.T',   cor: 'terra',  txt: 'Terra: Rede T → Tomada T (centro)',
           pontos: [{ x: 553, y: 326 }] }
       ],
@@ -1388,14 +1388,9 @@
       d.st = el('text', { x: 52, y: 98, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': 8.2, 'font-weight': 900 }, 'RETO ═');
       g.appendChild(d.st);
     } else if (c.tipo === 'tomada') {
-      // Condutores inferiores ligados aos bornes N (16,116), T (53,116) e F (90,116)
-      g.appendChild(el('path', { d: 'M16,116 L16,101 L42,101', fill: 'none', stroke: '#38bdf8', 'stroke-width': 4.5, 'stroke-linejoin': 'round' }));
-      g.appendChild(el('line', { x1: 53, y1: 98, x2: 53, y2: 116, stroke: '#22c55e', 'stroke-width': 4.5 }));
-      g.appendChild(el('path', { d: 'M90,116 L90,101 L64,101', fill: 'none', stroke: '#ef4444', 'stroke-width': 4.5, 'stroke-linejoin': 'round' }));
-
       if (window.TomadaModularModulo && typeof window.TomadaModularModulo.montarTomadaSVG === 'function') {
         var tomMod = window.TomadaModularModulo.montarTomadaSVG({
-          width: 106, height: 110,
+          width: 106, height: 116,
           corrente: c.props.In || 10,
           canInteract: function () {
             return !(ferramenta === 'mover' || ferramenta === 'girar' || ferramenta === 'ajustar' || ferramenta === 'borracha');
@@ -1407,14 +1402,13 @@
             toast('🔌 ' + pin + ' — ' + info, 'info', 3400);
           }
         });
-        tomMod.svg.setAttribute('y', '-4');
         d.tomMod = tomMod;
         g.appendChild(tomMod.group);
       }
 
-      d.stBg = el('rect', { x: 16, y: -17, width: 74, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#64748b', 'stroke-width': 1 });
+      d.stBg = el('rect', { x: 16, y: -15, width: 74, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#64748b', 'stroke-width': 1 });
       g.appendChild(d.stBg);
-      d.st = el('text', { x: 53, y: -7.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.6, 'font-weight': 900 }, 'TOMADA ' + (c.props.In || 10) + ' A');
+      d.st = el('text', { x: 53, y: -5.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.6, 'font-weight': 900 }, 'TOMADA ' + (c.props.In || 10) + ' A');
       g.appendChild(d.st);
     } else if (c.tipo === 'lampada') {
       d.glow = el('circle', { cx: 50, cy: 42, r: 58, fill: 'url(#glow-lamp)', opacity: 0, 'pointer-events': 'none' });
