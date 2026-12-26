@@ -1261,44 +1261,31 @@
       g.appendChild(el('text', { x: 72, y: 2, 'text-anchor': 'middle', fill: ehTerra ? '#86efac' : '#7dd3fc', 'font-size': 9.5, 'font-weight': 900 }, ehTerra ? 'BARRAMENTO PE (TERRA)' : 'BARRAMENTO NEUTRO'));
     } else if (c.tipo === 'interruptor') {
       // Terminais laterais ligados aos bornes A (0,45) e B (90,45)
-      g.appendChild(el('line', { x1: 0, y1: 45, x2: 14, y2: 45, stroke: '#94a3b8', 'stroke-width': 6 }));
-      g.appendChild(el('line', { x1: 76, y1: 45, x2: 90, y2: 45, stroke: '#94a3b8', 'stroke-width': 6 }));
+      g.appendChild(el('line', { x1: 0, y1: 45, x2: 28, y2: 45, stroke: '#94a3b8', 'stroke-width': 6 }));
+      g.appendChild(el('line', { x1: 62, y1: 45, x2: 90, y2: 45, stroke: '#94a3b8', 'stroke-width': 6 }));
 
-      // Espelho 4x2 Exatronic chanfrado em 3 facetas verticais (64x96, proporção 2:3)
-      g.appendChild(el('rect', { x: 13, y: -3, width: 64, height: 96, rx: 3, fill: 'url(#exa-plate)', stroke: '#94a3b8', 'stroke-width': 1.2 }));
-      g.appendChild(el('line', { x1: 14.5, y1: -2, x2: 75.5, y2: -2, stroke: '#ffffff', 'stroke-width': 0.9, opacity: 0.9 }));
-      g.appendChild(el('line', { x1: 14.5, y1: 92, x2: 75.5, y2: 92, stroke: '#94a3b8', 'stroke-width': 0.9, opacity: 0.55 }));
+      if (window.InterruptorSimplesModulo && typeof window.InterruptorSimplesModulo.montarInterruptorSVG === 'function') {
+        var intMod = window.InterruptorSimplesModulo.montarInterruptorSVG({
+          width: 90, height: 108,
+          canInteract: function () {
+            return !(ferramenta === 'mover' || ferramenta === 'girar' || ferramenta === 'ajustar' || ferramenta === 'borracha');
+          },
+          onToggle: function () {
+            operar(c);
+          },
+          onHotspotClick: function (pin, info) {
+            toast('🔌 ' + pin + ' — ' + info, 'info', 3400);
+          }
+        });
+        intMod.svg.setAttribute('y', '-9');
+        d.intMod = intMod;
+        g.appendChild(intMod.group);
+      }
 
-      // Marca em baixo/alto relevo "exatronic"
-      g.appendChild(el('text', { x: 29.7, y: 4.3, fill: '#9ca3af', 'font-size': 4.4, 'font-weight': 700, 'letter-spacing': 0.2, opacity: 0.7 }, 'exatronic'));
-      g.appendChild(el('text', { x: 30.2, y: 4.8, fill: '#ffffff', 'font-size': 4.4, 'font-weight': 700, 'letter-spacing': 0.2, opacity: 0.95 }, 'exatronic'));
-
-      // Parafusos Cromados Superior e Inferior
-      [{ cy: 13, ang: -12 }, { cy: 77, ang: 23 }].forEach(function (sc) {
-        var sg = el('g', { transform: 'rotate(' + sc.ang + ' 45 ' + sc.cy + ')' });
-        sg.appendChild(el('circle', { cx: 45, cy: sc.cy, r: 3.4, fill: 'url(#exa-screw)', stroke: '#64748b', 'stroke-width': 0.6 }));
-        sg.appendChild(el('rect', { x: 44.55, y: sc.cy - 2.5, width: 0.9, height: 5, fill: '#1e293b' }));
-        sg.appendChild(el('rect', { x: 42.6, y: sc.cy - 0.4, width: 4.8, height: 0.8, fill: '#1e293b' }));
-        g.appendChild(sg);
-      });
-
-      // Moldura Central + Cavidade da Tecla
-      g.appendChild(el('rect', { x: 34.5, y: 25.5, width: 21, height: 39, rx: 2.5, fill: 'url(#exa-bezel)', stroke: '#9ca3af', 'stroke-width': 0.9 }));
-      g.appendChild(el('rect', { x: 36.8, y: 27.8, width: 16.4, height: 34.4, rx: 1.5, fill: '#334155' }));
-
-      // Tecla Gangorra (Rocker 3D)
-      d.rocker = el('rect', { x: 37.8, y: 28.8, width: 14.4, height: 32.4, rx: 1.2, fill: 'url(#exa-rocker-off)', stroke: '#cbd5e1', 'stroke-width': 0.6 });
-      g.appendChild(d.rocker);
-      // Sombras/realces de profundidade da inclinação (topo vs base)
-      d.rkTop = el('rect', { x: 38.1, y: 29.1, width: 13.8, height: 3.8, rx: 0.8, fill: '#ffffff', opacity: 0.85 });
-      d.rkBot = el('rect', { x: 38.1, y: 57.1, width: 13.8, height: 3.8, rx: 0.8, fill: '#0f172a', opacity: 0.25 });
-      d.rkMid = el('line', { x1: 38.5, y1: 45, x2: 51.5, y2: 45, stroke: '#94a3b8', 'stroke-width': 0.6, opacity: 0.55 });
-      g.appendChild(d.rkTop);
-      g.appendChild(d.rkBot);
-      g.appendChild(d.rkMid);
-
-      // Etiqueta discreta de estado na base do espelho (legível à distância na TV)
-      d.st = el('text', { x: 45, y: 89.2, 'text-anchor': 'middle', fill: '#475569', 'font-size': 5.6, 'font-weight': 900 }, '');
+      // Etiqueta discreta de estado no topo (mesmo padrão do microswitch)
+      d.stBg = el('rect', { x: 15, y: -21, width: 60, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#64748b', 'stroke-width': 1 });
+      g.appendChild(d.stBg);
+      d.st = el('text', { x: 45, y: -11.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.6, 'font-weight': 900 }, 'DESLIGADO');
       g.appendChild(d.st);
     } else if (c.tipo === 'gangorra') {
       // Terminais metálicos laterais (faston) ligados aos bornes A (0,44) e B (96,44)
@@ -3032,15 +3019,10 @@
         d.st.textContent = e.queimado ? '⚡ TROCAR REFIL!' : 'ATIVO • OK=SURTO';
         d.st.setAttribute('fill', e.queimado ? '#b91c1c' : '#15803d');
       } else if (c.tipo === 'interruptor') {
-        d.rocker.setAttribute('fill', e.ligado ? 'url(#exa-rocker-on)' : 'url(#exa-rocker-off)');
-        d.rkTop.setAttribute('fill', e.ligado ? '#0f172a' : '#ffffff');
-        d.rkTop.setAttribute('opacity', e.ligado ? '0.26' : '0.88');
-        d.rkBot.setAttribute('fill', e.ligado ? '#ffffff' : '#0f172a');
-        d.rkBot.setAttribute('opacity', e.ligado ? '0.92' : '0.26');
-        d.rkMid.setAttribute('y1', e.ligado ? 47 : 43);
-        d.rkMid.setAttribute('y2', e.ligado ? 47 : 43);
+        if (d.intMod) d.intMod.syncEstado({ ligado: !!e.ligado });
         d.st.textContent = e.ligado ? 'LIGADO' : 'DESLIGADO';
-        d.st.setAttribute('fill', e.ligado ? '#15803d' : '#64748b');
+        d.st.setAttribute('fill', e.ligado ? '#4ade80' : '#94a3b8');
+        if (d.stBg) d.stBg.setAttribute('stroke', e.ligado ? '#22c55e' : '#64748b');
       } else if (c.tipo === 'interruptor_duplo') {
         [{ ch: d.ch1, on: !!e.t1, num: 1 }, { ch: d.ch2, on: !!e.t2, num: 2 }].forEach(function (item) {
           item.ch.rk.setAttribute('fill', item.on ? 'url(#liz-rocker-on)' : 'url(#liz-rocker-off)');
@@ -4580,7 +4562,7 @@
                        : '⚠ SURTO SEM TERRA NO DPS! Ligue o borne PE do DPS ao aterramento para escoar raios.', 'erro', 7000);
       }
     } else if (c.tipo === 'interruptor') {
-      e.ligado = !e.ligado; somCliqueInterruptor(e.ligado); toast('Interruptor Exatronic ' + (e.ligado ? 'LIGADO' : 'DESLIGADO') + '.', 'info', 2500);
+      e.ligado = !e.ligado; somCliqueInterruptor(e.ligado); toast('Interruptor Simples ' + (e.ligado ? 'LIGADO' : 'DESLIGADO') + '.', 'info', 2200);
     } else if (c.tipo === 'gangorra') {
       e.ligado = !e.ligado; somCliqueInterruptor(e.ligado);
       var rotGngToast = (c.props && c.props.rotulo) ? (' (' + c.props.rotulo + ')') : '';
