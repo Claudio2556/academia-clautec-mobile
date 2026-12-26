@@ -481,45 +481,7 @@
       transform: scale(0.97);
     }
 
-    /* PARTE 10.1 / 10.2 — LISTAS LIVRES (FIXAS E VARIÁVEIS) */
-    .variaveis-box {
-      display: none;
-    }
-    @media (max-width: 900px) {
-      .variaveis-box {
-        display: block;
-        margin-top: 8px;
-        padding: 9px 8px 8px;
-        border: 1px solid rgba(255, 255, 255, 0.09);
-        border-radius: 12px;
-        background: rgba(255, 255, 255, 0.025);
-      }
-    }
-    .var-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      margin-bottom: 7px;
-      padding: 0 2px;
-    }
-    .var-title {
-      font-size: 12px;
-      font-weight: 800;
-      color: #eef2f7;
-    }
-    .var-header-right {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-    .var-soma-badge {
-      font-size: 12px;
-      font-weight: 800;
-      color: #fbbf24;
-      font-variant-numeric: tabular-nums;
-    }
+    /* PARTE 10.1 / 10.2 / 10.3 — LISTAS LIVRES (FIXAS E VARIÁVEIS EM AJUSTES FINOS) */
     .btn-mini-acao {
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.12);
@@ -528,22 +490,6 @@
       font-weight: 700;
       padding: 3px 7px;
       border-radius: 7px;
-      cursor: pointer;
-    }
-    .var-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-      margin-bottom: 6px;
-    }
-    .chip-var {
-      background: rgba(90, 167, 255, 0.12);
-      border: 1px solid rgba(90, 167, 255, 0.35);
-      color: #cfe6ff;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 9px;
-      border-radius: 999px;
       cursor: pointer;
     }
     .lista-livre {
@@ -783,23 +729,9 @@
 
         </div>
 
-        <!-- DESPESAS VARIÁVEIS DESTE SERVIÇO (MOBILE) -->
-        <div class="variaveis-box" id="variaveis-box">
-          <div class="var-header">
-            <span class="var-title">Despesas variáveis deste serviço</span>
-            <div class="var-header-right">
-              <strong class="var-soma-badge" id="val-variaveis-soma">R$ 0,00</strong>
-              <button type="button" class="btn-mini-acao" id="btn-zerar-variaveis" onclick="zerarVariaveis()" style="display:none;">Zerar variáveis</button>
-            </div>
-          </div>
-          <div class="var-chips" id="var-chips"></div>
-          <div class="lista-livre" id="lista-variaveis"></div>
-          <button type="button" class="btn-add-item" id="btn-add-variavel" onclick="adicionarVariavelLivre()">+ Adicionar despesa variável</button>
-        </div>
-
         <!-- AJUSTES FINOS (RECOLHIDO — MOBILE) -->
         <details class="ajustes-finos" id="ajustes-finos">
-          <summary>⚙ Ajustes finos (gasolina, consumo, água/luz e fixas)</summary>
+          <summary>⚙ Ajustes finos (gasolina, consumo, água/luz, fixas e variáveis)</summary>
           <div class="ajustes-finos-body">
             <div class="control-row">
               <div class="ctrl-info">
@@ -843,6 +775,18 @@
               <span>Soma dos custos fixos mensais</span>
               <strong id="val-fixas-soma">R$ 366</strong>
             </div>
+
+            <div class="ajustes-subtitulo" id="subsecao-despesas-variaveis">Despesas variáveis deste serviço</div>
+            <div class="lista-livre" id="lista-variaveis"></div>
+            <button type="button" class="btn-add-item" id="btn-add-variavel" onclick="adicionarVariavelLivre()">+ Adicionar despesa variável</button>
+
+            <div class="ajustes-soma">
+              <span>Soma das variáveis do serviço</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <button type="button" class="btn-mini-acao" id="btn-zerar-variaveis" onclick="zerarVariaveis()" style="display:none;">Zerar variáveis</button>
+                <strong id="val-variaveis-soma">R$ 0,00</strong>
+              </div>
+            </div>
           </div>
         </details>
       </div>
@@ -856,8 +800,8 @@
         <div class="summary-top">
           <div class="kpi-card">
             <div class="kpi-label">CUSTO DO SERVIÇO</div>
-            <div class="kpi-val" id="res-custoDireto" style="color:#fbbf24;">R$ 82,33</div>
-            <div class="kpi-sub">Peça + Moto + Água/Luz</div>
+            <div class="kpi-val" id="res-custoDireto" style="color:#fbbf24;">R$ 91,48</div>
+            <div class="kpi-sub" id="res-custoSub">Diretos R$ 82,33 + Fixas R$ 9,15</div>
           </div>
           <div class="kpi-card seu">
             <div class="kpi-label">PARTE DO SEU SALÁRIO</div>
@@ -1104,7 +1048,6 @@
 
   var MAX_FIXAS = 12;
   var MAX_VARIAVEIS = 8;
-  var CHIPS_VARIAVEIS = ['Almoço', 'Estacionamento', 'Pedágio', 'Ajudante'];
 
   function clonarFixasPadrao() {
     return [
@@ -1365,20 +1308,9 @@
     if (btn) editarNomeItemLista('fixa', idx, btn);
   }
 
-  function adicionarVariavelChip(nomeChip) {
-    if (variaveisLista.length >= MAX_VARIAVEIS) return;
-    var lower = nomeChip.toLowerCase();
-    for (var i = 0; i < variaveisLista.length; i++) {
-      if (variaveisLista[i].nome.trim().toLowerCase() === lower) return;
-    }
-    variaveisLista.push({ nome: nomeChip, valor: 0 });
-    salvarBasePessoal();
-    atualizarTela();
-  }
-
   function adicionarVariavelLivre() {
     if (variaveisLista.length >= MAX_VARIAVEIS) return;
-    variaveisLista.push({ nome: 'Nova variável', valor: 0 });
+    variaveisLista.push({ nome: 'Nova despesa', valor: 0 });
     salvarBasePessoal();
     atualizarTela();
     var idx = variaveisLista.length - 1;
@@ -1543,35 +1475,25 @@
         : '+ Adicionar despesa fixa';
     }
 
-    // Chips & Lista de Variáveis
-    var chipsWrap = document.getElementById('var-chips');
-    if (chipsWrap) {
-      chipsWrap.innerHTML = '';
-      var nomesExistentes = variaveisLista.map(function(v) { return v.nome.trim().toLowerCase(); });
-      if (variaveisLista.length < MAX_VARIAVEIS) {
-        CHIPS_VARIAVEIS.forEach(function(nomeChip) {
-          if (nomesExistentes.indexOf(nomeChip.toLowerCase()) !== -1) return;
-          var chip = document.createElement('button');
-          chip.type = 'button';
-          chip.className = 'chip-var';
-          chip.textContent = '+ ' + nomeChip;
-          chip.onclick = function() { adicionarVariavelChip(nomeChip); };
-          chipsWrap.appendChild(chip);
-        });
-      }
-      chipsWrap.style.display = chipsWrap.children.length ? 'flex' : 'none';
-    }
-
+    // Lista de Variáveis (dentro de Ajustes finos, igual às fixas)
     var contVar = document.getElementById('lista-variaveis');
     if (contVar) {
       contVar.innerHTML = '';
-      variaveisLista.forEach(function(it, idx) {
-        contVar.appendChild(montarLinha('variavel', it, idx));
-      });
+      if (variaveisLista.length === 0) {
+        var msgV = document.createElement('div');
+        msgV.className = 'lista-vazia-msg';
+        msgV.textContent = 'Nenhuma despesa variável cadastrada (total R$ 0). Toque abaixo para adicionar.';
+        contVar.appendChild(msgV);
+      } else {
+        variaveisLista.forEach(function(it, idx) {
+          contVar.appendChild(montarLinha('variavel', it, idx));
+        });
+      }
     }
+    var temVarComValor = variaveisLista.some(function(it) { return (Number(it.valor) || 0) > 0; });
     var btnZerarVar = document.getElementById('btn-zerar-variaveis');
     if (btnZerarVar) {
-      btnZerarVar.style.display = variaveisLista.length > 0 ? 'inline-block' : 'none';
+      btnZerarVar.style.display = temVarComValor ? 'inline-block' : 'none';
     }
     var btnAddVar = document.getElementById('btn-add-variavel');
     if (btnAddVar) {
@@ -1763,7 +1685,12 @@
     ultimoPrecoSugerido = precoSugerido;
     var diffPreco = estado.precoCobrado - precoSugerido;
 
-    document.getElementById('res-custoDireto').textContent = fmt(custoDireto);
+    var custoTotalServico = custoDireto + rateioFixas;
+    document.getElementById('res-custoDireto').textContent = fmt(custoTotalServico);
+    var elCustoSub = document.getElementById('res-custoSub');
+    if (elCustoSub) {
+      elCustoSub.textContent = 'Diretos ' + fmt(custoDireto) + ' + Fixas ' + fmt(rateioFixas);
+    }
     document.getElementById('res-parteProLabore').textContent = fmt(rateioProLabore);
 
     var elLucro = document.getElementById('res-lucro');
