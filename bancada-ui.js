@@ -1388,23 +1388,33 @@
       d.st = el('text', { x: 52, y: 98, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': 8.2, 'font-weight': 900 }, 'RETO ═');
       g.appendChild(d.st);
     } else if (c.tipo === 'tomada') {
-      g.appendChild(el('line', { x1: 16, y1: 102, x2: 16, y2: 116, stroke: '#38bdf8', 'stroke-width': 5 }));
-      g.appendChild(el('line', { x1: 53, y1: 102, x2: 53, y2: 116, stroke: '#22c55e', 'stroke-width': 5 }));
-      g.appendChild(el('line', { x1: 90, y1: 102, x2: 90, y2: 116, stroke: '#ef4444', 'stroke-width': 5 }));
-      g.appendChild(el('rect', { x: 6, y: 4, width: 94, height: 98, rx: 12, fill: '#f8fafc', stroke: '#64748b', 'stroke-width': 3 }));
-      g.appendChild(el('text', { x: 53, y: 20, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': 8.5, 'font-weight': 900 }, 'TOMADA ' + c.props.In + ' A'));
-      // Poço hexagonal NBR 14136
-      g.appendChild(el('polygon', { points: '30,30 76,30 88,52 76,74 30,74 18,52', fill: '#cbd5e1', stroke: '#475569', 'stroke-width': 2.5 }));
-      g.appendChild(el('circle', { cx: 33, cy: 50, r: c.props.In === 20 ? 5.5 : 4.5, fill: '#0f172a' })); // N esq
-      g.appendChild(el('circle', { cx: 53, cy: 61, r: c.props.In === 20 ? 5.5 : 4.5, fill: '#15803d' })); // T centro baixo
-      g.appendChild(el('circle', { cx: 73, cy: 50, r: c.props.In === 20 ? 5.5 : 4.5, fill: '#b91c1c' })); // F dir
-      // Plugue visível quando há carga conectada (OK na tomada)
-      d.plug = el('g', { display: 'none' });
-      d.plug.appendChild(el('rect', { x: 26, y: 34, width: 54, height: 36, rx: 8, fill: '#1e293b', stroke: '#f59e0b', 'stroke-width': 2.5 }));
-      d.plugTxt = el('text', { x: 53, y: 56, 'text-anchor': 'middle', fill: '#fde047', 'font-size': 9.5, 'font-weight': 900 }, '600W');
-      d.plug.appendChild(d.plugTxt);
-      g.appendChild(d.plug);
-      d.st = el('text', { x: 53, y: 93, 'text-anchor': 'middle', fill: '#334155', 'font-size': 8.2, 'font-weight': 900 }, 'NBR 14136');
+      // Condutores inferiores ligados aos bornes N (16,116), T (53,116) e F (90,116)
+      g.appendChild(el('path', { d: 'M16,116 L16,101 L42,101', fill: 'none', stroke: '#38bdf8', 'stroke-width': 4.5, 'stroke-linejoin': 'round' }));
+      g.appendChild(el('line', { x1: 53, y1: 98, x2: 53, y2: 116, stroke: '#22c55e', 'stroke-width': 4.5 }));
+      g.appendChild(el('path', { d: 'M90,116 L90,101 L64,101', fill: 'none', stroke: '#ef4444', 'stroke-width': 4.5, 'stroke-linejoin': 'round' }));
+
+      if (window.TomadaModularModulo && typeof window.TomadaModularModulo.montarTomadaSVG === 'function') {
+        var tomMod = window.TomadaModularModulo.montarTomadaSVG({
+          width: 106, height: 110,
+          corrente: c.props.In || 10,
+          canInteract: function () {
+            return !(ferramenta === 'mover' || ferramenta === 'girar' || ferramenta === 'ajustar' || ferramenta === 'borracha');
+          },
+          onToggle: function () {
+            operar(c);
+          },
+          onHotspotClick: function (pin, info) {
+            toast('🔌 ' + pin + ' — ' + info, 'info', 3400);
+          }
+        });
+        tomMod.svg.setAttribute('y', '-4');
+        d.tomMod = tomMod;
+        g.appendChild(tomMod.group);
+      }
+
+      d.stBg = el('rect', { x: 16, y: -17, width: 74, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#64748b', 'stroke-width': 1 });
+      g.appendChild(d.stBg);
+      d.st = el('text', { x: 53, y: -7.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.6, 'font-weight': 900 }, 'TOMADA ' + (c.props.In || 10) + ' A');
       g.appendChild(d.st);
     } else if (c.tipo === 'lampada') {
       d.glow = el('circle', { cx: 50, cy: 42, r: 58, fill: 'url(#glow-lamp)', opacity: 0, 'pointer-events': 'none' });
@@ -3119,22 +3129,19 @@
         var vt = Math.abs(M.medirTensao(circ, res, c.id + '.F', c.id + '.N', 'VAC'));
         var cg = e.carga || 0;
         var ativa = res.energizado && vt > 30;
-        if (d.plug) {
-          d.plug.setAttribute('display', cg > 0 ? 'inline' : 'none');
-          if (cg > 0) {
-            d.plugTxt.textContent = cg === 1 ? '600 W' : '1800 W';
-            d.plug.firstChild.setAttribute('stroke', ativa ? (cg === 2 ? '#f97316' : '#22c55e') : '#64748b');
-          }
-        }
+        if (d.tomMod) d.tomMod.syncEstado({ ativa: ativa, carga: cg, corrente: c.props.In || 10 });
         if (cg === 1) {
           d.st.textContent = ativa ? '🔌 FURADEIRA' : 'PLUG 600 W';
-          d.st.setAttribute('fill', ativa ? '#15803d' : '#475569');
+          d.st.setAttribute('fill', ativa ? '#4ade80' : '#94a3b8');
+          if (d.stBg) d.stBg.setAttribute('stroke', ativa ? '#22c55e' : '#64748b');
         } else if (cg === 2) {
           d.st.textContent = ativa ? '🔌 SECADOR' : 'PLUG 1800 W';
-          d.st.setAttribute('fill', ativa ? '#c2410c' : '#475569');
+          d.st.setAttribute('fill', ativa ? '#fb923c' : '#94a3b8');
+          if (d.stBg) d.stBg.setAttribute('stroke', ativa ? '#f97316' : '#64748b');
         } else {
-          d.st.textContent = ativa ? Math.round(vt) + ' V ATIVA' : 'NBR 14136';
-          d.st.setAttribute('fill', ativa ? '#15803d' : '#334155');
+          d.st.textContent = ativa ? Math.round(vt) + ' V ATIVA' : ('TOMADA ' + (c.props.In || 10) + ' A');
+          d.st.setAttribute('fill', ativa ? '#4ade80' : '#cbd5e1');
+          if (d.stBg) d.stBg.setAttribute('stroke', ativa ? '#22c55e' : '#64748b');
         }
       } else if (c.tipo === 'lampada') {
         var v = Math.abs(res.compV[c.id] || 0), r = Math.pow(v / c.props.vnom, 2);
