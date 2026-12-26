@@ -481,7 +481,142 @@
       transform: scale(0.97);
     }
 
-    /* PARTE 10.1 — SUBSEÇÃO CUSTOS FIXOS DENTRO DE AJUSTES FINOS */
+    /* PARTE 10.1 / 10.2 — LISTAS LIVRES (FIXAS E VARIÁVEIS) */
+    .variaveis-box {
+      display: none;
+    }
+    @media (max-width: 900px) {
+      .variaveis-box {
+        display: block;
+        margin-top: 8px;
+        padding: 9px 8px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        border-radius: 12px;
+        background: rgba(255, 255, 255, 0.025);
+      }
+    }
+    .var-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 7px;
+      padding: 0 2px;
+    }
+    .var-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: #eef2f7;
+    }
+    .var-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .var-soma-badge {
+      font-size: 12px;
+      font-weight: 800;
+      color: #fbbf24;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-mini-acao {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #cbd5e1;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+    .var-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 6px;
+    }
+    .chip-var {
+      background: rgba(90, 167, 255, 0.12);
+      border: 1px solid rgba(90, 167, 255, 0.35);
+      color: #cfe6ff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .lista-livre {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .lista-vazia-msg {
+      font-size: 11.5px;
+      color: #9aa7b8;
+      padding: 6px 4px;
+      line-height: 1.3;
+    }
+    .item-nome-btn {
+      background: transparent;
+      border: 0;
+      padding: 2px 0;
+      text-align: left;
+      color: #f1f5f9;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+    .item-nome-input {
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      width: 100%;
+      height: 28px;
+      background: #0b1120;
+      color: #eef2f7;
+      border: 1.5px solid #5aa7ff;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 0 6px;
+      outline: none !important;
+    }
+    .btn-del-item {
+      width: 28px;
+      height: 28px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.04);
+      color: #9aa7b8;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-add-item {
+      width: 100%;
+      margin-top: 6px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: 1px dashed rgba(90, 167, 255, 0.45);
+      background: rgba(90, 167, 255, 0.08);
+      color: #7dd3fc;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-add-item:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
     .ajustes-subtitulo {
       font-size: 11px;
       font-weight: 800;
@@ -497,7 +632,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 7px 10px;
-      margin-top: 2px;
+      margin-top: 4px;
       border-radius: 9px;
       background: rgba(90, 167, 255, 0.12);
       border: 1px solid rgba(90, 167, 255, 0.35);
@@ -648,9 +783,23 @@
 
         </div>
 
+        <!-- DESPESAS VARIÁVEIS DESTE SERVIÇO (MOBILE) -->
+        <div class="variaveis-box" id="variaveis-box">
+          <div class="var-header">
+            <span class="var-title">Despesas variáveis deste serviço</span>
+            <div class="var-header-right">
+              <strong class="var-soma-badge" id="val-variaveis-soma">R$ 0,00</strong>
+              <button type="button" class="btn-mini-acao" id="btn-zerar-variaveis" onclick="zerarVariaveis()" style="display:none;">Zerar variáveis</button>
+            </div>
+          </div>
+          <div class="var-chips" id="var-chips"></div>
+          <div class="lista-livre" id="lista-variaveis"></div>
+          <button type="button" class="btn-add-item" id="btn-add-variavel" onclick="adicionarVariavelLivre()">+ Adicionar despesa variável</button>
+        </div>
+
         <!-- AJUSTES FINOS (RECOLHIDO — MOBILE) -->
         <details class="ajustes-finos" id="ajustes-finos">
-          <summary>⚙ Ajustes finos (gasolina, consumo, água/luz)</summary>
+          <summary>⚙ Ajustes finos (gasolina, consumo, água/luz e fixas)</summary>
           <div class="ajustes-finos-body">
             <div class="control-row">
               <div class="ctrl-info">
@@ -658,9 +807,9 @@
                 <span class="ctrl-hint">Padrão Clautec: R$ 6,99</span>
               </div>
               <div class="stepper">
-                <button class="step-btn" data-const="gasolina" data-delta="-0.1" onclick="alterarConstante('gasolina', -0.1)" type="button" title="Diminuir R$ 0,10">−</button>
+                <button class="step-btn" data-const="gasolina" data-delta="-0.01" data-fast="-0.05" onclick="alterarConstante('gasolina', -0.01)" type="button" title="Diminuir R$ 0,01">−</button>
                 <span class="step-value" id="val-gasolina" data-const="gasolina" role="button" title="Toque para digitar" onclick="editarConstante('gasolina', this)">R$ 6,99</span>
-                <button class="step-btn" data-const="gasolina" data-delta="0.1" onclick="alterarConstante('gasolina', 0.1)" type="button" title="Aumentar R$ 0,10">+</button>
+                <button class="step-btn" data-const="gasolina" data-delta="0.01" data-fast="0.05" onclick="alterarConstante('gasolina', 0.01)" type="button" title="Aumentar R$ 0,01">+</button>
               </div>
             </div>
             <div class="control-row">
@@ -669,9 +818,9 @@
                 <span class="ctrl-hint">Padrão Clautec: 30 km/L</span>
               </div>
               <div class="stepper">
-                <button class="step-btn" data-const="consumo" data-delta="-1" onclick="alterarConstante('consumo', -1)" type="button" title="Diminuir 1 km/L">−</button>
+                <button class="step-btn" data-const="consumo" data-delta="-0.5" onclick="alterarConstante('consumo', -0.5)" type="button" title="Diminuir 0,5 km/L">−</button>
                 <span class="step-value" id="val-consumo" data-const="consumo" role="button" title="Toque para digitar" onclick="editarConstante('consumo', this)">30 km/L</span>
-                <button class="step-btn" data-const="consumo" data-delta="1" onclick="alterarConstante('consumo', 1)" type="button" title="Aumentar 1 km/L">+</button>
+                <button class="step-btn" data-const="consumo" data-delta="0.5" onclick="alterarConstante('consumo', 0.5)" type="button" title="Aumentar 0,5 km/L">+</button>
               </div>
             </div>
             <div class="control-row">
@@ -686,67 +835,9 @@
               </div>
             </div>
 
-            <div class="ajustes-subtitulo" id="subsecao-custos-fixos">Custos fixos mensais (detalhamento)</div>
-
-            <div class="control-row">
-              <div class="ctrl-info">
-                <span class="ctrl-label">MEI (DAS mensal)</span>
-                <span class="ctrl-hint">Padrão Clautec: R$ 92</span>
-              </div>
-              <div class="stepper">
-                <button class="step-btn" data-fixo="mei" data-delta="-5" onclick="alterarFixoItem('mei', -5)" type="button" title="Diminuir R$ 5">−</button>
-                <span class="step-value" id="val-fixo-mei" data-fixo="mei" role="button" title="Toque para digitar" onclick="editarFixoItem('mei', this)">R$ 92</span>
-                <button class="step-btn" data-fixo="mei" data-delta="5" onclick="alterarFixoItem('mei', 5)" type="button" title="Aumentar R$ 5">+</button>
-              </div>
-            </div>
-
-            <div class="control-row">
-              <div class="ctrl-info">
-                <span class="ctrl-label">Seguro Moto</span>
-                <span class="ctrl-hint">Padrão Clautec: R$ 89</span>
-              </div>
-              <div class="stepper">
-                <button class="step-btn" data-fixo="seguro" data-delta="-5" onclick="alterarFixoItem('seguro', -5)" type="button" title="Diminuir R$ 5">−</button>
-                <span class="step-value" id="val-fixo-seguro" data-fixo="seguro" role="button" title="Toque para digitar" onclick="editarFixoItem('seguro', this)">R$ 89</span>
-                <button class="step-btn" data-fixo="seguro" data-delta="5" onclick="alterarFixoItem('seguro', 5)" type="button" title="Aumentar R$ 5">+</button>
-              </div>
-            </div>
-
-            <div class="control-row">
-              <div class="ctrl-info">
-                <span class="ctrl-label">Internet / Chip</span>
-                <span class="ctrl-hint">Padrão Clautec: R$ 30</span>
-              </div>
-              <div class="stepper">
-                <button class="step-btn" data-fixo="internet" data-delta="-5" onclick="alterarFixoItem('internet', -5)" type="button" title="Diminuir R$ 5">−</button>
-                <span class="step-value" id="val-fixo-internet" data-fixo="internet" role="button" title="Toque para digitar" onclick="editarFixoItem('internet', this)">R$ 30</span>
-                <button class="step-btn" data-fixo="internet" data-delta="5" onclick="alterarFixoItem('internet', 5)" type="button" title="Aumentar R$ 5">+</button>
-              </div>
-            </div>
-
-            <div class="control-row">
-              <div class="ctrl-info">
-                <span class="ctrl-label">Óleo da moto</span>
-                <span class="ctrl-hint">Padrão Clautec: R$ 35</span>
-              </div>
-              <div class="stepper">
-                <button class="step-btn" data-fixo="oleo" data-delta="-5" onclick="alterarFixoItem('oleo', -5)" type="button" title="Diminuir R$ 5">−</button>
-                <span class="step-value" id="val-fixo-oleo" data-fixo="oleo" role="button" title="Toque para digitar" onclick="editarFixoItem('oleo', this)">R$ 35</span>
-                <button class="step-btn" data-fixo="oleo" data-delta="5" onclick="alterarFixoItem('oleo', 5)" type="button" title="Aumentar R$ 5">+</button>
-              </div>
-            </div>
-
-            <div class="control-row">
-              <div class="ctrl-info">
-                <span class="ctrl-label">Reserva pneu / pastilha / kit</span>
-                <span class="ctrl-hint">Padrão Clautec: R$ 120</span>
-              </div>
-              <div class="stepper">
-                <button class="step-btn" data-fixo="reserva" data-delta="-10" onclick="alterarFixoItem('reserva', -10)" type="button" title="Diminuir R$ 10">−</button>
-                <span class="step-value" id="val-fixo-reserva" data-fixo="reserva" role="button" title="Toque para digitar" onclick="editarFixoItem('reserva', this)">R$ 120</span>
-                <button class="step-btn" data-fixo="reserva" data-delta="10" onclick="alterarFixoItem('reserva', 10)" type="button" title="Aumentar R$ 10">+</button>
-              </div>
-            </div>
+            <div class="ajustes-subtitulo" id="subsecao-custos-fixos">Custos fixos mensais (lista livre)</div>
+            <div class="lista-livre" id="lista-fixas"></div>
+            <button type="button" class="btn-add-item" id="btn-add-fixa" onclick="adicionarDespesaFixa()">+ Adicionar despesa fixa</button>
 
             <div class="ajustes-soma">
               <span>Soma dos custos fixos mensais</span>
@@ -809,6 +900,10 @@
           <div class="line-item">
             <span>3. Uso extra de Água e Luz (Mecânica):</span>
             <strong id="det-aguaLuz">R$ 0,00</strong>
+          </div>
+          <div class="line-item" id="row-det-variaveis" style="display:none;">
+            <span>Variáveis do serviço:</span>
+            <strong id="det-variaveis">R$ 0,00</strong>
           </div>
           <div class="line-item">
             <span>4. Rateio Fixas (MEI, Seguro R$89, Net, Moto):</span>
@@ -1007,15 +1102,22 @@
     aguaLuz:  { min: 0,  max: 100 }
   };
 
-  var FIXAS_ITENS_PADRAO = {
-    mei: 92,
-    seguro: 89,
-    internet: 30,
-    oleo: 35,
-    reserva: 120
-  };
-  var FIXAS_CHAVES = ['mei', 'seguro', 'internet', 'oleo', 'reserva'];
-  var fixasItens = Object.assign({}, FIXAS_ITENS_PADRAO);
+  var MAX_FIXAS = 12;
+  var MAX_VARIAVEIS = 8;
+  var CHIPS_VARIAVEIS = ['Almoço', 'Estacionamento', 'Pedágio', 'Ajudante'];
+
+  function clonarFixasPadrao() {
+    return [
+      { nome: 'MEI', valor: 92 },
+      { nome: 'Seguro Moto', valor: 89 },
+      { nome: 'Internet', valor: 30 },
+      { nome: 'Óleo', valor: 35 },
+      { nome: 'Reserva', valor: 120 }
+    ];
+  }
+
+  var fixasLista = clonarFixasPadrao();
+  var variaveisLista = [];
 
   var CAMPOS_BASE_PESSOAL = ['proLabore', 'servicosMes', 'fixasMes', 'margemSegura'];
 
@@ -1037,10 +1139,32 @@
     CUSTO_KM = PRECO_GASOLINA / CONSUMO_MOTO;
   }
 
-  function recalcularFixasTotal() {
+  function somarLista(lista) {
     var soma = 0;
-    FIXAS_CHAVES.forEach(function(k) { soma += Number(fixasItens[k]) || 0; });
-    estado.fixasMes = Math.round(soma * 100) / 100;
+    for (var i = 0; i < lista.length; i++) {
+      soma += Number(lista[i].valor) || 0;
+    }
+    return Math.round(soma * 100) / 100;
+  }
+
+  function recalcularFixasTotal() {
+    estado.fixasMes = somarLista(fixasLista);
+  }
+
+  function sanitizarListaItens(arr, maxItens, maxVal) {
+    if (!Array.isArray(arr)) return [];
+    var out = [];
+    for (var i = 0; i < arr.length && out.length < maxItens; i++) {
+      var it = arr[i];
+      if (!it || typeof it !== 'object') continue;
+      var nome = String(it.nome || '').trim().slice(0, 24);
+      if (!nome) nome = 'Despesa';
+      var v = Number(it.valor);
+      if (!Number.isFinite(v)) v = 0;
+      v = Math.round(Math.min(maxVal, Math.max(0, v)) * 100) / 100;
+      out.push({ nome: nome, valor: v });
+    }
+    return out;
   }
 
   function salvarBasePessoal() {
@@ -1049,7 +1173,8 @@
         proLabore: estado.proLabore,
         servicosMes: estado.servicosMes,
         fixasMes: estado.fixasMes,
-        fixasItens: Object.assign({}, fixasItens),
+        fixasLista: fixasLista.map(function(it) { return { nome: it.nome, valor: it.valor }; }),
+        variaveisLista: variaveisLista.map(function(it) { return { nome: it.nome, valor: it.valor }; }),
         margemSegura: estado.margemSegura,
         precoGasolina: PRECO_GASOLINA,
         consumoMoto: CONSUMO_MOTO,
@@ -1072,25 +1197,42 @@
           estado[k] = Math.min(LIMITES_CAMPOS[k].max, Math.max(LIMITES_CAMPOS[k].min, v));
         }
       });
-      if (parsed.fixasItens && typeof parsed.fixasItens === 'object') {
-        FIXAS_CHAVES.forEach(function(k) {
-          var v = Number(parsed.fixasItens[k]);
-          fixasItens[k] = Number.isFinite(v)
-            ? Math.round(Math.min(1000, Math.max(0, v)) * 100) / 100
-            : FIXAS_ITENS_PADRAO[k];
+
+      if (Array.isArray(parsed.fixasLista)) {
+        fixasLista = sanitizarListaItens(parsed.fixasLista, MAX_FIXAS, 5000);
+      } else if (parsed.fixasItens && typeof parsed.fixasItens === 'object') {
+        // Migração automática do formato 10.1 (objeto fixasItens) sem perda
+        var mapa101 = [
+          { k: 'mei', nome: 'MEI', padrao: 92 },
+          { k: 'seguro', nome: 'Seguro Moto', padrao: 89 },
+          { k: 'internet', nome: 'Internet', padrao: 30 },
+          { k: 'oleo', nome: 'Óleo', padrao: 35 },
+          { k: 'reserva', nome: 'Reserva', padrao: 120 }
+        ];
+        fixasLista = mapa101.map(function(m) {
+          var v = Number(parsed.fixasItens[m.k]);
+          return {
+            nome: m.nome,
+            valor: Number.isFinite(v) ? Math.round(Math.min(5000, Math.max(0, v)) * 100) / 100 : m.padrao
+          };
         });
       } else {
-        fixasItens = Object.assign({}, FIXAS_ITENS_PADRAO);
+        fixasLista = clonarFixasPadrao();
       }
       recalcularFixasTotal();
+
+      variaveisLista = Array.isArray(parsed.variaveisLista)
+        ? sanitizarListaItens(parsed.variaveisLista, MAX_VARIAVEIS, 1000)
+        : [];
+
       if (Number.isFinite(Number(parsed.precoGasolina))) {
-        PRECO_GASOLINA = Math.min(LIMITES_CONST.gasolina.max, Math.max(LIMITES_CONST.gasolina.min, Number(parsed.precoGasolina)));
+        PRECO_GASOLINA = Math.round(Math.min(LIMITES_CONST.gasolina.max, Math.max(LIMITES_CONST.gasolina.min, Number(parsed.precoGasolina))) * 100) / 100;
       }
       if (Number.isFinite(Number(parsed.consumoMoto))) {
-        CONSUMO_MOTO = Math.min(LIMITES_CONST.consumo.max, Math.max(LIMITES_CONST.consumo.min, Number(parsed.consumoMoto)));
+        CONSUMO_MOTO = Math.round(Math.min(LIMITES_CONST.consumo.max, Math.max(LIMITES_CONST.consumo.min, Number(parsed.consumoMoto))) * 10) / 10;
       }
       if (Number.isFinite(Number(parsed.custoAguaLuz))) {
-        CUSTO_MECANICA_EXTRA = Math.min(LIMITES_CONST.aguaLuz.max, Math.max(LIMITES_CONST.aguaLuz.min, Number(parsed.custoAguaLuz)));
+        CUSTO_MECANICA_EXTRA = Math.round(Math.min(LIMITES_CONST.aguaLuz.max, Math.max(LIMITES_CONST.aguaLuz.min, Number(parsed.custoAguaLuz))) * 100) / 100;
       }
       recalcularCustoKm();
       usandoBasePessoal = true;
@@ -1107,7 +1249,8 @@
 
   function resetarSimuladorBase() {
     estado = Object.assign({}, estadoBase);
-    fixasItens = Object.assign({}, FIXAS_ITENS_PADRAO);
+    fixasLista = clonarFixasPadrao();
+    variaveisLista = [];
     PRECO_GASOLINA = PRECO_GASOLINA_PADRAO;
     CONSUMO_MOTO = CONSUMO_MOTO_PADRAO;
     CUSTO_MECANICA_EXTRA = CUSTO_MECANICA_EXTRA_PADRAO;
@@ -1119,8 +1262,14 @@
   }
 
   function alterar(campo, delta) {
-    if (campo === 'fixasMes' && window.innerWidth <= 900) {
-      fixasItens.reserva = Math.round(Math.min(1000, Math.max(0, fixasItens.reserva + delta)) * 100) / 100;
+    if (campo === 'fixasMes') {
+      if (fixasLista.length === 0) return;
+      var alvo = null;
+      for (var i = 0; i < fixasLista.length; i++) {
+        if (/reserva/i.test(fixasLista[i].nome)) { alvo = fixasLista[i]; break; }
+      }
+      if (!alvo) alvo = fixasLista[fixasLista.length - 1];
+      alvo.valor = Math.round(Math.min(5000, Math.max(0, alvo.valor + delta)) * 100) / 100;
       recalcularFixasTotal();
       salvarBasePessoal();
       atualizarTela();
@@ -1141,21 +1290,108 @@
     atualizarTela();
   }
 
-  function alterarFixoItem(chave, delta) {
-    if (FIXAS_CHAVES.indexOf(chave) === -1) return;
-    fixasItens[chave] = Math.round(Math.min(1000, Math.max(0, fixasItens[chave] + delta)) * 100) / 100;
-    recalcularFixasTotal();
+  function alterarItemLista(tipo, idx, delta) {
+    var lista = tipo === 'fixa' ? fixasLista : variaveisLista;
+    var maxVal = tipo === 'fixa' ? 5000 : 1000;
+    if (!lista[idx]) return;
+    lista[idx].valor = Math.round(Math.min(maxVal, Math.max(0, lista[idx].valor + delta)) * 100) / 100;
+    if (tipo === 'fixa') recalcularFixasTotal();
     salvarBasePessoal();
     atualizarTela();
   }
 
-  function editarFixoItem(chave, el) {
-    if (FIXAS_CHAVES.indexOf(chave) === -1) return;
-    abrirInputInline(el, fixasItens[chave], function(num) {
-      fixasItens[chave] = Math.round(Math.min(1000, Math.max(0, num)) * 100) / 100;
-      recalcularFixasTotal();
+  function editarValorItemLista(tipo, idx, el) {
+    var lista = tipo === 'fixa' ? fixasLista : variaveisLista;
+    var maxVal = tipo === 'fixa' ? 5000 : 1000;
+    if (!lista[idx]) return;
+    abrirInputInline(el, lista[idx].valor, function(num) {
+      lista[idx].valor = Math.round(Math.min(maxVal, Math.max(0, num)) * 100) / 100;
+      if (tipo === 'fixa') recalcularFixasTotal();
       salvarBasePessoal();
     });
+  }
+
+  function editarNomeItemLista(tipo, idx, btnEl) {
+    var lista = tipo === 'fixa' ? fixasLista : variaveisLista;
+    if (!lista[idx] || !btnEl || btnEl.parentElement.querySelector('input.item-nome-input')) return;
+    var nomeAnterior = lista[idx].nome;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.maxLength = 24;
+    input.className = 'item-nome-input';
+    input.value = nomeAnterior;
+    var finalizado = false;
+
+    function finalizar(salvar) {
+      if (finalizado) return;
+      finalizado = true;
+      if (salvar) {
+        var novoNome = input.value.trim().slice(0, 24);
+        lista[idx].nome = novoNome || nomeAnterior;
+        salvarBasePessoal();
+      }
+      atualizarTela();
+    }
+
+    input.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); finalizar(true); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); finalizar(false); }
+    });
+    input.addEventListener('blur', function() { finalizar(true); });
+
+    btnEl.style.display = 'none';
+    btnEl.parentElement.insertBefore(input, btnEl);
+    input.focus();
+    input.select();
+  }
+
+  function removerItemLista(tipo, idx) {
+    var lista = tipo === 'fixa' ? fixasLista : variaveisLista;
+    if (idx < 0 || idx >= lista.length) return;
+    lista.splice(idx, 1);
+    if (tipo === 'fixa') recalcularFixasTotal();
+    salvarBasePessoal();
+    atualizarTela();
+  }
+
+  function adicionarDespesaFixa() {
+    if (fixasLista.length >= MAX_FIXAS) return;
+    fixasLista.push({ nome: 'Nova despesa', valor: 0 });
+    recalcularFixasTotal();
+    salvarBasePessoal();
+    atualizarTela();
+    var idx = fixasLista.length - 1;
+    var btn = document.querySelector('#lista-fixas .item-nome-btn[data-idx="' + idx + '"]');
+    if (btn) editarNomeItemLista('fixa', idx, btn);
+  }
+
+  function adicionarVariavelChip(nomeChip) {
+    if (variaveisLista.length >= MAX_VARIAVEIS) return;
+    var lower = nomeChip.toLowerCase();
+    for (var i = 0; i < variaveisLista.length; i++) {
+      if (variaveisLista[i].nome.trim().toLowerCase() === lower) return;
+    }
+    variaveisLista.push({ nome: nomeChip, valor: 0 });
+    salvarBasePessoal();
+    atualizarTela();
+  }
+
+  function adicionarVariavelLivre() {
+    if (variaveisLista.length >= MAX_VARIAVEIS) return;
+    variaveisLista.push({ nome: 'Nova variável', valor: 0 });
+    salvarBasePessoal();
+    atualizarTela();
+    var idx = variaveisLista.length - 1;
+    var btn = document.querySelector('#lista-variaveis .item-nome-btn[data-idx="' + idx + '"]');
+    if (btn) editarNomeItemLista('variavel', idx, btn);
+  }
+
+  function zerarVariaveis() {
+    for (var i = 0; i < variaveisLista.length; i++) {
+      variaveisLista[i].valor = 0;
+    }
+    salvarBasePessoal();
+    atualizarTela();
   }
 
   function tocarDespesasFixas(el) {
@@ -1169,6 +1405,181 @@
       return;
     }
     editarValorCampo('fixasMes', el);
+  }
+
+  function vincularHoldBotao(btn, fnPasso) {
+    if (!btn || btn.dataset.holdBound === '1') return;
+    btn.dataset.holdBound = '1';
+    var holdTimer = null;
+    var holdStart = 0;
+    var repetiu = false;
+    var temFast = btn.hasAttribute('data-fast');
+
+    function pararHold() {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    }
+
+    function agendarProximo() {
+      var acelerado = (Date.now() - holdStart) >= 1000;
+      var intervalo = (acelerado && temFast) ? 120 : 80;
+      holdTimer = setTimeout(function() {
+        var acelAgora = (Date.now() - holdStart) >= 1000;
+        fnPasso(acelAgora);
+        agendarProximo();
+      }, intervalo);
+    }
+
+    btn.addEventListener('pointerdown', function(ev) {
+      if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+      repetiu = false;
+      pararHold();
+      holdStart = Date.now();
+      holdTimer = setTimeout(function() {
+        repetiu = true;
+        fnPasso(false);
+        agendarProximo();
+      }, 400);
+    });
+
+    btn.addEventListener('pointerup', pararHold);
+    btn.addEventListener('pointercancel', pararHold);
+    btn.addEventListener('pointerleave', pararHold);
+
+    btn.addEventListener('click', function(ev) {
+      if (repetiu) {
+        repetiu = false;
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
+    }, true);
+  }
+
+  function renderizarListasLivres() {
+    function fmtCampoReais(v) {
+      return Number.isInteger(v) ? fmtInt(v) : fmt(v);
+    }
+
+    function montarLinha(tipo, item, idx) {
+      var row = document.createElement('div');
+      row.className = 'control-row';
+
+      var info = document.createElement('div');
+      info.className = 'ctrl-info';
+      var btnNome = document.createElement('button');
+      btnNome.type = 'button';
+      btnNome.className = 'item-nome-btn';
+      btnNome.setAttribute('data-idx', String(idx));
+      btnNome.title = 'Toque para renomear';
+      btnNome.textContent = item.nome;
+      btnNome.onclick = function() { editarNomeItemLista(tipo, idx, btnNome); };
+      info.appendChild(btnNome);
+
+      var stepper = document.createElement('div');
+      stepper.className = 'stepper';
+
+      var btnMenos = document.createElement('button');
+      btnMenos.type = 'button';
+      btnMenos.className = 'step-btn';
+      btnMenos.textContent = '−';
+      btnMenos.title = 'Diminuir R$ 1';
+      btnMenos.onclick = function() { alterarItemLista(tipo, idx, -1); };
+      vincularHoldBotao(btnMenos, function() { alterarItemLista(tipo, idx, -1); });
+
+      var spanVal = document.createElement('span');
+      spanVal.className = 'step-value';
+      spanVal.setAttribute('role', 'button');
+      spanVal.setAttribute('data-tipo', tipo);
+      spanVal.setAttribute('data-idx', String(idx));
+      spanVal.title = 'Toque para digitar';
+      spanVal.textContent = fmtCampoReais(item.valor);
+      spanVal.onclick = function() { editarValorItemLista(tipo, idx, spanVal); };
+
+      var btnMais = document.createElement('button');
+      btnMais.type = 'button';
+      btnMais.className = 'step-btn';
+      btnMais.textContent = '+';
+      btnMais.title = 'Aumentar R$ 1';
+      btnMais.onclick = function() { alterarItemLista(tipo, idx, 1); };
+      vincularHoldBotao(btnMais, function() { alterarItemLista(tipo, idx, 1); });
+
+      var btnDel = document.createElement('button');
+      btnDel.type = 'button';
+      btnDel.className = 'btn-del-item';
+      btnDel.setAttribute('aria-label', 'Remover ' + item.nome);
+      btnDel.title = 'Remover';
+      btnDel.textContent = '×';
+      btnDel.onclick = function() { removerItemLista(tipo, idx); };
+
+      stepper.appendChild(btnMenos);
+      stepper.appendChild(spanVal);
+      stepper.appendChild(btnMais);
+      stepper.appendChild(btnDel);
+
+      row.appendChild(info);
+      row.appendChild(stepper);
+      return row;
+    }
+
+    // Lista de Fixas
+    var contFixas = document.getElementById('lista-fixas');
+    if (contFixas) {
+      contFixas.innerHTML = '';
+      if (fixasLista.length === 0) {
+        var msg = document.createElement('div');
+        msg.className = 'lista-vazia-msg';
+        msg.textContent = 'Nenhuma despesa fixa cadastrada (total R$ 0). Toque abaixo para adicionar.';
+        contFixas.appendChild(msg);
+      } else {
+        fixasLista.forEach(function(it, idx) {
+          contFixas.appendChild(montarLinha('fixa', it, idx));
+        });
+      }
+    }
+    var btnAddFixa = document.getElementById('btn-add-fixa');
+    if (btnAddFixa) {
+      btnAddFixa.disabled = fixasLista.length >= MAX_FIXAS;
+      btnAddFixa.textContent = fixasLista.length >= MAX_FIXAS
+        ? 'Limite de 12 despesas fixas atingido'
+        : '+ Adicionar despesa fixa';
+    }
+
+    // Chips & Lista de Variáveis
+    var chipsWrap = document.getElementById('var-chips');
+    if (chipsWrap) {
+      chipsWrap.innerHTML = '';
+      var nomesExistentes = variaveisLista.map(function(v) { return v.nome.trim().toLowerCase(); });
+      if (variaveisLista.length < MAX_VARIAVEIS) {
+        CHIPS_VARIAVEIS.forEach(function(nomeChip) {
+          if (nomesExistentes.indexOf(nomeChip.toLowerCase()) !== -1) return;
+          var chip = document.createElement('button');
+          chip.type = 'button';
+          chip.className = 'chip-var';
+          chip.textContent = '+ ' + nomeChip;
+          chip.onclick = function() { adicionarVariavelChip(nomeChip); };
+          chipsWrap.appendChild(chip);
+        });
+      }
+      chipsWrap.style.display = chipsWrap.children.length ? 'flex' : 'none';
+    }
+
+    var contVar = document.getElementById('lista-variaveis');
+    if (contVar) {
+      contVar.innerHTML = '';
+      variaveisLista.forEach(function(it, idx) {
+        contVar.appendChild(montarLinha('variavel', it, idx));
+      });
+    }
+    var btnZerarVar = document.getElementById('btn-zerar-variaveis');
+    if (btnZerarVar) {
+      btnZerarVar.style.display = variaveisLista.length > 0 ? 'inline-block' : 'none';
+    }
+    var btnAddVar = document.getElementById('btn-add-variavel');
+    if (btnAddVar) {
+      btnAddVar.disabled = variaveisLista.length >= MAX_VARIAVEIS;
+      btnAddVar.textContent = variaveisLista.length >= MAX_VARIAVEIS
+        ? 'Limite de 8 despesas variáveis atingido'
+        : '+ Adicionar despesa variável';
+    }
   }
 
   function alterarConstante(nome, delta) {
@@ -1261,48 +1672,16 @@
   }
 
   function configurarRepeticaoSteppers() {
-    document.querySelectorAll('.step-btn[data-campo], .step-btn[data-const], .step-btn[data-fixo]').forEach(function(btn) {
-      var holdTimer = null;
-      var repeatTimer = null;
-      var repetiu = false;
-
-      function executarPasso() {
-        var delta = parseFloat(btn.getAttribute('data-delta'));
+    document.querySelectorAll('.step-btn[data-campo], .step-btn[data-const]').forEach(function(btn) {
+      vincularHoldBotao(btn, function(acelerado) {
+        var deltaBase = parseFloat(btn.getAttribute('data-delta'));
+        var deltaFastAttr = btn.getAttribute('data-fast');
+        var delta = (acelerado && deltaFastAttr !== null) ? parseFloat(deltaFastAttr) : deltaBase;
         var campo = btn.getAttribute('data-campo');
         var nomeConst = btn.getAttribute('data-const');
-        var nomeFixo = btn.getAttribute('data-fixo');
         if (campo) alterar(campo, delta);
         else if (nomeConst) alterarConstante(nomeConst, delta);
-        else if (nomeFixo) alterarFixoItem(nomeFixo, delta);
-      }
-
-      function pararHold() {
-        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
-        if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
-      }
-
-      btn.addEventListener('pointerdown', function(ev) {
-        if (ev.button !== 0 && ev.pointerType === 'mouse') return;
-        repetiu = false;
-        pararHold();
-        holdTimer = setTimeout(function() {
-          repetiu = true;
-          executarPasso();
-          repeatTimer = setInterval(executarPasso, 80);
-        }, 400);
       });
-
-      btn.addEventListener('pointerup', pararHold);
-      btn.addEventListener('pointercancel', pararHold);
-      btn.addEventListener('pointerleave', pararHold);
-
-      btn.addEventListener('click', function(ev) {
-        if (repetiu) {
-          repetiu = false;
-          ev.preventDefault();
-          ev.stopImmediatePropagation();
-        }
-      }, true);
     });
   }
 
@@ -1323,31 +1702,30 @@
     document.getElementById('val-margemSegura').textContent = estado.margemSegura + '%';
     document.getElementById('val-precoCobrado').textContent = fmtCampoReais(estado.precoCobrado);
 
-    FIXAS_CHAVES.forEach(function(k) {
-      var elF = document.getElementById('val-fixo-' + k);
-      if (elF) elF.textContent = fmtCampoReais(fixasItens[k]);
-    });
+    renderizarListasLivres();
+
     var elFixasSoma = document.getElementById('val-fixas-soma');
     if (elFixasSoma) elFixasSoma.textContent = fmtCampoReais(estado.fixasMes);
     var hintFixas = document.getElementById('hint-fixas');
     if (hintFixas) {
-      hintFixas.textContent =
-        'MEI ' + fmtCampoReais(fixasItens.mei) +
-        ' + Seguro ' + fmtCampoReais(fixasItens.seguro) +
-        ' + Net ' + fmtCampoReais(fixasItens.internet) +
-        ' + Óleo ' + fmtCampoReais(fixasItens.oleo) +
-        ' + Res. ' + fmtCampoReais(fixasItens.reserva);
+      hintFixas.textContent = fixasLista.length === 0
+        ? 'Nenhuma despesa fixa cadastrada'
+        : fixasLista.map(function(it) { return it.nome + ' ' + fmtCampoReais(it.valor); }).join(' + ');
     }
+
+    var gastoVariaveis = somarLista(variaveisLista);
+    var elVarSoma = document.getElementById('val-variaveis-soma');
+    if (elVarSoma) elVarSoma.textContent = fmt(gastoVariaveis);
 
     var elGas = document.getElementById('val-gasolina');
     var elCon = document.getElementById('val-consumo');
     var elAgL = document.getElementById('val-aguaLuzConst');
     if (elGas) elGas.textContent = fmt(PRECO_GASOLINA);
-    if (elCon) elCon.textContent = CONSUMO_MOTO + ' km/L';
+    if (elCon) elCon.textContent = String(CONSUMO_MOTO).replace('.', ',') + ' km/L';
     if (elAgL) elAgL.textContent = fmt(CUSTO_MECANICA_EXTRA);
 
     var hintDist = document.getElementById('hint-distancia');
-    if (hintDist) hintDist.textContent = 'Moto ' + CONSUMO_MOTO + ' km/L • Gasolina ' + fmt(PRECO_GASOLINA) + ' (ida e volta)';
+    if (hintDist) hintDist.textContent = 'Moto ' + String(CONSUMO_MOTO).replace('.', ',') + ' km/L • Gasolina ' + fmt(PRECO_GASOLINA) + ' (ida e volta)';
     var detCustoKm = document.getElementById('det-custo-km');
     if (detCustoKm) detCustoKm.textContent = 'R$ ' + CUSTO_KM.toFixed(3).replace('.', ',');
 
@@ -1370,7 +1748,7 @@
     var kmIdaVolta = estado.distanciaKm * 2;
     var gastoGasolina = kmIdaVolta * CUSTO_KM;
     var gastoAguaLuz = estado.usaAguaLuz ? CUSTO_MECANICA_EXTRA : 0;
-    var custoDireto = estado.custoPeca + gastoGasolina + gastoAguaLuz;
+    var custoDireto = estado.custoPeca + gastoGasolina + gastoAguaLuz + gastoVariaveis;
 
     var rateioFixas = estado.fixasMes / estado.servicosMes;
     var rateioProLabore = estado.proLabore / estado.servicosMes;
@@ -1408,6 +1786,16 @@
     document.getElementById('det-km').textContent = kmIdaVolta + ' km';
     document.getElementById('det-gasolina').textContent = fmt(gastoGasolina);
     document.getElementById('det-aguaLuz').textContent = fmt(gastoAguaLuz);
+    var rowDetVar = document.getElementById('row-det-variaveis');
+    var detVar = document.getElementById('det-variaveis');
+    if (rowDetVar && detVar) {
+      if (gastoVariaveis > 0) {
+        rowDetVar.style.display = 'flex';
+        detVar.textContent = fmt(gastoVariaveis);
+      } else {
+        rowDetVar.style.display = 'none';
+      }
+    }
     document.getElementById('det-fixas').textContent = fmt(rateioFixas);
     document.getElementById('det-minimo').textContent = fmt(pontoEquilibrio);
 
