@@ -1998,16 +1998,17 @@
     var empate = obterMinimoSaudavelAtual();
     var pisoSeguro = obterPrecoSugeridoAtual();
     var itemSel = TAXAS_MASTERCARD[0];
+    var limiteSemJuros = 0;
+
     for (var i = 0; i < TAXAS_MASTERCARD.length; i++) {
-      if (TAXAS_MASTERCARD[i].p === parcelaSelecionadaCalc) {
-        itemSel = TAXAS_MASTERCARD[i];
-        break;
+      var it = TAXAS_MASTERCARD[i];
+      if (it.p === parcelaSelecionadaCalc) itemSel = it;
+      if ((valorOfertaCalc * (1 - it.taxa)) >= empate) {
+        limiteSemJuros = it.p;
       }
     }
 
     var valorPix = valorOfertaCalc > pisoSeguro ? pisoSeguro : valorOfertaCalc;
-    var semJurosLiquido = valorOfertaCalc * (1 - itemSel.taxa);
-    var semJurosParc = valorOfertaCalc / itemSel.p;
     var comJurosTotal = valorOfertaCalc / (1 - itemSel.taxa);
     var comJurosParc = comJurosTotal / itemSel.p;
 
@@ -2015,10 +2016,17 @@
       'Orçamento Clautec',
       'Pix/dinheiro: ' + fmt(valorPix)
     ];
-    if (semJurosLiquido >= empate) {
-      linhas.push('Cartão sem juros: ' + itemSel.p + 'x de ' + fmt(semJurosParc));
+
+    if (limiteSemJuros > 0) {
+      var semJurosParcLim = valorOfertaCalc / limiteSemJuros;
+      linhas.push('Cartão: até ' + limiteSemJuros + 'x de ' + fmt(semJurosParcLim) + ' sem juros');
+      if (itemSel.p > limiteSemJuros) {
+        linhas.push('Em ' + itemSel.p + 'x: ' + itemSel.p + 'x de ' + fmt(comJurosParc) + ' com juros');
+      }
+    } else {
+      linhas.push('Cartão com juros: ' + itemSel.p + 'x de ' + fmt(comJurosParc));
     }
-    linhas.push('Cartão com juros: ' + itemSel.p + 'x de ' + fmt(comJurosParc));
+
     var texto = linhas.join('\n');
 
     var btn = document.getElementById('btn-copiar-resumo');
