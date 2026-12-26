@@ -5747,35 +5747,6 @@
       });
     }
     on('btn-defeito', function () { alternarDefeito(); definirPainelFerramentas(false, { retornarFoco: true }); });
-    if ($('btn-montagem-int')) {
-      var abrirMontInt = function () {
-        var m = $('modal-montagem-int'), fr = $('frame-montagem-int');
-        if (!m || !fr) return;
-        definirPainelFerramentas(false, { retornarFoco: false });
-        if (!fr.getAttribute('src')) fr.setAttribute('src', 'animacao_interruptor_3_etapas.html');
-        m.classList.add('aberto');
-        var bf = $('btn-fechar-montagem-int');
-        if (bf) bf.focus({ preventScroll: true });
-      };
-      var fecharMontInt = function () {
-        var m = $('modal-montagem-int');
-        if (m) m.classList.remove('aberto');
-      };
-      on('btn-montagem-int', abrirMontInt);
-      if ($('btn-fechar-montagem-int')) on('btn-fechar-montagem-int', fecharMontInt);
-      if ($('modal-montagem-int')) {
-        $('modal-montagem-int').addEventListener('click', function (ev) {
-          if (ev.target === $('modal-montagem-int')) fecharMontInt();
-        });
-      }
-      window.addEventListener('keydown', function (ev) {
-        var m = $('modal-montagem-int');
-        if (m && m.classList.contains('aberto') && (ev.key === 'Escape' || ev.key === 'GoBack' || ev.key === 'BrowserBack' || ev.keyCode === 27 || ev.keyCode === 4)) {
-          ev.preventDefault();
-          fecharMontInt();
-        }
-      });
-    }
     on('btn-telacheia', alternarTelaCheia);
     if ($('btn-guiado')) on('btn-guiado', alternarModoGuiado);
     if ($('btn-guia-ant')) on('btn-guia-ant', function () { irPassoGuia(estadoGuia.passo - 1); });
