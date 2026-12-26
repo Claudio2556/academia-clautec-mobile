@@ -254,27 +254,28 @@
     folha.setAttribute('aria-modal', 'true');
     folha.hidden = true;
 
+    var navegacaoHtml =
+      proximaAulaCard +
+      (numInt === 10 ? '' : '<a href="' + quizHref + '"><span>★</span><b>Quiz da Aula ' + numAula + '</b><small>Avaliação desta aula</small></a>');
+
     var simuladoresHtml = isEletrica
-      ? proximaAulaCard +
-        (numInt === 10 ? '' : '<a href="' + quizHref + '"><span>★</span><b>Quiz da Aula ' + numAula + '</b><small>Avaliação desta aula</small></a>') +
-        '<a href="' + bancadaHref + '"><span>ϟ</span><b>Bancada Elétrica</b><small>QDC, DR, DPS e circuitos</small></a>' +
-        '<a data-ret="multimetro" href="' + BASE + 'multimetro.html"><span>◉</span><b>Multímetro</b><small>Tensão e continuidade</small></a>' +
-        '<a data-ret="precificacao" href="' + BASE + 'simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamentos e MEI</small></a>'
-      : proximaAulaCard +
-        (numInt === 10 ? '' : '<a href="' + quizHref + '"><span>★</span><b>Quiz da Aula ' + numAula + '</b><small>Avaliação desta aula</small></a>') +
-        '<a href="' + BASE + 'menu-lavadora.html"><span>⚙</span><b>Funcionamento</b><small>Ciclo normal e defeitos</small></a>' +
-        '<a href="' + bancadaHref + '"><span>ϟ</span><b>Bancada Virtual</b><small>Válvula, bomba e placa</small></a>' +
-        '<a data-ret="multimetro" href="' + BASE + 'multimetro.html"><span>◉</span><b>Multímetro</b><small>Medir tensões e peças</small></a>';
+      ? '<a href="' + bancadaHref + '"><span>ϟ</span><b>Bancada Elétrica</b><small>QDC, DR, DPS e circuitos</small></a>' +
+        '<a data-ret="multimetro" href="' + BASE + 'multimetro.html"><span>◉</span><b>Multímetro</b><small>Simulador de medições</small></a>'
+      : '<a href="' + BASE + 'menu-lavadora.html"><span>⚙</span><b>Ciclo &amp; Defeitos</b><small>Ciclo normal e defeitos</small></a>' +
+        '<a href="' + bancadaHref + '"><span>◎</span><b>Bancada Lavadora</b><small>Válvula, bomba e placa</small></a>' +
+        '<a data-ret="multimetro" href="' + BASE + 'multimetro.html"><span>◉</span><b>Multímetro</b><small>Simulador de medições</small></a>';
 
     folha.innerHTML =
       '<div class="alca" aria-hidden="true"><span></span></div>' +
       '<h2>Ferramentas — Aula ' + numAula + '</h2>' +
-      '<p class="folha-sub">Simuladores, avaliação e ferramentas da bancada</p>' +
-      '<div class="folha-secao">Navegação, Simuladores &amp; Quiz</div>' +
+      '<p class="folha-sub">Navegação, simuladores e ferramentas da bancada</p>' +
+      '<div class="folha-secao">Navegação</div>' +
+      '<nav class="ferramentas">' + navegacaoHtml + '</nav>' +
+      '<div class="folha-secao">Simuladores</div>' +
       '<nav class="ferramentas">' + simuladoresHtml + '</nav>' +
       '<div class="folha-secao">Ferramentas</div>' +
       '<nav class="ferramentas">' +
-        (isEletrica ? '' : '<a data-ret="precificacao" href="' + BASE + 'simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamento e MEI</small></a>') +
+        '<a data-ret="precificacao" href="' + BASE + 'simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamento e MEI</small></a>' +
         '<button type="button" id="m-aula-calc"><span>▦</span><b>Calculadora</b><small>Contas rápidas</small></button>' +
         '<button type="button" id="m-aula-cron"><span>◷</span><b>Cronômetro</b><small>Tempo de teste</small></button>' +
         '<a href="' + BASE + 'index.html"><span>▦</span><b>4 Cursos</b><small>Tela inicial</small></a>' +

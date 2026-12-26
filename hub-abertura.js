@@ -4,7 +4,7 @@
 window.CLAUTEC_MOBILE = true;
 
 const $=s=>document.querySelector(s);
-const folha=$('#folha'),veu=$('#veu'),btn=$('#btnFerramentas');
+const folha=$('#folha'),veu=$('#veu'),btn=$('#btnFerramentas'),btnSim=$('#btnSimuladores');
 let ultimoFoco=null,arrasto=null;
 const BASE=location.pathname.indexOf('/cursos/')!==-1?'../../':'./';
 const PAGINA_ATUAL=(function(){
@@ -32,24 +32,95 @@ if(btnInstalar){
   });
 }
 
-/* Bottom sheet */
+/* Bottom sheet unificada (Simuladores = 4 itens | Ferramentas = 3 itens) */
 function focaveis(){return [...folha.querySelectorAll('a,button')].filter(e=>!e.disabled);}
-function abrirFolha(){
-  ultimoFoco=document.activeElement;veu.hidden=false;folha.hidden=false;
-  folha.classList.remove('fechando');btn.setAttribute('aria-expanded','true');
+function renderizarFolha(modo){
+  const retEnc=encodeURIComponent(PAGINA_ATUAL);
+  const isSim=(modo==='simuladores');
+  const titulo=isSim?'Simuladores':'Ferramentas';
+  const sub=isSim?'Pratique na bancada, lavadora e multímetro':'Orçamento, contas rápidas e cronômetro';
+  const itensHtml=isSim
+    ? '<nav class="ferramentas">'+
+        '<a href="'+BASE+'bancada-eletrica.html?retorno='+retEnc+'"><span>ϟ</span><b>Bancada Elétrica</b><small>QDC, DR, DPS e circuitos</small></a>'+
+        '<a href="'+BASE+'bancada-eletrica.html?curso=lavadora&amp;retorno='+retEnc+'"><span>◎</span><b>Bancada Lavadora</b><small>Válvula, bomba e placa</small></a>'+
+        '<a href="'+BASE+'menu-lavadora.html"><span>⚙</span><b>Ciclo &amp; Defeitos</b><small>Ciclo normal e defeitos</small></a>'+
+        '<a href="'+BASE+'multimetro.html"><span>◉</span><b>Multímetro</b><small>Simulador de medições</small></a>'+
+      '</nav>'
+    : '<nav class="ferramentas cols-3">'+
+        '<a href="'+BASE+'simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamento e MEI</small></a>'+
+        '<button type="button" data-ferramenta="calculadora"><span>▦</span><b>Calculadora</b><small>Contas rápidas</small></button>'+
+        '<button type="button" data-ferramenta="cronometro"><span>◷</span><b>Cronômetro</b><small>Tempo de teste</small></button>'+
+      '</nav>';
+
+  folha.dataset.modo=modo;
+  folha.innerHTML=
+    '<div id="alca" class="alca" aria-hidden="true"><span></span></div>'+
+    '<h2 id="folhaTitulo">'+titulo+'</h2>'+
+    '<p class="folha-sub">'+sub+'</p>'+
+    itensHtml+
+    '<button id="btnFecharFolha" class="fechar-folha" type="button">✖&nbsp; Fechar</button>';
+
+  const btnFechar=folha.querySelector('#btnFecharFolha');
+  if(btnFechar)btnFechar.addEventListener('click',()=>fecharFolha());
+
+  const btnCron=folha.querySelector('[data-ferramenta="cronometro"]');
+  if(btnCron){
+    btnCron.addEventListener('click',()=>{
+      fecharFolha();
+      setTimeout(()=>{
+        if(window.ClautecArena && typeof window.ClautecArena.alternar==='function'){
+          window.ClautecArena.alternar(true);
+        }
+      },230);
+    });
+  }
+  const btnCalc=folha.querySelector('[data-ferramenta="calculadora"]');
+  if(btnCalc){
+    btnCalc.addEventListener('click',()=>{
+      fecharFolha();
+      setTimeout(()=>{
+        if(window.ClautecCalc && typeof window.ClautecCalc.abrir==='function'){
+          window.ClautecCalc.abrir();
+        }
+      },230);
+    });
+  }
+  folha.querySelectorAll('a[href*="multimetro.html"]').forEach(a=>{
+    a.addEventListener('click',()=>{
+      try{
+        sessionStorage.setItem('multimetro_retorno_url',PAGINA_ATUAL);
+        sessionStorage.setItem('multimetro_retorno_titulo',document.title.split('—')[0].trim()||'Academia Clautec');
+      }catch(e){}
+    });
+  });
+  folha.querySelectorAll('a[href*="simulador-precificacao.html"]').forEach(a=>{
+    a.addEventListener('click',()=>{
+      try{sessionStorage.setItem('precificacao_retorno_url',PAGINA_ATUAL);}catch(e){}
+    });
+  });
+}
+
+function abrirFolha(modo='ferramentas'){
+  ultimoFoco=document.activeElement;
+  renderizarFolha(modo);
+  veu.hidden=false;folha.hidden=false;
+  folha.classList.remove('fechando');
+  if(btn)btn.setAttribute('aria-expanded',modo==='ferramentas'?'true':'false');
+  if(btnSim)btnSim.setAttribute('aria-expanded',modo==='simuladores'?'true':'false');
   history.pushState({folha:true},'');
   requestAnimationFrame(()=>focaveis()[0]?.focus());
 }
 function fecharFolha(voltarHistorico=true){
   if(folha.hidden)return;
-  folha.classList.add('fechando');btn.setAttribute('aria-expanded','false');
+  folha.classList.add('fechando');
+  if(btn)btn.setAttribute('aria-expanded','false');
+  if(btnSim)btnSim.setAttribute('aria-expanded','false');
   setTimeout(()=>{folha.hidden=true;veu.hidden=true;folha.style.transform='';
     ultimoFoco?.focus?.();},220);
   if(voltarHistorico&&history.state?.folha)history.back();
 }
-btn.addEventListener('click',abrirFolha);
-const btnSim=$('#btnSimuladores');
-if(btnSim)btnSim.addEventListener('click',abrirFolha);
+if(btn)btn.addEventListener('click',()=>abrirFolha('ferramentas'));
+if(btnSim)btnSim.addEventListener('click',()=>abrirFolha('simuladores'));
 veu.addEventListener('click',()=>fecharFolha());
 window.addEventListener('popstate',()=>{if(!folha.hidden)fecharFolha(false);});
 
@@ -89,32 +160,7 @@ function fimArrasto(){
 folha.addEventListener('pointerup',fimArrasto);
 folha.addEventListener('pointercancel',fimArrasto);
 
-/* Ferramentas reais da plataforma (ClautecArena + ClautecCalc + retorno seguro) */
-const btnCron=$('[data-ferramenta="cronometro"]');
-if(btnCron){
-  btnCron.addEventListener('click',()=>{
-    fecharFolha();
-    setTimeout(()=>{
-      if(window.ClautecArena && typeof window.ClautecArena.alternar==='function'){
-        window.ClautecArena.alternar(true);
-      }
-    },230);
-  });
-}
-
-const btnCalc=$('[data-ferramenta="calculadora"]');
-if(btnCalc){
-  btnCalc.addEventListener('click',()=>{
-    fecharFolha();
-    setTimeout(()=>{
-      if(window.ClautecCalc && typeof window.ClautecCalc.abrir==='function'){
-        window.ClautecCalc.abrir();
-      }
-    },230);
-  });
-}
-
-/* Salvar retorno automático para Multímetro e Precificação em qualquer tela */
+/* Salvar retorno automático para Multímetro e Precificação nos cards da página */
 document.querySelectorAll('a[href*="multimetro.html"]').forEach(a=>{
   a.addEventListener('click',()=>{
     try{

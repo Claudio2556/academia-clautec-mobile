@@ -70,12 +70,13 @@ border:1px solid var(--borda);border-radius:16px;display:block;width:100%}
 background:var(--superficie2);border:1px solid var(--borda);font-weight:800}
 .ferramentas b{display:block;font-size:16px}.ferramentas small{display:block;color:var(--muted);margin-top:3px;line-height:1.35}
 .sair-folha{width:100%;margin-top:16px;padding:15px;border-top:1px solid var(--borda);color:var(--perigo);font-weight:750}
+.fechar-folha{width:100%;margin-top:14px;padding:13px;border-top:1px solid var(--borda);color:var(--muted);font-weight:750}
 
 /* Compatibilidade dos modais de Calculadora e Cronômetro em telas pequenas */
 #clautec-calc-modal,.clautec-calc-box{max-width:94vw!important;max-height:90dvh!important;overflow-y:auto!important}
 
 @media(max-width:380px){.selo-pwa{display:none}.card-titulo{font-size:18px}.icone{width:48px;height:48px;flex-basis:48px}}
-@media(min-width:700px){.conteudo{padding-top:24px}.ferramentas{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:700px){.conteudo{padding-top:24px}.ferramentas{grid-template-columns:repeat(4,1fr)}.ferramentas.cols-3{grid-template-columns:repeat(3,1fr)}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 
 /* ===== Menus internos dos cursos — mesmo design system ===== */

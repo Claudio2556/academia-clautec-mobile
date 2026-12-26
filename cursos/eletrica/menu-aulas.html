@@ -11,7 +11,7 @@
 <link rel="manifest" href="../../manifest.json">
 <link rel="icon" href="../../icons/icon-192.png">
 <link rel="apple-touch-icon" href="../../icons/icon-192.png">
-<link rel="stylesheet" href="../../hub-abertura.css?v=6">
+<link rel="stylesheet" href="../../hub-abertura.css?v=7">
 </head>
 <body>
 <main class="pagina">
@@ -76,35 +76,17 @@
 
 <div id="veu" class="veu" hidden></div>
 
-<section id="folha" class="folha" role="dialog" aria-modal="true" aria-labelledby="folhaTitulo" hidden>
-  <div id="alca" class="alca" aria-hidden="true"><span></span></div>
-  <h2 id="folhaTitulo">Menu — Eletricista Residencial</h2>
-  <p class="folha-sub">Bancada, avaliações e ferramentas da NBR 5410</p>
-  <div class="folha-secao">Simuladores &amp; Quiz</div>
-  <nav class="ferramentas">
-    <a href="../../bancada-eletrica.html?retorno=cursos/eletrica/menu-aulas.html"><span>ϟ</span><b>Bancada Virtual</b><small>QDC, DR, DPS e circuitos</small></a>
-    <a href="../../avaliacao-tv.html?modo=eletrica_aula_1&amp;retorno=cursos/eletrica/menu-aulas.html"><span>★</span><b>Quiz Master</b><small>Avaliações de elétrica</small></a>
-    <a href="../../multimetro.html"><span>◉</span><b>Multímetro</b><small>Tensão e continuidade</small></a>
-    <a href="../../simulador-precificacao.html"><span>R$</span><b>Precificação</b><small>Orçamentos e MEI</small></a>
-  </nav>
-  <div class="folha-secao">Ferramentas</div>
-  <nav class="ferramentas">
-    <button type="button" data-ferramenta="calculadora"><span>▦</span><b>Calculadora</b><small>Contas rápidas</small></button>
-    <button type="button" data-ferramenta="cronometro"><span>◷</span><b>Cronômetro</b><small>Tempo de teste</small></button>
-    <a href="../../index.html"><span>▦</span><b>4 Cursos</b><small>Trocar de curso</small></a>
-  </nav>
-  <button id="btnSairFolha" class="sair-folha" type="button">✖&nbsp; Sair do aplicativo</button>
-</section>
+<section id="folha" class="folha" role="dialog" aria-modal="true" aria-labelledby="folhaTitulo" hidden></section>
 
 <nav class="barra" aria-label="Navegação principal">
   <a href="../../index.html"><span>▦</span>Cursos</a>
-  <button id="btnSimuladores" type="button" aria-haspopup="dialog"><span>ϟ</span>Simuladores</button>
+  <button id="btnSimuladores" type="button" aria-haspopup="dialog" aria-expanded="false"><span>ϟ</span>Simuladores</button>
   <button id="btnFerramentas" type="button" aria-haspopup="dialog" aria-expanded="false"><span>⚒</span>Ferramentas</button>
   <button id="btnSair" type="button"><span>✖</span>Sair</button>
 </nav>
 
 <script src="../../calculadora_global.js" defer></script>
 <script src="../../relogio_cronometro.js" defer></script>
-<script src="../../hub-abertura.js?v=6" defer></script>
+<script src="../../hub-abertura.js?v=7" defer></script>
 </body>
 </html>
