@@ -596,7 +596,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./mobile-core.css?v=14">
+  <link rel="stylesheet" href="./mobile-core.css?v=15">
   <script src="./mobile-core.js?v=12"></script>
 </head>
 <body class="pg-simulador-precificacao">
@@ -899,71 +899,93 @@
 <div id="modal-calc" style="display:none; position:fixed; inset:0; background:rgba(3,7,18,0.92); z-index:999; align-items:center; justify-content:center; padding:1.5vh 2vw;">
   <div style="background:#0f172a; border:3.5px solid #38bdf8; border-radius:22px; width:94vw; max-width:1280px; max-height:94vh; padding:1.6vh 1.8vw; color:#fff; display:flex; flex-direction:column; gap:1.2vh; box-shadow:0 12px 40px rgba(0,0,0,0.8), 0 0 30px rgba(56,189,248,0.25);">
 
-    <!-- CABEÇALHO DO MODAL -->
-    <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1e293b; padding-bottom:0.8vh; flex-shrink:0;">
-      <div style="display:flex; gap:0.8vw; align-items:center;">
+    /* CABEÇALHO DO MODAL */
+    <div class="calc-modal-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:2px solid #1e293b; padding-bottom:0.8vh; flex-shrink:0;">
+      <div class="calc-tabs-wrap" style="display:flex; gap:0.8vw; align-items:center;">
         <button class="calc-tab nav-calc" id="tab-cartao" onclick="trocarAbaCalc('cartao')" tabindex="0" style="background:#0369a1; border:3px solid #38bdf8; color:#fff; padding:0.65vh 1.2vw; border-radius:12px; font-weight:900; font-size:clamp(13px,1vw,18px); cursor:pointer;">
-          💳 Cartão & Desconto (Banco)
+          <span class="calc-tv-only">💳 Cartão & Desconto (Banco)</span><span class="calc-mob-only">💳 Cartão</span>
         </button>
         <button class="calc-tab nav-calc" id="tab-normal" onclick="trocarAbaCalc('normal')" tabindex="0" style="background:#1e293b; border:3px solid #475569; color:#fff; padding:0.65vh 1.2vw; border-radius:12px; font-weight:900; font-size:clamp(13px,1vw,18px); cursor:pointer;">
-          🔢 Calculadora Normal
+          <span class="calc-tv-only">🔢 Calculadora Normal</span><span class="calc-mob-only">🔢 Calculadora</span>
         </button>
       </div>
-      <button class="nav-calc" id="btn-fechar-calc" onclick="fecharCalculadora()" tabindex="0" style="background:#7f1d1d; border:3px solid #f87171; color:#fff; padding:0.65vh 1.2vw; border-radius:12px; font-weight:900; font-size:clamp(13px,0.95vw,17px); cursor:pointer;">
-        ✖ FECHAR (VOLTAR)
+      <button class="nav-calc" id="btn-fechar-calc" onclick="fecharCalculadora()" tabindex="0" aria-label="Fechar" title="Fechar" style="background:#7f1d1d; border:3px solid #f87171; color:#fff; padding:0.65vh 1.2vw; border-radius:12px; font-weight:900; font-size:clamp(13px,0.95vw,17px); cursor:pointer;">
+        <span class="calc-tv-only">✖ FECHAR (VOLTAR)</span><span class="calc-mob-only" aria-hidden="true">✖</span>
       </button>
     </div>
 
     <!-- ABA 1: CARTÃO & DESCONTO -->
-    <div id="view-cartao" style="display:grid; grid-template-columns:1fr 1.35fr; gap:1.4vw; min-height:0; flex:1;">
+    <div id="view-cartao" class="aba-ativa" style="display:grid; grid-template-columns:1fr 1.35fr; gap:1.4vw; min-height:0; flex:1;">
       <!-- ESQUERDA: CONTROLE DO VALOR COBRADO E ESTRATÉGIA -->
-      <div style="background:#0b1120; border:2px solid #1e293b; border-radius:16px; padding:1.2vh 1.2vw; display:flex; flex-direction:column; justify-content:space-between; gap:0.8vh;">
+      <div class="calc-estrategia-card" style="background:#0b1120; border:2px solid #1e293b; border-radius:16px; padding:1.2vh 1.2vw; display:flex; flex-direction:column; justify-content:space-between; gap:0.8vh;">
         <div>
-          <div style="color:#38bdf8; font-weight:900; font-size:clamp(14px,1.1vw,19px); margin-bottom:0.6vh;">
+          <div class="calc-tv-only" style="color:#38bdf8; font-weight:900; font-size:clamp(14px,1.1vw,19px); margin-bottom:0.6vh;">
             ESTRATÉGIA DE PREÇO E DESCONTO
           </div>
-          <div style="font-size:clamp(11.5px,0.85vw,15px); color:#cbd5e1; margin-bottom:0.8vh;">
+          <div class="calc-tv-only" style="font-size:clamp(11.5px,0.85vw,15px); color:#cbd5e1; margin-bottom:0.8vh;">
             Mínimo saudável do formulário: <strong id="calc-min-ref" style="color:#ffd700;">R$ 216,48</strong>
           </div>
 
-          <div style="display:flex; align-items:center; justify-content:space-between; background:#111827; border:2px solid #334155; border-radius:12px; padding:0.8vh 1vw; margin-bottom:0.8vh;">
-            <span style="font-weight:bold; font-size:clamp(12px,0.92vw,16px);">Valor ofertado ao cliente:</span>
-            <div style="display:flex; align-items:center; gap:0.5vw;">
-              <button class="nav-calc" id="btn-calc-diminuir" onclick="alterarValorCalc(-10)" tabindex="0" style="background:#1e293b; border:2px solid #64748b; color:#fff; width:2.8vw; min-width:32px; height:3.8vh; border-radius:8px; font-weight:900; font-size:clamp(15px,1.2vw,20px); cursor:pointer;">−</button>
-              <span id="calc-valor-oferta" style="min-width:6vw; text-align:center; font-weight:900; font-size:clamp(15px,1.2vw,21px); color:#34d399;">R$ 250</span>
-              <button class="nav-calc" id="btn-calc-aumentar" onclick="alterarValorCalc(10)" tabindex="0" style="background:#1e293b; border:2px solid #64748b; color:#fff; width:2.8vw; min-width:32px; height:3.8vh; border-radius:8px; font-weight:900; font-size:clamp(15px,1.2vw,20px); cursor:pointer;">+</button>
+          <div class="calc-oferta-wrap">
+            <div class="calc-oferta-box" style="display:flex; align-items:center; justify-content:space-between; background:#111827; border:2px solid #334155; border-radius:12px; padding:0.8vh 1vw; margin-bottom:0.8vh;">
+              <span class="calc-oferta-lbl" style="font-weight:bold; font-size:clamp(12px,0.92vw,16px);"><span class="calc-tv-only">Valor ofertado ao cliente:</span><span class="calc-mob-only">Ofertado</span></span>
+              <div class="calc-oferta-stepper" style="display:flex; align-items:center; gap:0.5vw;">
+                <button class="nav-calc" id="btn-calc-diminuir" data-calc-delta="-5" onclick="alterarValorCalc(-5)" tabindex="0" style="background:#1e293b; border:2px solid #64748b; color:#fff; width:2.8vw; min-width:32px; height:3.8vh; border-radius:8px; font-weight:900; font-size:clamp(15px,1.2vw,20px); cursor:pointer;">−</button>
+                <span id="calc-valor-oferta" role="button" title="Toque para digitar" onclick="editarValorOfertaCalc(this)" style="min-width:6vw; text-align:center; font-weight:900; font-size:clamp(15px,1.2vw,21px); color:#34d399;">R$ 250</span>
+                <button class="nav-calc" id="btn-calc-aumentar" data-calc-delta="5" onclick="alterarValorCalc(5)" tabindex="0" style="background:#1e293b; border:2px solid #64748b; color:#fff; width:2.8vw; min-width:32px; height:3.8vh; border-radius:8px; font-weight:900; font-size:clamp(15px,1.2vw,20px); cursor:pointer;">+</button>
+              </div>
             </div>
-          </div>
 
-          <button class="nav-calc" id="btn-calc-puxar" onclick="puxarDoFormulario()" tabindex="0" style="width:100%; background:#1e293b; border:2px solid #38bdf8; color:#7dd3fc; padding:0.75vh; border-radius:10px; font-weight:bold; font-size:clamp(11.5px,0.85vw,15px); cursor:pointer;">
-            ↻ Puxar Preço Cobrado do Formulário
-          </button>
+            <button class="nav-calc" id="btn-calc-puxar" onclick="puxarDoFormulario()" tabindex="0" title="Puxar Preço Cobrado do Formulário" aria-label="Puxar Preço Cobrado do Formulário" style="width:100%; background:#1e293b; border:2px solid #38bdf8; color:#7dd3fc; padding:0.75vh; border-radius:10px; font-weight:bold; font-size:clamp(11.5px,0.85vw,15px); cursor:pointer;">
+              <span class="calc-tv-only">↻ Puxar Preço Cobrado do Formulário</span><span class="calc-mob-only" aria-hidden="true">↻</span>
+            </button>
+          </div>
         </div>
 
-        <div id="calc-resumo-estrategia" style="background:rgba(6,78,59,0.45); border:2px solid #34d399; border-radius:12px; padding:1vh 1vw; font-size:clamp(11px,0.82vw,14.5px); line-height:1.35; font-weight:bold;">
+        <!-- RESPOSTA PRIMEIRO: 2 CARTÕES (EXCLUSIVO MOBILE <= 900px) -->
+        <div class="calc-mob-cards" id="calc-mob-cards">
+          <div class="calc-mob-card" id="mob-card-pix">
+            <span class="cmc-lbl">Pix / Dinheiro</span>
+            <strong class="cmc-val" id="mob-card-pix-val">R$ 230</strong>
+            <span class="cmc-sub" id="mob-card-pix-sub">Sem desconto</span>
+          </div>
+          <div class="calc-mob-card" id="mob-card-sj">
+            <span class="cmc-lbl">Cartão s/ juros</span>
+            <strong class="cmc-val" id="mob-card-sj-val">1x</strong>
+            <span class="cmc-sub" id="mob-card-sj-sub">Come lucro</span>
+          </div>
+        </div>
+
+        <div id="calc-resumo-estrategia" class="calc-tv-only" style="background:rgba(6,78,59,0.45); border:2px solid #34d399; border-radius:12px; padding:1vh 1vw; font-size:clamp(11px,0.82vw,14.5px); line-height:1.35; font-weight:bold;">
           Carregando análise...
         </div>
       </div>
 
       <!-- DIREITA: TABELA REAL DO BANCO (MASTERCARD) -->
-      <div style="background:#0b1120; border:2px solid #1e293b; border-radius:16px; padding:1.2vh 1.2vw; display:flex; flex-direction:column;">
-        <div style="color:#ffd700; font-weight:900; font-size:clamp(13px,1vw,18px); margin-bottom:0.6vh; flex-shrink:0;">
+      <div class="calc-tabela-card" style="background:#0b1120; border:2px solid #1e293b; border-radius:16px; padding:1.2vh 1.2vw; display:flex; flex-direction:column;">
+        <div class="calc-tv-only" style="color:#ffd700; font-weight:900; font-size:clamp(13px,1vw,18px); margin-bottom:0.6vh; flex-shrink:0;">
           SIMULAÇÃO MASTERCARD (COM JUROS vs. SEM JUROS)
         </div>
-        <div style="overflow-y:auto; flex:1;">
+        <div class="calc-tabela-scroll" style="overflow-y:auto; flex:1;">
           <table style="width:100%; border-collapse:collapse; font-size:clamp(10.5px,0.8vw,14.5px); text-align:left;">
             <thead>
               <tr style="border-bottom:2px solid #334155; color:#94a3b8;">
-                <th style="padding:0.4vh 0.3vw;">Parcela</th>
-                <th style="padding:0.4vh 0.3vw;">Taxa Banco</th>
-                <th style="padding:0.4vh 0.3vw;">C/ Juros (Cliente paga)</th>
-                <th style="padding:0.4vh 0.3vw;">S/ Juros (Você recebe)</th>
-                <th style="padding:0.4vh 0.3vw;">Status</th>
+                <th style="padding:0.4vh 0.3vw;"><span class="calc-tv-only">Parcela</span><span class="calc-mob-only">Parcelas</span></th>
+                <th class="col-taxa-tv" style="padding:0.4vh 0.3vw;">Taxa Banco</th>
+                <th style="padding:0.4vh 0.3vw;"><span class="calc-tv-only">C/ Juros (Cliente paga)</span><span class="calc-mob-only">Cliente (c/ juros)</span></th>
+                <th style="padding:0.4vh 0.3vw;"><span class="calc-tv-only">S/ Juros (Você recebe)</span><span class="calc-mob-only">Recebe (s/ juros)</span></th>
+                <th class="col-status-tv" style="padding:0.4vh 0.3vw;">Status</th>
               </tr>
             </thead>
             <tbody id="tabela-banco-body"></tbody>
           </table>
         </div>
+        <div class="calc-mob-legenda" aria-hidden="true">
+          <span><i class="mob-dot ok"></i>Mantém margem</span>
+          <span><i class="mob-dot warn"></i>Come lucro</span>
+          <span><i class="mob-dot danger"></i>Abaixo empate</span>
+        </div>
+        <button type="button" class="calc-mob-copy-btn" id="btn-copiar-resumo" onclick="copiarResumoCartao()">📋 Copiar resumo</button>
       </div>
     </div>
 
@@ -1605,6 +1627,12 @@
         else if (nomeConst) alterarConstante(nomeConst, delta);
       });
     });
+    document.querySelectorAll('[data-calc-delta]').forEach(function(btn) {
+      vincularHoldBotao(btn, function() {
+        var d = parseFloat(btn.getAttribute('data-calc-delta'));
+        if (Number.isFinite(d)) alterarValorCalc(d);
+      });
+    });
   }
 
   function alternarAguaLuz() {
@@ -1830,6 +1858,7 @@
   ];
 
   var valorOfertaCalc = 250;
+  var parcelaSelecionadaCalc = null;
   var expCalc = '';
 
   function obterMinimoSaudavelAtual() {
@@ -1889,15 +1918,23 @@
     if (!vCartao || !vNormal || !tCartao || !tNormal) return;
 
     if (aba === 'cartao') {
+      vCartao.classList.add('aba-ativa');
+      vNormal.classList.remove('aba-ativa');
       vCartao.style.display = 'grid';
       vNormal.style.display = 'none';
+      tCartao.classList.add('active');
+      tNormal.classList.remove('active');
       tCartao.style.background = '#0369a1';
       tCartao.style.borderColor = '#38bdf8';
       tNormal.style.background = '#1e293b';
       tNormal.style.borderColor = '#475569';
     } else {
+      vCartao.classList.remove('aba-ativa');
+      vNormal.classList.add('aba-ativa');
       vCartao.style.display = 'none';
       vNormal.style.display = 'flex';
+      tNormal.classList.add('active');
+      tCartao.classList.remove('active');
       tNormal.style.background = '#0369a1';
       tNormal.style.borderColor = '#38bdf8';
       tCartao.style.background = '#1e293b';
@@ -1909,12 +1946,111 @@
     if (typeof estado !== 'undefined' && estado.precoCobrado) {
       valorOfertaCalc = estado.precoCobrado;
     }
+    parcelaSelecionadaCalc = null;
     atualizarSimulacaoBanco();
   }
 
   function alterarValorCalc(delta) {
-    valorOfertaCalc = Math.max(30, valorOfertaCalc + delta);
+    valorOfertaCalc = Math.round(Math.min(5000, Math.max(30, valorOfertaCalc + delta)) * 100) / 100;
     atualizarSimulacaoBanco();
+  }
+
+  function editarValorOfertaCalc(el) {
+    if (!el || el.querySelector('input')) return;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.className = 'step-input-inline';
+    input.value = String(valorOfertaCalc).replace('.', ',');
+    var finalizado = false;
+
+    function finalizar(salvar) {
+      if (finalizado) return;
+      finalizado = true;
+      if (salvar) {
+        var limpo = input.value.replace(/[^\d.,]/g, '').replace(',', '.');
+        var num = parseFloat(limpo);
+        if (Number.isFinite(num)) {
+          valorOfertaCalc = Math.round(Math.min(5000, Math.max(30, num)) * 100) / 100;
+        }
+      }
+      atualizarSimulacaoBanco();
+    }
+
+    input.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); finalizar(true); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); finalizar(false); }
+    });
+    input.addEventListener('blur', function() { finalizar(true); });
+
+    el.textContent = '';
+    el.appendChild(input);
+    input.focus();
+    input.select();
+  }
+
+  function selecionarParcelaCalc(p) {
+    parcelaSelecionadaCalc = p;
+    atualizarSimulacaoBanco();
+  }
+
+  function copiarResumoCartao() {
+    var empate = obterMinimoSaudavelAtual();
+    var pisoSeguro = obterPrecoSugeridoAtual();
+    var itemSel = TAXAS_MASTERCARD[0];
+    for (var i = 0; i < TAXAS_MASTERCARD.length; i++) {
+      if (TAXAS_MASTERCARD[i].p === parcelaSelecionadaCalc) {
+        itemSel = TAXAS_MASTERCARD[i];
+        break;
+      }
+    }
+
+    var valorPix = valorOfertaCalc > pisoSeguro ? pisoSeguro : valorOfertaCalc;
+    var semJurosLiquido = valorOfertaCalc * (1 - itemSel.taxa);
+    var semJurosParc = valorOfertaCalc / itemSel.p;
+    var comJurosTotal = valorOfertaCalc / (1 - itemSel.taxa);
+    var comJurosParc = comJurosTotal / itemSel.p;
+
+    var linhas = [
+      'Orçamento Clautec',
+      'Pix/dinheiro: ' + fmt(valorPix)
+    ];
+    if (semJurosLiquido >= empate) {
+      linhas.push('Cartão sem juros: ' + itemSel.p + 'x de ' + fmt(semJurosParc));
+    }
+    linhas.push('Cartão com juros: ' + itemSel.p + 'x de ' + fmt(comJurosParc));
+    var texto = linhas.join('\n');
+
+    var btn = document.getElementById('btn-copiar-resumo');
+    function mostrarCopiado() {
+      if (!btn) return;
+      btn.textContent = '✓ Copiado';
+      btn.classList.add('copiado');
+      clearTimeout(btn.__copyTimer);
+      btn.__copyTimer = setTimeout(function() {
+        btn.textContent = '📋 Copiar resumo';
+        btn.classList.remove('copiado');
+      }, 1500);
+    }
+    function copiarFallback(txt) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        mostrarCopiado();
+      } catch (e) {}
+    }
+
+    if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(texto).then(mostrarCopiado, function() { copiarFallback(texto); });
+    } else {
+      copiarFallback(texto);
+    }
   }
 
   function atualizarSimulacaoBanco() {
@@ -1928,13 +2064,27 @@
         'Piso seguro (c/ margem): <strong style="color:#34d399;">R$ ' + pisoSeguro.toFixed(2).replace('.', ',') + '</strong> ' +
         '<span style="color:#94a3b8;">(Empate s/ lucro: R$ ' + empate.toFixed(2).replace('.', ',') + ')</span>';
     }
-    if (elOferta) elOferta.textContent = 'R$ ' + valorOfertaCalc.toFixed(0);
+    if (elOferta) {
+      elOferta.textContent = Number.isInteger(valorOfertaCalc)
+        ? ('R$ ' + valorOfertaCalc.toFixed(0))
+        : fmt(valorOfertaCalc);
+    }
 
     var tbody = document.getElementById('tabela-banco-body');
     if (!tbody) return;
     tbody.innerHTML = '';
 
     var maxParcelasSeguras = 0;
+    var maxParcelasAcimaEmpate = 0;
+    TAXAS_MASTERCARD.forEach(function(item) {
+      var liq = valorOfertaCalc * (1 - item.taxa);
+      if (liq >= pisoSeguro) maxParcelasSeguras = item.p;
+      if (liq >= empate) maxParcelasAcimaEmpate = item.p;
+    });
+
+    if (parcelaSelecionadaCalc === null) {
+      parcelaSelecionadaCalc = maxParcelasSeguras > 0 ? maxParcelasSeguras : 1;
+    }
 
     TAXAS_MASTERCARD.forEach(function(item) {
       var comJurosTotal = valorOfertaCalc / (1 - item.taxa);
@@ -1945,38 +2095,89 @@
 
       var mantemMargem = semJurosLiquido >= pisoSeguro;
       var acimaEmpate = semJurosLiquido >= empate;
-      if (mantemMargem) maxParcelasSeguras = item.p;
 
+      var dotCls = mantemMargem ? 'ok' : (acimaEmpate ? 'warn' : 'danger');
       var statusTexto = mantemMargem
         ? '<span style="color:#34d399;">✅ Mantém margem</span>'
         : (acimaEmpate ? '<span style="color:#fbbf24;">🟡 Come lucro</span>' : '<span style="color:#f87171;">🔴 Abaixo empate</span>');
 
       var corLiquido = mantemMargem ? '#34d399' : (acimaEmpate ? '#fbbf24' : '#f87171');
+      var taxaPctStr = (item.taxa * 100).toFixed(2).replace('.', ',') + '%';
+      var isLimiteVerde = (maxParcelasSeguras > 0 && item.p === maxParcelasSeguras);
+      var isSelecionada = (item.p === parcelaSelecionadaCalc);
+
+      var comJurosMobHtml = item.p === 1
+        ? ('<strong>R$ ' + comJurosTotal.toFixed(2).replace('.', ',') + '</strong>')
+        : ('<strong>' + item.p + 'x R$ ' + comJurosParc.toFixed(2).replace('.', ',') + '</strong><span class="mob-total-sub">Total R$ ' + comJurosTotal.toFixed(2).replace('.', ',') + '</span>');
 
       var tr = document.createElement('tr');
+      tr.setAttribute('data-parcela', String(item.p));
+      tr.className = (isLimiteVerde ? 'linha-limite-verde ' : '') + (isSelecionada ? 'linha-selecionada' : '');
       tr.style.borderBottom = '1px solid #1e293b';
+      tr.onclick = function() { selecionarParcelaCalc(item.p); };
       tr.innerHTML =
-        '<td style="padding:0.4vh 0.3vw; font-weight:bold;">' + item.p + 'x</td>' +
-        '<td style="padding:0.4vh 0.3vw; color:#94a3b8;">' + (item.taxa * 100).toFixed(2).replace('.', ',') + '%</td>' +
-        '<td style="padding:0.4vh 0.3vw;">' + item.p + 'x R$ ' + comJurosParc.toFixed(2).replace('.', ',') + ' <span style="color:#94a3b8; font-size:0.85em;">(R$ ' + comJurosTotal.toFixed(2).replace('.', ',') + ')</span></td>' +
-        '<td style="padding:0.4vh 0.3vw; font-weight:bold; color:' + corLiquido + ';">' + item.p + 'x R$ ' + semJurosParc.toFixed(2).replace('.', ',') + ' → R$ ' + semJurosLiquido.toFixed(2).replace('.', ',') + '</td>' +
-        '<td style="padding:0.4vh 0.3vw; font-weight:bold;">' + statusTexto + '</td>';
+        '<td style="padding:0.4vh 0.3vw; font-weight:bold;"><span class="mob-dot ' + dotCls + '"></span><span>' + item.p + 'x</span><span class="mob-taxa-sub">' + taxaPctStr + '</span></td>' +
+        '<td class="col-taxa-tv" style="padding:0.4vh 0.3vw; color:#94a3b8;">' + taxaPctStr + '</td>' +
+        '<td style="padding:0.4vh 0.3vw;"><span class="calc-tv-only">' + item.p + 'x R$ ' + comJurosParc.toFixed(2).replace('.', ',') + ' <span style="color:#94a3b8; font-size:0.85em;">(R$ ' + comJurosTotal.toFixed(2).replace('.', ',') + ')</span></span><span class="calc-mob-only">' + comJurosMobHtml + '</span></td>' +
+        '<td style="padding:0.4vh 0.3vw; font-weight:bold; color:' + corLiquido + ';"><span class="calc-tv-only">' + item.p + 'x R$ ' + semJurosParc.toFixed(2).replace('.', ',') + ' → </span>R$ ' + semJurosLiquido.toFixed(2).replace('.', ',') + '</td>' +
+        '<td class="col-status-tv" style="padding:0.4vh 0.3vw; font-weight:bold;">' + statusTexto + '</td>';
       tbody.appendChild(tr);
     });
 
     var folgaSegura = valorOfertaCalc - pisoSeguro;
     var descontoMaxPct = valorOfertaCalc > 0 ? (folgaSegura / valorOfertaCalc) * 100 : 0;
     var box = document.getElementById('calc-resumo-estrategia');
-    if (!box) return;
+    if (box) {
+      if (folgaSegura <= 0) {
+        box.style.borderColor = '#fbbf24';
+        box.style.background = 'rgba(120,53,15,0.45)';
+        box.textContent = 'SEM GORDURA DE MARGEM: Em R$ ' + valorOfertaCalc.toFixed(2).replace('.', ',') + ', você já está no piso seguro (R$ ' + pisoSeguro.toFixed(2).replace('.', ',') + ') ou abaixo dele. Se der desconto ou parcelar sem juros, reduz o lucro da empresa (limite sem lucro: R$ ' + empate.toFixed(2).replace('.', ',') + ').';
+      } else {
+        box.style.borderColor = '#34d399';
+        box.style.background = 'rgba(6,78,59,0.45)';
+        box.textContent = 'GORDURA SEGURA DE R$ ' + folgaSegura.toFixed(2).replace('.', ',') + ': No Pix/dinheiro você pode dar até ' + descontoMaxPct.toFixed(1).replace('.', ',') + '% de desconto (indo até R$ ' + pisoSeguro.toFixed(2).replace('.', ',') + ') OU parcelar em até ' + (maxParcelasSeguras > 0 ? maxParcelasSeguras + 'x SEM JUROS' : '1x (com juros repassados)') + ' mantendo pró-labore e margem de lucro!';
+      }
+    }
 
-    if (folgaSegura <= 0) {
-      box.style.borderColor = '#fbbf24';
-      box.style.background = 'rgba(120,53,15,0.45)';
-      box.textContent = 'SEM GORDURA DE MARGEM: Em R$ ' + valorOfertaCalc.toFixed(2).replace('.', ',') + ', você já está no piso seguro (R$ ' + pisoSeguro.toFixed(2).replace('.', ',') + ') ou abaixo dele. Se der desconto ou parcelar sem juros, reduz o lucro da empresa (limite sem lucro: R$ ' + empate.toFixed(2).replace('.', ',') + ').';
-    } else {
-      box.style.borderColor = '#34d399';
-      box.style.background = 'rgba(6,78,59,0.45)';
-      box.textContent = 'GORDURA SEGURA DE R$ ' + folgaSegura.toFixed(2).replace('.', ',') + ': No Pix/dinheiro você pode dar até ' + descontoMaxPct.toFixed(1).replace('.', ',') + '% de desconto (indo até R$ ' + pisoSeguro.toFixed(2).replace('.', ',') + ') OU parcelar em até ' + (maxParcelasSeguras > 0 ? maxParcelasSeguras + 'x SEM JUROS' : '1x (com juros repassados)') + ' mantendo pró-labore e margem de lucro!';
+    // Atualiza os 2 cartões mobile (3 estados: >= piso, empate..piso, < empate)
+    var cardPix = document.getElementById('mob-card-pix');
+    var cardSj = document.getElementById('mob-card-sj');
+    var pixVal = document.getElementById('mob-card-pix-val');
+    var pixSub = document.getElementById('mob-card-pix-sub');
+    var sjVal = document.getElementById('mob-card-sj-val');
+    var sjSub = document.getElementById('mob-card-sj-sub');
+
+    if (cardPix && cardSj && pixVal && pixSub && sjVal && sjSub) {
+      if (valorOfertaCalc >= pisoSeguro) {
+        cardPix.className = 'calc-mob-card ok';
+        cardSj.className = 'calc-mob-card ok';
+        pixVal.textContent = 'até ' + fmt(pisoSeguro);
+        pixSub.textContent = descontoMaxPct > 0.05
+          ? ('-' + descontoMaxPct.toFixed(1).replace('.', ',') + '% de desconto')
+          : 'No piso seguro';
+        sjVal.textContent = maxParcelasSeguras > 0 ? ('até ' + maxParcelasSeguras + 'x') : 'Só c/ juros';
+        sjSub.textContent = maxParcelasSeguras > 0 ? 'mantém margem' : '1x já come margem';
+      } else if (valorOfertaCalc >= empate) {
+        cardPix.className = 'calc-mob-card warn';
+        cardSj.className = 'calc-mob-card warn';
+        pixVal.textContent = fmt(valorOfertaCalc);
+        pixSub.textContent = 'empate ' + fmt(empate);
+        if (maxParcelasAcimaEmpate > 0) {
+          sjVal.textContent = 'até ' + maxParcelasAcimaEmpate + 'x';
+          sjSub.textContent = 'come lucro (sem prejuízo)';
+        } else {
+          sjVal.textContent = 'Come lucro no 1x';
+          sjSub.textContent = 'abaixo do empate';
+        }
+      } else {
+        var diffEmpate = empate - valorOfertaCalc;
+        cardPix.className = 'calc-mob-card danger';
+        cardSj.className = 'calc-mob-card danger';
+        pixVal.textContent = '- ' + fmt(diffEmpate);
+        pixSub.textContent = 'abaixo do empate';
+        sjVal.textContent = '- ' + fmt(diffEmpate);
+        sjSub.textContent = 'sem desconto / s/ juros';
+      }
     }
   }
 
