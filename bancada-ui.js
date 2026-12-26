@@ -83,9 +83,9 @@
     pulsador:    { w: 90, h: 90, bornes: {
       a: { x: 0,  y: 45, lab: 'A', dx: -14, dy: -14, anc: 'end' },
       b: { x: 90, y: 45, lab: 'B', dx: 14,  dy: -14, anc: 'start' } } },
-    boia:        { w: 116, h: 108, bornes: {
-      a: { x: 0,   y: 26, lab: 'A', dx: -14, dy: -10, anc: 'end' },
-      b: { x: 116, y: 26, lab: 'B', dx: 14,  dy: -10, anc: 'start' } } },
+    boia:        { w: 168, h: 124, bornes: {
+      a: { x: 0, y: 24, lab: '', dx: -10, dy: -6, anc: 'end' },
+      b: { x: 0, y: 50, lab: '', dx: -10, dy: 10, anc: 'end' } } },
     campainha:   { w: 96, h: 100, bornes: {
       a: { x: 0,  y: 72, lab: 'A', dx: -14, dy: 16, anc: 'end' },
       b: { x: 96, y: 72, lab: 'B', dx: 14,  dy: 16, anc: 'start' } } },
@@ -511,19 +511,19 @@
       comps: [
         { id: 'fonte', tipo: 'fonte', x: 18, y: 220 },
         { id: 'disj', tipo: 'disjuntor', x: 195, y: 75, props: { In: 16 } },
-        { id: 'bCis', tipo: 'boia', x: 350, y: 390, props: { papel: 'cisterna' } },
-        { id: 'bCxa', tipo: 'boia', x: 350, y: 80, props: { papel: 'caixa' } },
+        { id: 'bCis', tipo: 'boia', x: 350, y: 380, props: { papel: 'cisterna' } },
+        { id: 'bCxa', tipo: 'boia', x: 350, y: 70, props: { papel: 'caixa' } },
         { id: 'mot', tipo: 'motor', x: 600, y: 230, props: { vnom: 220, P: 750 } }
       ],
       fios: [
         { a: 'fonte.F',  b: 'disj.in', cor: 'fase',    bitola: 2.5, txt: 'Fase: Rede F → Disjuntor 16 A (ENT cima)',
           pontos: [{ x: 170, y: 260 }, { x: 170, y: 38 }, { x: 241, y: 38 }] },
-        { a: 'disj.out', b: 'bCis.a',  cor: 'fase',    bitola: 2.5, txt: 'Série 1: Disjuntor (SAÍ baixo) → Boia Cisterna (A)',
-          pontos: [{ x: 241, y: 416 }] },
-        { a: 'bCis.b',   b: 'bCxa.a',  cor: 'retorno', bitola: 2.5, txt: 'Série 2: Boia Cisterna (B) → Boia Caixa (A)',
-          pontos: [{ x: 510, y: 416 }, { x: 510, y: 260 }, { x: 335, y: 260 }, { x: 335, y: 106 }] },
-        { a: 'bCxa.b',   b: 'mot.l1',  cor: 'retorno', bitola: 2.5, txt: 'Saída: Boia Caixa (B) → Motor (L1)',
-          pontos: [{ x: 626, y: 106 }] },
+        { a: 'disj.out', b: 'bCis.a',  cor: 'fase',    bitola: 2.5, txt: 'Série 1: Disjuntor (SAÍ) → Boia Cisterna (PRETO)',
+          pontos: [{ x: 241, y: 404 }] },
+        { a: 'bCis.b',   b: 'bCxa.a',  cor: 'retorno', bitola: 2.5, txt: 'Série 2: Boia Cisterna (AZUL) → Boia Caixa (PRETO)',
+          pontos: [{ x: 288, y: 430 }, { x: 288, y: 94 }] },
+        { a: 'bCxa.b',   b: 'mot.l1',  cor: 'retorno', bitola: 2.5, txt: 'Saída: Boia Caixa (MARROM) → Motor (L1)',
+          pontos: [{ x: 318, y: 120 }, { x: 318, y: 205 }, { x: 626, y: 205 }] },
         { a: 'mot.l2',   b: 'fonte.N', cor: 'neutro',  bitola: 2.5, txt: 'Neutro: Motor (L2) → Rede N',
           pontos: [{ x: 664, y: 195 }, { x: 560, y: 195 }, { x: 560, y: 305 }] },
         { a: 'fonte.T',  b: 'mot.pe',  cor: 'terra',   bitola: 2.5, txt: 'Terra: Rede T → Motor (PE)',
@@ -1686,19 +1686,14 @@
       d.st = el('text', { x: 45, y: 89.2, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 5.6, 'font-weight': 900 }, 'SOLTO');
       g.appendChild(d.st);
     } else if (c.tipo === 'boia') {
-      var ehCis = c.props.papel === 'cisterna';
-      g.appendChild(el('line', { x1: 0, y1: 26, x2: 10, y2: 26, stroke: '#94a3b8', 'stroke-width': 5 }));
-      g.appendChild(el('line', { x1: 106, y1: 26, x2: 116, y2: 26, stroke: '#94a3b8', 'stroke-width': 5 }));
-      g.appendChild(el('rect', { x: 10, y: 6, width: 96, height: 96, rx: 10, fill: '#0f172a', stroke: ehCis ? '#0284c7' : '#22c55e', 'stroke-width': 3 }));
-      d.agua = el('rect', { x: 13, y: 42, width: 90, height: 57, rx: 6, fill: '#0ea5e9', 'fill-opacity': 0.55 });
-      g.appendChild(d.agua);
-      d.flut = el('rect', { x: 42, y: 36, width: 32, height: 14, rx: 6, fill: '#facc15', stroke: '#854d0e', 'stroke-width': 2 });
-      g.appendChild(d.flut);
-      g.appendChild(el('text', { x: 58, y: 20, 'text-anchor': 'middle', fill: '#fff', 'font-size': 8.2, 'font-weight': 900 }, ehCis ? 'BOIA CISTERNA' : 'BOIA CAIXA'));
-      d.st = el('text', { x: 58, y: 78, 'text-anchor': 'middle', fill: '#fff', 'font-size': 8.5, 'font-weight': 900 }, 'CHEIA');
-      g.appendChild(d.st);
-      d.ct = el('text', { x: 58, y: 93, 'text-anchor': 'middle', fill: '#fde68a', 'font-size': 7.5, 'font-weight': 800 }, 'FECHADA');
-      g.appendChild(d.ct);
+      if (window.EletroboiaModulo && typeof window.EletroboiaModulo.montarEletroboiaSVG === 'function') {
+        var ebMod = window.EletroboiaModulo.montarEletroboiaSVG({
+          width: 168, height: 124,
+          papel: c.props.papel || 'caixa'
+        });
+        d.ebMod = ebMod;
+        g.appendChild(ebMod.group);
+      }
     } else if (c.tipo === 'campainha') {
       // Terminais laterais ligados aos bornes A (0,72) e B (96,72)
       g.appendChild(el('line', { x1: 0, y1: 72, x2: 16, y2: 72, stroke: '#94a3b8', 'stroke-width': 5.5 }));
@@ -2993,7 +2988,7 @@
         if (c.tipo === 'fonte' || c.tipo === 'tomada') anelCor = (b === 'F') ? '#ef4444' : (b === 'N' ? (circ.rede === 'DC' && c.tipo === 'fonte' ? '#9ca3af' : '#38bdf8') : '#22c55e');
         if (b === 'pe' || b === 'GND') anelCor = '#22c55e';
         var g = el('g', { 'class': 'fx borne', tabindex: '0', 'data-key': 'b:' + bid, 'data-borne': bid, 'data-tool': borneTool });
-        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'interruptor_duplo' || c.tipo === 'threeway' || c.tipo === 'fourway' || c.tipo === 'tomada' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
+        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'interruptor_duplo' || c.tipo === 'threeway' || c.tipo === 'fourway' || c.tipo === 'tomada' || c.tipo === 'boia' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
         var bComp = (c.tipo === 'motor_weg_lac13' || c.tipo === 'valvula_dupla_lac13' || c.tipo === 'valvula_simples_cwh11' || c.tipo === 'atuador_lac13' || c.tipo === 'pressostato_emicol_lac13');
         g.appendChild(el('circle', { 'class': 'anel', cx: p.x, cy: p.y, r: bMicro ? 7 : (bComp ? 14 : 22) }));
         g.appendChild(el('circle', { cx: p.x, cy: p.y, r: bMicro ? 5 : (bComp ? 12 : 17), fill: 'rgba(0,0,0,0.001)' }));
@@ -3250,12 +3245,7 @@
         d.st.setAttribute('fill', e.pressionado ? '#15803d' : '#64748b');
       } else if (c.tipo === 'boia') {
         var fechada = M.boiaFechada(c);
-        d.agua.setAttribute('y', e.cheia ? 34 : 76);
-        d.agua.setAttribute('height', e.cheia ? 65 : 23);
-        d.flut.setAttribute('y', e.cheia ? 28 : 68);
-        d.st.textContent = e.cheia ? 'CHEIA' : 'VAZIA';
-        d.ct.textContent = fechada ? 'CONTATO FECHADO' : 'CONTATO ABERTO';
-        d.ct.setAttribute('fill', fechada ? '#4ade80' : '#fca5a5');
+        if (d.ebMod) d.ebMod.syncEstado({ cheia: !!e.cheia, fechada: fechada });
       } else if (c.tipo === 'campainha') {
         d.sino.setAttribute('class', e.tocando ? 'treme' : '');
         d.ondas.setAttribute('display', e.tocando ? 'inline' : 'none');

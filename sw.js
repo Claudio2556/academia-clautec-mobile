@@ -1,7 +1,7 @@
 /* ==========================================================================
    ACADEMIA CLAUTEC MOBILE — SERVICE WORKER (PWA OFFLINE)
    ========================================================================== */
-const CACHE_NAME = 'clautec-mobile-v33';
+const CACHE_NAME = 'clautec-mobile-v34';
 
 const CORE_ASSETS = [
   './',
@@ -53,6 +53,7 @@ const CORE_ASSETS = [
   './interruptor-simples-modulo.js',
   './interruptor-duplo-modulo.js',
   './tomada-modular-modulo.js',
+  './eletroboia-modulo.js',
   './microswitch-tampa-cwh11-modulo.js',
   './placa-bwl11-cp3621500-modulo.js',
   './placa-cp3631575-modulo.js',
