@@ -52,9 +52,9 @@
       fase: { x: 33.5, y: 59.2, lab: 'F',  dx: -16, dy: 4,  anc: 'end' },
       r2:   { x: 33.5, y: 74.6, lab: 'R2', dx: -16, dy: 12, anc: 'end' } } },
     threeway:    { w: 96, h: 112, bornes: {
-      c: { x: 0,  y: 56, lab: 'C', dx: -14, dy: -12, anc: 'end' },
-      a: { x: 96, y: 32, lab: 'A', dx: 14,  dy: -10, anc: 'start' },
-      b: { x: 96, y: 80, lab: 'B', dx: 14,  dy: 18,  anc: 'start' } } },
+      a: { x: 31.5, y: 40.8, lab: 'A', dx: -16, dy: -4, anc: 'end' },
+      c: { x: 31.5, y: 56.2, lab: 'C', dx: -16, dy: 4,  anc: 'end' },
+      b: { x: 31.5, y: 71.6, lab: 'B', dx: -16, dy: 12, anc: 'end' } } },
     fourway:     { w: 104, h: 112, bornes: {
       a1: { x: 0,   y: 32, lab: '1', dx: -14, dy: -10, anc: 'end' },
       b1: { x: 0,   y: 80, lab: '2', dx: -14, dy: 18,  anc: 'end' },
@@ -401,14 +401,14 @@
       fios: [
         { a: 'fonte.F',  b: 'disj.in', cor: 'fase',    txt: 'Fase: Rede F → Disjuntor (ENT cima)',
           pontos: [{ x: 170, y: 270 }, { x: 170, y: 35 }, { x: 236, y: 35 }] },
-        { a: 'disj.out', b: 'sw1.c',   cor: 'fase',    txt: 'Fase: Disjuntor (SAÍ baixo) → Paralelo 1 (C)',
-          pontos: [{ x: 236, y: 235 }, { x: 310, y: 235 }, { x: 310, y: 130 }] },
-        { a: 'sw1.a',    b: 'sw2.a',   cor: 'retorno', txt: 'Alternativo 1: Paralelo 1 (A) → Paralelo 2 (A)',
-          pontos: [{ x: 470, y: 106 }, { x: 470, y: 50 }, { x: 630, y: 50 }, { x: 630, y: 106 }] },
-        { a: 'sw1.b',    b: 'sw2.b',   cor: 'retorno', txt: 'Alternativo 2: Paralelo 1 (B) → Paralelo 2 (B)',
-          pontos: [{ x: 470, y: 154 }, { x: 470, y: 210 }, { x: 630, y: 210 }, { x: 630, y: 154 }] },
-        { a: 'sw2.c',    b: 'lamp.c',  cor: 'retorno', txt: 'Retorno: Paralelo 2 (C) → Lâmpada (centro)',
-          pontos: [{ x: 490, y: 130 }, { x: 490, y: 355 }] },
+        { a: 'disj.out', b: 'sw1.c',   cor: 'fase',    txt: 'Fase: Disjuntor (SAÍ baixo) → Paralelo 1 (C - Comum)',
+          pontos: [{ x: 236, y: 235 }, { x: 315, y: 235 }, { x: 315, y: 130 }] },
+        { a: 'sw1.a',    b: 'sw2.a',   cor: 'retorno', txt: 'Retorno Paralelo 1: Paralelo 1 (A) → Paralelo 2 (A)',
+          pontos: [{ x: 335, y: 115 }, { x: 335, y: 42 }, { x: 485, y: 42 }, { x: 485, y: 115 }] },
+        { a: 'sw1.b',    b: 'sw2.b',   cor: 'retorno', txt: 'Retorno Paralelo 2: Paralelo 1 (B) → Paralelo 2 (B)',
+          pontos: [{ x: 335, y: 146 }, { x: 335, y: 230 }, { x: 485, y: 230 }, { x: 485, y: 146 }] },
+        { a: 'sw2.c',    b: 'lamp.c',  cor: 'retorno', txt: 'Retorno Lâmpada: Paralelo 2 (C - Comum) → Lâmpada (centro)',
+          pontos: [{ x: 505, y: 130 }, { x: 505, y: 355 }] },
         { a: 'lamp.r',   b: 'fonte.N', cor: 'neutro',  txt: 'Neutro: Lâmpada (rosca) → Rede N',
           pontos: [{ x: 780, y: 355 }, { x: 780, y: 460 }, { x: 170, y: 460 }, { x: 170, y: 315 }] }
       ],
@@ -778,6 +778,22 @@
           dpt.y = drect.top + drect.height / 2;
           var dloc = dpt.matrixTransform(dctm.inverse());
           return { x: Math.round(dloc.x * 10) / 10, y: Math.round(dloc.y * 10) / 10 };
+        }
+      }
+    }
+    if (c.tipo === 'threeway' && dyn[c.id] && dyn[c.id].twMod) {
+      var twm = dyn[c.id].twMod;
+      var twEl = (p[1] === 'a') ? twm.borneA : (p[1] === 'c' ? twm.borneC : (p[1] === 'b' ? twm.borneB : null));
+      var twsvg = $('mesa');
+      if (twEl && twsvg && typeof twsvg.getScreenCTM === 'function') {
+        var twrect = twEl.getBoundingClientRect();
+        var twctm = twsvg.getScreenCTM();
+        if (twrect && twrect.width > 0 && twrect.height > 0 && twctm) {
+          var twpt = twsvg.createSVGPoint();
+          twpt.x = twrect.left + twrect.width / 2;
+          twpt.y = twrect.top + twrect.height / 2;
+          var twloc = twpt.matrixTransform(twctm.inverse());
+          return { x: Math.round(twloc.x * 10) / 10, y: Math.round(twloc.y * 10) / 10 };
         }
       }
     }
@@ -1405,19 +1421,24 @@
       d.st = el('text', { x: 50, y: -22.5, 'text-anchor': 'middle', fill: '#cbd5e1', 'font-size': 5.4, 'font-weight': 900 }, '1 OFF • 2 OFF');
       g.appendChild(d.st);
     } else if (c.tipo === 'threeway') {
-      g.appendChild(el('line', { x1: 0, y1: 56, x2: 12, y2: 56, stroke: '#94a3b8', 'stroke-width': 6 }));
-      g.appendChild(el('line', { x1: 84, y1: 32, x2: 96, y2: 32, stroke: '#94a3b8', 'stroke-width': 6 }));
-      g.appendChild(el('line', { x1: 84, y1: 80, x2: 96, y2: 80, stroke: '#94a3b8', 'stroke-width': 6 }));
-      g.appendChild(el('rect', { x: 12, y: 4, width: 72, height: 104, rx: 10, fill: '#f1f5f9', stroke: '#7c3aed', 'stroke-width': 3 }));
-      g.appendChild(el('text', { x: 48, y: 18, 'text-anchor': 'middle', fill: '#5b21b6', 'font-size': 8, 'font-weight': 900 }, 'PARALELO'));
-      g.appendChild(el('text', { x: 48, y: 29, 'text-anchor': 'middle', fill: '#64748b', 'font-size': 7.5, 'font-weight': 800 }, '3-WAY'));
-      // Contato animado interno (C->A ou C->B)
-      g.appendChild(el('circle', { cx: 26, cy: 56, r: 4, fill: '#0f172a' }));
-      g.appendChild(el('circle', { cx: 70, cy: 40, r: 4, fill: '#0f172a' }));
-      g.appendChild(el('circle', { cx: 70, cy: 72, r: 4, fill: '#0f172a' }));
-      d.arm = el('line', { x1: 26, y1: 56, x2: 70, y2: 40, stroke: '#7c3aed', 'stroke-width': 4, 'stroke-linecap': 'round' });
-      g.appendChild(d.arm);
-      d.st = el('text', { x: 48, y: 98, 'text-anchor': 'middle', fill: '#0f172a', 'font-size': 8.2, 'font-weight': 900 }, 'C → A');
+      if (window.InterruptorSimplesModulo && typeof window.InterruptorSimplesModulo.montarParaleloSVG === 'function') {
+        var twMod = window.InterruptorSimplesModulo.montarParaleloSVG({
+          scale: 0.44, offsetX: 17, offsetY: -23,
+          canInteract: function () {
+            return !(ferramenta === 'mover' || ferramenta === 'girar' || ferramenta === 'ajustar' || ferramenta === 'borracha');
+          },
+          onToggle: function (pos) {
+            c.estado.pos = pos;
+            toast('Paralelo (3-Way): posição ' + (pos === 0 ? 'C → A' : 'C → B') + '.', 'info', 2000);
+            passoAgora(0.001);
+          }
+        });
+        d.twMod = twMod;
+        g.appendChild(twMod.group);
+      }
+      d.stBg = el('rect', { x: 18, y: -33, width: 60, height: 14, rx: 6, fill: 'rgba(15,23,42,0.92)', stroke: '#7c3aed', 'stroke-width': 1 });
+      g.appendChild(d.stBg);
+      d.st = el('text', { x: 48, y: -23.5, 'text-anchor': 'middle', fill: '#c4b5fd', 'font-size': 5.6, 'font-weight': 900 }, 'C → A');
       g.appendChild(d.st);
     } else if (c.tipo === 'fourway') {
       g.appendChild(el('line', { x1: 0, y1: 32, x2: 12, y2: 32, stroke: '#94a3b8', 'stroke-width': 6 }));
@@ -2947,7 +2968,7 @@
         if (c.tipo === 'fonte' || c.tipo === 'tomada') anelCor = (b === 'F') ? '#ef4444' : (b === 'N' ? (circ.rede === 'DC' && c.tipo === 'fonte' ? '#9ca3af' : '#38bdf8') : '#22c55e');
         if (b === 'pe' || b === 'GND') anelCor = '#22c55e';
         var g = el('g', { 'class': 'fx borne', tabindex: '0', 'data-key': 'b:' + bid, 'data-borne': bid, 'data-tool': borneTool });
-        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'interruptor_duplo' || c.tipo === 'tomada' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
+        var bMicro = (c.tipo === 'interruptor' || c.tipo === 'interruptor_duplo' || c.tipo === 'threeway' || c.tipo === 'tomada' || c.tipo === 'placa_cp3631575' || c.tipo === 'placa_interface_lac13' || c.tipo === 'placa_cwh12' || c.tipo === 'placa_cwh11' || c.tipo === 'placa_bwl11' || c.tipo === 'placa_interface_bwl11' || c.tipo === 'pontalete_enel' || c.tipo === 'medidor_enel' || c.tipo === 'haste_terra' || c.tipo === 'pressostato_cwh12' || c.tipo === 'atuador_consul' || c.tipo === 'microswitch_tampa_cwh11' || c.tipo === 'trava_da072_lac13' || c.tipo === 'capacitor_12uf_lac13' || c.tipo === 'resistor' || c.tipo === 'led_vermelho' || c.tipo === 'diodo_1n4007' || c.tipo === 'conector_cn1_lac13' || c.tipo === 'conector_cn2_lac13');
         var bComp = (c.tipo === 'motor_weg_lac13' || c.tipo === 'valvula_dupla_lac13' || c.tipo === 'valvula_simples_cwh11' || c.tipo === 'atuador_lac13' || c.tipo === 'pressostato_emicol_lac13');
         g.appendChild(el('circle', { 'class': 'anel', cx: p.x, cy: p.y, r: bMicro ? 7 : (bComp ? 14 : 22) }));
         g.appendChild(el('circle', { cx: p.x, cy: p.y, r: bMicro ? 5 : (bComp ? 12 : 17), fill: 'rgba(0,0,0,0.001)' }));
@@ -3145,8 +3166,8 @@
         d.st.textContent = conOk ? 'PLUGADO (OK)' : 'DESPLUGADO';
         d.st.setAttribute('fill', conOk ? '#4ade80' : '#fbbf24');
       } else if (c.tipo === 'threeway') {
-        d.arm.setAttribute('y2', e.pos === 0 ? 40 : 72);
-        d.st.textContent = e.pos === 0 ? 'C → A' : 'C → B';
+        if (d.twMod) d.twMod.syncEstado(e);
+        if (d.st) d.st.textContent = e.pos === 0 ? 'C → A' : 'C → B';
       } else if (c.tipo === 'fourway') {
         if (e.pos === 0) {
           d.l1.setAttribute('y1', 44); d.l1.setAttribute('y2', 44);

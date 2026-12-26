@@ -79,8 +79,17 @@
     '}',
     '.interruptor-component .borne-superior { top: 16px; }',
     '.interruptor-component .borne-inferior { bottom: 18px; }',
+    '.interruptor-component.paralelo .borne-superior { top: 10px; }',
+    '.interruptor-component.paralelo .borne-meio { top: 45px; }',
+    '.interruptor-component.paralelo .borne-inferior { bottom: 10px; }',
     '/* Indicador visual quando o circuito está energizado/ligado */',
     '.interruptor-component.ligado .borne {',
+    '  border-color: #22c55e;',
+    '  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);',
+    '}',
+    '.interruptor-component.paralelo .borne-meio,',
+    '.interruptor-component.paralelo.pos-a .borne-superior,',
+    '.interruptor-component.paralelo.pos-b .borne-inferior {',
     '  border-color: #22c55e;',
     '  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);',
     '}',
@@ -322,5 +331,112 @@
     };
   }
 
-  root.InterruptorSimplesModulo = { montarInterruptorSVG: montar };
+  var HTML_PARALELO = [
+    '<div class="interruptor-component paralelo pos-a" role="switch" aria-checked="false" aria-label="Interruptor paralelo (3 vias)" tabindex="0">',
+    '  <div class="corpo-traseiro">',
+    '    <div class="borne borne-superior" data-borne="a" title="Borne A (Retorno Paralelo 1)"></div>',
+    '    <div class="borne borne-meio" data-borne="c" title="Borne C (Comum: Fase ou Retorno Lâmpada)"></div>',
+    '    <div class="borne borne-inferior" data-borne="b" title="Borne B (Retorno Paralelo 2)"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '    <div class="aleta"></div>',
+    '  </div>',
+    '  <div class="chassi-lateral"></div>',
+    '  <div class="suporte">',
+    '    <div class="grupo-furos">',
+    '      <div class="furo-oblongo"></div>',
+    '      <div class="furo-redondo"></div>',
+    '    </div>',
+    '    <div class="grupo-furos">',
+    '      <div class="furo-redondo"></div>',
+    '      <div class="furo-oblongo"></div>',
+    '    </div>',
+    '  </div>',
+    '  <div class="moldura">',
+    '    <div class="cavidade">',
+    '      <div class="tecla"></div>',
+    '    </div>',
+    '  </div>',
+    '</div>'
+  ].join('\n');
+
+  function montarParalelo(opts) {
+    opts = opts || {};
+    injectStyles();
+
+    var scale = typeof opts.scale === 'number' ? opts.scale : 0.44;
+    var ox = typeof opts.offsetX === 'number' ? opts.offsetX : 17;
+    var oy = typeof opts.offsetY === 'number' ? opts.offsetY : -23;
+
+    var wrap = document.createElementNS(NS, 'g');
+    wrap.setAttribute('class', 'int-simples-modulo int-paralelo-modulo');
+    wrap.setAttribute('transform', 'translate(' + ox + ',' + oy + ') scale(' + scale + ')');
+
+    var fo = document.createElementNS(NS, 'foreignObject');
+    fo.setAttribute('x', '0');
+    fo.setAttribute('y', '0');
+    fo.setAttribute('width', '140');
+    fo.setAttribute('height', '360');
+    fo.setAttribute('style', 'overflow:visible;');
+
+    var host = document.createElement('div');
+    host.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+    host.style.width = '140px';
+    host.style.height = '360px';
+    host.innerHTML = HTML_PARALELO;
+
+    var interruptor = host.firstElementChild;
+    var pos = 0;
+
+    function syncEstado(st) {
+      pos = (st && st.pos === 1) ? 1 : 0;
+      interruptor.classList.toggle('ligado', pos === 1);
+      interruptor.classList.toggle('pos-a', pos === 0);
+      interruptor.classList.toggle('pos-b', pos === 1);
+      interruptor.setAttribute('aria-checked', String(pos === 1));
+    }
+
+    function alternar() {
+      if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
+      pos = pos === 0 ? 1 : 0;
+      syncEstado({ pos: pos });
+      tocarClique(pos === 1);
+      if (typeof opts.onToggle === 'function') opts.onToggle(pos);
+    }
+
+    interruptor.addEventListener('click', function (e) {
+      if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
+      e.stopPropagation();
+      alternar();
+    });
+
+    interruptor.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        alternar();
+      }
+    });
+
+    fo.appendChild(host);
+    wrap.appendChild(fo);
+
+    return {
+      group: wrap,
+      el: interruptor,
+      borneA: interruptor.querySelector('.borne.borne-superior[data-borne="a"]'),
+      borneC: interruptor.querySelector('.borne.borne-meio[data-borne="c"]'),
+      borneB: interruptor.querySelector('.borne.borne-inferior[data-borne="b"]'),
+      syncEstado: syncEstado
+    };
+  }
+
+  root.InterruptorSimplesModulo = {
+    montarInterruptorSVG: montar,
+    montarParaleloSVG: montarParalelo
+  };
 })(typeof window !== 'undefined' ? window : globalThis);
