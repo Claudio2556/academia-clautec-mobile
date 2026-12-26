@@ -69,6 +69,29 @@
     }
     #painel-ferramentas .btn:disabled { opacity: 0.36; cursor: not-allowed; filter: grayscale(0.5); }
     .sr-alias { display: none !important; }
+    #modal-montagem-int {
+      position: fixed; inset: 0; z-index: 95; display: none; align-items: center; justify-content: center;
+      background: rgba(7, 11, 20, 0.86); padding: 14px;
+    }
+    #modal-montagem-int.aberto { display: flex; }
+    #modal-montagem-int .mmi-box {
+      position: relative; width: min(500px, 96vw); height: min(650px, 92vh);
+      background: #1e242b; border: 2px solid #3c4652; border-radius: 16px; overflow: hidden;
+      display: flex; flex-direction: column; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7);
+    }
+    #modal-montagem-int .mmi-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 12px; background: #161c26; border-bottom: 1px solid #334155;
+      font-size: 13px; font-weight: 800; color: #f8fafc;
+    }
+    #modal-montagem-int #btn-fechar-montagem-int {
+      flex: 0 0 auto; height: 32px; padding: 0 12px; font-size: 12px;
+      background: #3b1d1d; border-color: #f87171;
+    }
+    #modal-montagem-int #btn-fechar-montagem-int:focus-visible {
+      outline: 3px solid #ffd700; outline-offset: 2px;
+    }
+    #modal-montagem-int iframe { flex: 1 1 auto; width: 100%; border: 0; background: #1e242b; }
 
     /* ---- Botões flutuantes na mesa e no roteiro ---- */
     #painel-esq { position: relative; }
@@ -368,6 +391,7 @@
       <div class="pf-grid">
         <button class="btn fx raiox" id="btn-raiox">👁 Raio-X</button>
         <button class="btn fx termo" id="btn-termografia" title="Mapa térmico ao vivo nos fios (NBR 5410)">🌡 Termografia</button>
+        <button class="btn fx" id="btn-montagem-int" title="Animação passo a passo da montagem do interruptor em 3 etapas">🎬 Montagem 3 Etapas</button>
         <button class="btn fx" id="btn-demanda" title="Levantamento de Cargas, Planta Elétrica, Unifilar e Multifilar (NBR 5410)">📐 Projeto / Demanda NBR 5410</button>
         <button class="btn fx defeito" id="btn-defeito">🐞 Defeito</button>
         <button class="btn fx fuga" id="btn-fuga" style="display:none">⚡ Fuga</button>
@@ -634,6 +658,17 @@
   </div>
 </div>
 
+<!-- Modal isolado: Animação de Montagem do Interruptor em 3 Etapas -->
+<div id="modal-montagem-int" role="dialog" aria-modal="true" aria-label="Montagem do Interruptor em 3 Etapas">
+  <div class="mmi-box">
+    <div class="mmi-bar">
+      <span>🎬 Montagem do Interruptor — 3 Etapas</span>
+      <button type="button" class="btn fx" id="btn-fechar-montagem-int">✕ Fechar</button>
+    </div>
+    <iframe id="frame-montagem-int" title="Animação de Montagem do Interruptor em 3 Etapas"></iframe>
+  </div>
+</div>
+
 <script src="bancada-motor.js?v=51"></script>
 <script src="bancada-lavadora.js?v=50"></script>
 <script src="placa-cp3631575-modulo.js?v=1"></script>
@@ -652,7 +687,7 @@
 <script src="trava-da072-modulo.js?v=2"></script>
 <script src="capacitor-12uf-modulo.js?v=1"></script>
 <script src="bancada-recursos-avancados.js?v=7"></script>
-<script src="bancada-ui.js?v=108"></script>
+<script src="bancada-ui.js?v=109"></script>
 <script src="prancha-qdc-pro.js?v=9"></script>
 <script src="planta-demanda.js?v=13"></script>
 <script src="demanda-nbr5410.js?v=4"></script>
