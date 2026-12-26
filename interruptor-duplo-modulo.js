@@ -1,10 +1,4 @@
-/* interruptor-duplo-modulo.js — Interruptor Duplo Horizontal (HTML/CSS/JS exato)
-   Fidelidade absoluta ao HTML, CSS, proporções (140x360), furos oblongos e
-   triangulares, teclas horizontais com rotateY(±16deg), foco D-Pad #ffd700,
-   áudio Web Audio API e evento customizado interruptor-duplo-toggle.
-   Montado via <foreignObject> dentro da bancada SVG; bornes ancorados via
-   getBoundingClientRect() em [data-borne="retorno1"], [data-borne="fase"]
-   e [data-borne="retorno2"]. */
+/* interruptor-duplo-modulo.js — Interruptor Duplo Horizontal (fidelidade absoluta ao modelo exato 150x360) */
 (function (root) {
   'use strict';
   var NS = 'http://www.w3.org/2000/svg';
@@ -13,7 +7,7 @@
   var CSS = [
     '.interruptor-duplo-h-component {',
     '  position: relative;',
-    '  width: 140px;',
+    '  width: 150px;',
     '  height: 360px;',
     '  display: flex;',
     '  align-items: center;',
@@ -24,7 +18,7 @@
     '.interruptor-duplo-h-component * { box-sizing: border-box; margin: 0; padding: 0; }',
     '.interruptor-duplo-h-component .corpo-traseiro {',
     '  position: absolute;',
-    '  left: 16px;',
+    '  left: 8px;',
     '  top: 128px;',
     '  width: 34px;',
     '  height: 104px;',
@@ -67,31 +61,33 @@
     '  background: #0a0a0a;',
     '  transform: translateY(-50%) rotate(25deg);',
     '}',
-    '.interruptor-duplo-h-component .borne-retorno1 { top: 10px; }',
+    '.interruptor-duplo-h-component .borne-retorno1 { top: 14px; }',
     '.interruptor-duplo-h-component .borne-fase { top: 45px; }',
-    '.interruptor-duplo-h-component .borne-retorno2 { bottom: 10px; }',
+    '.interruptor-duplo-h-component .borne-retorno2 { bottom: 14px; }',
     '.interruptor-duplo-h-component.ligado-1 .borne-retorno1,',
-    '.interruptor-duplo-h-component.ligado-2 .borne-retorno2,',
+    '.interruptor-duplo-h-component.ligado-2 .borne-retorno2 {',
+    '  border-color: #22c55e;',
+    '  box-shadow: 0 0 8px rgba(34, 197, 94, 0.75);',
+    '}',
     '.interruptor-duplo-h-component.ligado-1 .borne-fase,',
     '.interruptor-duplo-h-component.ligado-2 .borne-fase {',
-    '  border-color: #22c55e;',
-    '  box-shadow: 0 0 8px rgba(34, 197, 94, 0.65);',
+    '  border-color: #ef4444;',
+    '  box-shadow: 0 0 8px rgba(239, 68, 68, 0.75);',
     '}',
     '.interruptor-duplo-h-component .suporte {',
     '  position: relative;',
-    '  width: 58px;',
-    '  height: 330px;',
-    '  margin-left: 16px;',
-    '  background: linear-gradient(90deg, #d7d9dc 0%, #eceef0 55%, #dcdfe2 100%);',
-    '  border-radius: 4px;',
-    '  border: 1px solid #c5c9cd;',
+    '  width: 68px;',
+    '  height: 334px;',
+    '  background: linear-gradient(90deg, #e5e7ea 0%, #f5f6f7 50%, #dfe2e5 100%);',
+    '  border-radius: 5px;',
+    '  border: 1px solid #c9cdd1;',
     '  box-shadow: 4px 8px 18px rgba(0, 0, 0, 0.45), inset 1px 0 0 #ffffff;',
     '  display: flex;',
     '  flex-direction: column;',
     '  align-items: center;',
     '  justify-content: space-between;',
-    '  padding: 28px 0;',
-    '  z-index: 3;',
+    '  padding: 20px 0;',
+    '  z-index: 2;',
     '}',
     '.interruptor-duplo-h-component .grupo-furos {',
     '  display: flex;',
@@ -100,43 +96,59 @@
     '  gap: 22px;',
     '}',
     '.interruptor-duplo-h-component .furo-oblongo {',
-    '  width: 24px;',
-    '  height: 10px;',
+    '  width: 26px;',
+    '  height: 11px;',
     '  background: #1e242b;',
     '  border-radius: 5px;',
-    '  box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.6);',
+    '  box-shadow: inset 2px 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.8);',
     '}',
     '.interruptor-duplo-h-component .furo-triangulo {',
-    '  width: 14px;',
-    '  height: 12px;',
-    '  background: #1e242b;',
-    '  clip-path: polygon(50% 0%, 100% 100%, 0% 100%);',
+    '  width: 0;',
+    '  height: 0;',
+    '  border-left: 6px solid transparent;',
+    '  border-right: 6px solid transparent;',
+    '  border-bottom: 8px solid #1e242b;',
+    '  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.85));',
     '}',
     '.interruptor-duplo-h-component .furo-triangulo.baixo {',
-    '  clip-path: polygon(0% 0%, 100% 0%, 50% 100%);',
+    '  border-bottom: none;',
+    '  border-top: 8px solid #1e242b;',
     '}',
     '.interruptor-duplo-h-component .moldura {',
     '  position: absolute;',
     '  left: 50%;',
     '  top: 50%;',
-    '  transform: translate(-42%, -50%);',
-    '  width: 66px;',
-    '  height: 120px;',
-    '  background: linear-gradient(135deg, #f7f8f9 0%, #e1e3e6 100%);',
-    '  border-radius: 6px;',
-    '  border: 1px solid #c9cdd1;',
-    '  box-shadow: 6px 6px 14px rgba(0, 0, 0, 0.35), inset 1px 1px 2px #ffffff, inset -2px -2px 4px rgba(0, 0, 0, 0.08);',
+    '  transform: translate(-50%, -50%);',
+    '  width: 114px;',
+    '  height: 114px;',
+    '  background: linear-gradient(135deg, #f9fafb 0%, #e4e7ea 100%);',
+    '  border-radius: 10px;',
+    '  border: 1.5px solid #cfd3d7;',
+    '  box-shadow: 6px 8px 18px rgba(0, 0, 0, 0.38), inset 1px 1px 2px #ffffff, inset -2px -2px 5px rgba(0, 0, 0, 0.08);',
     '  display: flex;',
     '  flex-direction: column;',
     '  align-items: center;',
     '  justify-content: space-between;',
-    '  padding: 8px 6px;',
-    '  gap: 6px;',
+    '  padding: 10px;',
     '  z-index: 4;',
+    '  perspective: 480px;',
+    '}',
+    '.interruptor-duplo-h-component .moldura::after {',
+    '  content: "";',
+    '  position: absolute;',
+    '  top: 50%;',
+    '  left: 10px;',
+    '  right: 10px;',
+    '  height: 4px;',
+    '  background: #e1e4e8;',
+    '  transform: translateY(-50%);',
+    '  border-radius: 2px;',
+    '  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);',
+    '  pointer-events: none;',
     '}',
     '.interruptor-duplo-h-component .cavidade {',
-    '  width: 52px;',
-    '  height: 48px;',
+    '  width: 100%;',
+    '  height: 42px;',
     '  background: #cfd3d7;',
     '  border-radius: 4px;',
     '  padding: 2px;',
@@ -144,29 +156,31 @@
     '  display: flex;',
     '  align-items: center;',
     '  justify-content: center;',
-    '  perspective: 360px;',
+    '  position: relative;',
+    '  z-index: 2;',
     '}',
     '.interruptor-duplo-h-component .tecla {',
     '  width: 100%;',
     '  height: 100%;',
     '  border-radius: 3px;',
-    '  cursor: pointer;',
-    '  outline: none;',
     '  background: linear-gradient(90deg, #e7e9ec 0%, #f5f6f7 45%, #ffffff 100%);',
     '  border: 1px solid #d0d4d8;',
-    '  box-shadow: 4px 2px 6px rgba(0, 0, 0, 0.26), inset 2px 0 2px rgba(255, 255, 255, 0.9);',
+    '  box-shadow: 6px 0 8px rgba(0, 0, 0, 0.26), inset 2px 0 2px rgba(255, 255, 255, 0.9);',
     '  transform-origin: center center;',
-    '  transform: rotateY(16deg);',
+    '  transform: rotateY(15deg) translateX(2px);',
     '  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease, background 0.14s ease;',
+    '  cursor: pointer;',
+    '  outline: none;',
+    '  -webkit-tap-highlight-color: transparent;',
     '}',
     '.interruptor-duplo-h-component .tecla:focus-visible {',
     '  outline: 3px solid #ffd700;',
     '  outline-offset: 2px;',
     '}',
     '.interruptor-duplo-h-component .tecla.ligada {',
-    '  transform: rotateY(-16deg);',
+    '  transform: rotateY(-15deg) translateX(-2px);',
     '  background: linear-gradient(90deg, #ffffff 0%, #f4f5f6 55%, #dfe2e6 100%);',
-    '  box-shadow: -4px 2px 6px rgba(0, 0, 0, 0.22), inset -2px 0 2px rgba(255, 255, 255, 0.9);',
+    '  box-shadow: -6px 0 8px rgba(0, 0, 0, 0.22), inset -2px 0 2px rgba(255, 255, 255, 0.9);',
     '}'
   ].join('\n');
 
@@ -185,24 +199,26 @@
     '  </div>',
     '  <div class="suporte">',
     '    <div class="grupo-furos">',
-    '      <div class="furo-oblongo"></div>',
-    '      <div class="furo-triangulo"></div>',
+    '      <div class="furo-oblongo" title="Furo oblongo superior"></div>',
+    '      <div class="furo-triangulo" title="Alinhamento superior"></div>',
     '    </div>',
     '    <div class="grupo-furos">',
-    '      <div class="furo-triangulo baixo"></div>',
-    '      <div class="furo-oblongo"></div>',
+    '      <div class="furo-triangulo baixo" title="Alinhamento inferior"></div>',
+    '      <div class="furo-oblongo" title="Furo oblongo inferior"></div>',
     '    </div>',
     '  </div>',
     '  <div class="moldura">',
     '    <div class="cavidade">',
-    '      <div class="tecla" id="tecla1" role="switch" aria-checked="false" aria-label="Tecla Superior (Retorno 1)" tabindex="0"></div>',
+    '      <div class="tecla" id="tecla1" role="switch" aria-checked="false" aria-label="Tecla 1 (Retorno 1)" tabindex="0"></div>',
     '    </div>',
     '    <div class="cavidade">',
-    '      <div class="tecla" id="tecla2" role="switch" aria-checked="false" aria-label="Tecla Inferior (Retorno 2)" tabindex="0"></div>',
+    '      <div class="tecla" id="tecla2" role="switch" aria-checked="false" aria-label="Tecla 2 (Retorno 2)" tabindex="0"></div>',
     '    </div>',
     '  </div>',
     '</div>'
   ].join('\n');
+
+  var audioCtx = null;
 
   function injectStyles() {
     if (cssInjected) return;
@@ -213,21 +229,23 @@
     cssInjected = true;
   }
 
-  function tocarClique(estado) {
+  function tocarClique(ligado) {
     try {
-      var AudioCtx = window.AudioContext || window.webkitAudioContext;
-      var ctx = new AudioCtx();
-      var osc = ctx.createOscillator();
-      var gain = ctx.createGain();
+      var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) return;
+      if (!audioCtx) audioCtx = new AudioContextClass();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(estado ? 980 : 640, ctx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(145, ctx.currentTime + 0.03);
-      gain.gain.setValueAtTime(0.18, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.035);
+      osc.frequency.setValueAtTime(ligado ? 950 : 620, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(140, audioCtx.currentTime + 0.03);
+      gain.gain.setValueAtTime(0.18, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(audioCtx.destination);
       osc.start();
-      osc.stop(ctx.currentTime + 0.04);
+      osc.stop(audioCtx.currentTime + 0.04);
     } catch (e) {}
   }
 
@@ -236,7 +254,7 @@
     injectStyles();
 
     var scale = typeof opts.scale === 'number' ? opts.scale : 0.44;
-    var ox = typeof opts.offsetX === 'number' ? opts.offsetX : 19;
+    var ox = typeof opts.offsetX === 'number' ? opts.offsetX : 17;
     var oy = typeof opts.offsetY === 'number' ? opts.offsetY : -20;
 
     var wrap = document.createElementNS(NS, 'g');
@@ -246,19 +264,19 @@
     var fo = document.createElementNS(NS, 'foreignObject');
     fo.setAttribute('x', '0');
     fo.setAttribute('y', '0');
-    fo.setAttribute('width', '140');
+    fo.setAttribute('width', '150');
     fo.setAttribute('height', '360');
     fo.setAttribute('style', 'overflow:visible;');
 
     var host = document.createElement('div');
     host.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
-    host.style.width = '140px';
+    host.style.width = '150px';
     host.style.height = '360px';
     host.innerHTML = HTML_COMP;
 
-    var comp = host.firstElementChild;
-    var tecla1 = comp.querySelector('#tecla1');
-    var tecla2 = comp.querySelector('#tecla2');
+    var container = host.firstElementChild;
+    var tecla1 = container.querySelector('#tecla1');
+    var tecla2 = container.querySelector('#tecla2');
     var estado = { tecla1: false, tecla2: false };
 
     function aplicarVisual() {
@@ -266,8 +284,8 @@
       tecla1.setAttribute('aria-checked', String(estado.tecla1));
       tecla2.classList.toggle('ligada', estado.tecla2);
       tecla2.setAttribute('aria-checked', String(estado.tecla2));
-      comp.classList.toggle('ligado-1', estado.tecla1);
-      comp.classList.toggle('ligado-2', estado.tecla2);
+      container.classList.toggle('ligado-1', estado.tecla1);
+      container.classList.toggle('ligado-2', estado.tecla2);
     }
 
     function syncEstado(st) {
@@ -277,36 +295,38 @@
       aplicarVisual();
     }
 
-    function alternar(num) {
+    function alternarTecla(num) {
       if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
-      var chave = num === 1 ? 'tecla1' : 'tecla2';
+      var chave = 'tecla' + num;
       estado[chave] = !estado[chave];
+      var ligado = estado[chave];
       aplicarVisual();
-      tocarClique(estado[chave]);
-      comp.dispatchEvent(new CustomEvent('interruptor-duplo-toggle', {
-        detail: { tecla: num, ligado: estado[chave], estado: { tecla1: estado.tecla1, tecla2: estado.tecla2 } },
+      tocarClique(ligado);
+      container.dispatchEvent(new CustomEvent('interruptor-duplo-toggle', {
+        detail: { tecla: num, ligado: ligado, estado: { tecla1: estado.tecla1, tecla2: estado.tecla2 } },
         bubbles: true
       }));
     }
 
-    [{ el: tecla1, num: 1 }, { el: tecla2, num: 2 }].forEach(function (item) {
-      item.el.addEventListener('click', function (e) {
+    [tecla1, tecla2].forEach(function (tecla, index) {
+      var num = index + 1;
+      tecla.addEventListener('click', function (e) {
         if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
         e.stopPropagation();
-        alternar(item.num);
+        alternarTecla(num);
       });
-      item.el.addEventListener('keydown', function (event) {
+      tecla.addEventListener('keydown', function (event) {
         if (event.key === 'Enter' || event.key === ' ') {
           if (typeof opts.canInteract === 'function' && !opts.canInteract()) return;
           event.preventDefault();
           event.stopPropagation();
-          alternar(item.num);
+          alternarTecla(num);
         }
       });
     });
 
     if (typeof opts.onToggle === 'function') {
-      comp.addEventListener('interruptor-duplo-toggle', function (e) {
+      container.addEventListener('interruptor-duplo-toggle', function (e) {
         opts.onToggle(e.detail, e);
       });
     }
@@ -316,10 +336,10 @@
 
     return {
       group: wrap,
-      el: comp,
-      borneRetorno1: comp.querySelector('.borne.borne-retorno1[data-borne="retorno1"]'),
-      borneFase: comp.querySelector('.borne.borne-fase[data-borne="fase"]'),
-      borneRetorno2: comp.querySelector('.borne.borne-retorno2[data-borne="retorno2"]'),
+      el: container,
+      borneRetorno1: container.querySelector('.borne.borne-retorno1[data-borne="retorno1"]'),
+      borneFase: container.querySelector('.borne.borne-fase[data-borne="fase"]'),
+      borneRetorno2: container.querySelector('.borne.borne-retorno2[data-borne="retorno2"]'),
       syncEstado: syncEstado
     };
   }
