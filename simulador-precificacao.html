@@ -486,7 +486,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
   <link rel="apple-touch-icon" href="./icons/icon-192.png">
-  <link rel="stylesheet" href="./mobile-core.css?v=13">
+  <link rel="stylesheet" href="./mobile-core.css?v=14">
   <script src="./mobile-core.js?v=12"></script>
 </head>
 <body class="pg-simulador-precificacao">
@@ -509,8 +509,9 @@
   <!-- BOTÃO ÚNICO PARA TODAS AS SIMULAÇÕES -->
   <div class="scenarios-bar">
     <button class="scenario-btn nav-item active" id="sc-0" onclick="resetarSimuladorBase()" tabindex="0">
-      <span class="sc-title">Simulador Livre (Base Clautec)</span>
+      <span class="sc-title" id="sc-0-title">Simulador Livre (Base Clautec)</span>
       <span class="sc-sub">Ajuste peça (ex.: R$ 0 ou R$ 80), km, água/luz e preço (ex.: R$ 50 visita ou R$ 230 serviço)</span>
+      <span class="sc-mob-label" id="sc-0-mob">↺ Base Clautec</span>
     </button>
   </div>
 
@@ -529,9 +530,9 @@
               <span class="ctrl-hint">Seu salário pelo trabalho técnico</span>
             </div>
             <div class="stepper">
-              <button class="step-btn nav-item" onclick="alterar('proLabore', -500)" tabindex="0" title="Diminuir R$ 500">−</button>
-              <span class="step-value" id="val-proLabore">R$ 5.000</span>
-              <button class="step-btn nav-item" onclick="alterar('proLabore', 500)" tabindex="0" title="Aumentar R$ 500">+</button>
+              <button class="step-btn nav-item" data-campo="proLabore" data-delta="-500" onclick="alterar('proLabore', -500)" tabindex="0" title="Diminuir R$ 500">−</button>
+              <span class="step-value" id="val-proLabore" data-campo="proLabore" role="button" title="Toque para digitar" onclick="editarValorCampo('proLabore', this)">R$ 5.000</span>
+              <button class="step-btn nav-item" data-campo="proLabore" data-delta="500" onclick="alterar('proLabore', 500)" tabindex="0" title="Aumentar R$ 500">+</button>
             </div>
           </div>
 
@@ -541,9 +542,9 @@
               <span class="ctrl-hint">Seg-Sex (8h-17h) + Sáb (8h-12h) • ~22-24 dias</span>
             </div>
             <div class="stepper">
-              <button class="step-btn nav-item" onclick="alterar('servicosMes', -1)" tabindex="0" title="Diminuir 1 serviço">−</button>
-              <span class="step-value" id="val-servicosMes">40 serv.</span>
-              <button class="step-btn nav-item" onclick="alterar('servicosMes', 1)" tabindex="0" title="Aumentar 1 serviço">+</button>
+              <button class="step-btn nav-item" data-campo="servicosMes" data-delta="-1" onclick="alterar('servicosMes', -1)" tabindex="0" title="Diminuir 1 serviço">−</button>
+              <span class="step-value" id="val-servicosMes" data-campo="servicosMes" role="button" title="Toque para digitar" onclick="editarValorCampo('servicosMes', this)">40 serv.</span>
+              <button class="step-btn nav-item" data-campo="servicosMes" data-delta="1" onclick="alterar('servicosMes', 1)" tabindex="0" title="Aumentar 1 serviço">+</button>
             </div>
           </div>
 
@@ -553,21 +554,21 @@
               <span class="ctrl-hint">MEI R$92 + Seguro R$89 + Net R$30 + Óleo R$35 + Res. R$120</span>
             </div>
             <div class="stepper">
-              <button class="step-btn nav-item" onclick="alterar('fixasMes', -20)" tabindex="0" title="Diminuir R$ 20">−</button>
-              <span class="step-value" id="val-fixasMes">R$ 366</span>
-              <button class="step-btn nav-item" onclick="alterar('fixasMes', 20)" tabindex="0" title="Aumentar R$ 20">+</button>
+              <button class="step-btn nav-item" data-campo="fixasMes" data-delta="-20" onclick="alterar('fixasMes', -20)" tabindex="0" title="Diminuir R$ 20">−</button>
+              <span class="step-value" id="val-fixasMes" data-campo="fixasMes" role="button" title="Toque para digitar" onclick="editarValorCampo('fixasMes', this)">R$ 366</span>
+              <button class="step-btn nav-item" data-campo="fixasMes" data-delta="20" onclick="alterar('fixasMes', 20)" tabindex="0" title="Aumentar R$ 20">+</button>
             </div>
           </div>
 
           <div class="control-row">
             <div class="ctrl-info">
               <span class="ctrl-label">Distância até o cliente (só ida)</span>
-              <span class="ctrl-hint">Moto 30 km/L • Gasolina R$ 6,99 (ida e volta)</span>
+              <span class="ctrl-hint" id="hint-distancia">Moto 30 km/L • Gasolina R$ 6,99 (ida e volta)</span>
             </div>
             <div class="stepper">
-              <button class="step-btn nav-item" onclick="alterar('distanciaKm', -1)" tabindex="0" title="Diminuir 1 km">−</button>
-              <span class="step-value" id="val-distanciaKm">5 km</span>
-              <button class="step-btn nav-item" onclick="alterar('distanciaKm', 1)" tabindex="0" title="Aumentar 1 km">+</button>
+              <button class="step-btn nav-item" data-campo="distanciaKm" data-delta="-1" onclick="alterar('distanciaKm', -1)" tabindex="0" title="Diminuir 1 km">−</button>
+              <span class="step-value" id="val-distanciaKm" data-campo="distanciaKm" role="button" title="Toque para digitar" onclick="editarValorCampo('distanciaKm', this)">5 km</span>
+              <button class="step-btn nav-item" data-campo="distanciaKm" data-delta="1" onclick="alterar('distanciaKm', 1)" tabindex="0" title="Aumentar 1 km">+</button>
             </div>
           </div>
 
@@ -577,9 +578,9 @@
               <span class="ctrl-hint">Use R$ 0 para simular apenas visita / mão de obra</span>
             </div>
             <div class="stepper">
-              <button class="step-btn nav-item" onclick="alterar('custoPeca', -10)" tabindex="0" title="Diminuir R$ 10">−</button>
-              <span class="step-value" id="val-custoPeca">R$ 80</span>
-              <button class="step-btn nav-item" onclick="alterar('custoPeca', 10)" tabindex="0" title="Aumentar R$ 10">+</button>
+              <button class="step-btn nav-item" data-campo="custoPeca" data-delta="-10" onclick="alterar('custoPeca', -10)" tabindex="0" title="Diminuir R$ 10">−</button>
+              <span class="step-value" id="val-custoPeca" data-campo="custoPeca" role="button" title="Toque para digitar" onclick="editarValorCampo('custoPeca', this)">R$ 80</span>
+              <button class="step-btn nav-item" data-campo="custoPeca" data-delta="10" onclick="alterar('custoPeca', 10)" tabindex="0" title="Aumentar R$ 10">+</button>
             </div>
           </div>
 
@@ -598,9 +599,9 @@
               <span class="ctrl-hint">Meta de lucro livre da empresa (10% a 50%)</span>
             </div>
             <div class="stepper">
-              <button class="step-btn nav-item" onclick="alterar('margemSegura', -5)" tabindex="0" title="Diminuir 5%">−</button>
-              <span class="step-value" id="val-margemSegura" style="color:#38bdf8;">20%</span>
-              <button class="step-btn nav-item" onclick="alterar('margemSegura', 5)" tabindex="0" title="Aumentar 5%">+</button>
+              <button class="step-btn nav-item" data-campo="margemSegura" data-delta="-5" onclick="alterar('margemSegura', -5)" tabindex="0" title="Diminuir 5%">−</button>
+              <span class="step-value" id="val-margemSegura" data-campo="margemSegura" role="button" title="Toque para digitar" onclick="editarValorCampo('margemSegura', this)" style="color:#38bdf8;">20%</span>
+              <button class="step-btn nav-item" data-campo="margemSegura" data-delta="5" onclick="alterar('margemSegura', 5)" tabindex="0" title="Aumentar 5%">+</button>
             </div>
           </div>
 
@@ -610,13 +611,53 @@
               <span class="ctrl-hint">Visita R$ 50 dispensada se autorizar; use R$ 50 p/ só visita</span>
             </div>
             <div class="stepper">
-              <button class="step-btn nav-item" onclick="alterar('precoCobrado', -10)" tabindex="0" title="Diminuir R$ 10">−</button>
-              <span class="step-value" id="val-precoCobrado" style="color:#34d399;">R$ 230</span>
-              <button class="step-btn nav-item" onclick="alterar('precoCobrado', 10)" tabindex="0" title="Aumentar R$ 10">+</button>
+              <button class="step-btn nav-item" data-campo="precoCobrado" data-delta="-10" onclick="alterar('precoCobrado', -10)" tabindex="0" title="Diminuir R$ 10">−</button>
+              <span class="step-value" id="val-precoCobrado" data-campo="precoCobrado" role="button" title="Toque para digitar" onclick="editarValorCampo('precoCobrado', this)" style="color:#34d399;">R$ 230</span>
+              <button class="step-btn nav-item" data-campo="precoCobrado" data-delta="10" onclick="alterar('precoCobrado', 10)" tabindex="0" title="Aumentar R$ 10">+</button>
             </div>
           </div>
 
         </div>
+
+        <!-- AJUSTES FINOS (RECOLHIDO — MOBILE) -->
+        <details class="ajustes-finos" id="ajustes-finos">
+          <summary>⚙ Ajustes finos (gasolina, consumo, água/luz)</summary>
+          <div class="ajustes-finos-body">
+            <div class="control-row">
+              <div class="ctrl-info">
+                <span class="ctrl-label">Gasolina (R$/L)</span>
+                <span class="ctrl-hint">Padrão Clautec: R$ 6,99</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" data-const="gasolina" data-delta="-0.1" onclick="alterarConstante('gasolina', -0.1)" type="button" title="Diminuir R$ 0,10">−</button>
+                <span class="step-value" id="val-gasolina" data-const="gasolina" role="button" title="Toque para digitar" onclick="editarConstante('gasolina', this)">R$ 6,99</span>
+                <button class="step-btn" data-const="gasolina" data-delta="0.1" onclick="alterarConstante('gasolina', 0.1)" type="button" title="Aumentar R$ 0,10">+</button>
+              </div>
+            </div>
+            <div class="control-row">
+              <div class="ctrl-info">
+                <span class="ctrl-label">Consumo da moto (km/L)</span>
+                <span class="ctrl-hint">Padrão Clautec: 30 km/L</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" data-const="consumo" data-delta="-1" onclick="alterarConstante('consumo', -1)" type="button" title="Diminuir 1 km/L">−</button>
+                <span class="step-value" id="val-consumo" data-const="consumo" role="button" title="Toque para digitar" onclick="editarConstante('consumo', this)">30 km/L</span>
+                <button class="step-btn" data-const="consumo" data-delta="1" onclick="alterarConstante('consumo', 1)" type="button" title="Aumentar 1 km/L">+</button>
+              </div>
+            </div>
+            <div class="control-row">
+              <div class="ctrl-info">
+                <span class="ctrl-label">Água e Luz mecânica (R$)</span>
+                <span class="ctrl-hint">Padrão Clautec: R$ 12,00</span>
+              </div>
+              <div class="stepper">
+                <button class="step-btn" data-const="aguaLuz" data-delta="-1" onclick="alterarConstante('aguaLuz', -1)" type="button" title="Diminuir R$ 1">−</button>
+                <span class="step-value" id="val-aguaLuzConst" data-const="aguaLuz" role="button" title="Toque para digitar" onclick="editarConstante('aguaLuz', this)">R$ 12,00</span>
+                <button class="step-btn" data-const="aguaLuz" data-delta="1" onclick="alterarConstante('aguaLuz', 1)" type="button" title="Aumentar R$ 1">+</button>
+              </div>
+            </div>
+          </div>
+        </details>
       </div>
     </div>
 
@@ -666,7 +707,7 @@
             <strong id="det-peca">R$ 80,00</strong>
           </div>
           <div class="line-item">
-            <span>2. Gasolina ida e volta (<span id="det-km">10 km</span> × R$ 0,233):</span>
+            <span>2. Gasolina ida e volta (<span id="det-km">10 km</span> × <span id="det-custo-km">R$ 0,233</span>):</span>
             <strong id="det-gasolina">R$ 2,33</strong>
           </div>
           <div class="line-item">
@@ -704,6 +745,19 @@
     <span>Moto Clautec: 30 km/L • Gasolina R$ 6,99/L • Seguro R$ 89/mês • MEI R$ 92</span>
   </div>
 
+</div>
+
+<!-- BARRA FIXA DE RESULTADO (EXCLUSIVA MOBILE <= 900px) -->
+<div class="sticky-res-bar" id="sticky-res-bar" aria-live="polite">
+  <button type="button" class="sticky-sug-btn" id="btn-usar-sugerido" onclick="aplicarPrecoSugerido()" title="Toque para aplicar como Preço Cobrado">
+    <span class="sticky-lbl">Sugerido <small>toque p/ usar</small></span>
+    <strong class="sticky-val" id="sticky-sugerido">R$ 270,60</strong>
+  </button>
+  <div class="sticky-lucro-col">
+    <span class="sticky-lbl" id="sticky-lucro-lbl">Lucro</span>
+    <strong class="sticky-val" id="sticky-lucro">+ R$ 13,52</strong>
+  </div>
+  <span class="sticky-status" id="sticky-status">Abaixo</span>
 </div>
 
 <!-- MODAL DA CALCULADORA (NORMAL + SIMULADOR MAQUININHA MASTERCARD) -->
@@ -828,11 +882,36 @@
      ========================================================================== */
 
   // DADOS REAIS INFORMADOS POR CLÁUDIO BARROS
-  var CONSUMO_MOTO = 30;            // 30 km por litro
-  var PRECO_GASOLINA = 6.99;        // R$ 6,99 por litro
+  var CONSUMO_MOTO_PADRAO = 30;            // 30 km por litro
+  var PRECO_GASOLINA_PADRAO = 6.99;        // R$ 6,99 por litro
+  var CUSTO_MECANICA_EXTRA_PADRAO = 12.00; // Rateio estimado de água (R$48) + luz (R$200) quando há mecânica
+  var CONSUMO_MOTO = CONSUMO_MOTO_PADRAO;
+  var PRECO_GASOLINA = PRECO_GASOLINA_PADRAO;
   var CUSTO_KM = PRECO_GASOLINA / CONSUMO_MOTO; // R$ 0,233/km
-  var CUSTO_MECANICA_EXTRA = 12.00; // Rateio estimado de água (R$48) + luz (R$200) quando há mecânica
+  var CUSTO_MECANICA_EXTRA = CUSTO_MECANICA_EXTRA_PADRAO;
   var VALOR_VISITA_PADRAO = 50;     // Taxa de visita dispensada se o cliente autorizar o serviço
+
+  var STORAGE_KEY_BASE = 'clautec_precificacao_base';
+  var usandoBasePessoal = false;
+  var ultimoPrecoSugerido = 270.60;
+
+  var LIMITES_CAMPOS = {
+    proLabore:    { min: 1000, max: 15000 },
+    servicosMes:  { min: 1,    max: 100   },
+    fixasMes:     { min: 100,  max: 1500  },
+    distanciaKm:  { min: 1,    max: 40    },
+    custoPeca:    { min: 0,    max: 1000  },
+    margemSegura: { min: 10,   max: 50    },
+    precoCobrado: { min: 30,   max: 1500  }
+  };
+
+  var LIMITES_CONST = {
+    gasolina: { min: 3,  max: 15  },
+    consumo:  { min: 10, max: 80  },
+    aguaLuz:  { min: 0,  max: 100 }
+  };
+
+  var CAMPOS_BASE_PESSOAL = ['proLabore', 'servicosMes', 'fixasMes', 'margemSegura'];
 
   // Despesas fixas mensais: R$92 MEI + R$89 Seguro Moto + R$30 Internet + R$35 Óleo + R$120 Reserva Pneu/Pastilha/Kit = R$ 366
   var estadoBase = {
@@ -848,6 +927,52 @@
 
   var estado = Object.assign({}, estadoBase);
 
+  function recalcularCustoKm() {
+    CUSTO_KM = PRECO_GASOLINA / CONSUMO_MOTO;
+  }
+
+  function salvarBasePessoal() {
+    try {
+      var payload = {
+        proLabore: estado.proLabore,
+        servicosMes: estado.servicosMes,
+        fixasMes: estado.fixasMes,
+        margemSegura: estado.margemSegura,
+        precoGasolina: PRECO_GASOLINA,
+        consumoMoto: CONSUMO_MOTO,
+        custoAguaLuz: CUSTO_MECANICA_EXTRA
+      };
+      localStorage.setItem(STORAGE_KEY_BASE, JSON.stringify(payload));
+      usandoBasePessoal = true;
+    } catch (e) {}
+  }
+
+  function carregarBasePessoal() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY_BASE);
+      if (!raw) return;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return;
+      CAMPOS_BASE_PESSOAL.forEach(function(k) {
+        var v = Number(parsed[k]);
+        if (Number.isFinite(v)) {
+          estado[k] = Math.min(LIMITES_CAMPOS[k].max, Math.max(LIMITES_CAMPOS[k].min, v));
+        }
+      });
+      if (Number.isFinite(Number(parsed.precoGasolina))) {
+        PRECO_GASOLINA = Math.min(LIMITES_CONST.gasolina.max, Math.max(LIMITES_CONST.gasolina.min, Number(parsed.precoGasolina)));
+      }
+      if (Number.isFinite(Number(parsed.consumoMoto))) {
+        CONSUMO_MOTO = Math.min(LIMITES_CONST.consumo.max, Math.max(LIMITES_CONST.consumo.min, Number(parsed.consumoMoto)));
+      }
+      if (Number.isFinite(Number(parsed.custoAguaLuz))) {
+        CUSTO_MECANICA_EXTRA = Math.min(LIMITES_CONST.aguaLuz.max, Math.max(LIMITES_CONST.aguaLuz.min, Number(parsed.custoAguaLuz)));
+      }
+      recalcularCustoKm();
+      usandoBasePessoal = true;
+    } catch (e) {}
+  }
+
   function fmt(v) {
     return 'R$ ' + v.toFixed(2).replace('.', ',');
   }
@@ -858,26 +983,161 @@
 
   function resetarSimuladorBase() {
     estado = Object.assign({}, estadoBase);
+    PRECO_GASOLINA = PRECO_GASOLINA_PADRAO;
+    CONSUMO_MOTO = CONSUMO_MOTO_PADRAO;
+    CUSTO_MECANICA_EXTRA = CUSTO_MECANICA_EXTRA_PADRAO;
+    recalcularCustoKm();
+    usandoBasePessoal = false;
+    try { localStorage.removeItem(STORAGE_KEY_BASE); } catch (e) {}
     atualizarTela();
   }
 
   function alterar(campo, delta) {
-    var limites = {
-      proLabore:    { min: 1000, max: 15000 },
-      servicosMes:  { min: 1,    max: 100   },
-      fixasMes:     { min: 100,  max: 1500  },
-      distanciaKm:  { min: 1,    max: 40    },
-      custoPeca:    { min: 0,    max: 1000  },
-      margemSegura: { min: 10,   max: 50    },
-      precoCobrado: { min: 30,   max: 1500  }
-    };
+    var lim = LIMITES_CAMPOS[campo];
+    if (!lim) return;
 
     var novo = estado[campo] + delta;
-    if (novo < limites[campo].min) novo = limites[campo].min;
-    if (novo > limites[campo].max) novo = limites[campo].max;
-    estado[campo] = novo;
+    if (novo < lim.min) novo = lim.min;
+    if (novo > lim.max) novo = lim.max;
+    estado[campo] = Math.round(novo * 100) / 100;
 
+    if (CAMPOS_BASE_PESSOAL.indexOf(campo) !== -1) {
+      salvarBasePessoal();
+    }
     atualizarTela();
+  }
+
+  function alterarConstante(nome, delta) {
+    var lim = LIMITES_CONST[nome];
+    if (!lim) return;
+    if (nome === 'gasolina') {
+      PRECO_GASOLINA = Math.round(Math.min(lim.max, Math.max(lim.min, PRECO_GASOLINA + delta)) * 100) / 100;
+    } else if (nome === 'consumo') {
+      CONSUMO_MOTO = Math.round(Math.min(lim.max, Math.max(lim.min, CONSUMO_MOTO + delta)) * 10) / 10;
+    } else if (nome === 'aguaLuz') {
+      CUSTO_MECANICA_EXTRA = Math.round(Math.min(lim.max, Math.max(lim.min, CUSTO_MECANICA_EXTRA + delta)) * 100) / 100;
+    }
+    recalcularCustoKm();
+    salvarBasePessoal();
+    atualizarTela();
+  }
+
+  function aplicarPrecoSugerido() {
+    var lim = LIMITES_CAMPOS.precoCobrado;
+    var arred = Math.ceil(ultimoPrecoSugerido);
+    estado.precoCobrado = Math.min(lim.max, Math.max(lim.min, arred));
+    atualizarTela();
+  }
+
+  function abrirInputInline(el, valorInicial, onConfirmar) {
+    if (!el || el.querySelector('input')) return;
+    var input = document.createElement('input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.className = 'step-input-inline';
+    input.value = String(valorInicial).replace('.', ',');
+    var finalizado = false;
+
+    function finalizar(salvar) {
+      if (finalizado) return;
+      finalizado = true;
+      if (salvar) {
+        var limpo = input.value.replace(/[^\d.,]/g, '').replace(',', '.');
+        var num = parseFloat(limpo);
+        if (Number.isFinite(num)) {
+          onConfirmar(num);
+        }
+      }
+      atualizarTela();
+    }
+
+    input.addEventListener('keydown', function(ev) {
+      if (ev.key === 'Enter') {
+        ev.preventDefault();
+        finalizar(true);
+      } else if (ev.key === 'Escape') {
+        ev.preventDefault();
+        finalizar(false);
+      }
+    });
+    input.addEventListener('blur', function() { finalizar(true); });
+
+    el.textContent = '';
+    el.appendChild(input);
+    input.focus();
+    input.select();
+  }
+
+  function editarValorCampo(campo, el) {
+    var lim = LIMITES_CAMPOS[campo];
+    if (!lim) return;
+    abrirInputInline(el, estado[campo], function(num) {
+      var clamped = Math.min(lim.max, Math.max(lim.min, num));
+      estado[campo] = (campo === 'custoPeca' || campo === 'precoCobrado')
+        ? Math.round(clamped * 100) / 100
+        : Math.round(clamped);
+      if (CAMPOS_BASE_PESSOAL.indexOf(campo) !== -1) {
+        salvarBasePessoal();
+      }
+    });
+  }
+
+  function editarConstante(nome, el) {
+    var lim = LIMITES_CONST[nome];
+    if (!lim) return;
+    var atual = nome === 'gasolina' ? PRECO_GASOLINA : (nome === 'consumo' ? CONSUMO_MOTO : CUSTO_MECANICA_EXTRA);
+    abrirInputInline(el, atual, function(num) {
+      var clamped = Math.min(lim.max, Math.max(lim.min, num));
+      if (nome === 'gasolina') PRECO_GASOLINA = Math.round(clamped * 100) / 100;
+      else if (nome === 'consumo') CONSUMO_MOTO = Math.round(clamped * 10) / 10;
+      else if (nome === 'aguaLuz') CUSTO_MECANICA_EXTRA = Math.round(clamped * 100) / 100;
+      recalcularCustoKm();
+      salvarBasePessoal();
+    });
+  }
+
+  function configurarRepeticaoSteppers() {
+    document.querySelectorAll('.step-btn[data-campo], .step-btn[data-const]').forEach(function(btn) {
+      var holdTimer = null;
+      var repeatTimer = null;
+      var repetiu = false;
+
+      function executarPasso() {
+        var delta = parseFloat(btn.getAttribute('data-delta'));
+        var campo = btn.getAttribute('data-campo');
+        var nomeConst = btn.getAttribute('data-const');
+        if (campo) alterar(campo, delta);
+        else if (nomeConst) alterarConstante(nomeConst, delta);
+      }
+
+      function pararHold() {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+      }
+
+      btn.addEventListener('pointerdown', function(ev) {
+        if (ev.button !== 0 && ev.pointerType === 'mouse') return;
+        repetiu = false;
+        pararHold();
+        holdTimer = setTimeout(function() {
+          repetiu = true;
+          executarPasso();
+          repeatTimer = setInterval(executarPasso, 80);
+        }, 400);
+      });
+
+      btn.addEventListener('pointerup', pararHold);
+      btn.addEventListener('pointercancel', pararHold);
+      btn.addEventListener('pointerleave', pararHold);
+
+      btn.addEventListener('click', function(ev) {
+        if (repetiu) {
+          repetiu = false;
+          ev.preventDefault();
+          ev.stopImmediatePropagation();
+        }
+      }, true);
+    });
   }
 
   function alternarAguaLuz() {
@@ -886,17 +1146,39 @@
   }
 
   function atualizarTela() {
+    function fmtCampoReais(v) {
+      return Number.isInteger(v) ? fmtInt(v) : fmt(v);
+    }
     document.getElementById('val-proLabore').textContent = fmtInt(estado.proLabore);
     document.getElementById('val-servicosMes').textContent = estado.servicosMes + ' serv.';
     document.getElementById('val-fixasMes').textContent = fmtInt(estado.fixasMes);
     document.getElementById('val-distanciaKm').textContent = estado.distanciaKm + ' km';
-    document.getElementById('val-custoPeca').textContent = fmtInt(estado.custoPeca);
+    document.getElementById('val-custoPeca').textContent = fmtCampoReais(estado.custoPeca);
     document.getElementById('val-margemSegura').textContent = estado.margemSegura + '%';
-    document.getElementById('val-precoCobrado').textContent = fmtInt(estado.precoCobrado);
+    document.getElementById('val-precoCobrado').textContent = fmtCampoReais(estado.precoCobrado);
+
+    var elGas = document.getElementById('val-gasolina');
+    var elCon = document.getElementById('val-consumo');
+    var elAgL = document.getElementById('val-aguaLuzConst');
+    if (elGas) elGas.textContent = fmt(PRECO_GASOLINA);
+    if (elCon) elCon.textContent = CONSUMO_MOTO + ' km/L';
+    if (elAgL) elAgL.textContent = fmt(CUSTO_MECANICA_EXTRA);
+
+    var hintDist = document.getElementById('hint-distancia');
+    if (hintDist) hintDist.textContent = 'Moto ' + CONSUMO_MOTO + ' km/L • Gasolina ' + fmt(PRECO_GASOLINA) + ' (ida e volta)';
+    var detCustoKm = document.getElementById('det-custo-km');
+    if (detCustoKm) detCustoKm.textContent = 'R$ ' + CUSTO_KM.toFixed(3).replace('.', ',');
+
+    var scMob = document.getElementById('sc-0-mob');
+    if (scMob) {
+      scMob.innerHTML = usandoBasePessoal
+        ? '<span class="base-ativa-dot">●</span> Sua base &nbsp;·&nbsp; ↺ Base Clautec'
+        : '↺ Base Clautec';
+    }
 
     var btnAL = document.getElementById('btn-aguaLuz');
     if (estado.usaAguaLuz) {
-      btnAL.textContent = 'SIM (+ R$ 12,00)';
+      btnAL.textContent = 'SIM (+ ' + fmt(CUSTO_MECANICA_EXTRA) + ')';
       btnAL.classList.add('on');
     } else {
       btnAL.textContent = 'NÃO (R$ 0,00)';
@@ -918,6 +1200,7 @@
     // Preço Sugerido com Margem Segura: P / (1 - m)
     var m = estado.margemSegura / 100;
     var precoSugerido = pontoEquilibrio / (1 - m);
+    ultimoPrecoSugerido = precoSugerido;
     var diffPreco = estado.precoCobrado - precoSugerido;
 
     document.getElementById('res-custoDireto').textContent = fmt(custoDireto);
@@ -995,6 +1278,42 @@
     } else {
       box.className = 'lesson-box';
       box.textContent = 'CONTA SAUDÁVEL E BLINDADA: Os ' + fmt(estado.precoCobrado) + ' cobrem todos os custos, garantem ' + fmt(rateioProLabore) + ' do seu pró-labore e atingem a margem de lucro segura de ' + estado.margemSegura + '% (sugerido: ' + fmt(precoSugerido) + '), deixando ' + fmt(lucroEmpresa) + ' de lucro livre no caixa da Clautec.';
+    }
+
+    // Atualiza barra fixa de resultado (mobile)
+    var stSug = document.getElementById('sticky-sugerido');
+    var stLucroLbl = document.getElementById('sticky-lucro-lbl');
+    var stLucro = document.getElementById('sticky-lucro');
+    var stStatus = document.getElementById('sticky-status');
+    if (stSug) stSug.textContent = fmt(precoSugerido);
+    if (stLucro && stLucroLbl) {
+      if (lucroEmpresa >= 0) {
+        stLucroLbl.textContent = 'Lucro';
+        stLucro.textContent = '+ ' + fmt(lucroEmpresa);
+        stLucro.style.color = '#34d399';
+      } else {
+        stLucroLbl.textContent = 'Falta';
+        stLucro.textContent = '- ' + fmt(Math.abs(lucroEmpresa));
+        stLucro.style.color = '#f87171';
+      }
+    }
+    if (stStatus) {
+      if (sobraAposGasolina < 0) {
+        stStatus.textContent = 'Prejuízo';
+        stStatus.className = 'sticky-status danger';
+      } else if (cobrouApenasVisita && lucroEmpresa < 0) {
+        stStatus.textContent = 'Só visita';
+        stStatus.className = 'sticky-status warn';
+      } else if (lucroEmpresa < 0) {
+        stStatus.textContent = 'Abaixo';
+        stStatus.className = 'sticky-status warn';
+      } else if (diffPreco < -1) {
+        stStatus.textContent = 'Lucro baixo';
+        stStatus.className = 'sticky-status ok';
+      } else {
+        stStatus.textContent = 'Na margem';
+        stStatus.className = 'sticky-status blindada';
+      }
     }
   }
 
@@ -1265,6 +1584,12 @@
   }
 
   document.addEventListener('keydown', function(e) {
+    // Guarda obrigatória: não interceptar teclas quando o usuário está digitando em um INPUT
+    var activeTag = document.activeElement ? document.activeElement.tagName : '';
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') {
+      return;
+    }
+
     var k = e.key || '';
     var code = e.keyCode || e.which || 0;
 
@@ -1380,11 +1705,12 @@
 
   window.addEventListener('DOMContentLoaded', function() {
     ajustarRotuloVoltar();
+    carregarBasePessoal();
+    configurarRepeticaoSteppers();
     atualizarTela();
     var primeiro = document.getElementById('sc-0');
     if (primeiro) primeiro.focus();
   });
 </script>
-<script src="relogio_cronometro.js"></script>
 </body>
 </html>
