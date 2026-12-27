@@ -655,6 +655,7 @@
       if (patch.largura !== undefined) coms[idx].largura = patch.largura;
       if (patch.comprimento !== undefined) coms[idx].comprimento = patch.comprimento;
       if (patch.nome !== undefined) coms[idx].nome = patch.nome;
+      if (patch.tugsManual !== undefined) coms[idx].tugsManual = patch.tugsManual;
       renderComodos();
       atualizarResultados();
       if (mobWizard) mobWizard.render();

@@ -1763,7 +1763,31 @@
     flex: 0 0 44px !important;
     padding: 0 !important;
   }
-  /* Painel + Inserir flutuante: não empurra o SVG para fora da tela, todos os alvos >= 44px */
+  /* Parte 5C: Modo de edição claro no topo (Pontos | Cômodos | Aberturas) — oculto no desktop */
+  .dem-planta-modo-bar {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+  }
+  .dem-planta-modo-bar .dem-btn {
+    min-height: 44px;
+    padding: 0 6px !important;
+    font-size: 11.5px !important;
+    font-weight: 700;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #cbd5e1 !important;
+    box-shadow: none !important;
+    white-space: nowrap;
+  }
+  .dem-planta-modo-bar .dem-btn.ouro {
+    background: rgba(14, 165, 233, 0.24) !important;
+    border-color: rgba(56, 189, 248, 0.72) !important;
+    color: #f8fafc !important;
+  }
+  /* Painel + Inserir flutuante: nunca cobre mais da metade da tela (<= 46dvh), com botão ✕ */
   .dem-planta-inserir-panel {
     position: absolute;
     left: 0;
@@ -1773,13 +1797,27 @@
     background: #1d2532 !important;
     border: 1px solid rgba(255, 255, 255, 0.14) !important;
     border-radius: 12px !important;
-    padding: 10px !important;
+    padding: 8px 10px !important;
     box-shadow: 0 14px 32px rgba(0, 0, 0, 0.68);
-    max-height: 56vh;
+    max-height: 46vh;
+    max-height: 46dvh;
     overflow-y: auto;
     display: flex;
     flex-direction: column;
+    gap: 6px;
+  }
+  .dem-planta-inserir-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: 8px;
+    color: #f8fafc;
+    font-size: 13px;
+  }
+  .dem-planta-inserir-head .dem-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
   }
   .dem-planta-inserir-panel[hidden] {
     display: none !important;
@@ -1816,10 +1854,29 @@
     width: auto !important;
     max-width: 100% !important;
     height: auto !important;
-    max-height: calc(100vh - 344px);
-    max-height: calc(100dvh - 344px);
+    max-height: calc(100vh - 388px);
+    max-height: calc(100dvh - 388px);
     margin: 0 auto;
     display: block;
+  }
+  #modal-demanda.dem-mob-ativo.dem-mob-ver-prancha .dem-planta-scroll {
+    max-height: calc(100vh - 384px) !important;
+    max-height: calc(100dvh - 384px) !important;
+  }
+  .dem-planta-insp-acoes {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+  }
+  .dem-planta-insp-acoes .dem-btn,
+  .dem-planta-insp-acoes .dem-in {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    border-radius: 10px !important;
   }
   #modal-demanda.dem-mob-ativo.dem-mob-ver-prancha svg[data-planta-svg] .dem-camada-conduites polyline[data-conduite-zona="teto"] {
     stroke: #cbd5e1;
@@ -1938,7 +1995,9 @@
 
 /* ===== FASE 4A: CAMADAS DA PLANTA, BARRA DO CÔMODO E INSPETOR ===== */
 .dem-planta-stage { position: relative; }
-.dem-planta-zoom-float { display: none; }
+.dem-planta-zoom-float,
+.dem-planta-modo-bar,
+.dem-planta-inserir-head { display: none; }
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-pt-tug,
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-tue-pin,
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-camada-conduites {

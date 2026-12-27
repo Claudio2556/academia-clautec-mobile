@@ -38,6 +38,7 @@
   var mostrarFios = true;
   var mostrarNomes = true;
   var visaoPlanta = 'tudo'; // 'iluminacao' | 'tomadas' | 'eletrodutos' | 'tudo'
+  var modoEdicaoPlanta = 'pontos'; // Parte 5C: 'pontos' | 'comodos' | 'aberturas'
   var salaSelIdx = -1; // Fase 4A: índice do cômodo selecionado (alças de redimensionamento, girar, aberturas)
   var paredeTocada = 'base'; // Fase 4A: última parede tocada no cômodo selecionado para porta/janela
   var inspetorPlanta = null; // Fase 4A: cartão de inspeção somente leitura ao tocar em caixa/ponto/eletroduto
@@ -4002,6 +4003,7 @@
     if (btnInspFechar) {
       btnInspFechar.addEventListener('click', function () {
         inspetorPlanta = null;
+        itemSel = null;
         renderizarPlantaNoEl(container, r);
       });
     }
@@ -4218,6 +4220,8 @@
         interruptoresMem = listaI;
         if (r) r.interruptores = listaI;
         itemSel = { tipo: 'int', idx: idxNovo };
+        inspetorPlanta = construirInspetorInt(idxNovo);
+        inserirPlantaAberto = false;
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       });
@@ -4257,8 +4261,15 @@
           alt: alturaPadraoTug(String(itemC.orig.tipo || 'sala').toLowerCase())
         };
         itemSel = { tipo: 'tug', origIdx: cIdx, tugIdx: novaQtd - 1 };
+        inspetorPlanta = construirInspetorTug(cIdx, novaQtd - 1);
+        inserirPlantaAberto = false;
         notificarPlanta('🔌 Tomada (TUG) adicionada em ' + (itemC.orig.nome || 'Cômodo') + ' (total: ' + novaQtd + ') — Módulos 4–7 atualizados!');
-        recalcularComDemanda();
+        salvarLayout(r);
+        if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.atualizarComodo === 'function') {
+          root.DemandaNBR5410.atualizarComodo(cIdx, { tugsManual: String(novaQtd) });
+        } else {
+          recalcularComDemanda();
+        }
       });
     }
     if (btnAddLuz) {
@@ -4273,6 +4284,8 @@
         var ryN = +(clamp(0.36 + (Math.floor(nEx / 3) * 0.22), 0.22, 0.78)).toFixed(3);
         itemC.orig.luzExtras.push({ rx: rxN, ry: ryN, cmd: itemC.orig.luzCmd || String.fromCharCode(97 + (cIdx % 26)) });
         itemSel = { tipo: 'luz', origIdx: cIdx, extraIdx: itemC.orig.luzExtras.length - 1 };
+        inspetorPlanta = construirInspetorCaixa(cIdx, itemC.orig.luzExtras.length - 1);
+        inserirPlantaAberto = false;
         salvarLayout(r);
         notificarPlanta('💡 Ponto de luz extra adicionado em ' + (itemC.orig.nome || 'Cômodo') + ' — arraste para posicionar!');
         renderizarPlantaNoEl(container, r);
@@ -4344,17 +4357,57 @@
         });
         if (nova) {
           itemC.orig.aberturas.push(nova);
-          itemSel = { tipo: 'abertura', origIdx: cIdx, abIdx: itemC.orig.aberturas.length - 1 };
+          var abNovoIdx = itemC.orig.aberturas.length - 1;
+          itemSel = { tipo: 'abertura', origIdx: cIdx, abIdx: abNovoIdx };
+          inspetorPlanta = construirInspetorAbertura(cIdx, abNovoIdx);
+          inserirPlantaAberto = false;
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
         }
       });
     }
 
+    // Parte 5C: Botão ✕ do painel Inserir, seletor de modo de edição e largura da abertura no inspetor
+    var btnInsFechar = container.querySelector('[data-planta-inserir-fechar]');
+    if (btnInsFechar) {
+      btnInsFechar.addEventListener('click', function () {
+        inserirPlantaAberto = false;
+        var pnI = container.querySelector('.dem-planta-inserir-panel');
+        var btI = container.querySelector('[data-planta-inserir-toggle]');
+        if (pnI) pnI.hidden = true;
+        if (btI) { btI.setAttribute('aria-expanded', 'false'); btI.classList.remove('primario'); }
+      });
+    }
+    var btnsModoEd = container.querySelectorAll('[data-planta-modo]');
+    for (var miEd = 0; miEd < btnsModoEd.length; miEd++) {
+      btnsModoEd[miEd].addEventListener('click', function () {
+        var m = this.getAttribute('data-planta-modo');
+        if (m === 'pontos' || m === 'comodos' || m === 'aberturas') {
+          modoEdicaoPlanta = m;
+          renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
+    var selInspAbLarg = container.querySelector('[data-insp-ab-larg]');
+    if (selInspAbLarg) {
+      selInspAbLarg.addEventListener('change', function () {
+        if (!itemSel || itemSel.tipo !== 'abertura' || !r || !Array.isArray(r.comodos)) return;
+        var cmA = r.comodos[itemSel.origIdx];
+        var abA = (cmA && cmA.orig && Array.isArray(cmA.orig.aberturas)) ? cmA.orig.aberturas[itemSel.abIdx] : null;
+        if (!abA) return;
+        var vL = parseFloat(selInspAbLarg.value);
+        if (isFinite(vL) && vL >= 0.4 && vL <= 4.5) {
+          abA.larg = +vL.toFixed(2);
+          inspetorPlanta = construirInspetorAbertura(itemSel.origIdx, itemSel.abIdx);
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
     // Barra contextual do item selecionado (porta, sanfonada, janela, vão ou interruptor)
-    var btnSelGirar = container.querySelector('[data-sel-girar]');
-    if (btnSelGirar) {
-      btnSelGirar.addEventListener('click', function () {
+    var btnsSelGirar = container.querySelectorAll('[data-sel-girar]');
+    for (var giS = 0; giS < btnsSelGirar.length; giS++) {
+      btnsSelGirar[giS].addEventListener('click', function () {
         if (!itemSel || itemSel.tipo !== 'abertura' || !r || !Array.isArray(r.comodos)) return;
         var cm = r.comodos[itemSel.origIdx];
         var ab = (cm && cm.orig && Array.isArray(cm.orig.aberturas)) ? cm.orig.aberturas[itemSel.abIdx] : null;
@@ -4364,6 +4417,7 @@
         } else {
           ciclarAberturaPorta(ab);
         }
+        inspetorPlanta = construirInspetorAbertura(itemSel.origIdx, itemSel.abIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       });
@@ -4488,9 +4542,9 @@
         renderizarPlantaNoEl(container, r);
       });
     }
-    var btnSelApagar = container.querySelector('[data-sel-apagar]');
-    if (btnSelApagar) {
-      btnSelApagar.addEventListener('click', function () {
+    var btnsSelApagar = container.querySelectorAll('[data-sel-apagar]');
+    for (var aiS = 0; aiS < btnsSelApagar.length; aiS++) {
+      btnsSelApagar[aiS].addEventListener('click', function () {
         if (!itemSel) return;
         if (itemSel.tipo === 'abertura' && r && Array.isArray(r.comodos)) {
           var cm = r.comodos[itemSel.origIdx];
@@ -4512,10 +4566,18 @@
               if (Array.isArray(cmTug.orig.tugsPos) && itemSel.tugIdx >= 0 && itemSel.tugIdx < cmTug.orig.tugsPos.length) {
                 cmTug.orig.tugsPos.splice(itemSel.tugIdx, 1);
               }
-              cmTug.orig.tugsManual = String(Math.max(0, qtdT - 1));
+              var idxComTug = itemSel.origIdx;
+              var novaQtdDel = String(Math.max(0, qtdT - 1));
+              cmTug.orig.tugsManual = novaQtdDel;
               itemSel = null;
+              inspetorPlanta = null;
               notificarPlanta('🗑 Tomada (TUG) removida de ' + (cmTug.orig.nome || 'Cômodo') + ' — Módulos 4–7 atualizados!');
-              recalcularComDemanda();
+              salvarLayout(r);
+              if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.atualizarComodo === 'function') {
+                root.DemandaNBR5410.atualizarComodo(idxComTug, { tugsManual: novaQtdDel });
+              } else {
+                recalcularComDemanda();
+              }
               return;
             }
           }
@@ -4526,6 +4588,7 @@
           }
         }
         itemSel = null;
+        inspetorPlanta = null;
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       });
@@ -4794,6 +4857,24 @@
       };
     }
 
+    function construirInspetorAbertura(origIdx, abIdx) {
+      var cm = (r && Array.isArray(r.comodos)) ? r.comodos[origIdx] : null;
+      var ab = (cm && cm.orig && Array.isArray(cm.orig.aberturas)) ? cm.orig.aberturas[abIdx] : null;
+      if (!ab) return null;
+      var nomeC = (cm.orig.nome || ('Cômodo ' + (origIdx + 1)));
+      var rotTipo = ab.tipo === 'portao' ? '🚪 Portão de Correr' : (ab.tipo === 'janela' ? '🪟 Janela' : (ab.tipo === 'vao' ? '▭ Vão Livre' : (ab.tipo === 'sanfonada' ? '🚪 Porta Sanfonada' : '🚪 Porta')));
+      var parMap = { topo: 'Topo', base: 'Base', esq: 'Esquerda', dir: 'Direita' };
+      return {
+        tipo: 'abertura',
+        abTipo: ab.tipo,
+        abLarg: ab.larg,
+        titulo: rotTipo + ' — ' + nomeC,
+        subtitulo: 'Parede: ' + (parMap[ab.parede] || ab.parede) + ' • Largura: ' + fmt(ab.larg, 2) + ' m',
+        circuitos: 'Abertura',
+        detalhe: 'Arraste ao longo da parede ou ajuste a largura abaixo.'
+      };
+    }
+
     function construirInspetorAux(auxId) {
       var cxDados = null;
       if (ultimoRoteamento && Array.isArray(ultimoRoteamento.caixas)) {
@@ -4881,9 +4962,29 @@
       var tgt = ev.target;
       var cx = ev.clientX, cy = ev.clientY;
       var ehTouch = (ev.pointerType === 'touch') || ehMobileViewport();
+      var ehMob = ehMobileViewport();
       var rPt = ehTouch ? 16 : 10;
       var rCx = ehTouch ? 14 : 11;
       var rProtSala = ehTouch ? 14 : 8;
+
+      // Parte 5C: Tocar no NOME do cômodo sempre seleciona o cômodo (exceto no modo Aberturas)
+      if (ehMob && modoEdicaoPlanta !== 'aberturas') {
+        var rotHit = tgt.closest('.dem-pt-rotulo');
+        if (!rotHit) {
+          var rotsAll = svg.querySelectorAll('.dem-pt-rotulo');
+          for (var riH = 0; riH < rotsAll.length; riH++) {
+            var rR = rotsAll[riH].getBoundingClientRect();
+            if (rR && rR.width > 0 && cx >= rR.left - 2 && cx <= rR.right + 2 && cy >= rR.top - 2 && cy <= rR.bottom + 2) {
+              rotHit = rotsAll[riH];
+              break;
+            }
+          }
+        }
+        if (rotHit) {
+          var salaDoRot = rotHit.closest('.dem-sala');
+          if (salaDoRot) return { sala: salaDoRot };
+        }
+      }
 
       // 0) Alças de redimensionamento quando cômodo selecionado
       var resizeH = tgt.closest('[data-resize-handle]');
@@ -4892,6 +4993,23 @@
         if (nearRh) resizeH = nearRh.el;
       }
       if (resizeH) return { resizeH: resizeH };
+
+      // Parte 5C: Modo Cômodos no celular — toque vai direto para o cômodo, ignorando pontos/aberturas
+      if (ehMob && modoEdicaoPlanta === 'comodos') {
+        var salaDireta = tgt.closest('.dem-sala');
+        if (salaDireta) return { sala: salaDireta };
+        var legCom = tgt.closest('.dem-legenda');
+        if (legCom) return { legEl: legCom };
+        return {};
+      }
+
+      // Parte 5C: Modo Aberturas no celular — toque dedicado a portas, portões e janelas
+      if (ehMob && modoEdicaoPlanta === 'aberturas') {
+        var nearAbM = encontrarMaisProximo('.dem-abertura', cx, cy, 24);
+        var dirAbM = tgt.closest('.dem-abertura');
+        if (nearAbM || dirAbM) return { ptAb: nearAbM ? nearAbM.el : dirAbM };
+        return {};
+      }
 
       // 1) Pontos e interruptores (prioridade máxima: vale o mais próximo do dedo)
       var nearTier1 = encontrarMaisProximo('.dem-pt-tug, .dem-tue-pin, .dem-int, .dem-abertura', cx, cy, rPt);
@@ -4956,8 +5074,8 @@
         }
       }
       if (pinchGuard) return;
-      // No modo "Rolar Tela" (zoom > 100%), deixa o dedo rolar a planta livremente sem mover peças
-      if (zoomPlanta > 1 && modoNavegarPlanta) return;
+      // No modo "Rolar Tela" (zoom > 100%) ou quando ampliado sem item selecionado no celular, deixa o dedo navegar a planta
+      if (zoomPlanta > 1 && (modoNavegarPlanta || (ehMobileViewport() && !itemSel && salaSelIdx < 0))) return;
       // Ignora botão direito/meio para não interferir no contextmenu (deletar)
       if (ev.button !== undefined && ev.button !== 0) return;
       var tgt = ev.target;
@@ -5722,6 +5840,7 @@
         } else if (d.tipo === 'abertura' && d.ab) {
           var jaAbSel = !!(itemSel && itemSel.tipo === 'abertura' && itemSel.origIdx === d.origIdx && itemSel.abIdx === d.abIdx);
           itemSel = { tipo: 'abertura', origIdx: d.origIdx, abIdx: d.abIdx };
+          inspetorPlanta = construirInspetorAbertura(d.origIdx, d.abIdx);
           if (jaAbSel) {
             if (d.ab.tipo === 'porta' || d.ab.tipo === 'portao') {
               ciclarAberturaPorta(d.ab);
@@ -5735,6 +5854,7 @@
               var maxLM = Math.max(0.5, +((horizJ ? d.w : d.h) / escala - 0.15).toFixed(2));
               d.ab.larg = Math.min(proxL, maxLM);
             }
+            inspetorPlanta = construirInspetorAbertura(d.origIdx, d.abIdx);
           }
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
@@ -6077,9 +6197,24 @@
         '</div>';
     }
 
-    // Fase 4A: cartão de inspeção somente leitura ao tocar em caixa, ponto ou eletroduto
+    // Fase 4A + 5C: cartão de inspeção com ações rápidas para o item selecionado
     var inspetorHtml = '';
     if (inspetorPlanta) {
+      var acoesInsp = '';
+      if (inspetorPlanta.auxId) {
+        acoesInsp = '<button type="button" class="dem-btn perigo" data-aux-del="' + esc(inspetorPlanta.auxId) + '">🗑 Remover caixa auxiliar</button>';
+      } else if (itemSel && itemSel.tipo === 'abertura') {
+        var optsLargInsp = opcoesLargAberturaHtml(inspetorPlanta.abTipo || 'porta')
+          .replace('value="' + String(inspetorPlanta.abLarg) + '"', 'value="' + String(inspetorPlanta.abLarg) + '" selected');
+        acoesInsp =
+          '<select class="dem-in" data-insp-ab-larg aria-label="Largura da abertura">' + optsLargInsp + '</select>' +
+          ((inspetorPlanta.abTipo === 'porta' || inspetorPlanta.abTipo === 'portao' || inspetorPlanta.abTipo === 'sanfonada')
+            ? '<button type="button" class="dem-btn ouro" data-sel-girar>↻ Girar</button>'
+            : '') +
+          '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑 Remover</button>';
+      } else if (itemSel && (itemSel.tipo === 'tug' || itemSel.tipo === 'int' || (itemSel.tipo === 'luz' && itemSel.extraIdx >= 0))) {
+        acoesInsp = '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑 Remover</button>';
+      }
       inspetorHtml =
         '<div class="dem-planta-inspetor" data-planta-inspetor="1" role="region" aria-label="Informações do elemento">' +
           '<div class="dem-planta-insp-head">' +
@@ -6088,9 +6223,7 @@
           '</div>' +
           '<div class="dem-planta-insp-sub">' + esc(inspetorPlanta.subtitulo) + ' • Circuito: <strong>' + esc(inspetorPlanta.circuitos) + '</strong></div>' +
           '<div class="dem-planta-insp-det">' + esc(inspetorPlanta.detalhe) + '</div>' +
-          (inspetorPlanta.auxId
-            ? '<div style="margin-top:8px;"><button type="button" class="dem-btn perigo" data-aux-del="' + esc(inspetorPlanta.auxId) + '">🗑 Remover caixa auxiliar</button></div>'
-            : '') +
+          (acoesInsp ? '<div class="dem-planta-insp-acoes">' + acoesInsp + '</div>' : '') +
         '</div>';
     }
     var metrosTxt = fmt(ultimoResumoConduites.metrosTotais || 0, 2) + ' m';
@@ -6107,6 +6240,10 @@
     var temBackup = temBackupPlanta(r);
     var painelInserirHtml =
       '<div class="dem-planta-inserir-panel"' + (inserirPlantaAberto ? '' : ' hidden') + '>' +
+        '<div class="dem-planta-inserir-head">' +
+          '<strong>Inserir na planta</strong>' +
+          '<button type="button" class="dem-btn" data-planta-inserir-fechar="1" aria-label="Fechar painel inserir">✕</button>' +
+        '</div>' +
         '<div class="dem-planta-subgrupo">' +
           '<select class="dem-in" data-pt-comodo aria-label="Cômodo para adicionar ponto" style="width:auto;padding:3px 6px;font-size:11px;">' + optsComodos + '</select>' +
           '<button type="button" class="dem-btn primario" data-pt-add-tug style="padding:3px 8px;font-size:11px;" title="Acrescenta uma tomada (TUG) neste cômodo e recalcula os Módulos 4–7">+ 🔌 Tomada</button>' +
@@ -6152,6 +6289,11 @@
     var barra = temComodos
       ? '<div class="no-print dem-planta-toolbar">' +
           '<div class="dem-planta-grupos">' +
+            '<div class="dem-planta-grupo dem-planta-modo-bar" role="group" aria-label="Modo de edição">' +
+              '<button type="button" class="dem-btn' + (modoEdicaoPlanta === 'pontos' ? ' ouro' : '') + '" data-planta-modo="pontos" aria-pressed="' + (modoEdicaoPlanta === 'pontos' ? 'true' : 'false') + '">🔌 Pontos</button>' +
+              '<button type="button" class="dem-btn' + (modoEdicaoPlanta === 'comodos' ? ' ouro' : '') + '" data-planta-modo="comodos" aria-pressed="' + (modoEdicaoPlanta === 'comodos' ? 'true' : 'false') + '">▢ Cômodos</button>' +
+              '<button type="button" class="dem-btn' + (modoEdicaoPlanta === 'aberturas' ? ' ouro' : '') + '" data-planta-modo="aberturas" aria-pressed="' + (modoEdicaoPlanta === 'aberturas' ? 'true' : 'false') + '">🚪 Aberturas</button>' +
+            '</div>' +
             '<div class="dem-planta-grupo dem-planta-grupo-ver" role="group" aria-label="Camadas visíveis">' +
               '<span class="dem-planta-grupo-lbl">Ver</span>' +
               '<div class="dem-planta-seg" role="group" aria-label="Filtro de visão da planta">' +
@@ -6298,7 +6440,11 @@
         var ratioX = (newScrollEl.scrollLeft + mx) / Math.max(1, newScrollEl.scrollWidth);
         var ratioY = (newScrollEl.scrollTop + my) / Math.max(1, newScrollEl.scrollHeight);
         zoomPlanta = novoZ;
-        if (zoomPlanta <= 1) modoNavegarPlanta = false;
+        if (zoomPlanta <= 1) {
+          modoNavegarPlanta = false;
+          var demBodyZ = document.querySelector('#modal-demanda .dem-body');
+          if (demBodyZ) demBodyZ.scrollTop = 0;
+        }
         renderizarPlantaNoEl(elPlanta, r);
         var afterEl = elPlanta.querySelector('.dem-planta-scroll');
         if (afterEl && zoomPlanta > 1) {
@@ -6310,17 +6456,22 @@
       var panPlanta = null;
       newScrollEl.addEventListener('pointerdown', function (e) {
         if (zoomPlanta <= 1) return;
-        var querPan = (e.button === 1) || (e.button === 0 && (e.altKey || modoNavegarPlanta));
+        var ehMobPan = typeof window !== 'undefined' && window.innerWidth <= 767;
+        var panLivreMob = ehMobPan && !itemSel && salaSelIdx < 0;
+        var querPan = (e.button === 1) || (e.button === 0 && (e.altKey || modoNavegarPlanta || panLivreMob));
         if (!querPan) return;
-        panPlanta = { x: e.clientX, y: e.clientY, sl: newScrollEl.scrollLeft, st: newScrollEl.scrollTop };
+        panPlanta = { x: e.clientX, y: e.clientY, sl: newScrollEl.scrollLeft, st: newScrollEl.scrollTop, moveu: false };
         newScrollEl.style.cursor = 'grabbing';
         try { newScrollEl.setPointerCapture(e.pointerId); } catch (_) {}
         e.preventDefault();
       });
       newScrollEl.addEventListener('pointermove', function (e) {
         if (!panPlanta) return;
-        newScrollEl.scrollLeft = panPlanta.sl - (e.clientX - panPlanta.x);
-        newScrollEl.scrollTop = panPlanta.st - (e.clientY - panPlanta.y);
+        var dxP = e.clientX - panPlanta.x, dyP = e.clientY - panPlanta.y;
+        if (!panPlanta.moveu && Math.hypot(dxP, dyP) <= 8) return;
+        panPlanta.moveu = true;
+        newScrollEl.scrollLeft = panPlanta.sl - dxP;
+        newScrollEl.scrollTop = panPlanta.st - dyP;
       });
       var fimPanPlanta = function () {
         if (!panPlanta) return;
@@ -6336,7 +6487,7 @@
       newScrollEl.addEventListener('touchstart', function (e) {
         if (!e.touches || e.touches.length !== 2) return;
         e.preventDefault();
-        if (typeof container.__cancelarDragPlanta === 'function') container.__cancelarDragPlanta();
+        if (typeof elPlanta.__cancelarDragPlanta === 'function') elPlanta.__cancelarDragPlanta();
         var t1 = e.touches[0], t2 = e.touches[1];
         var rectP = newScrollEl.getBoundingClientRect();
         var mx0 = ((t1.clientX + t2.clientX) * 0.5) - rectP.left;
@@ -6365,9 +6516,10 @@
         pinchState.my = my;
         var svgP = newScrollEl.querySelector('svg[data-planta-svg]');
         if (svgP) {
+          svgP.setAttribute('data-zoom-ativo', novoZ > 1.02 ? '1' : '0');
           svgP.style.width = Math.round(novoZ * 100) + '%';
-          svgP.style.maxWidth = novoZ > 1 ? 'none' : '';
-          newScrollEl.style.overflow = novoZ > 1 ? 'auto' : 'hidden';
+          svgP.style.maxWidth = novoZ > 1.02 ? 'none' : '';
+          newScrollEl.style.overflow = novoZ > 1.02 ? 'auto' : 'hidden';
           newScrollEl.scrollLeft = Math.max(0, pinchState.ratioX * newScrollEl.scrollWidth - mx);
           newScrollEl.scrollTop = Math.max(0, pinchState.ratioY * newScrollEl.scrollHeight - my);
         }
@@ -6380,7 +6532,11 @@
         var finalZ = +(clamp(ps.novoZ, 1, 4)).toFixed(2);
         if (Math.abs(finalZ - zoomPlanta) >= 0.03) {
           zoomPlanta = finalZ;
-          if (zoomPlanta <= 1) modoNavegarPlanta = false;
+          if (zoomPlanta <= 1) {
+          modoNavegarPlanta = false;
+          var demBodyZ = document.querySelector('#modal-demanda .dem-body');
+          if (demBodyZ) demBodyZ.scrollTop = 0;
+        }
           renderizarPlantaNoEl(elPlanta, r);
           var afterElP = elPlanta.querySelector('.dem-planta-scroll');
           if (afterElP && zoomPlanta > 1) {
@@ -6403,7 +6559,11 @@
         if (acao === '+') zoomPlanta = ZOOM_NIVEIS[Math.min(ZOOM_NIVEIS.length - 1, idxZ + 1)];
         else if (acao === '-') zoomPlanta = ZOOM_NIVEIS[Math.max(0, idxZ - 1)];
         else zoomPlanta = 1;
-        if (zoomPlanta <= 1) modoNavegarPlanta = false;
+        if (zoomPlanta <= 1) {
+          modoNavegarPlanta = false;
+          var demBodyZ = document.querySelector('#modal-demanda .dem-body');
+          if (demBodyZ) demBodyZ.scrollTop = 0;
+        }
         renderizarPlantaNoEl(elPlanta, r);
       });
     }
