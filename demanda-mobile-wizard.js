@@ -671,10 +671,12 @@
     });
 
     if (typeof window !== 'undefined') {
-      window.addEventListener('resize', function () {
+      var onViewportChange = function () {
         if (ehMobile()) render();
         else aplicarModoModal();
-      });
+      };
+      window.addEventListener('resize', onViewportChange);
+      window.addEventListener('orientationchange', onViewportChange);
     }
 
     return {

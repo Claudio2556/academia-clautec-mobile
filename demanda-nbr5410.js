@@ -383,7 +383,21 @@
       }
     }
 
+    function liberarOrientacaoTela() {
+      try {
+        if (typeof screen !== 'undefined' && screen.orientation && typeof screen.orientation.unlock === 'function') {
+          screen.orientation.unlock();
+        }
+      } catch (_) {}
+      try {
+        if (typeof document !== 'undefined' && document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+          document.exitFullscreen().catch(function () {});
+        }
+      } catch (_) {}
+    }
+
     function abrirModal() {
+      liberarOrientacaoTela();
       var tipPaisagem = document.getElementById('clautec-landscape-tip');
       if (tipPaisagem) tipPaisagem.remove();
       if (mobWizard && typeof mobWizard.resetarNavegacao === 'function') {

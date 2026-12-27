@@ -5583,6 +5583,9 @@
 
   function sair() { liberarOrientacaoMobile(); window.location.href = RETORNO; }
 
+  window.addEventListener('pagehide', liberarOrientacaoMobile);
+  window.addEventListener('beforeunload', liberarOrientacaoMobile);
+
   function voltarAcao() {
     if (overlayAberto()) {
       if (telaAtual === 'praticas') mostrarTela('modos');
