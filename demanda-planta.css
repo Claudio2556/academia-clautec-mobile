@@ -2810,6 +2810,34 @@ svg.prancha-planta-svg .dem-int text {
   line-height: 1.35;
   color: #1e293b;
 }
+.prancha-tab-sub {
+  border-top: 1px dashed #cbd5e1;
+}
+.prancha-notas-exec {
+  margin: 0;
+  padding: 6px 10px 6px 22px;
+  font-size: 9.6px;
+  line-height: 1.35;
+  color: #1e293b;
+}
+.prancha-notas-exec li {
+  margin-bottom: 3px;
+}
+.prancha-notas-exec li:last-child {
+  margin-bottom: 0;
+}
+.prancha-p5-rodape {
+  margin-top: 6px;
+}
+.prancha-checklist-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px 10px;
+  padding: 7px 10px;
+  font-size: 9.8px;
+  font-weight: 600;
+  color: #0f172a;
+}
 
 .prancha-p1-lateral {
   display: flex;

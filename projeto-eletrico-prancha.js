@@ -1153,15 +1153,53 @@
       '<tr><td>DPS ' + esc(mat.qdc.dps) + '</td><td class="num">275 V / 20 kA</td><td class="num"><strong>' + mat.qdc.qtdDps + ' un</strong></td></tr>' +
       '<tr><td><strong>Quadro de Distribuição (QDC)</strong></td><td class="num"><strong>' + mat.qdc.vias + ' vias DIN</strong></td><td class="num"><strong>1 un</strong></td></tr>';
 
+    // Notas de execução 100% específicas DESTE projeto (calculadas de quadroCircuitos + qdc)
+    var bitolaMapNota = Object.create(null);
+    dados.quadroCircuitos.forEach(function (c) {
+      var kB = fmtBr(c.secaoMm2, 1) + ' mm²';
+      if (!bitolaMapNota[kB]) bitolaMapNota[kB] = [];
+      bitolaMapNota[kB].push(c.tag);
+    });
+    var bitolasResumoTxt = Object.keys(bitolaMapNota).map(function (kB) {
+      return kB + ' (' + bitolaMapNota[kB].join(', ') + ')';
+    }).join(' • ');
+    var circsIdrTxt = dados.quadroCircuitos.filter(function (c) { return c.idr; }).map(function (c) { return c.tag; }).join(', ') || 'nenhum';
+    var circsSemIdrTxt = dados.quadroCircuitos.filter(function (c) { return !c.idr; }).map(function (c) { return c.tag; }).join(', ') || 'nenhum';
+    var notasExecHtml =
+      '<ol class="prancha-notas-exec">' +
+        '<li><strong>Alturas (piso acabado):</strong> Interruptores 1,20 m • TUG baixa 0,30 m • TUG média 1,10 m • TUG alta 2,20 m • QDC 1,40–1,60 m.</li>' +
+        '<li><strong>Bitola mínima por circuito:</strong> ' + esc(bitolasResumoTxt || '1,5 mm² iluminação / 2,5 mm² tomadas') + '.</li>' +
+        '<li><strong>IDR 30 mA (' + esc(mat.qdc.idr) + '):</strong> obrigatório nos circuitos ' + esc(circsIdrTxt) + '; manter Neutro Pós-IDR isolado do Pré-DR (' + esc(circsSemIdrTxt) + ').</li>' +
+        '<li><strong>Aterramento (PE):</strong> condutor verde/amarelo contínuo em todos os ' + dados.quadroCircuitos.length + ' circuitos e no DPS (' + esc(mat.qdc.dps) + '), ligado ao barramento PE.</li>' +
+        '<li><strong>Identificação no QDC:</strong> etiquetar os ' + dados.quadroCircuitos.length + ' disjuntores na ordem das Folhas 3 e 4 e anilhar todos os cabos.</li>' +
+        '<li><strong>Teste antes de energizar:</strong> continuidade do terra, isolação, polaridade (F/N/PE), aperto dos bornes e botão "T" do IDR.</li>' +
+      '</ol>';
+
+    var qtdEspelhos4x2 = mat.caixas.caixas4x2;
+    var qtdEspelhos4x4 = mat.caixas.caixas4x4;
+    var linhasCaixasCompact =
+      '<tr><td>Caixa octogonal de teto (luz)</td><td class="num"><strong>' + mat.caixas.octogonais + ' un</strong></td></tr>' +
+      (mat.caixas.auxiliares > 0 ? '<tr><td>Caixa octogonal auxiliar (passagem)</td><td class="num"><strong>' + mat.caixas.auxiliares + ' un</strong></td></tr>' : '') +
+      '<tr><td>Caixa de embutir 4×2 (parede)</td><td class="num"><strong>' + mat.caixas.caixas4x2 + ' un</strong></td></tr>' +
+      (mat.caixas.caixas4x4 > 0 ? '<tr><td>Caixa de embutir 4×4 (parede — ' + esc(mat.caixas.ids4x4.join(', ')) + ')</td><td class="num"><strong>' + mat.caixas.caixas4x4 + ' un</strong></td></tr>' : '');
+
     var pagina2 =
-      '<section class="prancha-folha prancha-folha-2" data-prancha-pagina="' + totalFolhas + '" aria-label="Folha ' + totalFolhas + ': Lista de Material">' +
+      '<section class="prancha-folha prancha-folha-2" data-prancha-pagina="' + totalFolhas + '" aria-label="Folha ' + totalFolhas + ': Lista de Material e Notas de Execução">' +
         '<div class="prancha-borda-abnt">' +
-          renderCabecalhoFolha('LISTA DE MATERIAL ELÉTRICO — QUANTITATIVO DE OBRA (' + dem.sistema + ' • Margem +' + mat.margemCompraPct + '% separada)', totalFolhas) +
+          renderCabecalhoFolha('LISTA DE MATERIAL POR ETAPA DE OBRA, NOTAS DE EXECUÇÃO E CHECKLIST (' + dem.sistema + ' • Margem +' + mat.margemCompraPct + '% separada)', totalFolhas) +
 
           '<div class="prancha-p2-grid">' +
             '<div class="prancha-p2-col">' +
               '<div class="prancha-box">' +
-                '<div class="prancha-sec-tit"><span>1. ELETRODUTOS (POR BITOLA)</span><span>Margem +10% separada</span></div>' +
+                '<div class="prancha-sec-tit"><span>1. ENTRADA E QDC (' + mat.qdc.vias + ' VIAS DIN • ' + mat.qdc.modulosUsados + ' MÓD. + ' + mat.qdc.viasReserva + ' RES.)</span></div>' +
+                '<table class="prancha-tab">' +
+                  '<thead><tr><th>Item</th><th class="num">Especificação</th><th class="num">Qtd.</th></tr></thead>' +
+                  '<tbody>' + linhasDisj + '</tbody>' +
+                '</table>' +
+              '</div>' +
+
+              '<div class="prancha-box">' +
+                '<div class="prancha-sec-tit"><span>2. ELETRODUTOS E CAIXAS</span><span>Margem +10% separada</span></div>' +
                 '<table class="prancha-tab">' +
                   '<thead><tr><th>Bitola</th><th class="num">Trechos</th><th class="num">Calculado</th><th class="num">Margem +10%</th><th class="num">Total Compra</th></tr></thead>' +
                   '<tbody>' + linhasEletro + '</tbody>' +
@@ -1172,10 +1210,13 @@
                     '<td class="num"><strong>' + fmtBr(mat.eletrodutos.totalCompraM, 2) + ' m</strong></td>' +
                   '</tr></tfoot>' +
                 '</table>' +
+                '<table class="prancha-tab prancha-tab-sub">' +
+                  '<tbody>' + linhasCaixasCompact + '</tbody>' +
+                '</table>' +
               '</div>' +
 
               '<div class="prancha-box">' +
-                '<div class="prancha-sec-tit"><span>2. CONDUTORES (SEÇÃO × FUNÇÃO)</span><span>Soma trecho × legenda</span></div>' +
+                '<div class="prancha-sec-tit"><span>3. FIOS E CABOS (POR BITOLA E COR)</span><span>Confere com as plantas</span></div>' +
                 '<table class="prancha-tab">' +
                   '<thead><tr><th>Seção</th><th>Função (Cor)</th><th class="num">Calculado</th><th class="num">Margem +10%</th><th class="num">Total Compra</th></tr></thead>' +
                   '<tbody>' + linhasFios + '</tbody>' +
@@ -1191,50 +1232,52 @@
 
             '<div class="prancha-p2-col">' +
               '<div class="prancha-box">' +
-                '<div class="prancha-sec-tit"><span>3. CAIXAS DE PASSAGEM E DERIVAÇÃO</span></div>' +
+                '<div class="prancha-sec-tit"><span>4. PONTOS E ACABAMENTO</span><span>Quantidade e unidade</span></div>' +
                 '<table class="prancha-tab">' +
-                  '<thead><tr><th>Tipo de Caixa</th><th class="num">Qtd.</th></tr></thead>' +
-                  '<tbody>' +
-                    '<tr><td>Caixa octogonal de teto (ponto de luz)</td><td class="num"><strong>' + mat.caixas.octogonais + ' un</strong></td></tr>' +
-                    '<tr><td>Caixa octogonal auxiliar de passagem (teto)</td><td class="num"><strong>' + mat.caixas.auxiliares + ' un</strong></td></tr>' +
-                    '<tr><td>Caixa de embutir 4×2 (parede)</td><td class="num"><strong>' + mat.caixas.caixas4x2 + ' un</strong></td></tr>' +
-                    '<tr><td>Caixa de embutir 4×4 (parede — solicitada em aviso' + (mat.caixas.ids4x4.length ? (': ' + esc(mat.caixas.ids4x4.join(', '))) : '') + ')</td><td class="num"><strong>' + mat.caixas.caixas4x4 + ' un</strong></td></tr>' +
-                  '</tbody>' +
-                '</table>' +
-              '</div>' +
-
-              '<div class="prancha-box">' +
-                '<div class="prancha-sec-tit"><span>4. PONTOS (TOMADAS, INTERRUPTORES E LUZ)</span></div>' +
-                '<table class="prancha-tab">' +
-                  '<thead><tr><th>Ponto / Acabamento</th><th class="num">Qtd.</th></tr></thead>' +
+                  '<thead><tr><th>Etapa / Item</th><th class="num">Qtd.</th></tr></thead>' +
                   '<tbody>' +
                     '<tr><td>Tomadas de Uso Geral (TUG)</td><td class="num"><strong>' + mat.pontos.tomadasTug + ' un</strong></td></tr>' +
                     '<tr><td>Tomadas de Uso Específico (TUE dedicada)</td><td class="num"><strong>' + mat.pontos.tomadasTue + ' un</strong></td></tr>' +
                     '<tr><td>Interruptores simples' + (mat.pontos.interruptoresDuplos || mat.pontos.interruptoresTriplos ? (' (duplos: ' + mat.pontos.interruptoresDuplos + ', triplos: ' + mat.pontos.interruptoresTriplos + ')') : '') + '</td><td class="num"><strong>' + mat.pontos.interruptoresSimples + ' un</strong></td></tr>' +
-                    '<tr><td>Interruptores paralelos (Three-Way / Four-Way)</td><td class="num"><strong>' + mat.pontos.interruptoresParalelos + ' un</strong></td></tr>' +
-                    '<tr><td>Pontos de luz (teto)</td><td class="num"><strong>' + mat.pontos.pontosLuz + ' un</strong></td></tr>' +
+                    (mat.pontos.interruptoresParalelos > 0 ? '<tr><td>Interruptores paralelos (3W / 4W)</td><td class="num"><strong>' + mat.pontos.interruptoresParalelos + ' un</strong></td></tr>' : '') +
+                    '<tr><td>Pontos de luz / receptáculos (teto)</td><td class="num"><strong>' + mat.pontos.pontosLuz + ' un</strong></td></tr>' +
+                    '<tr><td>Acabamento — Placas/espelhos 4×2</td><td class="num"><strong>' + qtdEspelhos4x2 + ' un</strong></td></tr>' +
+                    (qtdEspelhos4x4 > 0 ? '<tr><td>Acabamento — Placas/espelhos 4×4</td><td class="num"><strong>' + qtdEspelhos4x4 + ' un</strong></td></tr>' : '') +
+                    '<tr><td>Acabamento — Anilhas, terminais e fita isolante</td><td class="num"><strong>1 cj</strong></td></tr>' +
                   '</tbody>' +
                 '</table>' +
               '</div>' +
 
               '<div class="prancha-box">' +
-                '<div class="prancha-sec-tit"><span>5. QUADRO QDC E PROTEÇÃO (' + mat.qdc.modulosUsados + ' mód. + ' + mat.qdc.viasReserva + ' res.)</span></div>' +
-                '<table class="prancha-tab">' +
-                  '<thead><tr><th>Item</th><th class="num">Especificação</th><th class="num">Qtd.</th></tr></thead>' +
-                  '<tbody>' + linhasDisj + '</tbody>' +
-                '</table>' +
+                '<div class="prancha-sec-tit"><span>5. NOTAS DE EXECUÇÃO (ESPECÍFICAS DESTA OBRA)</span></div>' +
+                notasExecHtml +
+              '</div>' +
+
+              '<div class="prancha-p2-conf ' + (conf.bateAoCentimetro ? 'ok' : 'div') + '" data-prancha-conferencia-cruzada="' + (conf.bateAoCentimetro ? 'ok' : 'div') + '">' +
+                '<div>' +
+                  '<strong>CONFERÊNCIA CRUZADA:</strong> ' +
+                  'Lista: <strong>' + fmtBr(conf.somaListaM, 2) + ' m</strong> | ' +
+                  'Planta: <strong>' + fmtBr(conf.metragemPlantaM, 2) + ' m</strong> | ' +
+                  'Dif.: <strong>' + fmtBr(conf.diferencaM, 2) + ' m</strong>' +
+                '</div>' +
+                '<span class="prancha-conf-selo">' + (conf.bateAoCentimetro ? '✓ CONFERE AO CENTÍMETRO' : '⚠ VERIFICAR') + '</span>' +
               '</div>' +
             '</div>' +
           '</div>' +
 
-          '<footer class="prancha-p2-conf ' + (conf.bateAoCentimetro ? 'ok' : 'div') + '" data-prancha-conferencia-cruzada="' + (conf.bateAoCentimetro ? 'ok' : 'div') + '">' +
-            '<div>' +
-              '<strong>CONFERÊNCIA CRUZADA (PLANTA × LISTA DE MATERIAL):</strong> ' +
-              'Soma dos eletrodutos na lista (antes da margem): <strong>' + fmtBr(conf.somaListaM, 2) + ' m</strong> | ' +
-              'Metragem oficial na planta baixa: <strong>' + fmtBr(conf.metragemPlantaM, 2) + ' m</strong> | ' +
-              'Diferença: <strong>' + fmtBr(conf.diferencaM, 2) + ' m</strong>' +
+          '<footer class="prancha-p1-rodape prancha-p5-rodape">' +
+            '<div class="prancha-box prancha-checklist-box" data-prancha-checklist="1">' +
+              '<div class="prancha-sec-tit"><span>CHECKLIST DE CONFERÊNCIA EM OBRA (MARCAR ANTES DE ENERGIZAR)</span></div>' +
+              '<div class="prancha-checklist-grid">' +
+                '<span>☐ Continuidade do terra (PE)</span>' +
+                '<span>☐ Polaridade das tomadas (F/N/PE)</span>' +
+                '<span>☐ Aperto dos bornes e barramentos</span>' +
+                '<span>☐ Etiquetas dos circuitos no QDC</span>' +
+                '<span>☐ Teste do botão "T" do IDR 30 mA</span>' +
+                '<span>☐ Conferência de tensão (' + dem.tensaoV + ' V)</span>' +
+              '</div>' +
             '</div>' +
-            '<span class="prancha-conf-selo">' + (conf.bateAoCentimetro ? '✓ CONFERE AO CENTÍMETRO' : '⚠ VERIFICAR DIFERENÇA') + '</span>' +
+            renderCarimboHtml(totalFolhas) +
           '</footer>' +
         '</div>' +
       '</section>';
