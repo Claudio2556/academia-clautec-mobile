@@ -44,6 +44,13 @@
   var aguardandoParParalelo = null; // Parte 5F: { intIdx, cmd, origIdx, circ } aguardando toque na parede do 2º paralelo
   var confirmarSimplesIntIdx = -1;  // Parte 5F: confirmação antes de remover par paralelo ao voltar para Simples
   var convertendoTugParaTue = false; // Parte 5F: formulário inline para converter TUG em Específica (TUE)
+  var inspetorExpandido = false; // Parte 5H: no celular, tocar mostra faixa fina (nome + Editar); opções só abrem ao tocar Editar
+  function ehViewportCelular() {
+    return typeof window !== 'undefined' && (
+      window.innerWidth <= 767 ||
+      (window.innerHeight <= 500 && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
+    );
+  }
   var salaSelIdx = -1; // Fase 4A: índice do cômodo selecionado (alças de redimensionamento, girar, aberturas)
   var paredeTocada = 'base'; // Fase 4A: última parede tocada no cômodo selecionado para porta/janela
   var inspetorPlanta = null; // Fase 4A: cartão de inspeção somente leitura ao tocar em caixa/ponto/eletroduto
@@ -3979,6 +3986,7 @@
         salaSelIdx = -1;
         itemSel = null;
         inspetorPlanta = null;
+        inspetorExpandido = false;
         inserirPlantaAberto = false;
         zoomPlanta = 1;
         modoNavegarPlanta = false;
@@ -3991,6 +3999,7 @@
         focoComodoIdx = -1;
         itemSel = null;
         inspetorPlanta = null;
+        inspetorExpandido = false;
         salaSelIdx = -1;
         var demBodyF = document.querySelector('#modal-demanda .dem-body');
         if (demBodyF) demBodyF.scrollTop = 0;
@@ -4016,6 +4025,7 @@
           };
           itemSel = { tipo: 'tug', origIdx: cIdxF, tugIdx: novaQF - 1 };
           inspetorPlanta = construirInspetorTug(cIdxF, novaQF - 1);
+          inspetorExpandido = false;
           salvarLayout(r);
           if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.atualizarComodo === 'function') {
             root.DemandaNBR5410.atualizarComodo(cIdxF, { tugsManual: String(novaQF) });
@@ -4035,6 +4045,7 @@
           var exIdxF = itemCF.orig.luzExtras.length - 1;
           itemSel = { tipo: 'luz', origIdx: cIdxF, extraIdx: exIdxF };
           inspetorPlanta = construirInspetorCaixa(cIdxF, exIdxF);
+          inspetorExpandido = false;
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
           return;
@@ -4065,6 +4076,7 @@
           if (r) r.interruptores = listaIF;
           itemSel = { tipo: 'int', idx: idxNF };
           inspetorPlanta = construirInspetorInt(idxNF);
+          inspetorExpandido = false;
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
           return;
@@ -4081,6 +4093,7 @@
             var abIdxNF = itemCF.orig.aberturas.length - 1;
             itemSel = { tipo: 'abertura', origIdx: cIdxF, abIdx: abIdxNF };
             inspetorPlanta = construirInspetorAbertura(cIdxF, abIdxNF);
+            inspetorExpandido = false;
             salvarLayout(r);
             renderizarPlantaNoEl(container, r);
           }
@@ -4171,10 +4184,28 @@
       });
     }
 
+    var btnInspEditar = container.querySelector('[data-insp-editar]');
+    if (btnInspEditar) {
+      btnInspEditar.addEventListener('click', function () {
+        inspetorExpandido = true;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnInspRecolher = container.querySelector('[data-insp-recolher]');
+    if (btnInspRecolher) {
+      btnInspRecolher.addEventListener('click', function () {
+        inspetorExpandido = false;
+        aguardandoParParalelo = null;
+        confirmarSimplesIntIdx = -1;
+        convertendoTugParaTue = false;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
     var btnInspFechar = container.querySelector('[data-insp-fechar]');
     if (btnInspFechar) {
       btnInspFechar.addEventListener('click', function () {
         inspetorPlanta = null;
+        inspetorExpandido = false;
         itemSel = null;
         aguardandoParParalelo = null;
         confirmarSimplesIntIdx = -1;
@@ -4595,6 +4626,7 @@
           } else {
             var oIdx = isFinite(parseInt(it.origIdx, 10)) ? parseInt(it.origIdx, 10) : (focoComodoIdx >= 0 ? focoComodoIdx : -1);
             aguardandoParParalelo = { intIdx: itemSel.idx, cmd: cmdB, origIdx: oIdx, circ: it.circ || 'C1' };
+            inspetorExpandido = false;
           }
           inspetorPlanta = construirInspetorInt(itemSel.idx);
           salvarLayout(r);
@@ -5064,6 +5096,7 @@
         }
         itemSel = null;
         inspetorPlanta = null;
+        inspetorExpandido = false;
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       });
@@ -5675,6 +5708,7 @@
           if (r) r.interruptores = listaIP;
           itemSel = { tipo: 'int', idx: idxParNovo };
           aguardandoParParalelo = null;
+          inspetorExpandido = false;
           inspetorPlanta = construirInspetorInt(idxParNovo);
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
@@ -5715,6 +5749,7 @@
         ev.preventDefault();
         var trId = trechoEl.getAttribute('data-trecho-id');
         inspetorPlanta = construirInspetorTrecho(trId);
+        inspetorExpandido = false;
         renderizarPlantaNoEl(container, r);
         return;
       }
@@ -5724,6 +5759,7 @@
           itemSel = null;
           salaSelIdx = -1;
           inspetorPlanta = null;
+          inspetorExpandido = false;
           renderizarPlantaNoEl(container, r);
         }
         return;
@@ -6053,8 +6089,8 @@
         var tolPx = (ev.pointerType === 'touch') ? 10 : 4;
         var distTela = Math.hypot(ev.clientX - (drag.startClientX || 0), ev.clientY - (drag.startClientY || 0));
         if (distTela <= tolPx) return;
-        // Parte 5B: no celular, só arrasta o elemento já selecionado (evita mexer outra peça por engano)
-        if (ehMobileViewport() && !drag.jaSelecionado) return;
+        // Parte 5B + 5H: no celular, na planta inteira só arrasta o já selecionado; no Modo Foco arrasta direto sem abrir janela
+        if (ehMobileViewport() && focoComodoIdx < 0 && !drag.jaSelecionado) return;
         drag.moveu = true;
       }
 
@@ -6377,6 +6413,7 @@
         return;
       }
       if (!d.moveu) {
+        inspetorExpandido = false;
         // Clique simples sem arrastar: troca a letra de comando do interruptor ou do ponto de luz
         if (d.tipo === 'int' && d.orig) {
           inspetorPlanta = construirInspetorInt(d.intIdx);
@@ -6513,6 +6550,7 @@
         return;
       }
 
+      inspetorExpandido = false;
       if (d.tipo === 'abertura' && d.ab) {
         d.ab.parede = d.parede;
         d.ab.pos = d.pos;
@@ -6531,6 +6569,7 @@
         }
         d.el.setAttribute('data-px', r1(d.nx));
         d.el.setAttribute('data-py', r1(d.ny));
+        inspetorPlanta = construirInspetorCaixa(d.origIdx, itemSel.extraIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'tug') {
@@ -6545,12 +6584,14 @@
         if (prevAlt) novoTugPos.alt = prevAlt;
         d.orig.tugsPos[d.tugIdx] = novoTugPos;
         itemSel = { tipo: 'tug', origIdx: d.origIdx, tugIdx: d.tugIdx };
+        inspetorPlanta = construirInspetorTug(d.origIdx, d.tugIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'rotulo') {
         d.orig.rotuloPos = { rx: +(d.nx / d.w).toFixed(3), ry: +(d.ny / d.h).toFixed(3) };
         d.el.setAttribute('data-px', r1(d.nx));
         d.el.setAttribute('data-py', r1(d.ny));
+        inspetorPlanta = construirInspetorCaixa(d.origIdx, itemSel.extraIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'int') {
@@ -6564,6 +6605,7 @@
         if (d.paredeAtual) d.orig.parede = d.paredeAtual;
         if (isFinite(d.origIdxAtual)) d.orig.origIdx = d.origIdxAtual;
         itemSel = { tipo: 'int', idx: d.intIdx };
+        inspetorPlanta = construirInspetorInt(d.intIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'tue') {
@@ -6575,6 +6617,7 @@
         d.orig.x = Math.max(0, +((d.nx - offX) / escala).toFixed(3));
         d.orig.y = Math.max(0, +((d.ny - pad) / escala).toFixed(3));
         itemSel = { tipo: 'tue', idx: d.tueIdx };
+        inspetorPlanta = construirInspetorTue(d.tueIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'aux') {
@@ -6926,16 +6969,39 @@
             (itemSel.extraIdx >= 0 ? '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑</button>' : '') +
           '</div>';
       }
-      inspetorHtml =
-        '<div class="dem-planta-inspetor" data-planta-inspetor="1" role="region" aria-label="Informações do elemento">' +
-          '<div class="dem-planta-insp-head">' +
-            '<strong>' + esc(inspetorPlanta.titulo) + '</strong>' +
-            '<button type="button" class="dem-btn" data-insp-fechar="1" aria-label="Fechar cartão de informação">✕</button>' +
-          '</div>' +
-          '<div class="dem-planta-insp-sub">' + esc(inspetorPlanta.subtitulo) + ' • Circuito: <strong>' + esc(inspetorPlanta.circuitos) + '</strong></div>' +
-          '<div class="dem-planta-insp-det">' + esc(inspetorPlanta.detalhe) + '</div>' +
-          (acoesInsp ? '<div class="dem-planta-insp-acoes">' + acoesInsp + '</div>' : '') +
-        '</div>';
+      var usarFaixaLeve = ehViewportCelular() && !inspetorExpandido;
+      if (usarFaixaLeve) {
+        if (aguardandoParParalelo) {
+          inspetorHtml =
+            '<div class="dem-planta-sel-faixa alerta" data-planta-sel-faixa="1" role="region" aria-label="Escolher segundo paralelo">' +
+              '<span class="dem-sel-faixa-nome"><strong>📍 Toque na parede do 2º paralelo</strong></span>' +
+              '<div class="dem-sel-faixa-acoes">' +
+                '<button type="button" class="dem-btn" data-insp-par-cancel="1">Cancelar</button>' +
+              '</div>' +
+            '</div>';
+        } else {
+          inspetorHtml =
+            '<div class="dem-planta-sel-faixa" data-planta-sel-faixa="1" role="region" aria-label="Elemento selecionado">' +
+              '<span class="dem-sel-faixa-nome"><strong>' + esc(inspetorPlanta.titulo) + '</strong></span>' +
+              '<div class="dem-sel-faixa-acoes">' +
+                '<button type="button" class="dem-btn primario" data-insp-editar="1">✎ Editar</button>' +
+                '<button type="button" class="dem-btn" data-insp-fechar="1" aria-label="Desmarcar elemento">✕</button>' +
+              '</div>' +
+            '</div>';
+        }
+      } else {
+        var btnFecharSheetAttr = ehViewportCelular() ? 'data-insp-recolher="1" aria-label="Fechar opções"' : 'data-insp-fechar="1" aria-label="Fechar cartão de informação"';
+        inspetorHtml =
+          '<div class="dem-planta-inspetor" data-planta-inspetor="1" role="region" aria-label="Informações do elemento">' +
+            '<div class="dem-planta-insp-head">' +
+              '<strong>' + esc(inspetorPlanta.titulo) + '</strong>' +
+              '<button type="button" class="dem-btn" ' + btnFecharSheetAttr + '>✕</button>' +
+            '</div>' +
+            '<div class="dem-planta-insp-sub">' + esc(inspetorPlanta.subtitulo) + ' • Circuito: <strong>' + esc(inspetorPlanta.circuitos) + '</strong></div>' +
+            '<div class="dem-planta-insp-det">' + esc(inspetorPlanta.detalhe) + '</div>' +
+            (acoesInsp ? '<div class="dem-planta-insp-acoes">' + acoesInsp + '</div>' : '') +
+          '</div>';
+      }
     }
     var metrosTxt = fmt(ultimoResumoConduites.metrosTotais || 0, 2) + ' m';
     var bitolasTip = (ultimoResumoConduites.porBitola && ultimoResumoConduites.porBitola.length)
