@@ -1865,6 +1865,114 @@
     };
   }
 
+  /**
+   * Fase 5.2: desvia ponto automático (TUG ou TUE) de aberturas (porta/janela/vão)
+   * com margem de 16 cm do batente, buscando o trecho livre mais próximo na mesma parede
+   * e, se não houver espaço, na parede adjacente livre — sem sobrepor outro ponto ou interruptor.
+   * Função pura única usada pelo motor e pelo desenho.
+   */
+  function desviarPontoDeAberturas(rawX, rawY, w, h, aberturas, pontosOcupadosLocal, escala) {
+    var esc = Math.max(10, escala || ESCALA_PADRAO);
+    var abs = Array.isArray(aberturas) ? aberturas : [];
+    var ocup = Array.isArray(pontosOcupadosLocal) ? pontosOcupadosLocal : [];
+    var inset = 10;
+    var margemBatentePx = Math.max(12, esc * 0.16); // 16 cm de folga do batente
+    var minDistPtPx = 18; // ~24 cm de separação mínima de outra tomada ou interruptor
+
+    function detectarParede(px, py) {
+      var dT = Math.abs(py), dB = Math.abs(h - py), dE = Math.abs(px), dD = Math.abs(w - px);
+      var m = Math.min(dT, dB, dE, dD);
+      if (m === dT) return 'topo';
+      if (m === dB) return 'base';
+      if (m === dE) return 'esq';
+      return 'dir';
+    }
+
+    function colideAberturaMargem(par, coord) {
+      for (var i = 0; i < abs.length; i++) {
+        var ab = abs[i];
+        if (!ab || ab.parede !== par) continue;
+        var g = geomAbertura(ab, w, h, esc);
+        var centroAb = g.horiz ? g.cx : g.cy;
+        var meia = g.L * 0.5 + margemBatentePx;
+        if (coord >= centroAb - meia && coord <= centroAb + meia) return g;
+      }
+      return null;
+    }
+
+    function colideOutroPonto(px, py) {
+      for (var i = 0; i < ocup.length; i++) {
+        var o = ocup[i];
+        if (!o) continue;
+        if (Math.hypot(px - o.x, py - o.y) < minDistPtPx) return true;
+      }
+      return false;
+    }
+
+    function coordParaXY(par, coord) {
+      if (par === 'topo') return { x: clamp(coord, inset, Math.max(inset, w - inset)), y: inset };
+      if (par === 'base') return { x: clamp(coord, inset, Math.max(inset, w - inset)), y: Math.max(inset, h - inset) };
+      if (par === 'esq')  return { x: inset, y: clamp(coord, inset, Math.max(inset, h - inset)) };
+      return { x: Math.max(inset, w - inset), y: clamp(coord, inset, Math.max(inset, h - inset)) };
+    }
+
+    var parOrig = detectarParede(rawX, rawY);
+    var horizOrig = (parOrig === 'topo' || parOrig === 'base');
+    var coordOrig = horizOrig ? rawX : rawY;
+
+    // Se já está livre de aberturas (com margem 16 cm) e livre de outros pontos, mantém exatamente onde nasceu
+    var xyOrig = coordParaXY(parOrig, coordOrig);
+    if (!colideAberturaMargem(parOrig, coordOrig) && !colideOutroPonto(xyOrig.x, xyOrig.y)) {
+      return { x: rawX, y: rawY, parede: parOrig, desviado: false };
+    }
+
+    // 1) Busca o ponto livre mais próximo na mesma parede (varredura fina a cada 4 px + bordas exatas das aberturas)
+    function buscarLivreNaParede(par, refCoord) {
+      var horiz = (par === 'topo' || par === 'base');
+      var lenWall = horiz ? w : h;
+      var minC = 14, maxC = Math.max(14, lenWall - 14);
+      var cands = [];
+      for (var i = 0; i < abs.length; i++) {
+        if (!abs[i] || abs[i].parede !== par) continue;
+        var g = geomAbertura(abs[i], w, h, esc);
+        var cAb = g.horiz ? g.cx : g.cy;
+        var off = g.L * 0.5 + margemBatentePx + 2;
+        if (cAb + off >= minC && cAb + off <= maxC) cands.push(cAb + off);
+        if (cAb - off >= minC && cAb - off <= maxC) cands.push(cAb - off);
+      }
+      for (var p = minC; p <= maxC; p += 6) cands.push(p);
+      var melhor = null, melhorDist = Infinity;
+      for (var k = 0; k < cands.length; k++) {
+        var c = cands[k];
+        if (colideAberturaMargem(par, c)) continue;
+        var xy = coordParaXY(par, c);
+        if (colideOutroPonto(xy.x, xy.y)) continue;
+        var d = Math.abs(c - refCoord);
+        if (d < melhorDist) { melhorDist = d; melhor = { x: xy.x, y: xy.y, parede: par, desviado: true }; }
+      }
+      return melhor;
+    }
+
+    var naMesma = buscarLivreNaParede(parOrig, coordOrig);
+    if (naMesma) return naMesma;
+
+    // 2) Sem trecho livre na mesma parede: tenta paredes adjacentes mais próximas e depois a oposta
+    var ordemAdj;
+    if (parOrig === 'base' || parOrig === 'topo') {
+      ordemAdj = (rawX >= w * 0.5) ? ['dir', 'esq', (parOrig === 'base' ? 'topo' : 'base')] : ['esq', 'dir', (parOrig === 'base' ? 'topo' : 'base')];
+    } else {
+      ordemAdj = (rawY >= h * 0.5) ? ['base', 'topo', (parOrig === 'esq' ? 'dir' : 'esq')] : ['topo', 'base', (parOrig === 'esq' ? 'dir' : 'esq')];
+    }
+    for (var ai = 0; ai < ordemAdj.length; ai++) {
+      var pAdj = ordemAdj[ai];
+      var refAdj = (pAdj === 'topo' || pAdj === 'base') ? rawX : rawY;
+      var emAdj = buscarLivreNaParede(pAdj, refAdj);
+      if (emAdj) return emAdj;
+    }
+
+    return { x: rawX, y: rawY, parede: parOrig, desviado: false };
+  }
+
   function posPadraoTug(i, total, w, h) {
     var yBot = h - 10, xSide = 10;
     if (total === 1) return { x: w * 0.5, y: yBot };
@@ -2015,6 +2123,17 @@
     var textosComodosRot = [];
     var aberturasRot = [];
 
+    var intsPorComodoLocal = Object.create(null);
+    comodos.forEach(function (c, idxSala) {
+      if (c.ilumVA <= 0) return;
+      var absI0 = c.aberturas || aberturasPadraoComodo(c.tipo, c.larg, c.comp);
+      var pAuto0 = posicionarInterruptorAutomatico(c, absI0, qdcPx, qdcPy, escala);
+      intsPorComodoLocal[c.origIdx] = [{
+        x: pAuto0.x * escala - c.px,
+        y: pAuto0.y * escala - c.py
+      }];
+    });
+
     comodos.forEach(function (c, idxSala) {
       var x = pad + c.px, y = pad + c.py, w = c.pw, h = c.ph;
       var circTug = c.tipo === 'cozinha' ? mapaCirc.cozinha
@@ -2055,15 +2174,24 @@
 
       if (c.qtdTugs > 0) {
         var maxSimb = Math.min(c.qtdTugs, 8);
+        var ocupLocalC = (intsPorComodoLocal[c.origIdx] || []).slice();
         for (var i = 0; i < maxSimb; i++) {
           var defP = posPadraoTug(i, maxSimb, w, h);
           var tp = c.tugsPos[i] || null;
-          var rawTx = tp ? (tp.rx * w) : defP.x;
-          var rawTy = tp ? (tp.ry * h) : defP.y;
+          var rawTx, rawTy;
+          if (tp) {
+            rawTx = tp.rx * w;
+            rawTy = tp.ry * h;
+          } else {
+            var desvT = desviarPontoDeAberturas(defP.x, defP.y, w, h, abs, ocupLocalC, escala);
+            rawTx = desvT.x;
+            rawTy = desvT.y;
+          }
           var ori = orientacaoParede(rawTx / w, rawTy / h, c.larg, c.comp, w, h);
           var tx = clamp(rawTx, 10, Math.max(10, w - 10));
           var ty = clamp(rawTy, ori.parede === 'base' ? 18 : 10, ori.parede === 'topo' ? Math.max(10, h - 18) : Math.max(10, h - 10));
           ori = orientacaoParede(tx / w, ty / h, c.larg, c.comp, w, h);
+          ocupLocalC.push({ x: tx, y: ty });
           var tugCircTag = circTug || 'TUG';
           derivacoesRot.push({
             id: 'TUG_' + c.origIdx + '_' + i,
@@ -2078,6 +2206,7 @@
             raio: 6.5
           });
         }
+        intsPorComodoLocal[c.origIdx] = ocupLocalC;
       }
     });
 
@@ -2106,8 +2235,15 @@
           }
         }
         if (!salaAlvo) salaAlvo = comodos[0];
-        tx = Math.round(salaAlvo.px + 10);
-        ty = Math.round(salaAlvo.py + clamp(salaAlvo.ph * (0.42 + (tIdx % 3) * 0.18), 32, Math.max(32, salaAlvo.ph - 26)));
+        var rawTueLx = 10;
+        var rawTueLy = clamp(salaAlvo.ph * (0.42 + (tIdx % 3) * 0.18), 32, Math.max(32, salaAlvo.ph - 26));
+        var absTue = salaAlvo.aberturas || aberturasPadraoComodo(salaAlvo.tipo, salaAlvo.larg, salaAlvo.comp);
+        var ocupTue = intsPorComodoLocal[salaAlvo.origIdx] || [];
+        var desvTue = desviarPontoDeAberturas(rawTueLx, rawTueLy, salaAlvo.pw, salaAlvo.ph, absTue, ocupTue, escala);
+        ocupTue.push({ x: desvTue.x, y: desvTue.y });
+        intsPorComodoLocal[salaAlvo.origIdx] = ocupTue;
+        tx = +(salaAlvo.px + desvTue.x).toFixed(2);
+        ty = +(salaAlvo.py + desvTue.y).toFixed(2);
       }
       derivacoesRot.push({
         id: 'TUE_' + tIdx,
@@ -2274,6 +2410,7 @@
     avaliarInteracaoTrechos: avaliarInteracaoTrechos,
     medirComprimentoCaminhoPx: medirComprimentoCaminhoPx,
     verificarColisaoAbertura: verificarColisaoAbertura,
+    desviarPontoDeAberturas: desviarPontoDeAberturas,
     posicionarInterruptorAutomatico: posicionarInterruptorAutomatico,
     rotearPlanta: rotearPlanta,
     calcularRoteamento: calcularRoteamento,

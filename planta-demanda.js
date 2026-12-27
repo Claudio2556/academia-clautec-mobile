@@ -41,6 +41,9 @@
   var salaSelIdx = -1; // Fase 4A: índice do cômodo selecionado (alças de redimensionamento, girar, aberturas)
   var paredeTocada = 'base'; // Fase 4A: última parede tocada no cômodo selecionado para porta/janela
   var inspetorPlanta = null; // Fase 4A: cartão de inspeção somente leitura ao tocar em caixa/ponto/eletroduto
+  var conferenciaAberta = false; // Fase 5: painel "Conferir projeto" aberto/fechado
+  var ultimaValidacao = null; // Fase 5: resultado do motor puro ProjetoEletricoValidacao
+  var destaqueLocal = null; // Fase 5: { x, y, severidade } para anel pulsante na planta
   var modoDiagramaQdc = 'unifilar'; // '2d' | 'unifilar' | 'multifilar'
   var qdcSimboloSel = null;
   var zoomQdc = 1;
@@ -738,9 +741,13 @@
     if (Array.isArray(lay.interruptores)) {
       interruptoresMem = lay.interruptores.filter(Boolean).map(function (it) {
         return {
+          id: it.id || null,
           tipo: TIPOS_INT[it.tipo] ? it.tipo : 'simples',
           cmd: String(it.cmd || 'a').slice(0, 10),
           circ: String(it.circ || ''),
+          origIdx: isFinite(parseInt(it.origIdx, 10)) ? parseInt(it.origIdx, 10) : undefined,
+          parede: it.parede || '',
+          auto: !!it.auto,
           x: isFinite(parseFloat(it.x)) ? +parseFloat(it.x).toFixed(3) : 0,
           y: isFinite(parseFloat(it.y)) ? +parseFloat(it.y).toFixed(3) : 0
         };
@@ -2322,6 +2329,20 @@
     plantaW = Math.max(plantaW, qdcPx + 28);
     plantaH = Math.max(plantaH, qdcPy + 18);
 
+    // Fase 5.2: pré-semeia mapa de pontos ocupados por cômodo (com posição dos interruptores)
+    // para que desviarPontoDeAberturas nunca sobreponha TUG/TUE sobre interruptor ou outra tomada
+    var motorDesv = obterMotorRoteamento();
+    var ocupLocalPorComodo = Object.create(null);
+    comodos.forEach(function (cPre) {
+      var listO = [];
+      if (cPre.ilumVA > 0 && motorDesv && typeof motorDesv.posicionarInterruptorAutomatico === 'function') {
+        var absPre = (cPre.orig && Array.isArray(cPre.orig.aberturas)) ? cPre.orig.aberturas : aberturasPadraoComodo(cPre.tipo, cPre.larg, cPre.comp);
+        var pIntPre = motorDesv.posicionarInterruptorAutomatico(cPre, absPre, qdcPx, qdcPy, escala);
+        listO.push({ x: pIntPre.x * escala - cPre.px, y: pIntPre.y * escala - cPre.py });
+      }
+      ocupLocalPorComodo[cPre.origIdx] = listO;
+    });
+
     // Posições livres das TUEs na planta (símbolo compacto de tomada dedicada na parede + circuito curto)
     var tuePins = [];
     var tueFallbackIdx = 0;
@@ -2390,9 +2411,18 @@
         }
 
         if (salaAlvo) {
-          // Encosta na parede esquerda do cômodo alvo, longe do ponto de luz central e das TUGs (base/direita)
-          tx = Math.round(salaAlvo.px + 10);
-          ty = Math.round(salaAlvo.py + clamp(salaAlvo.ph * (0.42 + (tIdx % 3) * 0.18), 32, Math.max(32, salaAlvo.ph - 26)));
+          // Fase 5.2: desvia TUE automática de portas/janelas (margem 16 cm) sem sobrepor interruptor/tomada
+          var rawTueLx = 10;
+          var rawTueLy = clamp(salaAlvo.ph * (0.42 + (tIdx % 3) * 0.18), 32, Math.max(32, salaAlvo.ph - 26));
+          var absTueA = (salaAlvo.orig && Array.isArray(salaAlvo.orig.aberturas)) ? salaAlvo.orig.aberturas : aberturasPadraoComodo(salaAlvo.tipo, salaAlvo.larg, salaAlvo.comp);
+          var ocupTueA = ocupLocalPorComodo[salaAlvo.origIdx] || [];
+          var desvTueA = (motorDesv && typeof motorDesv.desviarPontoDeAberturas === 'function')
+            ? motorDesv.desviarPontoDeAberturas(rawTueLx, rawTueLy, salaAlvo.pw, salaAlvo.ph, absTueA, ocupTueA, escala)
+            : { x: rawTueLx, y: rawTueLy };
+          ocupTueA.push({ x: desvTueA.x, y: desvTueA.y });
+          ocupLocalPorComodo[salaAlvo.origIdx] = ocupTueA;
+          tx = +(salaAlvo.px + desvTueA.x).toFixed(2);
+          ty = +(salaAlvo.py + desvTueA.y).toFixed(2);
         } else {
           // 2b/c) Fallback ordenado dentro da área útil da planta, sem sair do viewBox e sem sobreposição inclicável
           var minX = Math.max(14, Math.round(utilMinX + 16));
@@ -2692,10 +2722,16 @@
         var maxSimb = Math.min(c.qtdTugs, 8);
         var savedTugs = (c.orig && Array.isArray(c.orig.tugsPos)) ? c.orig.tugsPos : [];
         var fsTug = w < 105 ? 8.8 : 9.6;
+        var absComTug = (c.orig && Array.isArray(c.orig.aberturas)) ? c.orig.aberturas : aberturasPadraoComodo(c.tipo, c.larg, c.comp);
+        var ocupTugC = ocupLocalPorComodo[c.origIdx] || [];
         for (var i = 0; i < maxSimb; i++) {
           var vaTug = vaDaTug(c.tipo, i);
           var tugLbl = circTug || ('T' + (i + 1));
-          var defP = posPadraoTug(i, maxSimb, w, h);
+          var defPRaw = posPadraoTug(i, maxSimb, w, h);
+          // Fase 5.2: desvia TUG automática de aberturas (margem 16 cm) sem sobrepor interruptor nem outra tomada
+          var defP = (motorDesv && typeof motorDesv.desviarPontoDeAberturas === 'function')
+            ? motorDesv.desviarPontoDeAberturas(defPRaw.x, defPRaw.y, w, h, absComTug, ocupTugC, escala)
+            : defPRaw;
           var tp = clonarPos(savedTugs[i]);
           var altTug = normAlturaTom(tp && tp.alt, alturaPadraoTug(c.tipo));
           var altTugInfo = ALTURAS_TOM[altTug];
@@ -2711,6 +2747,7 @@
           var tx = clamp(rawTx, minX, maxX);
           var ty = clamp(rawTy, minY, maxY);
           ori = orientacaoParede(tx / w, ty / h, c.larg, c.comp, w, h, halfLbl);
+          ocupTugC.push({ x: tx, y: ty });
           var ehTugSel = !!(itemSel && itemSel.tipo === 'tug' && itemSel.origIdx === c.origIdx && itemSel.tugIdx === i);
           var tugCircTag = circTug || 'TUG';
           var corTugCirc = corCircuitoConduite(tugCircTag, 'tug', i);
@@ -2722,6 +2759,7 @@
             tag: tugCircTag,
             cor: corTugCirc,
             origIdx: c.origIdx,
+            posManual: !!tp,
             parede: ori.parede,
             x: x + tx,
             y: y + ty,
@@ -2796,6 +2834,7 @@
         tag: tp.circTag,
         cor: corTueCirc,
         origIdx: cmTueOrig,
+        posManual: !!(tp.orig && tp.orig.posManual),
         parede: oriT.parede,
         x: x,
         y: y,
@@ -2922,8 +2961,13 @@
     if (!Array.isArray(listaInts)) listaInts = [];
     var motorRotInt = obterMotorRoteamento();
     var cmdsComIntMap = Object.create(null);
+    var origComIntMap = Object.create(null);
     listaInts.forEach(function (itE) {
-      if (itE && itE.cmd) {
+      if (!itE) return;
+      if (isFinite(parseInt(itE.origIdx, 10)) && parseInt(itE.origIdx, 10) >= 0) {
+        origComIntMap[parseInt(itE.origIdx, 10)] = true;
+      }
+      if (itE.cmd) {
         String(itE.cmd).toLowerCase().split(',').forEach(function (lt) {
           var k = lt.trim();
           if (k) cmdsComIntMap[k] = true;
@@ -2933,7 +2977,7 @@
     comodos.forEach(function (cI) {
       if (cI.ilumVA <= 0) return;
       var cmdI = (cI.orig && cI.orig.luzCmd) ? String(cI.orig.luzCmd).trim().toLowerCase() : LETRAS_CMD[cI.origIdx % LETRAS_CMD.length];
-      if (cmdsComIntMap[cmdI]) return;
+      if (cmdsComIntMap[cmdI] || origComIntMap[cI.origIdx]) return;
       var absI = (cI.orig && Array.isArray(cI.orig.aberturas)) ? cI.orig.aberturas : aberturasPadraoComodo(cI.tipo, cI.larg, cI.comp);
       var posAuto = (motorRotInt && typeof motorRotInt.posicionarInterruptorAutomatico === 'function')
         ? motorRotInt.posicionarInterruptorAutomatico(cI, absI, qdcPx, qdcPy, escala)
@@ -3014,6 +3058,7 @@
         cor: corCircuitoConduite(circStr, 'ilum', 0),
         cmd: lblInt,
         origIdx: cmInt ? cmInt.origIdx : -1,
+        posManual: !it.auto,
         parede: cmInt ? oriI.parede : '',
         x: ix,
         y: iy,
@@ -3136,6 +3181,72 @@
         '</g>';
       });
     }
+
+    // Fase 5: Validações de obra no motor puro (não altera projeto nem metragem)
+    if (root.ProjetoEletricoValidacao && typeof root.ProjetoEletricoValidacao.validarProjetoObra === 'function') {
+      var comGeomVal = comodos.map(function (cg) {
+        var absG = (cg.orig && Array.isArray(cg.orig.aberturas)) ? cg.orig.aberturas : aberturasPadraoComodo(cg.tipo, cg.larg, cg.comp);
+        return {
+          origIdx: cg.origIdx,
+          nome: cg.nome,
+          tipo: cg.tipo,
+          x: offX + cg.px,
+          y: pad + cg.py,
+          w: cg.pw,
+          h: cg.ph,
+          aberturas: absG,
+          ilumVA: cg.ilumVA,
+          luzCmd: (cg.orig && cg.orig.luzCmd) ? String(cg.orig.luzCmd).trim() : LETRAS_CMD[cg.origIdx % LETRAS_CMD.length]
+        };
+      });
+      var pontosParVal = derivacoesRot.map(function (dv) {
+        var lblD = dv.tipo === 'tug' ? ('TUG ' + (dv.tag || '')) : (dv.tipo === 'tue' ? ('TUE ' + (dv.tag || '')) : ('Interruptor "' + (dv.cmd || '') + '"'));
+        return {
+          tipo: dv.tipo,
+          id: dv.id || '',
+          label: lblD,
+          origIdx: dv.origIdx,
+          x: dv.x,
+          y: dv.y,
+          parede: dv.parede || '',
+          posManual: dv.posManual !== false
+        };
+      });
+      var intsVal = listaInts.filter(Boolean).map(function (itV, iV) {
+        var ixV = offX + Math.max(0, +(num(itV.x, 0.3) * escala).toFixed(2));
+        var iyV = pad + Math.max(0, +(num(itV.y, 0.3) * escala).toFixed(2));
+        return {
+          idx: iV,
+          id: itV.id || ('INT_' + iV),
+          tipo: itV.tipo || 'simples',
+          cmd: itV.cmd || '',
+          origIdx: isFinite(parseInt(itV.origIdx, 10)) ? parseInt(itV.origIdx, 10) : -1,
+          x: ixV,
+          y: iyV,
+          parede: itV.parede || ''
+        };
+      });
+      ultimaValidacao = root.ProjetoEletricoValidacao.validarProjetoObra(null, r, ultimoRoteamento, {
+        escala: escala,
+        offX: offX,
+        pad: pad,
+        comodosGeom: comGeomVal,
+        pontosParede: pontosParVal,
+        interruptores: intsVal
+      });
+    } else {
+      ultimaValidacao = null;
+    }
+
+    // Fase 5: Anel de destaque pulsante na planta ao tocar em item da conferência
+    var temDestP = destaqueLocal && isFinite(destaqueLocal.x) && isFinite(destaqueLocal.y);
+    var corDestP = (destaqueLocal && destaqueLocal.severidade === 'aviso') ? '#f59e0b' : '#ef4444';
+    s += '<g class="dem-destaque-pulso" data-destaque-pulso="1" transform="translate(' +
+      r1(temDestP ? destaqueLocal.x : 0) + ',' + r1(temDestP ? destaqueLocal.y : 0) +
+      ')" style="' + (temDestP ? '' : 'display:none;') + 'pointer-events:none;">' +
+      '<circle class="dem-pulso-anel" cx="0" cy="0" r="24" fill="' + corDestP + '" fill-opacity="0.18" stroke="' + corDestP + '" stroke-width="2.6"/>' +
+      '<circle cx="0" cy="0" r="8" fill="none" stroke="' + corDestP + '" stroke-width="2"/>' +
+      '</g>';
 
     // Fase 4A: Cotas gerais externas da casa (largura total no topo e comprimento total na lateral)
     if (comodos.length) {
@@ -4160,6 +4271,44 @@
         renderizarPlantaNoEl(container, r);
       });
     }
+    // Fase 5: Toggle do painel "Conferir projeto" e clique em item -> leva planta até o local com destaque pulsante
+    var btnConferir = container.querySelector('[data-planta-conferir]');
+    if (btnConferir) {
+      btnConferir.addEventListener('click', function () {
+        conferenciaAberta = !conferenciaAberta;
+        if (!conferenciaAberta) destaqueLocal = null;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnsValItem = container.querySelectorAll('[data-val-idx]');
+    for (var bvi = 0; bvi < btnsValItem.length; bvi++) {
+      btnsValItem[bvi].addEventListener('click', function (ev) {
+        // Não intercepta clique no botão de ação interna (ex.: Inserir caixa auxiliar)
+        if (ev.target && ev.target.closest && ev.target.closest('[data-aux-add]')) return;
+        var idxV = parseInt(this.getAttribute('data-val-idx'), 10);
+        if (!ultimaValidacao || !Array.isArray(ultimaValidacao.itens) || !ultimaValidacao.itens[idxV]) return;
+        var itV = ultimaValidacao.itens[idxV];
+        if (itV.local && isFinite(itV.local.x) && isFinite(itV.local.y)) {
+          destaqueLocal = { x: itV.local.x, y: itV.local.y, severidade: itV.severidade };
+          var svgElP = container.querySelector('svg[data-planta-svg]');
+          var pulsoEl = svgElP && svgElP.querySelector('[data-destaque-pulso="1"]');
+          if (pulsoEl) {
+            var corP = itV.severidade === 'aviso' ? '#f59e0b' : '#ef4444';
+            pulsoEl.setAttribute('transform', 'translate(' + r1(destaqueLocal.x) + ',' + r1(destaqueLocal.y) + ')');
+            pulsoEl.style.display = '';
+            var circsP = pulsoEl.querySelectorAll('circle');
+            for (var cp = 0; cp < circsP.length; cp++) {
+              circsP[cp].setAttribute('stroke', corP);
+              if (cp === 0) circsP[cp].setAttribute('fill', corP);
+            }
+          }
+          if (svgElP && typeof svgElP.scrollIntoView === 'function') {
+            svgElP.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      });
+    }
+
     var btnInspFechar = container.querySelector('[data-insp-fechar]');
     if (btnInspFechar) {
       btnInspFechar.addEventListener('click', function () {
@@ -6198,6 +6347,13 @@
               '<span class="dem-planta-grupo-lbl">Editar</span>' +
               '<div class="dem-planta-seg">' +
                 '<button type="button" class="dem-btn' + (inserirPlantaAberto ? ' primario' : '') + '" data-planta-inserir-toggle aria-expanded="' + (inserirPlantaAberto ? 'true' : 'false') + '" title="Inserir interruptores, portas ou janelas na planta">➕ Inserir</button>' +
+                (ultimaValidacao
+                  ? '<button type="button" class="dem-btn' + (ultimaValidacao.prontoParaPrancha ? ' verde' : ' perigo') + '" data-planta-conferir="1" aria-expanded="' + (conferenciaAberta ? 'true' : 'false') + '" title="Abrir lista de conferência de obra (erros e avisos)">' +
+                    (ultimaValidacao.prontoParaPrancha
+                      ? ('✓ Conferir projeto (' + (ultimaValidacao.resumo.avisos ? (ultimaValidacao.resumo.avisos + ' av.') : 'OK') + ')')
+                      : ('⛔ Conferir projeto (' + ultimaValidacao.resumo.erros + ' erro' + (ultimaValidacao.resumo.erros > 1 ? 's' : '') + ')')) +
+                    '</button>'
+                  : '') +
                 (zoomPlanta > 1
                   ? '<button type="button" class="dem-btn' + (modoNavegarPlanta ? ' primario' : ' verde') + '" data-planta-pan title="Alternar entre arrastar peças e rolar a planta ampliada">' + (modoNavegarPlanta ? '🧭 Rolar Tela' : '✋ Mover Peças') + '</button>'
                   : '') +
@@ -6209,6 +6365,35 @@
             '</div>' +
           '</div>' +
           painelInserirHtml +
+          (conferenciaAberta && ultimaValidacao
+            ? (function () {
+                var rV = ultimaValidacao.resumo;
+                var errosV = ultimaValidacao.itens.filter(function (x) { return x.severidade === 'erro'; });
+                var avisosV = ultimaValidacao.itens.filter(function (x) { return x.severidade === 'aviso'; });
+                var renderItemV = function (it) {
+                  var gIdx = ultimaValidacao.itens.indexOf(it);
+                  return '<div class="dem-val-item ' + it.severidade + '" data-val-idx="' + gIdx + '" role="button" tabindex="0">' +
+                    '<div class="dem-val-item-head">' +
+                      '<span class="dem-val-badge ' + it.severidade + '">' + (it.severidade === 'erro' ? 'ERRO' : 'AVISO') + '</span>' +
+                      '<strong>' + esc(it.titulo) + '</strong>' +
+                    '</div>' +
+                    '<div class="dem-val-item-msg">' + esc(it.mensagem) + '</div>' +
+                    (it.acao && it.acao.tipo === 'inserir_auxiliar'
+                      ? '<div class="dem-val-item-acao"><button type="button" class="dem-btn primario" data-aux-add="' + esc(it.acao.alvoId) + '">' + esc(it.acao.rotulo) + '</button></div>'
+                      : '') +
+                  '</div>';
+                };
+                return '<div class="dem-val-painel" data-planta-conferencia="1" role="region" aria-label="Conferência de obra do projeto">' +
+                  '<div class="dem-val-selo ' + (ultimaValidacao.prontoParaPrancha ? 'pronto' : 'bloqueado') + '" data-val-selo="' + (ultimaValidacao.prontoParaPrancha ? 'pronto' : 'bloqueado') + '">' +
+                    '<strong>' + (ultimaValidacao.prontoParaPrancha ? '✓ Pronto para prancha' : ('⛔ ' + rV.erros + ' erro' + (rV.erros > 1 ? 's impedem' : ' impede') + ' a prancha')) + '</strong>' +
+                    '<span>' + rV.circuitos + ' circuitos • ' + rV.pontos + ' pontos • ' + fmt(rV.metrosEletroduto, 2) + ' m de eletroduto</span>' +
+                  '</div>' +
+                  (errosV.length ? ('<div class="dem-val-sec-tit erro">Erros (impedem a prancha)</div>' + errosV.map(renderItemV).join('')) : '') +
+                  (avisosV.length ? ('<div class="dem-val-sec-tit aviso">Avisos (decisão do eletricista)</div>' + avisosV.map(renderItemV).join('')) : '') +
+                  (!errosV.length && !avisosV.length ? '<div class="dem-val-vazio">Nenhuma pendência encontrada. Projeto conferido!</div>' : '') +
+                '</div>';
+              })()
+            : '') +
           barraSalaHtml +
           barraSel +
           inspetorHtml +
@@ -6588,6 +6773,7 @@
     desenharMultifilar: desenharMultifilar,
     dimensionarEletrodutoTrecho: dimensionarEletrodutoTrecho,
     obterRoteamento: function () { return ultimoRoteamento; },
+    obterValidacao: function () { return ultimaValidacao; },
     obterResumoConduites: function () { return ultimoResumoConduites; },
     formatarBlocoEletrodutosResumo: function () { return formatarBlocoEletrodutosResumo(ultimoResumoConduites); }
   };
