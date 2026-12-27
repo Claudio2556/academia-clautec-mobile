@@ -101,6 +101,7 @@
     var projeto = carregarEstadoInicial();
     var avisoMigracaoPendente = projeto.migracaoAviso || null;
     var ultimoResultado = null;
+    var mobWizard = null;
 
     var elFd = document.getElementById('dem-fd');
     var tbodyCom = document.getElementById('dem-comodos-body');
@@ -298,6 +299,7 @@
       if (typeof root.renderizarPlantaEUnifilar === 'function') {
         root.renderizarPlantaEUnifilar(r);
       }
+      if (mobWizard) mobWizard.atualizarChip(r);
 
       // qdc-studio-estudo segue com cálculo antigo até a Fase 7
       var qdgFrame = document.getElementById('dem-qdg-studio-frame');
@@ -339,6 +341,7 @@
       renderComodos();
       renderTues();
       atualizarResultados();
+      if (mobWizard) mobWizard.render();
     }
 
     function atualizarBarraUltimoProjeto() {
@@ -522,7 +525,7 @@
       document.body.removeChild(ta);
     }
 
-    if (btnCopiar) btnCopiar.addEventListener('click', function () {
+    function copiarResumoAtual() {
       if (!ultimoResultado) return;
       var txt = root.DemandaNBR5410.gerarTextoResumo(ultimoResultado);
       if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -534,7 +537,9 @@
       } else {
         copiarFallback(txt);
       }
-    });
+    }
+
+    if (btnCopiar) btnCopiar.addEventListener('click', copiarResumoAtual);
 
     if (btnImprimir) btnImprimir.addEventListener('click', function () {
       document.body.classList.remove('imprimindo-tudo');
@@ -568,6 +573,21 @@
         fecharModal();
       }
     }, true);
+
+    if (root.DemandaMobileWizard && typeof root.DemandaMobileWizard.criar === 'function') {
+      mobWizard = root.DemandaMobileWizard.criar({
+        getProjeto: function () { return projeto; },
+        getResultado: function () { return ultimoResultado; },
+        getAvisoMigracao: function () { return avisoMigracaoPendente; },
+        onMutate: function () {
+          sincronizarCamposTopo();
+          renderComodos();
+          renderTues();
+          atualizarResultados();
+        },
+        onCopiar: copiarResumoAtual
+      });
+    }
 
     popularPresetsTue();
     atualizarBarraUltimoProjeto();

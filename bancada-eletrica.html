@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Bancada Virtual Elétrica — Clautec</title>
   <link rel="stylesheet" href="ui-improvements.css?v=11">
-  <link rel="stylesheet" href="demanda-planta.css?v=6">
+  <link rel="stylesheet" href="demanda-planta.css?v=7">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #070919; color: #fff; }
@@ -517,8 +517,10 @@
   </header>
   <div id="dem-ultimo-info" class="no-print" style="padding:4px 16px;font-size:11.5px;color:#94a3b8;background:rgba(15,23,42,0.72);border-bottom:1px solid rgba(148,163,184,0.16);">Último projeto salvo: Nenhum projeto salvo ainda</div>
 
+  <div id="dem-mob-wizard" class="no-print"></div>
+
   <div class="dem-body">
-    <section class="dem-sec">
+    <section class="dem-sec dem-sec-entrada">
       <div class="dem-sec-head"><h3>1. Parâmetros Gerais da Instalação</h3></div>
       <div class="dem-params">
         <div class="dem-field">
@@ -532,7 +534,7 @@
       </div>
     </section>
 
-    <section class="dem-sec">
+    <section class="dem-sec dem-sec-entrada">
       <div class="dem-sec-head">
         <h3>2. Cômodos — Iluminação e TUGs (NBR 5410)</h3>
         <button type="button" class="dem-btn primario no-print" id="dem-add-comodo">➕ Adicionar Cômodo</button>
@@ -558,7 +560,7 @@
       </div>
     </section>
 
-    <section class="dem-sec">
+    <section class="dem-sec dem-sec-entrada">
       <div class="dem-sec-head">
         <h3>3. TUEs — Tomadas de Uso Específico (Opcional)</h3>
         <div class="dem-tue-bar no-print">
@@ -583,13 +585,13 @@
       </div>
     </section>
 
-    <section class="dem-sec">
+    <section class="dem-sec dem-sec-entrada">
       <div class="dem-sec-head"><h3>4. Resumo Geral, Padrão Enel Ceará e Proteção QDC</h3></div>
       <div class="dem-cards" id="dem-resumo-cards"></div>
       <div class="dem-enel-box" id="dem-enel-box"></div>
     </section>
 
-    <section class="dem-sec">
+    <section class="dem-sec dem-sec-entrada">
       <div class="dem-sec-head"><h3>5. Divisão Automática de Circuitos (QDC)</h3></div>
       <div class="dem-table-wrap">
         <table class="dem-table">
@@ -644,10 +646,11 @@
 <script src="capacitor-12uf-modulo.js?v=1"></script>
 <script src="bancada-recursos-avancados.js?v=7"></script>
 <script src="bancada-ui.js?v=113"></script>
-<script src="projeto-eletrico-modelo.js?v=1"></script>
+<script src="projeto-eletrico-modelo.js?v=2"></script>
 <script src="projeto-eletrico-roteamento.js?v=1"></script>
 <script src="prancha-qdc-pro.js?v=10"></script>
 <script src="planta-demanda.js?v=15"></script>
-<script src="demanda-nbr5410.js?v=6"></script>
+<script src="demanda-mobile-wizard.js?v=1"></script>
+<script src="demanda-nbr5410.js?v=7"></script>
 </body>
 </html>

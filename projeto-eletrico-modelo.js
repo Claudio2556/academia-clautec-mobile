@@ -62,8 +62,13 @@
 
   /* ======================= NORMALIZAÇÃO / MIGRAÇÃO ======================= */
 
+  function parseNumBr(raw) {
+    if (raw === undefined || raw === null || raw === '') return NaN;
+    return parseFloat(String(raw).replace(',', '.'));
+  }
+
   function normalizarFd(raw) {
-    var v = parseFloat(String(raw !== undefined && raw !== null ? raw : 0.80).replace(',', '.'));
+    var v = parseNumBr(raw !== undefined && raw !== null ? raw : 0.80);
     if (!isFinite(v) || v <= 0) return 0.80;
     return Math.max(0.1, Math.min(1.5, v));
   }
@@ -96,6 +101,9 @@
         w: t.w !== undefined && t.w !== null ? t.w : 0,
         fp: t.fp !== undefined && t.fp !== null ? t.fp : 1
       };
+      if (t.comodo !== undefined && t.comodo !== null && String(t.comodo).trim() !== '') {
+        item.comodo = String(t.comodo);
+      }
       if (t.minimo16A === true) item.minimo16A = true;
       return item;
     });
@@ -110,11 +118,13 @@
     var ent = entrada || {};
     var par = ent.parametros || {};
     var fatorDemanda = normalizarFd(par.fatorDemanda !== undefined ? par.fatorDemanda : ent.fatorDemanda);
+    var nomeProj = par.nome !== undefined && par.nome !== null ? String(par.nome) : (ent.nome !== undefined && ent.nome !== null ? String(ent.nome) : '');
     var proj = {
       schemaVersion: SCHEMA_VERSION,
       salvoEm: salvoEm || null,
       entrada: {
         parametros: {
+          nome: nomeProj,
           sistema: SISTEMA_FIXO.id,
           tensao: TENSAO_PADRAO,
           fatorDemanda: fatorDemanda
@@ -140,13 +150,14 @@
     }
     if (!obj || typeof obj !== 'object') return null;
 
-    var rawSistema, rawTensao, rawFd, rawComodos, rawTues, rawLayout, rawSalvoEm;
+    var rawSistema, rawTensao, rawFd, rawNome, rawComodos, rawTues, rawLayout, rawSalvoEm;
     if (obj.schemaVersion >= 2 && obj.entrada && typeof obj.entrada === 'object') {
       if (!Array.isArray(obj.entrada.comodos) || !Array.isArray(obj.entrada.tues)) return null;
       var par = obj.entrada.parametros || {};
       rawSistema = par.sistema;
       rawTensao = par.tensao;
       rawFd = par.fatorDemanda;
+      rawNome = par.nome || '';
       rawComodos = obj.entrada.comodos;
       rawTues = obj.entrada.tues;
       rawLayout = obj.layout || null;
@@ -155,6 +166,7 @@
       rawSistema = obj.sistema;
       rawTensao = obj.tensao;
       rawFd = obj.fatorDemanda;
+      rawNome = obj.nome || '';
       rawComodos = obj.comodos;
       rawTues = obj.tues;
       rawLayout = obj.layout || null;
@@ -172,7 +184,7 @@
     }
 
     return criarProjeto({
-      parametros: { fatorDemanda: rawFd },
+      parametros: { nome: rawNome, fatorDemanda: rawFd },
       comodos: rawComodos,
       tues: rawTues
     }, rawLayout, rawSalvoEm, aviso);
@@ -305,8 +317,8 @@
   /* ======================= CÁLCULO DE CÔMODO ============================= */
 
   function calcularComodo(c) {
-    var larg = Math.max(0, parseFloat(c.largura) || 0);
-    var comp = Math.max(0, parseFloat(c.comprimento) || 0);
+    var larg = Math.max(0, parseNumBr(c.largura) || 0);
+    var comp = Math.max(0, parseNumBr(c.comprimento) || 0);
     var area = +(larg * comp).toFixed(4);
     var perim = +(2 * (larg + comp)).toFixed(4);
 
@@ -395,8 +407,8 @@
     var linhasTues = [];
     proj.entrada.tues.forEach(function (t) {
       var qtd = Math.max(1, parseInt(t.qtd, 10) || 1);
-      var w = Math.max(0, parseFloat(t.w) || 0);
-      var fp = Math.max(0.5, Math.min(1.0, parseFloat(t.fp) || 1.0));
+      var w = Math.max(0, parseNumBr(t.w) || 0);
+      var fp = Math.max(0.5, Math.min(1.0, parseNumBr(t.fp) || 1.0));
       var va = Math.round((w * qtd) / fp);
       totalTueW += w * qtd;
       totalTueVA += va;
