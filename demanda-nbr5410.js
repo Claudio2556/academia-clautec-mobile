@@ -355,15 +355,20 @@
     }
 
     function abrirModal() {
-      modal.classList.add('aberto');
+      var tipPaisagem = document.getElementById('clautec-landscape-tip');
+      if (tipPaisagem) tipPaisagem.remove();
+      if (mobWizard && typeof mobWizard.resetarNavegacao === 'function') {
+        mobWizard.resetarNavegacao();
+      }
       document.body.classList.add('demanda-aberta');
       document.body.classList.remove('ferramentas-abertas');
       var bfDem = document.getElementById('btn-ferr');
       if (bfDem) bfDem.setAttribute('aria-expanded', 'false');
       atualizarBarraUltimoProjeto();
       renderTudo();
+      modal.classList.add('aberto');
       if (avisoMigracaoPendente) avisar('ℹ️ ' + avisoMigracaoPendente);
-      if (btnFechar) btnFechar.focus();
+      if (btnFechar && !(typeof window !== 'undefined' && window.innerWidth <= 767)) btnFechar.focus();
     }
 
     function fecharMenuMais() {

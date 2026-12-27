@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Bancada Virtual Elétrica — Clautec</title>
   <link rel="stylesheet" href="ui-improvements.css?v=11">
-  <link rel="stylesheet" href="demanda-planta.css?v=51">
+  <link rel="stylesheet" href="demanda-planta.css?v=53">
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Arial, Helvetica, sans-serif; user-select: none; -webkit-user-select: none; }
     html, body { width: 100%; height: 100%; overflow: hidden; background: #070919; color: #fff; }
@@ -499,20 +499,20 @@
 <!-- ============ MODAL: LEVANTAMENTO DE CARGA, PLANTA E UNIFILAR/MULTIFILAR (NBR 5410) ============ -->
 <div id="modal-demanda" role="dialog" aria-modal="true" aria-label="Levantamento de Carga e Demanda NBR 5410">
   <header class="dem-topbar">
-    <h2>📐 Projeto Elétrico: Demanda, Planta, Unifilar &amp; Multifilar — NBR 5410 (Enel CE)</h2>
+    <h2><span class="dem-lbl-desk">📐 </span>Projeto Elétrico<span class="dem-lbl-desk">: Demanda, Planta, Unifilar &amp; Multifilar — NBR 5410 (Enel CE)</span></h2>
     <div class="dem-topbar-acoes no-print">
-      <button type="button" class="dem-btn verde" id="dem-salvar">💾 Salvar</button>
-      <button type="button" class="dem-btn ouro" id="dem-exemplo">🏠 Carregar Exemplo<span class="dem-lbl-desk"> (Casa 59,45 m²)</span></button>
-      <button type="button" class="dem-btn primario" id="dem-imprimir">🖨️ Imprimir<span class="dem-lbl-desk"> / Salvar PDF</span></button>
+      <button type="button" class="dem-btn verde" id="dem-salvar"><span class="dem-lbl-desk">💾 </span>Salvar</button>
       <div class="dem-mais-wrap" id="dem-mais-wrap">
         <button type="button" class="dem-btn dem-mais-btn" id="dem-mais-acoes" aria-expanded="false" aria-haspopup="true">⋯ Mais</button>
         <div class="dem-mais-menu" id="dem-mais-menu">
+          <button type="button" class="dem-btn ouro" id="dem-exemplo">🏠 Carregar Exemplo<span class="dem-lbl-desk"> (Casa 59,45 m²)</span></button>
+          <button type="button" class="dem-btn primario" id="dem-imprimir">🖨️ Imprimir<span class="dem-lbl-desk"> / Salvar PDF</span></button>
           <button type="button" class="dem-btn" id="dem-limpar">🗑 Limpar Tudo</button>
           <button type="button" class="dem-btn verde" id="dem-copiar">📋 Copiar Resumo Técnico</button>
           <button type="button" class="dem-btn primario" id="dem-imprimir-tudo">🖨 Imprimir Tudo</button>
-          <button type="button" class="dem-btn perigo" id="dem-fechar">✕ Fechar</button>
         </div>
       </div>
+      <button type="button" class="dem-btn perigo" id="dem-fechar" aria-label="Fechar Projeto Elétrico">✕<span class="dem-lbl-desk"> Fechar</span></button>
     </div>
   </header>
   <div id="dem-ultimo-info" class="no-print" style="padding:4px 16px;font-size:11.5px;color:#94a3b8;background:rgba(15,23,42,0.72);border-bottom:1px solid rgba(148,163,184,0.16);">Último projeto salvo: Nenhum projeto salvo ainda</div>
@@ -653,6 +653,6 @@
 <script src="prancha-qdc-pro.js?v=51"></script>
 <script src="planta-demanda.js?v=52"></script>
 <script src="demanda-mobile-wizard.js?v=51"></script>
-<script src="demanda-nbr5410.js?v=51"></script>
+<script src="demanda-nbr5410.js?v=53"></script>
 </body>
 </html>

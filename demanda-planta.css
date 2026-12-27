@@ -62,52 +62,90 @@
     #dem-imprimir { order: 5; }
     #dem-imprimir-tudo { order: 6; }
     #dem-fechar { order: 7; }
+    /* Balão "gire o celular" da Bancada nunca sobrepõe o Projeto Elétrico, Planta ou Prancha */
+    body.demanda-aberta #clautec-landscape-tip,
+    body:has(#modal-demanda.aberto) #clautec-landscape-tip,
+    body:has(.prancha-modal.aberto, #modal-prancha.aberto, [data-prancha-modal]) #clautec-landscape-tip {
+      display: none !important;
+    }
+
     @media (max-width: 767px) {
       .dem-topbar {
-        flex-direction: column;
-        align-items: stretch;
-        gap: 6px;
-        padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 8px max(10px, env(safe-area-inset-left));
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px max(12px, env(safe-area-inset-left));
+        background: #161c26;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.09);
       }
       .dem-topbar h2 {
-        font-size: 14.5px;
-        line-height: 1.25;
-        white-space: normal;
+        font-size: 15px;
+        font-weight: 700;
+        line-height: 1.2;
+        color: #eef2f7;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        min-width: 0;
+        flex: 1 1 auto;
       }
       .dem-topbar-acoes {
         flex-wrap: nowrap;
         align-items: center;
-        justify-content: space-between;
-        gap: 5px;
-        width: 100%;
+        justify-content: flex-end;
+        gap: 6px;
+        flex: 0 0 auto;
+        width: auto;
       }
       .dem-topbar-acoes > .dem-btn,
       .dem-mais-btn {
-        padding: 6px 7px;
-        font-size: 11px;
-        flex: 1 1 auto;
-        text-align: center;
-        min-width: 0;
-      }
-      .dem-lbl-desk { display: none; }
-      #dem-salvar { order: 1; flex: 0 1 auto; }
-      #dem-exemplo { order: 2; }
-      #dem-imprimir { order: 3; flex: 0 1 auto; }
-      .dem-mais-wrap {
-        display: inline-flex;
-        position: relative;
-        order: 4;
-        flex: 0 0 auto;
-      }
-      .dem-mais-btn {
+        min-height: 44px;
+        min-width: 44px;
+        padding: 0 11px;
+        font-size: 12.5px;
+        font-weight: 700;
+        border-radius: 10px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         flex: 0 0 auto;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        color: #eef2f7;
+        box-shadow: none;
+      }
+      .dem-lbl-desk { display: none; }
+      #dem-salvar {
+        order: 1;
+        background: rgba(90, 167, 255, 0.22);
+        border-color: rgba(90, 167, 255, 0.65);
+        color: #eef2f7;
+        padding: 0 13px;
+      }
+      .dem-mais-wrap {
+        display: inline-flex;
+        position: relative;
+        order: 2;
+        flex: 0 0 auto;
+      }
+      #dem-fechar {
+        order: 3;
+        min-width: 44px;
+        padding: 0;
+        background: rgba(255, 255, 255, 0.06);
+        border-color: rgba(255, 255, 255, 0.12);
+        color: #9aa7b8;
+        font-size: 16px;
+      }
+      .dem-mais-btn {
+        display: inline-flex;
       }
       .dem-mais-wrap.aberto .dem-mais-btn {
-        background: linear-gradient(135deg, #0284c7, #0369a1);
-        border-color: #38bdf8;
+        background: rgba(90, 167, 255, 0.18);
+        border-color: rgba(90, 167, 255, 0.55);
+        color: #eef2f7;
       }
       .dem-mais-menu {
         display: none;
@@ -115,22 +153,36 @@
         right: 0;
         top: calc(100% + 6px);
         z-index: 120;
-        min-width: 200px;
+        min-width: 220px;
         flex-direction: column;
         gap: 6px;
         padding: 8px;
-        border-radius: 10px;
-        background: #0f172a;
-        border: 1px solid rgba(148, 163, 184, 0.35);
-        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+        border-radius: 12px;
+        background: #1d2532;
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
       }
       .dem-mais-wrap.aberto .dem-mais-menu { display: flex; }
       .dem-mais-menu .dem-btn {
         width: 100%;
+        min-height: 44px;
         text-align: left;
-        padding: 8px 10px;
-        font-size: 12.5px;
+        justify-content: flex-start;
+        padding: 0 12px;
+        font-size: 13px;
+        font-weight: 600;
         order: 0;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.09);
+        color: #eef2f7;
+        border-radius: 10px;
+      }
+      #dem-ultimo-info {
+        padding: 4px 12px !important;
+        font-size: 11px !important;
+        color: #9aa7b8 !important;
+        background: #161c26 !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
       }
     }
     .dem-body {
@@ -934,25 +986,6 @@
   #modal-demanda.dem-mob-ativo {
     background: #161c26;
     overflow-x: hidden;
-  }
-  #modal-demanda.dem-mob-ativo .dem-topbar {
-    background: #161c26;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-    padding: max(6px, env(safe-area-inset-top)) 10px 6px 10px;
-  }
-  #modal-demanda.dem-mob-ativo .dem-topbar h2 {
-    font-size: 13.5px;
-    color: #f1f5f9;
-  }
-  #modal-demanda.dem-mob-ativo .dem-topbar-acoes > .dem-btn,
-  #modal-demanda.dem-mob-ativo .dem-mais-btn,
-  #modal-demanda.dem-mob-ativo .dem-mais-menu .dem-btn {
-    min-height: 44px;
-    padding: 8px 10px;
-    font-size: 12px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
   }
   #modal-demanda.dem-mob-ativo #dem-mob-wizard {
     display: flex;
