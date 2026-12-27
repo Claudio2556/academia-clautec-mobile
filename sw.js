@@ -1,7 +1,7 @@
 /* ==========================================================================
    ACADEMIA CLAUTEC MOBILE — SERVICE WORKER (PWA OFFLINE)
    ========================================================================== */
-const CACHE_NAME = 'clautec-mobile-v64';
+const CACHE_NAME = 'clautec-mobile-v65';
 
 const CORE_ASSETS = [
   './',
@@ -16,7 +16,7 @@ const CORE_ASSETS = [
   './hub-abertura.js?v=7',
   './ui-improvements.css',
   './aulas-base.css',
-  './demanda-planta.css?v=64',
+  './demanda-planta.css?v=65',
   './aulas-engine.js',
   './calculadora_global.js',
   './relogio_cronometro.js',
@@ -54,13 +54,13 @@ const CORE_ASSETS = [
   './bancada-lavadora.js',
   './bancada-recursos-avancados.js',
   './bancada-ui.js?v=115',
-  './projeto-eletrico-modelo.js?v=51',
+  './projeto-eletrico-modelo.js?v=65',
   './projeto-eletrico-roteamento.js?v=52',
   './projeto-eletrico-validacao.js?v=64',
   './projeto-eletrico-prancha.js?v=51',
   './demanda-mobile-wizard.js?v=63',
-  './demanda-nbr5410.js?v=63',
-  './planta-demanda.js?v=64',
+  './demanda-nbr5410.js?v=65',
+  './planta-demanda.js?v=65',
   './prancha-qdc-pro.js?v=51',
   './padrao-enel-ce-modulos.js',
   './atuador-consul-modulo.js',

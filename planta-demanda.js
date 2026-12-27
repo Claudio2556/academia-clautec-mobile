@@ -40,6 +40,9 @@
   var visaoPlanta = 'tudo'; // 'iluminacao' | 'tomadas' | 'eletrodutos' | 'tudo'
   var modoEdicaoPlanta = 'pontos'; // Parte 5C: 'pontos' | 'comodos' | 'aberturas'
   var focoComodoIdx = -1; // Parte 5D: índice do cômodo em Modo Foco (-1 = planta inteira)
+  var aguardandoParParalelo = null; // Parte 5F: { intIdx, cmd, origIdx, circ } aguardando toque na parede do 2º paralelo
+  var confirmarSimplesIntIdx = -1;  // Parte 5F: confirmação antes de remover par paralelo ao voltar para Simples
+  var convertendoTugParaTue = false; // Parte 5F: formulário inline para converter TUG em Específica (TUE)
   var salaSelIdx = -1; // Fase 4A: índice do cômodo selecionado (alças de redimensionamento, girar, aberturas)
   var paredeTocada = 'base'; // Fase 4A: última parede tocada no cômodo selecionado para porta/janela
   var inspetorPlanta = null; // Fase 4A: cartão de inspeção somente leitura ao tocar em caixa/ponto/eletroduto
@@ -4143,6 +4146,9 @@
       btnInspFechar.addEventListener('click', function () {
         inspetorPlanta = null;
         itemSel = null;
+        aguardandoParParalelo = null;
+        confirmarSimplesIntIdx = -1;
+        convertendoTugParaTue = false;
         renderizarPlantaNoEl(container, r);
       });
     }
@@ -4506,6 +4512,277 @@
       });
     }
 
+    // Parte 5F: Trocar tipo/comando de interruptor, altura/tipo de tomada e potência de lâmpada no inspetor
+    function sincronizarLetraIntELuz(listaI, idxInt, oldCmd, newCmd) {
+      var oldBase = String(oldCmd || 'a').split(',')[0].trim().toLowerCase();
+      var newBase = String(newCmd || 'a').split(',')[0].trim().toLowerCase();
+      if (!newBase) return;
+      for (var siS = 0; siS < listaI.length; siS++) {
+        if (!listaI[siS]) continue;
+        if (siS === idxInt || String(listaI[siS].cmd || '').split(',')[0].trim().toLowerCase() === oldBase) {
+          listaI[siS].cmd = newBase;
+        }
+      }
+      if (r && Array.isArray(r.comodos)) {
+        for (var ciS = 0; ciS < r.comodos.length; ciS++) {
+          var cmS = r.comodos[ciS];
+          if (!cmS || !cmS.orig) continue;
+          var luzC = String(cmS.orig.luzCmd || String.fromCharCode(97 + (ciS % 26))).trim().toLowerCase();
+          if (luzC === oldBase) cmS.orig.luzCmd = newBase;
+          if (Array.isArray(cmS.orig.luzExtras)) {
+            for (var eiS = 0; eiS < cmS.orig.luzExtras.length; eiS++) {
+              if (String(cmS.orig.luzExtras[eiS].cmd || '').trim().toLowerCase() === oldBase) {
+                cmS.orig.luzExtras[eiS].cmd = newBase;
+              }
+            }
+          }
+        }
+      }
+    }
+    var btnsInspIntTipo = container.querySelectorAll('[data-insp-int-tipo]');
+    for (var itT = 0; itT < btnsInspIntTipo.length; itT++) {
+      btnsInspIntTipo[itT].addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'int') return;
+        var novoTp = this.getAttribute('data-insp-int-tipo');
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        var it = listaI && listaI[itemSel.idx];
+        if (!it) return;
+        var cmdB = String(it.cmd || 'a').split(',')[0].trim().toLowerCase();
+        var pares = [];
+        for (var pi = 0; pi < listaI.length; pi++) {
+          if (pi !== itemSel.idx && listaI[pi] && String(listaI[pi].cmd || '').split(',')[0].trim().toLowerCase() === cmdB) {
+            pares.push(pi);
+          }
+        }
+        if (novoTp === 'threeway') {
+          confirmarSimplesIntIdx = -1;
+          it.tipo = 'threeway';
+          if (pares.length > 0) {
+            for (var p2 = 0; p2 < pares.length; p2++) {
+              if (listaI[pares[p2]].tipo === 'simples') listaI[pares[p2]].tipo = 'threeway';
+            }
+            aguardandoParParalelo = null;
+          } else {
+            var oIdx = isFinite(parseInt(it.origIdx, 10)) ? parseInt(it.origIdx, 10) : (focoComodoIdx >= 0 ? focoComodoIdx : -1);
+            aguardandoParParalelo = { intIdx: itemSel.idx, cmd: cmdB, origIdx: oIdx, circ: it.circ || 'C1' };
+          }
+          inspetorPlanta = construirInspetorInt(itemSel.idx);
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        } else if (novoTp === 'fourway') {
+          confirmarSimplesIntIdx = -1;
+          aguardandoParParalelo = null;
+          it.tipo = 'fourway';
+          inspetorPlanta = construirInspetorInt(itemSel.idx);
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        } else if (novoTp === 'simples') {
+          aguardandoParParalelo = null;
+          if (pares.length > 0 && confirmarSimplesIntIdx !== itemSel.idx) {
+            confirmarSimplesIntIdx = itemSel.idx;
+            renderizarPlantaNoEl(container, r);
+            return;
+          }
+          confirmarSimplesIntIdx = -1;
+          it.tipo = 'simples';
+          for (var rp = pares.length - 1; rp >= 0; rp--) {
+            var rmIdx = pares[rp];
+            listaI.splice(rmIdx, 1);
+            if (rmIdx < itemSel.idx) itemSel.idx--;
+          }
+          interruptoresMem = listaI;
+          if (r) r.interruptores = listaI;
+          inspetorPlanta = construirInspetorInt(itemSel.idx);
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
+    var btnParCancel = container.querySelector('[data-insp-par-cancel]');
+    if (btnParCancel) {
+      btnParCancel.addEventListener('click', function () {
+        aguardandoParParalelo = null;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var inInspIntCmd = container.querySelector('[data-insp-int-cmd]');
+    if (inInspIntCmd) {
+      inInspIntCmd.addEventListener('change', function () {
+        if (!itemSel || itemSel.tipo !== 'int') return;
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        var it = listaI && listaI[itemSel.idx];
+        if (!it) return;
+        var nv = String(inInspIntCmd.value || '').trim().toLowerCase().slice(0, 4);
+        if (!nv) return;
+        sincronizarLetraIntELuz(listaI, itemSel.idx, it.cmd, nv);
+        inspetorPlanta = construirInspetorInt(itemSel.idx);
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnInspIntProx = container.querySelector('[data-insp-int-prox]');
+    if (btnInspIntProx) {
+      btnInspIntProx.addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'int') return;
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        var it = listaI && listaI[itemSel.idx];
+        if (!it) return;
+        var nv = proximaLetraCmd(it.cmd || 'a', it.tipo);
+        sincronizarLetraIntELuz(listaI, itemSel.idx, it.cmd, nv);
+        inspetorPlanta = construirInspetorInt(itemSel.idx);
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnsInspTomAlt = container.querySelectorAll('[data-insp-tom-alt]');
+    for (var taI = 0; taI < btnsInspTomAlt.length; taI++) {
+      btnsInspTomAlt[taI].addEventListener('click', function () {
+        if (!itemSel) return;
+        var novaAlt = this.getAttribute('data-insp-tom-alt');
+        if (!ALTURAS_TOM[novaAlt]) return;
+        if (itemSel.tipo === 'tug' && r && Array.isArray(r.comodos) && r.comodos[itemSel.origIdx]) {
+          var cmA = r.comodos[itemSel.origIdx];
+          if (!Array.isArray(cmA.orig.tugsPos)) cmA.orig.tugsPos = [];
+          var tpA = cmA.orig.tugsPos[itemSel.tugIdx];
+          if (!tpA || !isFinite(parseFloat(tpA.rx))) {
+            var elTugA = container.querySelector('svg[data-planta-svg] .dem-sala[data-orig-idx="' + itemSel.origIdx + '"] .dem-pt-tug[data-tug-idx="' + itemSel.tugIdx + '"]');
+            var sElA = container.querySelector('svg[data-planta-svg] .dem-sala[data-orig-idx="' + itemSel.origIdx + '"]');
+            var swA = sElA ? (parseFloat(sElA.getAttribute('data-w')) || 120) : 120;
+            var shA = sElA ? (parseFloat(sElA.getAttribute('data-h')) || 120) : 120;
+            var pxA = elTugA ? (parseFloat(elTugA.getAttribute('data-px')) || swA * 0.5) : swA * 0.5;
+            var pyA = elTugA ? (parseFloat(elTugA.getAttribute('data-py')) || shA * 0.5) : shA * 0.5;
+            tpA = { rx: +(pxA / swA).toFixed(4), ry: +(pyA / shA).toFixed(4) };
+          }
+          tpA.alt = novaAlt;
+          cmA.orig.tugsPos[itemSel.tugIdx] = tpA;
+          inspetorPlanta = construirInspetorTug(itemSel.origIdx, itemSel.tugIdx);
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        } else if (itemSel.tipo === 'tue' && r && Array.isArray(r.tues) && r.tues[itemSel.idx] && r.tues[itemSel.idx].orig) {
+          r.tues[itemSel.idx].orig.alt = novaAlt;
+          inspetorPlanta = construirInspetorTue(itemSel.idx);
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
+    var btnsInspTomTipo = container.querySelectorAll('[data-insp-tom-tipo]');
+    for (var ttI = 0; ttI < btnsInspTomTipo.length; ttI++) {
+      btnsInspTomTipo[ttI].addEventListener('click', function () {
+        if (!itemSel) return;
+        var alvoTipo = this.getAttribute('data-insp-tom-tipo');
+        if (alvoTipo === 'tue' && itemSel.tipo === 'tug') {
+          convertendoTugParaTue = true;
+          renderizarPlantaNoEl(container, r);
+        } else if (alvoTipo === 'tug' && itemSel.tipo === 'tug') {
+          convertendoTugParaTue = false;
+          renderizarPlantaNoEl(container, r);
+        } else if (alvoTipo === 'tug' && itemSel.tipo === 'tue' && r && Array.isArray(r.tues) && r.tues[itemSel.idx]) {
+          // Voltar TUE para TUG no cômodo de origem (desfaz conversão)
+          var tueObj = r.tues[itemSel.idx].orig;
+          var idxDest = (tueObj && isFinite(parseInt(tueObj.__origemTugIdx, 10))) ? parseInt(tueObj.__origemTugIdx, 10) : (focoComodoIdx >= 0 ? focoComodoIdx : 0);
+          var cmDest = (r.comodos && r.comodos[idxDest]) ? r.comodos[idxDest] : null;
+          var novaQtdR = cmDest && cmDest.calc ? (num(cmDest.calc.qtdTugs, 0) + 1) : 1;
+          if (cmDest && cmDest.orig && tueObj && tueObj.__origemTugPos) {
+            if (!Array.isArray(cmDest.orig.tugsPos)) cmDest.orig.tugsPos = [];
+            cmDest.orig.tugsPos[novaQtdR - 1] = clonarPos(tueObj.__origemTugPos);
+          }
+          var tueIdxRm = itemSel.idx;
+          itemSel = { tipo: 'tug', origIdx: idxDest, tugIdx: novaQtdR - 1 };
+          inspetorPlanta = null;
+          convertendoTugParaTue = false;
+          salvarLayout(r);
+          if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.removerTue === 'function') {
+            root.DemandaNBR5410.removerTue(tueIdxRm);
+          }
+          if (cmDest && root.DemandaNBR5410 && typeof root.DemandaNBR5410.atualizarComodo === 'function') {
+            root.DemandaNBR5410.atualizarComodo(idxDest, { tugsManual: String(novaQtdR) });
+          }
+        }
+      });
+    }
+    var btnTueOk = container.querySelector('[data-insp-tue-ok]');
+    if (btnTueOk) {
+      btnTueOk.addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'tug' || !r || !Array.isArray(r.comodos) || !r.comodos[itemSel.origIdx]) return;
+        var inNomeT = container.querySelector('[data-insp-tue-nome]');
+        var inWT = container.querySelector('[data-insp-tue-w]');
+        var nomeT = (inNomeT && inNomeT.value.trim()) ? inNomeT.value.trim() : 'Equipamento Específico';
+        var wT = inWT ? parseFloat(String(inWT.value || '').replace(',', '.')) : NaN;
+        if (!(wT > 0)) {
+          if (inWT) inWT.focus();
+          return;
+        }
+        var cIdxT = itemSel.origIdx;
+        var tIdxT = itemSel.tugIdx;
+        var cmT = r.comodos[cIdxT];
+        var qtdAtual = (cmT.calc && isFinite(cmT.calc.qtdTugs)) ? cmT.calc.qtdTugs : 1;
+        var svgT = container.querySelector('svg[data-planta-svg]');
+        var elTugT = svgT ? svgT.querySelector('.dem-sala[data-orig-idx="' + cIdxT + '"] .dem-pt-tug[data-tug-idx="' + tIdxT + '"]') : null;
+        var sElT = svgT ? svgT.querySelector('.dem-sala[data-orig-idx="' + cIdxT + '"]') : null;
+        var offXT = svgT ? (parseFloat(svgT.getAttribute('data-offx')) || 20) : 20;
+        var padT = svgT ? (parseFloat(svgT.getAttribute('data-pad')) || 20) : 20;
+        var escT = svgT ? (parseFloat(svgT.getAttribute('data-escala')) || 75.59) : 75.59;
+        var sxT = sElT ? (parseFloat(sElT.getAttribute('data-x')) || offXT) : offXT;
+        var syT = sElT ? (parseFloat(sElT.getAttribute('data-y')) || padT) : padT;
+        var swT = sElT ? (parseFloat(sElT.getAttribute('data-w')) || 120) : 120;
+        var shT = sElT ? (parseFloat(sElT.getAttribute('data-h')) || 120) : 120;
+        var pxT = elTugT ? (parseFloat(elTugT.getAttribute('data-px')) || swT * 0.5) : swT * 0.5;
+        var pyT = elTugT ? (parseFloat(elTugT.getAttribute('data-py')) || shT * 0.5) : shT * 0.5;
+        var tpOrig = (Array.isArray(cmT.orig.tugsPos) && cmT.orig.tugsPos[tIdxT])
+          ? clonarPos(cmT.orig.tugsPos[tIdxT])
+          : { rx: +(pxT / swT).toFixed(4), ry: +(pyT / shT).toFixed(4), alt: alturaPadraoTug(String(cmT.orig.tipo || 'sala').toLowerCase()) };
+        if (Array.isArray(cmT.orig.tugsPos) && tIdxT >= 0 && tIdxT < cmT.orig.tugsPos.length) {
+          cmT.orig.tugsPos.splice(tIdxT, 1);
+        }
+        var novoTue = {
+          nome: nomeT,
+          qtd: 1,
+          w: Math.round(wT),
+          fp: 1.00,
+          comodo: cmT.orig.nome || '',
+          x: Math.max(0, +((sxT + pxT - offXT) / escT).toFixed(3)),
+          y: Math.max(0, +((syT + pyT - padT) / escT).toFixed(3)),
+          alt: tpOrig.alt || 'media',
+          __origemTugIdx: cIdxT,
+          __origemTugPos: tpOrig
+        };
+        convertendoTugParaTue = false;
+        salvarLayout(r);
+        var novoTueIdx = (root.DemandaNBR5410 && typeof root.DemandaNBR5410.adicionarTue === 'function')
+          ? root.DemandaNBR5410.adicionarTue(novoTue)
+          : -1;
+        if (novoTueIdx >= 0) {
+          itemSel = { tipo: 'tue', idx: novoTueIdx };
+          inspetorPlanta = null;
+        }
+        if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.atualizarComodo === 'function') {
+          root.DemandaNBR5410.atualizarComodo(cIdxT, { tugsManual: String(Math.max(0, qtdAtual - 1)) });
+        }
+      });
+    }
+    var btnTueCancel = container.querySelector('[data-insp-tue-cancel]');
+    if (btnTueCancel) {
+      btnTueCancel.addEventListener('click', function () {
+        convertendoTugParaTue = false;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnLuzVaOk = container.querySelector('[data-insp-luz-va-ok]');
+    if (btnLuzVaOk) {
+      btnLuzVaOk.addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'luz' || !r || !Array.isArray(r.comodos) || !r.comodos[itemSel.origIdx]) return;
+        var inVa = container.querySelector('[data-insp-luz-va]');
+        var vVa = inVa ? parseFloat(String(inVa.value || '').replace(',', '.')) : NaN;
+        if (!(vVa > 0)) { if (inVa) inVa.focus(); return; }
+        var cIdxL = itemSel.origIdx;
+        inspetorPlanta = null;
+        if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.atualizarComodo === 'function') {
+          root.DemandaNBR5410.atualizarComodo(cIdxL, { ilumManual: String(Math.round(vVa)) });
+        }
+      });
+    }
+
     // Parte 5C: Botão ✕ do painel Inserir, seletor de modo de edição e largura da abertura no inspetor
     var btnInsFechar = container.querySelector('[data-planta-inserir-fechar]');
     if (btnInsFechar) {
@@ -4732,9 +5009,9 @@
         renderizarPlantaNoEl(container, r);
       });
     }
-    var btnSelLuzProx = container.querySelector('[data-sel-luz-prox]');
-    if (btnSelLuzProx) {
-      btnSelLuzProx.addEventListener('click', function () {
+    var btnsSelLuzProx = container.querySelectorAll('[data-sel-luz-prox]');
+    for (var liS = 0; liS < btnsSelLuzProx.length; liS++) {
+      btnsSelLuzProx[liS].addEventListener('click', function () {
         if (!itemSel || itemSel.tipo !== 'luz' || !r || !Array.isArray(r.comodos)) return;
         var cmL = r.comodos[itemSel.origIdx];
         if (!cmL || !cmL.orig) return;
@@ -4743,6 +5020,7 @@
         } else {
           cmL.orig.luzCmd = proximaLetraCmd(cmL.orig.luzCmd, 'simples');
         }
+        inspetorPlanta = construirInspetorCaixa(itemSel.origIdx, itemSel.extraIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       });
@@ -5237,6 +5515,41 @@
         }
       }
       if (pinchGuard) return;
+      // Parte 5F: Se estiver aguardando toque na parede para posicionar o 2º interruptor paralelo
+      if (aguardandoParParalelo) {
+        ev.preventDefault();
+        var ptPar = clientParaSvg(ev);
+        var salaAlvoPar = (aguardandoParParalelo.origIdx >= 0)
+          ? svg.querySelector('.dem-sala[data-orig-idx="' + aguardandoParParalelo.origIdx + '"]')
+          : (ev.target && ev.target.closest ? ev.target.closest('.dem-sala') : null);
+        if (!salaAlvoPar) salaAlvoPar = svg.querySelector('.dem-sala');
+        if (salaAlvoPar) {
+          var sOrigP = parseInt(salaAlvoPar.getAttribute('data-orig-idx'), 10);
+          var sxP2 = parseFloat(salaAlvoPar.getAttribute('data-x')) || offX;
+          var syP2 = parseFloat(salaAlvoPar.getAttribute('data-y')) || pad;
+          var swP2 = parseFloat(salaAlvoPar.getAttribute('data-w')) || 120;
+          var shP2 = parseFloat(salaAlvoPar.getAttribute('data-h')) || 120;
+          var projP2 = projetarNaParedeComAberturas(ptPar.x - sxP2, ptPar.y - syP2, swP2, shP2, sOrigP, 8);
+          var listaIP = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+          listaIP.push({
+            tipo: 'threeway',
+            cmd: aguardandoParParalelo.cmd,
+            circ: aguardandoParParalelo.circ || 'C1',
+            origIdx: sOrigP,
+            parede: projP2.parede,
+            x: Math.max(0, +((sxP2 + projP2.x - offX) / escala).toFixed(3)),
+            y: Math.max(0, +((syP2 + projP2.y - pad) / escala).toFixed(3))
+          });
+          interruptoresMem = listaIP;
+          if (r) r.interruptores = listaIP;
+          itemSel = { tipo: 'int', idx: aguardandoParParalelo.intIdx };
+          aguardandoParParalelo = null;
+          inspetorPlanta = construirInspetorInt(itemSel.idx);
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        }
+        return;
+      }
       // No modo "Rolar Tela" (zoom > 100%) ou quando ampliado sem item selecionado no celular, deixa o dedo navegar a planta
       if (zoomPlanta > 1 && (modoNavegarPlanta || (ehMobileViewport() && !itemSel && salaSelIdx < 0))) return;
       // Ignora botão direito/meio para não interferir no contextmenu (deletar)
@@ -6361,7 +6674,44 @@
         '</div>';
     }
 
-    // Fase 4A + 5C: cartão de inspeção com ações rápidas para o item selecionado
+    // Fase 4A + 5C + 5F: cartão de inspeção com troca de tipo (interruptor, tomada, lâmpada) e ações rápidas
+    if (!inspetorPlanta && itemSel) {
+      if (itemSel.tipo === 'tue' && r && Array.isArray(r.tues) && r.tues[itemSel.idx]) {
+        var tuRef = r.tues[itemSel.idx];
+        var mcTuR = mapearCircuitos(r);
+        var tagTuR = (mcTuR.tues[itemSel.idx] && mcTuR.tues[itemSel.idx].tag) ? mcTuR.tues[itemSel.idx].tag : ('TUE ' + (itemSel.idx + 1));
+        inspetorPlanta = {
+          titulo: '⚡ TUE — ' + ((tuRef.orig && tuRef.orig.nome) || 'Equipamento'),
+          subtitulo: fmt(tuRef.va, 0) + ' VA • Circuito dedicado',
+          circuitos: tagTuR,
+          detalhe: 'Fios: Fase + Neutro + Terra (PE) • ' + tagTuR
+        };
+      } else if (itemSel.tipo === 'tug' && r && Array.isArray(r.comodos) && r.comodos[itemSel.origIdx]) {
+        var cmRef = r.comodos[itemSel.origIdx];
+        var tipoTR = String((cmRef.orig && cmRef.orig.tipo) || 'sala').toLowerCase();
+        var mcTR = mapearCircuitos(r);
+        var circTR = circuitoDoComodo(tipoTR, mcTR) || 'TUG';
+        var vaTR = vaDaTug(tipoTR, itemSel.tugIdx || 0);
+        inspetorPlanta = {
+          titulo: '🔌 Tomada (TUG) — ' + ((cmRef.orig && cmRef.orig.nome) || ('Cômodo ' + (itemSel.origIdx + 1))),
+          subtitulo: fmt(vaTR, 0) + ' VA • F + N + PE',
+          circuitos: circTR,
+          detalhe: 'Fios: Fase + Neutro + Terra (PE) • ' + circTR
+        };
+      } else if (itemSel.tipo === 'luz' && r && Array.isArray(r.comodos) && r.comodos[itemSel.origIdx]) {
+        var cmLR = r.comodos[itemSel.origIdx];
+        var nomeLR = (cmLR.orig && cmLR.orig.nome) ? cmLR.orig.nome : ('Cômodo ' + (itemSel.origIdx + 1));
+        var caixaIdR = (itemSel.extraIdx >= 0) ? ('LUZ_' + itemSel.origIdx + '_EX_' + itemSel.extraIdx) : ('LUZ_' + itemSel.origIdx);
+        var mcLR = mapearCircuitos(r);
+        var vaLR = (cmLR.calc && isFinite(cmLR.calc.ilumVA)) ? cmLR.calc.ilumVA : 100;
+        inspetorPlanta = {
+          titulo: '💡 Caixa de Teto — ' + nomeLR,
+          subtitulo: caixaIdR + ' • ' + fmt(vaLR, 0) + ' VA',
+          circuitos: mcLR.ilum || 'C1',
+          detalhe: 'Caixa octogonal • Iluminação do cômodo'
+        };
+      }
+    }
     var inspetorHtml = '';
     if (inspetorPlanta) {
       var acoesInsp = '';
@@ -6376,8 +6726,70 @@
             ? '<button type="button" class="dem-btn ouro" data-sel-girar>↻ Girar</button>'
             : '') +
           '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑 Remover</button>';
-      } else if (itemSel && (itemSel.tipo === 'tug' || itemSel.tipo === 'int' || (itemSel.tipo === 'luz' && itemSel.extraIdx >= 0))) {
-        acoesInsp = '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑 Remover</button>';
+      } else if (itemSel && itemSel.tipo === 'int') {
+        var listaII = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        var itI = listaII && listaII[itemSel.idx];
+        var tpI = itI ? (itI.tipo || 'simples') : 'simples';
+        var cmdI = itI ? (itI.cmd || 'a') : 'a';
+        var confSimp = (confirmarSimplesIntIdx === itemSel.idx);
+        acoesInsp =
+          '<div class="dem-insp-seg3">' +
+            '<button type="button" class="dem-btn' + (tpI === 'simples' ? ' primario' : (confSimp ? ' perigo' : '')) + '" data-insp-int-tipo="simples">' + (confSimp ? 'Confirmar Simples?' : 'Simples') + '</button>' +
+            '<button type="button" class="dem-btn' + (tpI === 'threeway' ? ' primario' : '') + '" data-insp-int-tipo="threeway">Paralelo</button>' +
+            '<button type="button" class="dem-btn' + (tpI === 'fourway' ? ' primario' : '') + '" data-insp-int-tipo="fourway">Intermed.</button>' +
+          '</div>' +
+          (aguardandoParParalelo
+            ? '<div class="dem-insp-alerta">📍 Toque na parede onde fica o 2º interruptor paralelo <button type="button" class="dem-btn" data-insp-par-cancel="1">Cancelar</button></div>'
+            : '') +
+          '<div class="dem-insp-linha">' +
+            '<span class="dem-insp-lbl">Cmd:</span>' +
+            '<input type="text" class="dem-in" data-insp-int-cmd value="' + esc(cmdI) + '" maxlength="4" aria-label="Letra de comando" style="width:54px;text-align:center;">' +
+            '<button type="button" class="dem-btn ouro" data-insp-int-prox="1">↻ Letra</button>' +
+            '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑 Remover</button>' +
+          '</div>';
+      } else if (itemSel && (itemSel.tipo === 'tug' || itemSel.tipo === 'tue')) {
+        var altCur = 'baixa';
+        if (itemSel.tipo === 'tug' && r && r.comodos && r.comodos[itemSel.origIdx]) {
+          var cmTI = r.comodos[itemSel.origIdx];
+          var tpTI = Array.isArray(cmTI.orig.tugsPos) ? cmTI.orig.tugsPos[itemSel.tugIdx] : null;
+          altCur = normAlturaTom(tpTI && tpTI.alt, alturaPadraoTug(String(cmTI.orig.tipo || 'sala').toLowerCase()));
+        } else if (itemSel.tipo === 'tue' && r && r.tues && r.tues[itemSel.idx] && r.tues[itemSel.idx].orig) {
+          altCur = normAlturaTom(r.tues[itemSel.idx].orig.alt, alturaPadraoTue(r.tues[itemSel.idx].orig.nome));
+        }
+        acoesInsp =
+          '<div class="dem-insp-seg3">' +
+            '<button type="button" class="dem-btn' + (altCur === 'baixa' ? ' primario' : '') + '" data-insp-tom-alt="baixa">Baixa 0,30</button>' +
+            '<button type="button" class="dem-btn' + (altCur === 'media' ? ' primario' : '') + '" data-insp-tom-alt="media">Média 1,10</button>' +
+            '<button type="button" class="dem-btn' + (altCur === 'alta' ? ' primario' : '') + '" data-insp-tom-alt="alta">Alta 2,20</button>' +
+          '</div>' +
+          '<div class="dem-insp-linha">' +
+            '<button type="button" class="dem-btn' + (itemSel.tipo === 'tug' && !convertendoTugParaTue ? ' primario' : '') + '" data-insp-tom-tipo="tug">TUG</button>' +
+            '<button type="button" class="dem-btn' + (itemSel.tipo === 'tue' || convertendoTugParaTue ? ' primario' : '') + '" data-insp-tom-tipo="tue">Específica</button>' +
+            (itemSel.tipo === 'tug' ? '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑 Remover</button>' : '') +
+          '</div>' +
+          (itemSel.tipo === 'tug' && convertendoTugParaTue
+            ? '<div class="dem-insp-tue-form">' +
+                '<input type="text" class="dem-in" data-insp-tue-nome placeholder="Nome (ex.: Micro-ondas)" value="Equipamento Específico" aria-label="Nome do equipamento">' +
+                '<input type="text" inputmode="decimal" class="dem-in" data-insp-tue-w placeholder="Potência (W)" value="1500" aria-label="Potência em watts" style="width:96px;">' +
+                '<button type="button" class="dem-btn verde" data-insp-tue-ok="1">✓ Aplicar</button>' +
+                '<button type="button" class="dem-btn" data-insp-tue-cancel="1">Cancelar</button>' +
+              '</div>'
+            : '');
+      } else if (itemSel && itemSel.tipo === 'luz' && r && r.comodos && r.comodos[itemSel.origIdx]) {
+        var cmLI = r.comodos[itemSel.origIdx];
+        var cmdLI = (itemSel.extraIdx >= 0 && Array.isArray(cmLI.orig.luzExtras) && cmLI.orig.luzExtras[itemSel.extraIdx])
+          ? (cmLI.orig.luzExtras[itemSel.extraIdx].cmd || 'a')
+          : (cmLI.orig.luzCmd || String.fromCharCode(97 + (itemSel.origIdx % 26)));
+        var vaLI = (cmLI.calc && isFinite(cmLI.calc.ilumVA)) ? Math.round(cmLI.calc.ilumVA) : 100;
+        acoesInsp =
+          '<div class="dem-insp-linha">' +
+            '<span class="dem-insp-lbl">Cmd <b>"' + esc(cmdLI) + '"</b></span>' +
+            '<button type="button" class="dem-btn ouro" data-sel-luz-prox>↻ Trocar</button>' +
+            '<span class="dem-insp-lbl">VA:</span>' +
+            '<input type="text" inputmode="numeric" class="dem-in" data-insp-luz-va value="' + vaLI + '" aria-label="Potência da lâmpada em VA" style="width:68px;text-align:center;">' +
+            '<button type="button" class="dem-btn primario" data-insp-luz-va-ok="1">✓ VA</button>' +
+            (itemSel.extraIdx >= 0 ? '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑</button>' : '') +
+          '</div>';
       }
       inspetorHtml =
         '<div class="dem-planta-inspetor" data-planta-inspetor="1" role="region" aria-label="Informações do elemento">' +

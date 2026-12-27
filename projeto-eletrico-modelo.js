@@ -87,7 +87,8 @@
         tipo: c.tipo || 'quarto',
         largura: c.largura !== undefined && c.largura !== null ? c.largura : 0,
         comprimento: c.comprimento !== undefined && c.comprimento !== null ? c.comprimento : 0,
-        tugsManual: (c.tugsManual !== undefined && c.tugsManual !== null) ? c.tugsManual : ''
+        tugsManual: (c.tugsManual !== undefined && c.tugsManual !== null) ? c.tugsManual : '',
+        ilumManual: (c.ilumManual !== undefined && c.ilumManual !== null) ? c.ilumManual : ''
       };
     });
   }
@@ -338,7 +339,12 @@
 
     var ilumVA = 0;
     if (area > 0) {
-      ilumVA = area <= 6 ? 100 : 100 + Math.floor((area - 6) / 4) * 60;
+      var ilumMan = (c.ilumManual !== null && c.ilumManual !== undefined && c.ilumManual !== '')
+        ? parseFloat(String(c.ilumManual).replace(',', '.'))
+        : NaN;
+      ilumVA = (isFinite(ilumMan) && ilumMan > 0)
+        ? Math.round(ilumMan)
+        : (area <= 6 ? 100 : 100 + Math.floor((area - 6) / 4) * 60);
     }
 
     var minTugs = 0;

@@ -1865,18 +1865,51 @@
   }
   .dem-planta-insp-acoes {
     display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 6px;
+    width: 100%;
+  }
+  .dem-insp-seg3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    width: 100%;
+  }
+  .dem-insp-linha,
+  .dem-insp-tue-form {
+    display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    margin-top: 6px;
+    width: 100%;
+  }
+  .dem-insp-lbl {
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .dem-insp-alerta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 8px;
+    background: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+    font-size: 11.5px;
   }
   .dem-planta-insp-acoes .dem-btn,
   .dem-planta-insp-acoes .dem-in {
     min-height: 44px !important;
     min-width: 44px !important;
-    padding: 6px 10px !important;
-    font-size: 12px !important;
+    padding: 6px 8px !important;
+    font-size: 11.5px !important;
     border-radius: 10px !important;
+  }
+  .dem-insp-tue-form .dem-in:first-child {
+    flex: 1 1 130px;
   }
   #modal-demanda.dem-mob-ativo.dem-mob-ver-prancha svg[data-planta-svg] .dem-camada-conduites polyline[data-conduite-zona="teto"] {
     stroke: #cbd5e1;

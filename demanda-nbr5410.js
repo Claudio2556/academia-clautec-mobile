@@ -656,7 +656,26 @@
       if (patch.comprimento !== undefined) coms[idx].comprimento = patch.comprimento;
       if (patch.nome !== undefined) coms[idx].nome = patch.nome;
       if (patch.tugsManual !== undefined) coms[idx].tugsManual = patch.tugsManual;
+      if (patch.ilumManual !== undefined) coms[idx].ilumManual = patch.ilumManual;
       renderComodos();
+      atualizarResultados();
+      if (mobWizard) mobWizard.render();
+      return true;
+    };
+    root.DemandaNBR5410.adicionarTue = function (tueObj) {
+      if (!projeto || !projeto.entrada || !Array.isArray(projeto.entrada.tues) || !tueObj) return -1;
+      projeto.entrada.tues.push(tueObj);
+      var idxNovo = projeto.entrada.tues.length - 1;
+      renderTues();
+      atualizarResultados();
+      if (mobWizard) mobWizard.render();
+      return idxNovo;
+    };
+    root.DemandaNBR5410.removerTue = function (idx) {
+      if (!projeto || !projeto.entrada || !Array.isArray(projeto.entrada.tues)) return false;
+      if (idx < 0 || idx >= projeto.entrada.tues.length) return false;
+      projeto.entrada.tues.splice(idx, 1);
+      renderTues();
       atualizarResultados();
       if (mobWizard) mobWizard.render();
       return true;
