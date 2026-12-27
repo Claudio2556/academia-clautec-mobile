@@ -6568,15 +6568,19 @@
       '<div class="prancha-modal-bar no-print">' +
         '<div class="prancha-bar-top">' +
           '<div class="prancha-bar-tit">' +
-            '<strong>📐 Prancha A4 &amp; Lista de Material</strong>' +
+            '<strong>📐 Prancha A4<span class="dem-lbl-desk"> &amp; Lista de Material</span></strong>' +
             '<span>2 folhas (A4 paisagem) • Conferida com 0 erros</span>' +
           '</div>' +
           '<div class="prancha-bar-acoes">' +
-            '<button type="button" class="dem-btn primario" data-prancha-imprimir="1">🖨️ Imprimir / PDF</button>' +
+            '<button type="button" class="dem-btn primario" data-prancha-imprimir="1">🖨️ Imprimir<span class="dem-lbl-desk"> / PDF</span></button>' +
             '<button type="button" class="dem-btn verde" data-prancha-whatsapp="1">📲 WhatsApp</button>' +
-            '<button type="button" class="dem-btn perigo" data-prancha-fechar="1">✕ Fechar</button>' +
+            '<button type="button" class="dem-btn perigo" data-prancha-fechar="1" aria-label="Fechar prancha">✕<span class="dem-lbl-desk"> Fechar</span></button>' +
           '</div>' +
         '</div>' +
+        '<button type="button" class="prancha-carimbo-toggle" data-prancha-carimbo-toggle="1" aria-expanded="false">' +
+          '<span class="prancha-carimbo-resumo" data-carimbo-resumo="1">✎ ' + esc(dadosPrancha.carimbo.nomeProjeto) + ' • ' + esc(dadosPrancha.carimbo.revisao) + '</span>' +
+          '<span class="prancha-carimbo-seta" aria-hidden="true">▾</span>' +
+        '</button>' +
         '<div class="prancha-bar-carimbo">' +
           '<label><span>Projeto</span><input type="text" data-carimbo-in="nomeProjeto" value="' + esc(dadosPrancha.carimbo.nomeProjeto) + '" placeholder="Nome do projeto"></label>' +
           '<label><span>Responsável técnico</span><input type="text" data-carimbo-in="responsavel" value="' + esc(dadosPrancha.carimbo.responsavel) + '" placeholder="Ex.: João Silva — CFT/CREA"></label>' +
@@ -6585,6 +6589,11 @@
       '</div>' +
       '<div class="prancha-modal-scroll" data-prancha-scroll="1">' +
         htmlFolhas +
+      '</div>' +
+      '<div class="prancha-zoom-float no-print" role="group" aria-label="Zoom da prévia da prancha">' +
+        '<button type="button" class="dem-btn" data-prancha-zoom="-" aria-label="Diminuir zoom da prancha">−</button>' +
+        '<button type="button" class="dem-btn" data-prancha-zoom="reset" aria-label="Voltar zoom da prancha para 100%">100%</button>' +
+        '<button type="button" class="dem-btn" data-prancha-zoom="+" aria-label="Aumentar zoom da prancha">+</button>' +
       '</div>';
 
     modal.classList.add('aberto');
@@ -6596,6 +6605,44 @@
 
     var btnFechar = modal.querySelector('[data-prancha-fechar]');
     if (btnFechar) btnFechar.addEventListener('click', fecharPrancha);
+
+    var modalBar = modal.querySelector('.prancha-modal-bar');
+    var btnCarToggle = modal.querySelector('[data-prancha-carimbo-toggle]');
+    if (btnCarToggle && modalBar) {
+      btnCarToggle.addEventListener('click', function () {
+        var abriu = modalBar.classList.toggle('carimbo-aberto');
+        btnCarToggle.setAttribute('aria-expanded', abriu ? 'true' : 'false');
+      });
+    }
+
+    var zoomPrancha = 1;
+    var folhasWrap = modal.querySelector('[data-prancha-folhas]');
+    var btnZoomReset = modal.querySelector('[data-prancha-zoom="reset"]');
+    function aplicarZoomPrancha(novoZ) {
+      zoomPrancha = Math.max(1, Math.min(2.5, +Number(novoZ || 1).toFixed(2)));
+      if (folhasWrap) {
+        if (zoomPrancha > 1) {
+          folhasWrap.style.width = Math.round(zoomPrancha * 100) + '%';
+          folhasWrap.style.maxWidth = 'none';
+        } else {
+          folhasWrap.style.width = '';
+          folhasWrap.style.maxWidth = '';
+        }
+      }
+      if (btnZoomReset) {
+        btnZoomReset.textContent = Math.round(zoomPrancha * 100) + '%';
+        btnZoomReset.classList.toggle('ativo', zoomPrancha > 1);
+      }
+    }
+    var btnsZPr = modal.querySelectorAll('[data-prancha-zoom]');
+    for (var zi = 0; zi < btnsZPr.length; zi++) {
+      btnsZPr[zi].addEventListener('click', function () {
+        var ac = this.getAttribute('data-prancha-zoom');
+        if (ac === '+') aplicarZoomPrancha(zoomPrancha + 0.35);
+        else if (ac === '-') aplicarZoomPrancha(zoomPrancha - 0.35);
+        else aplicarZoomPrancha(1);
+      });
+    }
 
     var inputsCar = modal.querySelectorAll('[data-carimbo-in]');
     for (var ci = 0; ci < inputsCar.length; ci++) {
@@ -6610,15 +6657,22 @@
         for (var ai = 0; ai < alvos.length; ai++) {
           alvos[ai].textContent = (campo === 'responsavel' && !valor.trim()) ? 'Não informado (editável)' : (valor || '—');
         }
+        var resumoCar = modal.querySelector('[data-carimbo-resumo]');
+        if (resumoCar) {
+          resumoCar.textContent = '✎ ' + (dadosPrancha.carimbo.nomeProjeto || 'Projeto') + ' • ' + (dadosPrancha.carimbo.revisao || 'R00');
+        }
       });
     }
 
     var btnImp = modal.querySelector('[data-prancha-imprimir]');
     if (btnImp) {
       btnImp.addEventListener('click', function () {
+        var zAntes = zoomPrancha;
+        aplicarZoomPrancha(1);
         document.body.classList.add('imprimindo-prancha-obra');
         var limparApos = function () {
           document.body.classList.remove('imprimindo-prancha-obra');
+          if (zAntes > 1) aplicarZoomPrancha(zAntes);
           window.removeEventListener('afterprint', limparApos);
         };
         window.addEventListener('afterprint', limparApos);
