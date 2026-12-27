@@ -1,7 +1,7 @@
 /* ==========================================================================
    ACADEMIA CLAUTEC MOBILE — SERVICE WORKER (PWA OFFLINE)
    ========================================================================== */
-const CACHE_NAME = 'clautec-mobile-v50';
+const CACHE_NAME = 'clautec-mobile-v51';
 
 const CORE_ASSETS = [
   './',
@@ -16,7 +16,7 @@ const CORE_ASSETS = [
   './hub-abertura.js?v=7',
   './ui-improvements.css',
   './aulas-base.css',
-  './demanda-planta.css',
+  './demanda-planta.css?v=51',
   './aulas-engine.js',
   './calculadora_global.js',
   './relogio_cronometro.js',
@@ -33,6 +33,16 @@ const CORE_ASSETS = [
   './aula-8.html',
   './aula-9.html',
   './aula-10.html',
+  './avaliacao-aula-1.html',
+  './avaliacao-aula-2.html',
+  './avaliacao-aula-3.html',
+  './avaliacao-aula-4.html',
+  './avaliacao-aula-5.html',
+  './avaliacao-aula-6.html',
+  './avaliacao-aula-7.html',
+  './avaliacao-aula-8.html',
+  './avaliacao-aula-9.html',
+  './avaliacao-aula-10.html',
   './avaliacao-tv.html',
   './banco_questoes_tv.js',
   './banco_eletrica.js',
@@ -44,14 +54,14 @@ const CORE_ASSETS = [
   './bancada-lavadora.js',
   './bancada-recursos-avancados.js',
   './bancada-ui.js',
-  './projeto-eletrico-modelo.js',
-  './projeto-eletrico-roteamento.js',
-  './projeto-eletrico-validacao.js',
-  './projeto-eletrico-prancha.js',
-  './demanda-mobile-wizard.js',
-  './demanda-nbr5410.js',
-  './planta-demanda.js',
-  './prancha-qdc-pro.js',
+  './projeto-eletrico-modelo.js?v=51',
+  './projeto-eletrico-roteamento.js?v=51',
+  './projeto-eletrico-validacao.js?v=51',
+  './projeto-eletrico-prancha.js?v=51',
+  './demanda-mobile-wizard.js?v=51',
+  './demanda-nbr5410.js?v=51',
+  './planta-demanda.js?v=51',
+  './prancha-qdc-pro.js?v=51',
   './padrao-enel-ce-modulos.js',
   './atuador-consul-modulo.js',
   './capacitor-12uf-modulo.js',

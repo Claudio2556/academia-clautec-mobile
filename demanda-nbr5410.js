@@ -185,7 +185,7 @@
         return;
       }
       projeto.entrada.tues.forEach(function (t, idx) {
-        var va = Math.round(((parseFloat(t.w) || 0) * (parseInt(t.qtd, 10) || 1)) / Math.max(0.5, parseFloat(t.fp) || 1));
+        var va = M.calcularVaTue(t);
         var tr = document.createElement('tr');
         tr.innerHTML =
           '<td><input type="text" class="dem-in dem-tue-nome" data-i="' + idx + '" value="' + escapeAttr(t.nome) + '"></td>' +

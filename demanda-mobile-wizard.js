@@ -181,7 +181,7 @@
       } else {
         listaHtml = tues.map(function (t, idx) {
           var lt = r.tues[idx];
-          var va = lt ? lt.va : Math.round(((parseDec(t.w) || 0) * (parseInt(t.qtd, 10) || 1)) / Math.max(0.5, parseDec(t.fp) || 1));
+          var va = lt ? lt.va : M.calcularVaTue(t);
           return '<button type="button" class="dem-mob-item-card" data-mob-edit-tue="' + idx + '">' +
             '<div class="dem-mob-item-top">' +
               '<span class="dem-mob-item-nome">' + esc(t.nome || 'Equipamento') + '</span>' +

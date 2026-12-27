@@ -316,6 +316,20 @@
 
   /* ======================= CÁLCULO DE CÔMODO ============================= */
 
+  function vaDaTug(tipo, idx) {
+    if (tipo === 'banheiro') return 600;
+    if (tipo === 'cozinha' || tipo === 'servico') return (idx || 0) < 3 ? 600 : 100;
+    return 100;
+  }
+
+  function calcularVaTue(t) {
+    t = t || {};
+    var qtd = Math.max(1, parseInt(t.qtd, 10) || 1);
+    var w = Math.max(0, parseNumBr(t.w) || 0);
+    var fp = Math.max(0.5, Math.min(1.0, parseNumBr(t.fp) || 1.0));
+    return Math.round((w * qtd) / fp);
+  }
+
   function calcularComodo(c) {
     var larg = Math.max(0, parseNumBr(c.largura) || 0);
     var comp = Math.max(0, parseNumBr(c.comprimento) || 0);
@@ -409,7 +423,7 @@
       var qtd = Math.max(1, parseInt(t.qtd, 10) || 1);
       var w = Math.max(0, parseNumBr(t.w) || 0);
       var fp = Math.max(0.5, Math.min(1.0, parseNumBr(t.fp) || 1.0));
-      var va = Math.round((w * qtd) / fp);
+      var va = calcularVaTue(t);
       totalTueW += w * qtd;
       totalTueVA += va;
       linhasTues.push({
@@ -665,6 +679,8 @@
     tueExigeMinimo16A: tueExigeMinimo16A,
     dimensionarCircuitoTerminal: dimensionarCircuitoTerminal,
     padraoMonofasicoEnelCeara: padraoMonofasicoEnelCeara,
+    vaDaTug: vaDaTug,
+    calcularVaTue: calcularVaTue,
     calcularComodo: calcularComodo,
     calcularProjeto: calcularProjeto,
     gerarTextoResumo: gerarTextoResumo

@@ -2033,22 +2033,22 @@
 
   function posPadraoTug(i, total, w, h) {
     var yBot = h - 10, xSide = 10;
-    if (total === 1) return { x: w * 0.5, y: yBot };
-    if (total === 2) return { x: w * (i === 0 ? 0.28 : 0.72), y: yBot };
+    if (total === 1) return { x: w * 0.5, y: yBot, lado: 'b' };
+    if (total === 2) return { x: w * (i === 0 ? 0.28 : 0.72), y: yBot, lado: 'b' };
     if (total === 3) {
-      if (i === 0) return { x: w * 0.26, y: yBot };
-      if (i === 1) return { x: w * 0.74, y: yBot };
-      return { x: w - xSide, y: clamp(h * 0.54, 44, h - 26) };
+      if (i === 0) return { x: w * 0.26, y: yBot, lado: 'b' };
+      if (i === 1) return { x: w * 0.74, y: yBot, lado: 'b' };
+      return { x: w - xSide, y: clamp(h * 0.54, 44, h - 26), lado: 'r' };
     }
-    if (i === 0) return { x: w * 0.26, y: yBot };
-    if (i === 1) return { x: w * 0.74, y: yBot };
+    if (i === 0) return { x: w * 0.26, y: yBot, lado: 'b' };
+    if (i === 1) return { x: w * 0.74, y: yBot, lado: 'b' };
     var rest = i - 2;
     var qtdSide = Math.ceil((total - 2) / 2);
     var slot = Math.floor(rest / 2);
     var frac = (slot + 1) / (qtdSide + 1);
     var ySide = clamp(42 + frac * (h - 70), 42, h - 26);
-    if (rest % 2 === 0) return { x: w - xSide, y: ySide };
-    return { x: xSide, y: ySide };
+    if (rest % 2 === 0) return { x: w - xSide, y: ySide, lado: 'r' };
+    return { x: xSide, y: ySide, lado: 'l' };
   }
 
   function orientacaoParede(rx, ry, largM, compM, w, h) {
@@ -2458,7 +2458,10 @@
     LIMITE_PORTAS_OCTOGONO: LIMITE_PORTAS_OCTOGONO,
     ELETRODUTOS_NBR5410: ELETRODUTOS_NBR5410,
     BITOLA_CONDUITE_PADRAO: BITOLA_CONDUITE_PADRAO,
+    CORES_CIRCUITO: CORES_CIRCUITO,
     METODO_MEDICAO: METODO_MEDICAO,
+    corCircuitoConduite: corCircuitoConduite,
+    posPadraoTug: posPadraoTug,
     areaCondutorMm2: areaCondutorMm2,
     escolherBitolaEletroduto: escolherBitolaEletroduto,
     dividirCircsEmConduites: dividirCircsEmConduites,

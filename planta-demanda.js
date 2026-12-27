@@ -1160,9 +1160,7 @@
   }
 
   function vaDaTug(tipo, idx) {
-    if (tipo === 'banheiro') return 600;
-    if (tipo === 'cozinha' || tipo === 'servico') return idx < 3 ? 600 : 100;
-    return 100;
+    return root.ProjetoEletricoModelo.vaDaTug(tipo, idx);
   }
 
   function orientacaoParede(rx, ry, largM, compM, w, h, halfLbl) {
@@ -1307,240 +1305,7 @@
     return { x: nx, y: ny, guiaX: guiaQx, guiaY: guiaQy };
   }
 
-  function posTextoLuz(cx, cy, w, h, halfLuzX) {
-    var ly = (cy > h - 24) ? -9.5 : 14.5;
-    var anchor = 'middle', lx = 0;
-    if (cx < halfLuzX + 6) {
-      anchor = 'start';
-      lx = Math.max(-cx + 6, -5);
-    } else if (cx > w - halfLuzX - 6) {
-      anchor = 'end';
-      lx = Math.min((w - cx) - 6, 5);
-    }
-    return { lx: lx, ly: ly, anchor: anchor };
-  }
-
-  function posPadraoTug(i, total, w, h) {
-    // Distribui tomadas encostadas nas paredes (rótulo agora fica voltado para dentro)
-    var yBot = h - 10;
-    var xSide = 10;
-    if (total === 1) return { x: w * 0.5, y: yBot, lado: 'b' };
-    if (total === 2) return { x: w * (i === 0 ? 0.28 : 0.72), y: yBot, lado: 'b' };
-    if (total === 3) {
-      if (i === 0) return { x: w * 0.26, y: yBot, lado: 'b' };
-      if (i === 1) return { x: w * 0.74, y: yBot, lado: 'b' };
-      return { x: w - xSide, y: clamp(h * 0.54, 44, h - 26), lado: 'r' };
-    }
-    if (i === 0) return { x: w * 0.26, y: yBot, lado: 'b' };
-    if (i === 1) return { x: w * 0.74, y: yBot, lado: 'b' };
-    var rest = i - 2;
-    var qtdSide = Math.ceil((total - 2) / 2);
-    var slot = Math.floor(rest / 2);
-    var frac = (slot + 1) / (qtdSide + 1);
-    var ySide = clamp(42 + frac * (h - 70), 42, h - 26);
-    if (rest % 2 === 0) return { x: w - xSide, y: ySide, lado: 'r' };
-    return { x: xSide, y: ySide, lado: 'l' };
-  }
-
   /* ===================== ROTEAMENTO AUTOMÁTICO DE CONDUÍTES ================= */
-  var CORES_CIRCUITO = [
-    '#f59e0b', // C1 (Iluminação)
-    '#38bdf8', // C2 (TUGs Secas)
-    '#34d399', // C3 (TUGs Cozinha)
-    '#2dd4bf', // C4 (TUGs Serviço)
-    '#a78bfa', // C5 (TUGs Banheiro)
-    '#fb923c', // C6 (TUE 1)
-    '#f472b6', // C7 (TUE 2)
-    '#f87171', // C8 (TUE 3)
-    '#818cf8'  // C9+
-  ];
-
-  function corCircuitoConduite(tag, tipo, idx) {
-    var m = String(tag || '').match(/\d+/);
-    if (m) {
-      var n = Math.max(1, parseInt(m[0], 10));
-      return CORES_CIRCUITO[(n - 1) % CORES_CIRCUITO.length];
-    }
-    if (tipo === 'ilum') return CORES_CIRCUITO[0];
-    var i = isFinite(parseInt(idx, 10)) ? Math.max(0, parseInt(idx, 10)) : 0;
-    return CORES_CIRCUITO[i % CORES_CIRCUITO.length];
-  }
-
-  function simplificarOrtogonal(pts) {
-    if (!pts || pts.length <= 2) return pts || [];
-    var out = [pts[0]];
-    for (var i = 1; i < pts.length; i++) {
-      var prev = out[out.length - 1];
-      var cur = pts[i];
-      if (Math.abs(cur.x - prev.x) < 0.25 && Math.abs(cur.y - prev.y) < 0.25) continue;
-      if (out.length >= 2) {
-        var pp = out[out.length - 2];
-        var mesmoX = Math.abs(pp.x - prev.x) < 0.25 && Math.abs(prev.x - cur.x) < 0.25;
-        var mesmoY = Math.abs(pp.y - prev.y) < 0.25 && Math.abs(prev.y - cur.y) < 0.25;
-        if (mesmoX || mesmoY) {
-          out[out.length - 1] = cur;
-          continue;
-        }
-      }
-      out.push(cur);
-    }
-    return out;
-  }
-
-  function segInterceptaCaixa(x1, y1, x2, y2, bx1, by1, bx2, by2) {
-    var minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
-    var minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
-    return !(maxX < bx1 || minX > bx2 || maxY < by1 || minY > by2);
-  }
-
-  function suavizarDegrausOrtogonais(pts, maxDegrau, segBloqueado) {
-    var cur = simplificarOrtogonal(pts);
-    for (var pass = 0; pass < 3; pass++) {
-      var mudou = false;
-      for (var i = 0; i + 3 < cur.length; i++) {
-        var p0 = cur[i], p1 = cur[i + 1], p2 = cur[i + 2], p3 = cur[i + 3];
-        var h1 = Math.abs(p1.y - p0.y) < 0.25;
-        var v2 = Math.abs(p2.x - p1.x) < 0.25;
-        var h3 = Math.abs(p3.y - p2.y) < 0.25;
-        // Padrão H - V - H (degrau vertical curto)
-        if (h1 && v2 && h3 && Math.abs(p2.y - p1.y) <= maxDegrau) {
-          // Tenta alinhar p1..p2 em p0.y (se p3 não for o extremo ou se p3.y puder descer na ponta)
-          if (i + 3 < cur.length - 1) {
-            var cand1 = { x: p3.x, y: p0.y };
-            if (!segBloqueado(p0.x, p0.y, cand1.x, cand1.y) && !segBloqueado(cand1.x, cand1.y, p3.x, p3.y)) {
-              cur.splice(i + 1, 2, cand1);
-              cur = simplificarOrtogonal(cur);
-              mudou = true;
-              break;
-            }
-          }
-          if (i > 0) {
-            var cand2 = { x: p0.x, y: p3.y };
-            if (!segBloqueado(p0.x, p0.y, cand2.x, cand2.y) && !segBloqueado(cand2.x, cand2.y, p3.x, p3.y)) {
-              cur.splice(i + 1, 2, cand2);
-              cur = simplificarOrtogonal(cur);
-              mudou = true;
-              break;
-            }
-          }
-        }
-        var v1 = Math.abs(p1.x - p0.x) < 0.25;
-        var h2 = Math.abs(p2.y - p1.y) < 0.25;
-        var v3 = Math.abs(p3.x - p2.x) < 0.25;
-        // Padrão V - H - V (degrau horizontal curto)
-        if (v1 && h2 && v3 && Math.abs(p2.x - p1.x) <= maxDegrau) {
-          if (i + 3 < cur.length - 1) {
-            var cand3 = { x: p0.x, y: p3.y };
-            if (!segBloqueado(p0.x, p0.y, cand3.x, cand3.y) && !segBloqueado(cand3.x, cand3.y, p3.x, p3.y)) {
-              cur.splice(i + 1, 2, cand3);
-              cur = simplificarOrtogonal(cur);
-              mudou = true;
-              break;
-            }
-          }
-          if (i > 0) {
-            var cand4 = { x: p3.x, y: p0.y };
-            if (!segBloqueado(p0.x, p0.y, cand4.x, cand4.y) && !segBloqueado(cand4.x, cand4.y, p3.x, p3.y)) {
-              cur.splice(i + 1, 2, cand4);
-              cur = simplificarOrtogonal(cur);
-              mudou = true;
-              break;
-            }
-          }
-        }
-      }
-      if (!mudou) break;
-    }
-    return cur;
-  }
-
-  function recortarExtremosCirculo(pts, centroA, raioA, centroB, raioB) {
-    var out = simplificarOrtogonal(pts);
-    if (out.length < 2) return out;
-
-    function dentro(p, c, r) {
-      var dx = p.x - c.x, dy = p.y - c.y;
-      return (dx * dx + dy * dy) <= (r * r - 0.01);
-    }
-
-    function interSegCirculo(pIn, pOut, c, r) {
-      // Segmento estritamente horizontal ou vertical saindo de dentro (pIn) para fora (pOut) do círculo (c, r)
-      if (Math.abs(pOut.y - pIn.y) < 0.25) {
-        var dy = pIn.y - c.y;
-        var disc = Math.max(0, r * r - dy * dy);
-        var dx = Math.sqrt(disc);
-        var ix = (pOut.x >= pIn.x) ? (c.x + dx) : (c.x - dx);
-        var minX = Math.min(pIn.x, pOut.x), maxX = Math.max(pIn.x, pOut.x);
-        return { x: clamp(ix, minX, maxX), y: pIn.y };
-      } else {
-        var dx2 = pIn.x - c.x;
-        var disc2 = Math.max(0, r * r - dx2 * dx2);
-        var dy2 = Math.sqrt(disc2);
-        var iy = (pOut.y >= pIn.y) ? (c.y + dy2) : (c.y - dy2);
-        var minY = Math.min(pIn.y, pOut.y), maxY = Math.max(pIn.y, pOut.y);
-        return { x: pIn.x, y: clamp(iy, minY, maxY) };
-      }
-    }
-
-    // Recorta início na borda exata do círculo de origem (mesmo se o 1º segmento for curto ou tiver curva dentro do raio)
-    if (centroA && raioA > 0) {
-      while (out.length >= 2 && dentro(out[0], centroA, raioA) && dentro(out[1], centroA, raioA)) {
-        out.shift();
-      }
-      if (out.length >= 2 && dentro(out[0], centroA, raioA) && !dentro(out[1], centroA, raioA)) {
-        out[0] = interSegCirculo(out[0], out[1], centroA, raioA);
-      }
-    }
-
-    // Recorta fim na borda exata do círculo de destino
-    if (centroB && raioB > 0) {
-      while (out.length >= 2 && dentro(out[out.length - 1], centroB, raioB) && dentro(out[out.length - 2], centroB, raioB)) {
-        out.pop();
-      }
-      if (out.length >= 2 && dentro(out[out.length - 1], centroB, raioB) && !dentro(out[out.length - 2], centroB, raioB)) {
-        out[out.length - 1] = interSegCirculo(out[out.length - 1], out[out.length - 2], centroB, raioB);
-      }
-    }
-
-    return simplificarOrtogonal(out);
-  }
-
-  function avaliarInteracaoTrechos(x1, y1, x2, y2, trechos) {
-    var ehH = Math.abs(y2 - y1) < 0.25;
-    var minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
-    var minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
-    var colinear = 0, cruz = 0;
-    for (var i = 0; i < trechos.length; i++) {
-      var s = trechos[i];
-      if (ehH && s.ehH) {
-        if (Math.abs(y1 - s.y1) < 5.5) {
-          var ovX = Math.min(maxX, s.maxX) - Math.max(minX, s.minX);
-          if (ovX > 1.5) colinear++;
-        }
-      } else if (!ehH && !s.ehH) {
-        if (Math.abs(x1 - s.x1) < 5.5) {
-          var ovY = Math.min(maxY, s.maxY) - Math.max(minY, s.minY);
-          if (ovY > 1.5) colinear++;
-        }
-      } else if (ehH && !s.ehH) {
-        // H cruza V (ou encosta em T no meio)
-        if (s.x1 >= minX - 1.5 && s.x1 <= maxX + 1.5 && y1 >= s.minY - 1.5 && y1 <= s.maxY + 1.5) {
-          var pontaNoMeio = (Math.abs(x1 - s.x1) < 2 || Math.abs(x2 - s.x1) < 2) && (y1 > s.minY + 3 && y1 < s.maxY - 3);
-          if (pontaNoMeio) colinear++;
-          else cruz++;
-        }
-      } else {
-        // V cruza H (ou encosta em T no meio)
-        if (x1 >= s.minX - 1.5 && x1 <= s.maxX + 1.5 && s.y1 >= minY - 1.5 && s.y1 <= maxY + 1.5) {
-          var pontaNoMeioV = (Math.abs(y1 - s.y1) < 2 || Math.abs(y2 - s.y1) < 2) && (x1 > s.minX + 3 && x1 < s.maxX - 3);
-          if (pontaNoMeioV) colinear++;
-          else cruz++;
-        }
-      }
-    }
-    return { colinear: colinear, cruz: cruz };
-  }
-
   function obterMotorRoteamento() {
     if (!root.ProjetoEletricoRoteamento) {
       throw new Error('ProjetoEletricoRoteamento deve ser carregado antes de planta-demanda.js');
@@ -1548,8 +1313,16 @@
     return root.ProjetoEletricoRoteamento;
   }
 
-  function dividirCircsEmConduites(circsInfo, mapaCabos, tagIlum, bitolaPadrao) {
-    return obterMotorRoteamento().dividirCircsEmConduites(circsInfo, mapaCabos, tagIlum, bitolaPadrao);
+  function posPadraoTug(i, total, w, h) {
+    return obterMotorRoteamento().posPadraoTug(i, total, w, h);
+  }
+
+  function corCircuitoConduite(tag, tipo, idx) {
+    return obterMotorRoteamento().corCircuitoConduite(tag, tipo, idx);
+  }
+
+  function segInterceptaCaixa(x1, y1, x2, y2, bx1, by1, bx2, by2) {
+    return obterMotorRoteamento().segInterceptaCaixa(x1, y1, x2, y2, bx1, by1, bx2, by2);
   }
 
   function dimensionarEletrodutoTrecho(circsInfo, mapaCabos, tagIlum) {
@@ -1608,11 +1381,6 @@
     }
     var obstsCruzamentos = rot.obstsCruzamentos || [];
     var caixasSimbCond = [];
-
-    function numCircTag(t) {
-      var mt = String(t || '').match(/\d+/);
-      return mt ? mt[0] : '1';
-    }
 
     // Obstáculos fixos separados por severidade: textos de cômodos, luminárias e rótulos NUNCA devem ser cobertos
     var obstsTextos = textosComodos.slice();
@@ -2071,14 +1839,6 @@
       }
       outS += '</g>';
       return outS;
-    }
-
-    function bezPt(p0, c, p1, t) {
-      var mt = 1 - t;
-      return {
-        x: mt * mt * p0.x + 2 * mt * t * c.x + t * t * p1.x,
-        y: mt * mt * p0.y + 2 * mt * t * c.y + t * t * p1.y
-      };
     }
 
     var COR_ELETRODUTO = '#94a3b8'; // Cor única neutra para todos os eletrodutos (cores ficam nas legendas de circuitos/iluminação/tomadas)
