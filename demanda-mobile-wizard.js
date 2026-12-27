@@ -466,6 +466,9 @@
         renderDrawer(proj);
 
       atualizarChip(r);
+      if (etapaAtual === 4 && typeof root.renderizarPlantaEUnifilar === 'function') {
+        try { root.renderizarPlantaEUnifilar(r); } catch (_) {}
+      }
     }
 
     // Delegação de eventos (sem perder foco ao digitar nos inputs)

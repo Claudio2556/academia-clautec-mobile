@@ -2142,7 +2142,7 @@
       var x = offX + c.px, y = pad + c.py;
       var w = c.pw, h = c.ph;
       var cor = COR_TIPO[c.tipo] || COR_PADRAO;
-      var cpId = 'dem-cp-' + idxSala;
+      var cpId = (modoPrancha ? 'dem-cp-pr-' : 'dem-cp-') + idxSala;
       var areaMolhada = (c.tipo === 'banheiro' || c.tipo === 'cozinha' || c.tipo === 'servico');
       var circTug = circuitoDoComodo(c.tipo, mapaCirc);
 
@@ -3195,7 +3195,7 @@
     var estiloZoomSvg = zoomPlanta > 1
       ? ('--planta-w-cm:' + larguraCm + 'cm;--planta-h-cm:' + alturaCm + 'cm;width:' + Math.round(zoomPlanta * 100) + '%;max-width:none;height:auto;display:block;touch-action:' + taSvg + ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;')
       : ('--planta-w-cm:' + larguraCm + 'cm;--planta-h-cm:' + alturaCm + 'cm;width:100%;max-width:' + larguraCm + 'cm;height:auto;display:block;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;');
-    return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" data-planta-svg="1" data-camada-ativa="' + esc(visaoPlanta) + '" data-escala="' + r1(escala) +
+    return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" data-planta-svg="1" data-camada-ativa="' + esc(visaoPlanta) + '" data-zoom-ativo="' + (zoomPlanta > 1 ? '1' : '0') + '" data-escala="' + r1(escala) +
       '" data-offx="' + r1(offX) + '" data-pad="' + pad + '" viewBox="0 0 ' + r1(svgW) + ' ' + r1(svgH) +
       '" style="' + estiloZoomSvg + '" ' +
       'role="img" aria-label="Planta baixa técnica escala 1:50"><title>Planta baixa técnica — Escala 1:50</title>' + s + '</svg>';
@@ -4838,8 +4838,124 @@
       return { x: nx, y: ny, parede: parede, colisaoAbertura: colisao };
     }
 
+    var activePointers = Object.create(null);
+    var pinchGuard = false;
+    function ehMobileViewport() {
+      return typeof window !== 'undefined' && (
+        window.innerWidth <= 767 ||
+        (window.innerHeight <= 500 && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches)
+      );
+    }
+    function cancelarDragAtual() {
+      if (!drag) return;
+      if (drag.el) drag.el.style.cursor = '';
+      if (guiaXEl) guiaXEl.style.display = 'none';
+      if (guiaYEl) guiaYEl.style.display = 'none';
+      drag = null;
+      desligarWindowDrag();
+    }
+    container.__cancelarDragPlanta = function () {
+      pinchGuard = true;
+      cancelarDragAtual();
+    };
+    function liberarPointer(pid) {
+      if (pid !== undefined && pid !== null) delete activePointers[pid];
+      if (Object.keys(activePointers).length === 0) pinchGuard = false;
+    }
+    svg.addEventListener('pointerup', function (ev) { if (ev.pointerType === 'touch') liberarPointer(ev.pointerId); }, true);
+    svg.addEventListener('pointercancel', function (ev) { if (ev.pointerType === 'touch') liberarPointer(ev.pointerId); }, true);
+    function encontrarMaisProximo(seletor, cx, cy, raioMax) {
+      var els = svg.querySelectorAll(seletor);
+      var bestEl = null, bestD = raioMax + 0.001;
+      for (var i = 0; i < els.length; i++) {
+        var rEl = els[i].getBoundingClientRect();
+        if (!rEl || (rEl.width === 0 && rEl.height === 0)) continue;
+        var mx = rEl.left + rEl.width * 0.5;
+        var my = rEl.top + rEl.height * 0.5;
+        var d = Math.hypot(cx - mx, cy - my);
+        if (d < bestD) { bestD = d; bestEl = els[i]; }
+      }
+      return bestEl ? { el: bestEl, dist: bestD } : null;
+    }
+    function encontrarAlvoPrioritario(ev) {
+      var tgt = ev.target;
+      var cx = ev.clientX, cy = ev.clientY;
+      var ehTouch = (ev.pointerType === 'touch') || ehMobileViewport();
+      var rPt = ehTouch ? 16 : 10;
+      var rCx = ehTouch ? 14 : 11;
+      var rProtSala = ehTouch ? 14 : 8;
+
+      // 0) Alças de redimensionamento quando cômodo selecionado
+      var resizeH = tgt.closest('[data-resize-handle]');
+      if (!resizeH && ehTouch) {
+        var nearRh = encontrarMaisProximo('[data-resize-handle]', cx, cy, 12);
+        if (nearRh) resizeH = nearRh.el;
+      }
+      if (resizeH) return { resizeH: resizeH };
+
+      // 1) Pontos e interruptores (prioridade máxima: vale o mais próximo do dedo)
+      var nearTier1 = encontrarMaisProximo('.dem-pt-tug, .dem-tue-pin, .dem-int, .dem-abertura', cx, cy, rPt);
+      var dirTug = tgt.closest('.dem-pt-tug');
+      var dirTue = tgt.closest('.dem-tue-pin');
+      var dirInt = tgt.closest('.dem-int');
+      var dirAb = tgt.closest('.dem-abertura');
+      var elT1 = nearTier1 ? nearTier1.el : (dirTug || dirInt || dirTue || dirAb);
+      if (elT1) {
+        if (elT1.classList.contains('dem-pt-tug')) return { ptTug: elT1 };
+        if (elT1.classList.contains('dem-int')) return { intEl: elT1 };
+        if (elT1.classList.contains('dem-tue-pin')) return { tuePin: elT1 };
+        if (elT1.classList.contains('dem-abertura')) return { ptAb: elT1 };
+      }
+
+      // 2) Caixas de teto, caixas auxiliares, QDC e rótulos
+      var nearTier2 = encontrarMaisProximo('.dem-pt-luz, .dem-caixa-aux, .dem-qdc', cx, cy, rCx);
+      var dirLuz = tgt.closest('.dem-pt-luz');
+      var dirAux = tgt.closest('.dem-caixa-aux');
+      var dirQdc = tgt.closest('.dem-qdc');
+      var dirRot = tgt.closest('.dem-pt-rotulo');
+      var elT2 = nearTier2 ? nearTier2.el : (dirAux || dirLuz || dirQdc || dirRot);
+      if (elT2) {
+        if (elT2.classList.contains('dem-caixa-aux')) return { auxEl: elT2 };
+        if (elT2.classList.contains('dem-pt-luz')) return { ptLuz: elT2 };
+        if (elT2.classList.contains('dem-qdc')) return { qdcEl: elT2 };
+        if (elT2.classList.contains('dem-pt-rotulo')) return { ptRotulo: elT2 };
+      }
+
+      // 3) Legenda e eletrodutos
+      var legEl = tgt.closest('.dem-legenda');
+      if (legEl) return { legEl: legEl };
+      var trechoEl = tgt.closest('polyline[data-trecho-id]');
+      if (trechoEl) return { trechoEl: trechoEl };
+
+      // 4) Cômodo — somente na área livre, longe de pontos e caixas
+      var sala = tgt.closest('.dem-sala');
+      if (sala) {
+        var pertoPonto = encontrarMaisProximo('.dem-pt-tug, .dem-tue-pin, .dem-int, .dem-pt-luz, .dem-caixa-aux, .dem-qdc', cx, cy, rProtSala);
+        if (pertoPonto) {
+          var pEl = pertoPonto.el;
+          if (pEl.classList.contains('dem-pt-tug')) return { ptTug: pEl };
+          if (pEl.classList.contains('dem-int')) return { intEl: pEl };
+          if (pEl.classList.contains('dem-tue-pin')) return { tuePin: pEl };
+          if (pEl.classList.contains('dem-caixa-aux')) return { auxEl: pEl };
+          if (pEl.classList.contains('dem-pt-luz')) return { ptLuz: pEl };
+          if (pEl.classList.contains('dem-qdc')) return { qdcEl: pEl };
+        }
+        return { sala: sala };
+      }
+      return {};
+    }
+
     svg.addEventListener('pointerdown', function (ev) {
       ultimoPointerType = ev.pointerType || 'mouse';
+      if (ev.pointerType === 'touch') {
+        activePointers[ev.pointerId] = true;
+        if (Object.keys(activePointers).length >= 2) {
+          pinchGuard = true;
+          cancelarDragAtual();
+          return;
+        }
+      }
+      if (pinchGuard) return;
       // No modo "Rolar Tela" (zoom > 100%), deixa o dedo rolar a planta livremente sem mover peças
       if (zoomPlanta > 1 && modoNavegarPlanta) return;
       // Ignora botão direito/meio para não interferir no contextmenu (deletar)
@@ -4847,18 +4963,28 @@
       var tgt = ev.target;
       if (!tgt || !tgt.closest) return;
 
-      var resizeH = tgt.closest('[data-resize-handle]');
-      var auxEl = !resizeH ? tgt.closest('.dem-caixa-aux') : null;
-      var ptLuz = (!resizeH && !auxEl) ? tgt.closest('.dem-pt-luz') : null;
-      var ptTug = (!resizeH && !auxEl && !ptLuz) ? tgt.closest('.dem-pt-tug') : null;
-      var ptRotulo = (!resizeH && !auxEl && !ptLuz && !ptTug) ? tgt.closest('.dem-pt-rotulo') : null;
-      var ptAb = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo) ? tgt.closest('.dem-abertura') : null;
-      var intEl = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb) ? tgt.closest('.dem-int') : null;
-      var tuePin = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl) ? tgt.closest('.dem-tue-pin') : null;
-      var qdcEl = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin) ? tgt.closest('.dem-qdc') : null;
-      var legEl = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl) ? tgt.closest('.dem-legenda') : null;
-      var trechoEl = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl) ? tgt.closest('polyline[data-trecho-id]') : null;
-      var sala = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl && !trechoEl) ? tgt.closest('.dem-sala') : null;
+      // Parte 5B: tocar na planta fecha o painel + Inserir se estiver aberto
+      if (inserirPlantaAberto) {
+        inserirPlantaAberto = false;
+        var pnIns = container.querySelector('.dem-planta-inserir-panel');
+        var btIns = container.querySelector('[data-planta-inserir-toggle]');
+        if (pnIns) pnIns.hidden = true;
+        if (btIns) { btIns.setAttribute('aria-expanded', 'false'); btIns.classList.remove('primario'); }
+      }
+
+      var alvo = encontrarAlvoPrioritario(ev);
+      var resizeH = alvo.resizeH || null;
+      var auxEl = alvo.auxEl || null;
+      var ptLuz = alvo.ptLuz || null;
+      var ptTug = alvo.ptTug || null;
+      var ptRotulo = alvo.ptRotulo || null;
+      var ptAb = alvo.ptAb || null;
+      var intEl = alvo.intEl || null;
+      var tuePin = alvo.tuePin || null;
+      var qdcEl = alvo.qdcEl || null;
+      var legEl = alvo.legEl || null;
+      var trechoEl = alvo.trechoEl || null;
+      var sala = alvo.sala || null;
 
       if (trechoEl) {
         ev.preventDefault();
@@ -5147,6 +5273,17 @@
       if (drag) {
         drag.startClientX = ev.clientX;
         drag.startClientY = ev.clientY;
+        drag.jaSelecionado = (
+          (drag.tipo === 'tug' && itemSel && itemSel.tipo === 'tug' && itemSel.origIdx === drag.origIdx && itemSel.tugIdx === drag.tugIdx) ||
+          (drag.tipo === 'tue' && itemSel && itemSel.tipo === 'tue' && itemSel.idx === drag.tueIdx) ||
+          (drag.tipo === 'int' && itemSel && itemSel.tipo === 'int' && itemSel.idx === drag.intIdx) ||
+          (drag.tipo === 'luz' && itemSel && itemSel.tipo === 'luz' && itemSel.origIdx === drag.origIdx && itemSel.extraIdx === drag.luzExtraIdx) ||
+          (drag.tipo === 'abertura' && itemSel && itemSel.tipo === 'abertura' && itemSel.origIdx === drag.origIdx && itemSel.abIdx === drag.abIdx) ||
+          (drag.tipo === 'aux' && inspetorPlanta && inspetorPlanta.auxId === drag.auxId) ||
+          (drag.tipo === 'qdc' && inspetorPlanta && inspetorPlanta.tipo === 'qdc') ||
+          (drag.tipo === 'sala' && salaSelIdx === drag.origIdx) ||
+          drag.tipo === 'resize' || drag.tipo === 'rotulo' || drag.tipo === 'legenda'
+        );
         drag.el.style.cursor = 'grabbing';
         try { svg.setPointerCapture(ev.pointerId); } catch (_) {}
         ligarWindowDrag();
@@ -5178,15 +5315,21 @@
     }
 
     function onPointerMoveDrag(ev) {
+      if (pinchGuard || Object.keys(activePointers).length >= 2) {
+        cancelarDragAtual();
+        return;
+      }
       if (!drag || ev.pointerId !== drag.pointerId) return;
       if (ev.cancelable) ev.preventDefault();
       var pt = clientParaSvg(ev);
       var dx = pt.x - drag.startSvgX;
       var dy = pt.y - drag.startSvgY;
       if (!drag.moveu) {
-        var tolPx = (ev.pointerType === 'touch') ? 4 : 3;
+        var tolPx = (ev.pointerType === 'touch') ? 10 : 4;
         var distTela = Math.hypot(ev.clientX - (drag.startClientX || 0), ev.clientY - (drag.startClientY || 0));
         if (distTela <= tolPx) return;
+        // Parte 5B: no celular, só arrasta o elemento já selecionado (evita mexer outra peça por engano)
+        if (ehMobileViewport() && !drag.jaSelecionado) return;
         drag.moveu = true;
       }
 
@@ -5479,6 +5622,8 @@
     svg.addEventListener('pointermove', onPointerMoveDrag);
 
     function finalizarDrag(ev) {
+      if (ev && ev.pointerType === 'touch') liberarPointer(ev.pointerId);
+      if (pinchGuard) { cancelarDragAtual(); return; }
       if (!drag || (ev && ev.pointerId !== drag.pointerId)) return;
       var d = drag;
       drag = null;
@@ -5539,14 +5684,14 @@
           inspetorPlanta = construirInspetorCaixa(d.origIdx, d.luzExtraIdx);
           var jaLuzSel = !!(itemSel && itemSel.tipo === 'luz' && itemSel.origIdx === d.origIdx && itemSel.extraIdx === d.luzExtraIdx);
           itemSel = { tipo: 'luz', origIdx: d.origIdx, extraIdx: d.luzExtraIdx };
-          if (jaLuzSel || d.luzExtraIdx < 0) {
+          if (jaLuzSel) {
             if (d.luzExtraIdx >= 0 && Array.isArray(d.orig.luzExtras) && d.orig.luzExtras[d.luzExtraIdx]) {
               d.orig.luzExtras[d.luzExtraIdx].cmd = proximaLetraCmd(d.orig.luzExtras[d.luzExtraIdx].cmd, 'simples');
             } else {
               d.orig.luzCmd = proximaLetraCmd(d.orig.luzCmd, 'simples');
             }
+            salvarLayout(r);
           }
-          salvarLayout(r);
           renderizarPlantaNoEl(container, r);
         } else if (d.tipo === 'tug' && d.orig) {
           inspetorPlanta = construirInspetorTug(d.origIdx, d.tugIdx);
@@ -6191,6 +6336,7 @@
       newScrollEl.addEventListener('touchstart', function (e) {
         if (!e.touches || e.touches.length !== 2) return;
         e.preventDefault();
+        if (typeof container.__cancelarDragPlanta === 'function') container.__cancelarDragPlanta();
         var t1 = e.touches[0], t2 = e.touches[1];
         var rectP = newScrollEl.getBoundingClientRect();
         var mx0 = ((t1.clientX + t2.clientX) * 0.5) - rectP.left;
