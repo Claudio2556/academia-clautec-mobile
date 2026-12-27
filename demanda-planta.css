@@ -2139,16 +2139,27 @@
     margin: 0 auto;
     display: block;
   }
+  #modal-demanda.dem-foco-ativo:has([data-planta-inspetor="1"]) .dem-foco-head {
+    padding: 4px 10px;
+    margin-bottom: 4px;
+  }
+  #modal-demanda.dem-foco-ativo:has([data-planta-inspetor="1"]) .dem-foco-head-top {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
   #modal-demanda.dem-foco-ativo:has([data-planta-inspetor="1"]) .dem-planta-scroll {
-    max-height: calc(100vh - 520px) !important;
-    max-height: calc(100dvh - 520px) !important;
+    max-height: calc(100vh - 564px) !important;
+    max-height: calc(100dvh - 564px) !important;
   }
   #modal-demanda.dem-foco-ativo:has([data-planta-inspetor="1"]) .dem-planta-scroll svg[data-foco-comodo] {
-    max-height: calc(100vh - 524px) !important;
-    max-height: calc(100dvh - 524px) !important;
+    max-height: calc(100vh - 568px) !important;
+    max-height: calc(100dvh - 568px) !important;
   }
   #modal-demanda.dem-foco-ativo .dem-planta-inspetor {
     bottom: calc(158px + env(safe-area-inset-bottom, 0px)) !important;
+    max-height: 215px !important;
   }
   .dem-foco-bar {
     position: fixed;
