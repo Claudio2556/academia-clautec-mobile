@@ -39,6 +39,7 @@
   var mostrarNomes = true;
   var visaoPlanta = 'tudo'; // 'iluminacao' | 'tomadas' | 'eletrodutos' | 'tudo'
   var modoEdicaoPlanta = 'pontos'; // Parte 5C: 'pontos' | 'comodos' | 'aberturas'
+  var focoComodoIdx = -1; // Parte 5D: índice do cômodo em Modo Foco (-1 = planta inteira)
   var salaSelIdx = -1; // Fase 4A: índice do cômodo selecionado (alças de redimensionamento, girar, aberturas)
   var paredeTocada = 'base'; // Fase 4A: última parede tocada no cômodo selecionado para porta/janela
   var inspetorPlanta = null; // Fase 4A: cartão de inspeção somente leitura ao tocar em caixa/ponto/eletroduto
@@ -3192,12 +3193,36 @@
     var svgH = Math.max(pad + plantaH + pad, legY + legH + pad, qdcBadgeCaixaRot.y2 + pad);
     var larguraCm = +(svgW / PX_POR_CM).toFixed(2);
     var alturaCm = +(svgH / PX_POR_CM).toFixed(2);
+    var vbXOut = 0, vbYOut = 0, vbWOut = svgW, vbHOut = svgH;
+    var focoAttr = '';
+    if (focoComodoIdx >= 0) {
+      var cFoco = null;
+      for (var fi = 0; fi < comodos.length; fi++) {
+        if (comodos[fi].origIdx === focoComodoIdx) { cFoco = comodos[fi]; break; }
+      }
+      if (cFoco) {
+        var fx0 = offX + cFoco.px, fy0 = pad + cFoco.py, fw0 = cFoco.pw, fh0 = cFoco.ph;
+        var padF = 28;
+        vbXOut = Math.max(0, fx0 - padF);
+        vbYOut = Math.max(0, fy0 - padF);
+        vbWOut = fw0 + padF * 2;
+        vbHOut = fh0 + padF * 2;
+        focoAttr = ' data-foco-comodo="' + focoComodoIdx + '"';
+        // Máscara externa sutil para eletrodutos que saem para outros cômodos aparecerem cortados e esmaecidos na borda
+        s += '<path class="dem-foco-mask" fill-rule="evenodd" d="M ' + r1(vbXOut - 10) + ' ' + r1(vbYOut - 10) +
+          ' H ' + r1(vbXOut + vbWOut + 10) + ' V ' + r1(vbYOut + vbHOut + 10) + ' H ' + r1(vbXOut - 10) + ' Z' +
+          ' M ' + r1(fx0 - 2) + ' ' + r1(fy0 - 2) + ' h ' + r1(fw0 + 4) + ' v ' + r1(fh0 + 4) + ' h ' + r1(-(fw0 + 4)) + ' Z"' +
+          ' fill="rgba(15,23,42,0.80)" style="pointer-events:none;"/>';
+      } else {
+        focoComodoIdx = -1;
+      }
+    }
     var taSvg = (zoomPlanta > 1 && modoNavegarPlanta) ? 'pan-x pan-y' : 'none';
-    var estiloZoomSvg = zoomPlanta > 1
+    var estiloZoomSvg = (zoomPlanta > 1 && focoComodoIdx < 0)
       ? ('--planta-w-cm:' + larguraCm + 'cm;--planta-h-cm:' + alturaCm + 'cm;width:' + Math.round(zoomPlanta * 100) + '%;max-width:none;height:auto;display:block;touch-action:' + taSvg + ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;')
       : ('--planta-w-cm:' + larguraCm + 'cm;--planta-h-cm:' + alturaCm + 'cm;width:100%;max-width:' + larguraCm + 'cm;height:auto;display:block;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;');
-    return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" data-planta-svg="1" data-camada-ativa="' + esc(visaoPlanta) + '" data-zoom-ativo="' + (zoomPlanta > 1 ? '1' : '0') + '" data-escala="' + r1(escala) +
-      '" data-offx="' + r1(offX) + '" data-pad="' + pad + '" viewBox="0 0 ' + r1(svgW) + ' ' + r1(svgH) +
+    return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" data-planta-svg="1"' + focoAttr + ' data-camada-ativa="' + esc(visaoPlanta) + '" data-zoom-ativo="' + ((zoomPlanta > 1 && focoComodoIdx < 0) ? '1' : '0') + '" data-escala="' + r1(escala) +
+      '" data-offx="' + r1(offX) + '" data-pad="' + pad + '" viewBox="' + r1(vbXOut) + ' ' + r1(vbYOut) + ' ' + r1(vbWOut) + ' ' + r1(vbHOut) +
       '" style="' + estiloZoomSvg + '" ' +
       'role="img" aria-label="Planta baixa técnica escala 1:50"><title>Planta baixa técnica — Escala 1:50</title>' + s + '</svg>';
   }
@@ -3935,6 +3960,120 @@
           itemSel = { tipo: 'abertura', origIdx: salaSelIdx, abIdx: cmS.aberturas.length - 1 };
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
+    var btnSalaFoco = container.querySelector('[data-sala-foco]');
+    if (btnSalaFoco) {
+      btnSalaFoco.addEventListener('click', function () {
+        if (salaSelIdx < 0) return;
+        focoComodoIdx = salaSelIdx;
+        salaSelIdx = -1;
+        itemSel = null;
+        inspetorPlanta = null;
+        inserirPlantaAberto = false;
+        zoomPlanta = 1;
+        modoNavegarPlanta = false;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnFocoVoltar = container.querySelector('[data-foco-voltar]');
+    if (btnFocoVoltar) {
+      btnFocoVoltar.addEventListener('click', function () {
+        focoComodoIdx = -1;
+        itemSel = null;
+        inspetorPlanta = null;
+        salaSelIdx = -1;
+        var demBodyF = document.querySelector('#modal-demanda .dem-body');
+        if (demBodyF) demBodyF.scrollTop = 0;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnsFocoAdd = container.querySelectorAll('[data-foco-add]');
+    for (var fiA = 0; fiA < btnsFocoAdd.length; fiA++) {
+      btnsFocoAdd[fiA].addEventListener('click', function () {
+        if (focoComodoIdx < 0 || !r || !Array.isArray(r.comodos) || !r.comodos[focoComodoIdx] || !r.comodos[focoComodoIdx].orig) return;
+        var tipoAdd = this.getAttribute('data-foco-add');
+        var cIdxF = focoComodoIdx;
+        var itemCF = r.comodos[cIdxF];
+        if (tipoAdd === 'tug') {
+          var atualQF = (itemCF.calc && isFinite(itemCF.calc.qtdTugs)) ? itemCF.calc.qtdTugs : 0;
+          var novaQF = atualQF + 1;
+          itemCF.orig.tugsManual = String(novaQF);
+          if (!Array.isArray(itemCF.orig.tugsPos)) itemCF.orig.tugsPos = [];
+          itemCF.orig.tugsPos[novaQF - 1] = {
+            rx: 0.94,
+            ry: +(0.22 + ((novaQF * 13) % 32) / 100).toFixed(3),
+            alt: alturaPadraoTug(String(itemCF.orig.tipo || 'sala').toLowerCase())
+          };
+          itemSel = { tipo: 'tug', origIdx: cIdxF, tugIdx: novaQF - 1 };
+          inspetorPlanta = construirInspetorTug(cIdxF, novaQF - 1);
+          salvarLayout(r);
+          if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.atualizarComodo === 'function') {
+            root.DemandaNBR5410.atualizarComodo(cIdxF, { tugsManual: String(novaQF) });
+          } else {
+            recalcularComDemanda();
+          }
+          return;
+        }
+        if (tipoAdd === 'luz') {
+          if (!Array.isArray(itemCF.orig.luzExtras)) itemCF.orig.luzExtras = [];
+          var nExF = itemCF.orig.luzExtras.length;
+          itemCF.orig.luzExtras.push({
+            rx: +(clamp(0.32 + ((nExF % 3) * 0.22), 0.18, 0.82)).toFixed(3),
+            ry: +(clamp(0.36 + (Math.floor(nExF / 3) * 0.22), 0.22, 0.78)).toFixed(3),
+            cmd: itemCF.orig.luzCmd || String.fromCharCode(97 + (cIdxF % 26))
+          });
+          var exIdxF = itemCF.orig.luzExtras.length - 1;
+          itemSel = { tipo: 'luz', origIdx: cIdxF, extraIdx: exIdxF };
+          inspetorPlanta = construirInspetorCaixa(cIdxF, exIdxF);
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+          return;
+        }
+        if (tipoAdd === 'int') {
+          var mapaCF = mapearCircuitos(r);
+          var listaIF = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+          var idxNF = listaIF.length;
+          var svgF = container.querySelector('svg[data-planta-svg]');
+          var salaDomF = svgF ? svgF.querySelector('.dem-sala[data-orig-idx="' + cIdxF + '"]') : null;
+          var offXF = svgF ? (parseFloat(svgF.getAttribute('data-offx')) || 20) : 20;
+          var padSF = svgF ? (parseFloat(svgF.getAttribute('data-pad')) || 20) : 20;
+          var escF = svgF ? (parseFloat(svgF.getAttribute('data-escala')) || 75.59) : 75.59;
+          var sxF = salaDomF ? (parseFloat(salaDomF.getAttribute('data-x')) || offXF) : offXF;
+          var syF = salaDomF ? (parseFloat(salaDomF.getAttribute('data-y')) || padSF) : padSF;
+          var shF = salaDomF ? (parseFloat(salaDomF.getAttribute('data-h')) || 120) : 120;
+          var cmdF = itemCF.orig.luzCmd || String.fromCharCode(97 + (cIdxF % 26));
+          listaIF.push({
+            tipo: 'simples',
+            cmd: cmdF,
+            circ: mapaCF.ilum || 'C1',
+            origIdx: cIdxF,
+            parede: 'esq',
+            x: Math.max(0, +((sxF + 10 - offXF) / escF).toFixed(3)),
+            y: Math.max(0, +((syF + shF * 0.55 - padSF) / escF).toFixed(3))
+          });
+          interruptoresMem = listaIF;
+          if (r) r.interruptores = listaIF;
+          itemSel = { tipo: 'int', idx: idxNF };
+          inspetorPlanta = construirInspetorInt(idxNF);
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+          return;
+        }
+        if (tipoAdd === 'porta' || tipoAdd === 'janela' || tipoAdd === 'portao') {
+          if (!Array.isArray(itemCF.orig.aberturas)) itemCF.orig.aberturas = [];
+          var largF = tipoAdd === 'portao' ? 2.5 : (tipoAdd === 'janela' ? 1.2 : 0.8);
+          var paredeF = tipoAdd === 'porta' ? 'base' : 'topo';
+          var novaAbF = normalizarAbertura({ tipo: tipoAdd, parede: paredeF, pos: 0.5, larg: largF, sentido: 1 });
+          if (novaAbF) {
+            itemCF.orig.aberturas.push(novaAbF);
+            var abIdxNF = itemCF.orig.aberturas.length - 1;
+            itemSel = { tipo: 'abertura', origIdx: cIdxF, abIdx: abIdxNF };
+            inspetorPlanta = construirInspetorAbertura(cIdxF, abIdxNF);
+            salvarLayout(r);
+            renderizarPlantaNoEl(container, r);
+          }
         }
       });
     }
@@ -4966,6 +5105,30 @@
       var rPt = ehTouch ? 16 : 10;
       var rCx = ehTouch ? 14 : 11;
       var rProtSala = ehTouch ? 14 : 8;
+
+      // Parte 5D: No Modo Foco do Cômodo, nunca seleciona/arrasta o cômodo — foco total em pontos, luzes e aberturas
+      if (focoComodoIdx >= 0) {
+        var nearT1F = encontrarMaisProximo('.dem-pt-tug, .dem-tue-pin, .dem-int, .dem-abertura', cx, cy, 20);
+        var dirT1F = tgt.closest('.dem-pt-tug') || tgt.closest('.dem-int') || tgt.closest('.dem-tue-pin') || tgt.closest('.dem-abertura');
+        var elT1F = nearT1F ? nearT1F.el : dirT1F;
+        if (elT1F) {
+          if (elT1F.classList.contains('dem-pt-tug')) return { ptTug: elT1F };
+          if (elT1F.classList.contains('dem-int')) return { intEl: elT1F };
+          if (elT1F.classList.contains('dem-tue-pin')) return { tuePin: elT1F };
+          if (elT1F.classList.contains('dem-abertura')) return { ptAb: elT1F };
+        }
+        var nearT2F = encontrarMaisProximo('.dem-pt-luz, .dem-caixa-aux, .dem-qdc', cx, cy, 20);
+        var dirT2F = tgt.closest('.dem-pt-luz') || tgt.closest('.dem-caixa-aux') || tgt.closest('.dem-qdc');
+        var elT2F = nearT2F ? nearT2F.el : dirT2F;
+        if (elT2F) {
+          if (elT2F.classList.contains('dem-caixa-aux')) return { auxEl: elT2F };
+          if (elT2F.classList.contains('dem-pt-luz')) return { ptLuz: elT2F };
+          if (elT2F.classList.contains('dem-qdc')) return { qdcEl: elT2F };
+        }
+        var trechoF = tgt.closest('polyline[data-trecho-id]');
+        if (trechoF) return { trechoEl: trechoF };
+        return {};
+      }
 
       // Parte 5C: Tocar no NOME do cômodo sempre seleciona o cômodo (exceto no modo Aberturas)
       if (ehMob && modoEdicaoPlanta !== 'aberturas') {
@@ -6181,6 +6344,7 @@
             (temSobrepSala ? ' <span class="dem-sala-badge-sobrep">⚠ Sobreposto</span>' : '') +
           '</div>' +
           '<div class="dem-sala-barra-acoes">' +
+            '<button type="button" class="dem-btn primario" data-sala-foco="1" title="Abrir este cômodo grande na tela para editar pontos e aberturas">🔍 Editar cômodo</button>' +
             '<button type="button" class="dem-btn ouro" data-sala-girar="1" title="Trocar largura e comprimento">↻ Girar</button>' +
             '<select class="dem-in" data-sala-ab-parede aria-label="Parede para abertura">' +
               '<option value="topo"' + (paredeTocada === 'topo' ? ' selected' : '') + '>Parede: Topo</option>' +
@@ -6415,10 +6579,57 @@
           '<button type="button" class="dem-btn" data-planta-zoom="+" aria-label="Aumentar zoom">+</button>' +
         '</div>'
       : '';
+    // Parte 5D: Cabeçalho e barra inferior do Modo Foco do Cômodo
+    var modalDemFoco = document.getElementById('modal-demanda');
+    var emFoco = (focoComodoIdx >= 0 && r && Array.isArray(r.comodos) && r.comodos[focoComodoIdx] && r.comodos[focoComodoIdx].orig);
+    if (modalDemFoco) modalDemFoco.classList.toggle('dem-foco-ativo', !!emFoco);
+    var focoHeadHtml = '';
+    var focoBarHtml = '';
+    if (emFoco) {
+      var cmF = r.comodos[focoComodoIdx];
+      var origF = cmF.orig;
+      var calcF = cmF.calc || {};
+      var qtdTugF = num(calcF.qtdTugs, 0);
+      var minTugF = num(calcF.minTugs, 0);
+      var abaixoMinF = (minTugF > 0 && qtdTugF < minTugF);
+      var avisoCircF = '';
+      if (ultimaValidacao && Array.isArray(ultimaValidacao.itens)) {
+        for (var viF = 0; viF < ultimaValidacao.itens.length; viF++) {
+          if (ultimaValidacao.itens[viF].codigo === 'AVS_CIRCUITO_TUG_MUITOS_PONTOS') {
+            avisoCircF = ultimaValidacao.itens[viF].titulo + ' — considere dividir em 2 circuitos.';
+            break;
+          }
+        }
+      }
+      focoHeadHtml =
+        '<div class="no-print dem-foco-head" data-foco-head="1">' +
+          '<div class="dem-foco-head-row">' +
+            '<div class="dem-foco-tit">' +
+              '<strong>' + esc(origF.nome || ('Cômodo ' + (focoComodoIdx + 1))) + '</strong>' +
+              '<span>' + fmt(num(origF.largura, 3), 2) + ' × ' + fmt(num(origF.comprimento, 3), 2) + ' m (' + fmt(num(calcF.area, num(origF.largura, 3) * num(origF.comprimento, 3)), 2) + ' m²)</span>' +
+            '</div>' +
+            '<span class="dem-foco-tug-badge' + (abaixoMinF ? ' alerta' : '') + '" data-foco-tug-count="1">🔌 Tomadas: ' + qtdTugF + ' de no mínimo ' + minTugF + '</span>' +
+          '</div>' +
+          (abaixoMinF ? '<div class="dem-foco-aviso">⚠️ Abaixo do mínimo NBR 5410 — ficará marcado como aviso na conferência.</div>' : '') +
+          (avisoCircF ? '<div class="dem-foco-aviso">⚠️ ' + esc(avisoCircF) + '</div>' : '') +
+        '</div>';
+      focoBarHtml =
+        '<div class="no-print dem-foco-bar" data-foco-bar="1">' +
+          '<div class="dem-foco-bar-grid">' +
+            '<button type="button" class="dem-btn" data-foco-add="tug">🔌 Tomada</button>' +
+            '<button type="button" class="dem-btn" data-foco-add="int">○ Interruptor</button>' +
+            '<button type="button" class="dem-btn" data-foco-add="porta">🚪 Porta</button>' +
+            '<button type="button" class="dem-btn" data-foco-add="janela">🪟 Janela</button>' +
+            '<button type="button" class="dem-btn" data-foco-add="portao">🚧 Portão</button>' +
+            '<button type="button" class="dem-btn" data-foco-add="luz">💡 Luz</button>' +
+          '</div>' +
+          '<button type="button" class="dem-btn primario dem-foco-voltar" data-foco-voltar="1">← Voltar para a planta inteira</button>' +
+        '</div>';
+    }
     var wrapPlanta = temComodos
-      ? ('<div class="dem-planta-stage"><div class="dem-planta-scroll" style="' + estiloScrollPlanta + '">' + svgPlanta + '</div>' + zoomFlutuanteHtml + '</div>')
+      ? ('<div class="dem-planta-stage"><div class="dem-planta-scroll" style="' + (emFoco ? 'overflow:hidden;touch-action:none;' : estiloScrollPlanta) + '">' + svgPlanta + '</div>' + (emFoco ? '' : zoomFlutuanteHtml) + '</div>' + (emFoco ? focoBarHtml : ''))
       : svgPlanta;
-    elPlanta.innerHTML = barra + wrapPlanta + blocoNotas;
+    elPlanta.innerHTML = (emFoco ? (focoHeadHtml + inspetorHtml) : barra) + wrapPlanta + (emFoco ? '' : blocoNotas);
     var newScrollEl = elPlanta.querySelector('.dem-planta-scroll');
     if (newScrollEl && zoomPlanta > 1) {
       newScrollEl.scrollLeft = prevSL;

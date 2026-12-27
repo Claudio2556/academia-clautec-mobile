@@ -501,6 +501,27 @@
       }
     });
 
+    // ------------------------------------------------------------------------
+    // AVISO 6: Cômodo com tomadas (TUGs) abaixo do mínimo recomendado (NBR 5410)
+    // ------------------------------------------------------------------------
+    comodosRes.forEach(function (item, idxC) {
+      var o = item.orig || {};
+      var c = item.calc || {};
+      var qtd = num(c.qtdTugs, 0);
+      var minN = num(c.minTugs, 0);
+      if (minN > 0 && qtd < minN) {
+        var cgT = comGeomPorIdx[idxC] || null;
+        addItem(
+          'AVS_TUG_ABAIXO_MINIMO',
+          'aviso',
+          'Tomadas abaixo do mínimo NBR 5410 em ' + (o.nome || ('Cômodo ' + (idxC + 1))) + ' (' + qtd + ' de ' + minN + ')',
+          (o.nome || 'Cômodo') + ' está com ' + qtd + ' tomada(s), abaixo do mínimo NBR 5410 (' + minN + '). Confirme se é intencional na obra.',
+          cgT ? { tipo: 'comodo', id: 'SALA_' + cgT.origIdx, origIdx: cgT.origIdx, x: cgT.x + cgT.w * 0.5, y: cgT.y + cgT.h * 0.5 } : null,
+          null
+        );
+      }
+    });
+
     var erros = itens.filter(function (it) { return it.severidade === 'erro'; });
     var avisos = itens.filter(function (it) { return it.severidade === 'aviso'; });
     var qCx = (rot.quantitativo && rot.quantitativo.caixas) || {};

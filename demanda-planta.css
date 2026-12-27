@@ -1928,6 +1928,121 @@
     background: rgba(90, 167, 255, 0.24) !important;
     border-color: rgba(90, 167, 255, 0.65) !important;
   }
+  /* Parte 5D: Modo Foco do Cômodo (ocupa a tela grande, botões só do cômodo embaixo) */
+  .dem-sala-barra [data-sala-foco="1"] {
+    display: inline-flex !important;
+  }
+  #modal-demanda.dem-foco-ativo #dem-mob-wizard .dem-mob-footer,
+  #modal-demanda.dem-foco-ativo .dem-sec:not(#dem-sec-planta) {
+    display: none !important;
+  }
+  #modal-demanda.dem-foco-ativo .dem-body {
+    padding: 4px 8px 168px 8px !important;
+  }
+  .dem-foco-head {
+    background: #1e2736;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .dem-foco-head-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .dem-foco-tit {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+  }
+  .dem-foco-tit strong {
+    font-size: 15px;
+    color: #f8fafc;
+  }
+  .dem-foco-tit span {
+    font-size: 12px;
+    color: #cbd5e1;
+  }
+  .dem-foco-tug-badge {
+    padding: 4px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #7dd3fc;
+  }
+  .dem-foco-tug-badge.alerta {
+    background: rgba(245, 158, 11, 0.2);
+    border-color: rgba(245, 158, 11, 0.6);
+    color: #fde68a;
+  }
+  .dem-foco-aviso {
+    font-size: 11.5px;
+    color: #fde68a;
+    line-height: 1.3;
+  }
+  #modal-demanda.dem-foco-ativo .dem-planta-scroll {
+    max-height: calc(100vh - 300px) !important;
+    max-height: calc(100dvh - 300px) !important;
+  }
+  #modal-demanda.dem-foco-ativo .dem-planta-scroll svg[data-foco-comodo] {
+    width: auto !important;
+    max-width: 100% !important;
+    height: auto !important;
+    max-height: calc(100vh - 304px);
+    max-height: calc(100dvh - 304px);
+    margin: 0 auto;
+    display: block;
+  }
+  #modal-demanda.dem-foco-ativo .dem-planta-inspetor {
+    bottom: calc(158px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .dem-foco-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 95;
+    background: #161c26;
+    border-top: 1px solid rgba(148, 163, 184, 0.22);
+    padding: 8px 10px max(10px, env(safe-area-inset-bottom)) 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-sizing: border-box;
+  }
+  .dem-foco-bar-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .dem-foco-bar .dem-btn {
+    min-height: 44px !important;
+    padding: 0 6px !important;
+    font-size: 12px !important;
+    font-weight: 700;
+    border-radius: 10px;
+    background: #1e2736 !important;
+    border: 1px solid rgba(148, 163, 184, 0.26) !important;
+    color: #f8fafc !important;
+    white-space: nowrap;
+  }
+  .dem-foco-bar .dem-foco-voltar {
+    width: 100%;
+    min-height: 46px !important;
+    background: #0284c7 !important;
+    border-color: #38bdf8 !important;
+    color: #ffffff !important;
+    font-size: 13.5px !important;
+  }
+
   /* Parte 5B: Inspetor e barra do cômodo como faixa inferior compacta (sem duplicar barra no topo) */
   #modal-demanda.dem-mob-ativo.dem-mob-ver-prancha #dem-sec-planta:has([data-planta-inspetor="1"]) .dem-planta-toolbar > div:not(.dem-planta-grupos):not(.dem-planta-inserir-panel):not(.dem-planta-inspetor):not(.dem-sala-barra) {
     display: none !important;
@@ -1997,7 +2112,8 @@
 .dem-planta-stage { position: relative; }
 .dem-planta-zoom-float,
 .dem-planta-modo-bar,
-.dem-planta-inserir-head { display: none; }
+.dem-planta-inserir-head,
+[data-sala-foco="1"] { display: none; }
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-pt-tug,
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-tue-pin,
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-camada-conduites {
