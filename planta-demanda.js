@@ -1624,8 +1624,17 @@
     var cor = ctx.cor || '#f59e0b';
     var tag = ctx.tag || 'C1';
     var mapaCabos = ctx.mapaCabos || {};
+    var mapaCircMeta = ctx.mapaCircMeta || {};
     var sistema = String(ctx.sistema || 'F+N');
-    var ehBifasicoSemNeutro = /(^|\b)(2f|f\+f)(\b|$)/i.test(sistema);
+    var ehBifasicoSemNeutro = /(^|\b)(2f|f\+f)(\b|$)/i.test(sistema) && !/\+n/i.test(sistema);
+    function condutoresCircuito(cTag) {
+      var k = String(cTag || '').trim().toUpperCase();
+      var meta = mapaCircMeta[k];
+      if (meta && typeof meta.fases === 'number') {
+        return { fases: meta.fases, neutro: meta.temNeutro ? 1 : 0 };
+      }
+      return { fases: ehBifasicoSemNeutro ? 2 : 1, neutro: ehBifasicoSemNeutro ? 0 : 1 };
+    }
     var escala = Math.max(10, ctx.escala || 75.6);
     var visao = ctx.visao || 'tudo';
     var circsIlum = ctx.circsIlum || null;
@@ -2138,8 +2147,9 @@
         for (var ciL = 0; ciL < circsIlumLista.length; ciL++) {
           var cTagIl = circsIlumLista[ciL];
           var cIl = garantir(cTagIl, corCircuitoConduite(cTagIl) || cor);
-          cIl.fases = Math.max(cIl.fases, ehBifasicoSemNeutro ? 2 : 1);
-          cIl.neutro = Math.max(cIl.neutro, ehBifasicoSemNeutro ? 0 : 1);
+          var condIl = condutoresCircuito(cTagIl);
+          cIl.fases = Math.max(cIl.fases, condIl.fases);
+          cIl.neutro = Math.max(cIl.neutro, condIl.neutro);
           cIl.terra = Math.max(cIl.terra, 1); // PE (Terra) no circuito de iluminação conforme NBR 5410
         }
 
@@ -2248,8 +2258,9 @@
           }
         } else {
           var cT = garantir(d.tag || 'C2', d.cor || '#38bdf8');
-          cT.fases = Math.max(cT.fases, ehBifasicoSemNeutro ? 2 : 1);
-          cT.neutro = Math.max(cT.neutro, ehBifasicoSemNeutro ? 0 : 1);
+          var condT = condutoresCircuito(cT.tag);
+          cT.fases = Math.max(cT.fases, condT.fases);
+          cT.neutro = Math.max(cT.neutro, condT.neutro);
           cT.terra = Math.max(cT.terra, 1);
         }
       }
@@ -4013,6 +4024,18 @@
       if (circsR[mci]) mapaCabos['C' + fmt(circsR[mci].num, 0)] = parseFloat(circsR[mci].cabo) || 2.5;
     }
 
+    var mapaCircMeta = Object.create(null);
+    if (r && Array.isArray(r.circuitos)) {
+      r.circuitos.forEach(function (c) {
+        if (!c) return;
+        var tgM = 'C' + fmt(c.num, 0);
+        mapaCircMeta[tgM] = {
+          fases: typeof c.fases === 'number' ? c.fases : 1,
+          temNeutro: typeof c.temNeutro === 'boolean' ? c.temNeutro : true
+        };
+      });
+    }
+
     // Roteamento automático de conduítes: arcos suaves + derivações + simbologia NBR 5444 + ocupação máx. 40% NBR 5410
     var resConduites = rotearConduitesSvg({
       qdc: { x: qx, y: qy, raio: 12 },
@@ -4026,6 +4049,7 @@
       tag: mapaCirc.ilum || 'C1',
       cor: corCircuitoConduite(mapaCirc.ilum || 'C1', 'ilum', 0),
       mapaCabos: mapaCabos,
+      mapaCircMeta: mapaCircMeta,
       sistema: (r && r.sistema) || 'F+N',
       mostrarFios: mostrarFios,
       visao: visaoPlanta,
@@ -6581,12 +6605,13 @@
     });
   }
 
-  function renderizarDiagramasQdcNoEl(elUnif, r, manterDados2D) {
+  function renderizarDiagramasQdcNoEl(elUnif, r) {
     if (!elUnif) return;
     instalarListener2D();
     ultimoResultadoQdc = r;
-    if (!manterDados2D) ultimoDados2D = null;
-    var dadosAtivos = ultimoDados2D || r;
+    // Fonte única de verdade (Fase 1): Unifilar e Multifilar consomem sempre `r` do cálculo puro.
+    // (qdc-studio-estudo segue com cálculo antigo até a Fase 7 e não sobrescreve os diagramas.)
+    var dadosAtivos = r;
     var eh2d = (modoDiagramaQdc === '2d');
     var ehMulti = (modoDiagramaQdc === 'multifilar');
     var nCircs = (dadosAtivos && Array.isArray(dadosAtivos.circuitos)) ? dadosAtivos.circuitos.filter(Boolean).length : 0;

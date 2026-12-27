@@ -96,11 +96,33 @@
   }
 
   function classificarTipoCarga(c) {
+    if (!c) return 'tug';
+    var tp = String(c.tipo || c.categoria || '').toLowerCase();
+    if (tp === 'iluminacao' || tp === 'ilum' || tp.indexOf('ilum') === 0) return 'ilum';
+    if (tp === 'tue' || c.ehTue === true) return 'tue';
+    if (tp === 'tug' || tp.indexOf('tug') === 0) return 'tug';
+    // Fallback somente se objeto legado sem metadados
     var nm = String(c.nome || '').toLowerCase();
-    var tp = String(c.tipo || '').toLowerCase();
-    if (tp.indexOf('ilum') >= 0 || nm.indexOf('ilumina') >= 0 || nm.indexOf('lâmp') >= 0) return 'ilum';
-    if (tp.indexOf('tue') >= 0 || nm.indexOf('chuveiro') >= 0 || nm.indexOf('ar-') >= 0 || nm.indexOf('forno') >= 0 || nm.indexOf('torneira') >= 0 || nm.indexOf('máquina') >= 0) return 'tue';
+    if (nm.indexOf('ilumina') >= 0 || nm.indexOf('lâmp') >= 0) return 'ilum';
+    if (nm.indexOf('tue:') === 0) return 'tue';
     return 'tug';
+  }
+
+  function resolverPolosEntrada(r) {
+    if (r && r.enel && r.enel.polos) return r.enel.polos;
+    if (r && r.polosEntrada) return r.polosEntrada;
+    var sis = String((r && (r.sistemaId || r.sistema)) || 'monofasico').toLowerCase();
+    if (sis === 'trifasico' || sis === '3f+n' || sis === '3f') return 3;
+    if (sis === 'bifasico' || sis === '2f+n' || sis === 'f+f' || sis === '2f') return 2;
+    return 1;
+  }
+
+  function circuitoEh2P(c) {
+    if (!c) return false;
+    if (typeof c.polos === 'number') return c.polos >= 2;
+    if (typeof c.fases === 'number') return c.fases >= 2;
+    if (c.sistemaCircuito === '2F') return true;
+    return false;
   }
 
   /**
@@ -110,14 +132,19 @@
     var circs = (r && Array.isArray(r.circuitos)) ? r.circuitos.filter(Boolean) : [];
     var tensao = (r && r.tensao) ? r.tensao : 220;
     var sistema = (r && r.sistema) ? r.sistema : 'F+N';
-    var bifasico = sistema === 'F+F';
-    var enel = (r && r.enel) ? r.enel : { disjEnel: 40, cabo: 10, terra: 6, tipo: 'Monofásico 220 V (F+N)' };
-    var djPadrao = (r && r.djPadraoIn) ? r.djPadraoIn : (enel.disjEnel || 40);
-    var djGeral = (r && (r.disjuntorGeral || r.disjGeral)) ? (r.disjuntorGeral || r.disjGeral) : djPadrao;
-    var ibGeral = (r && (r.correnteGeral != null ? r.correnteGeral : r.ibGeral)) ? (r.correnteGeral != null ? r.correnteGeral : r.ibGeral) : 0;
-    var qtdDps = (r && typeof r.qtdDps === 'number') ? r.qtdDps : (bifasico ? 2 : 1);
+    var foraMono = !!(r && r.foraDoMonofasico);
+    var polosEnt = resolverPolosEntrada(r);
+    var bifasico = !foraMono && polosEnt >= 2;
+    var enel = (r && r.enel) ? r.enel : { disjEnel: 40, fase: 10, neutro: 10, cabo: 10, terra: 6, polos: 1, tipo: 'Monofásico 220 V (F+N)' };
+    var bitFase = enel.fase != null ? enel.fase : enel.cabo;
+    var bitNeutro = enel.neutro != null ? enel.neutro : bitFase;
+    var bitTerra = enel.terra;
+    var djPadrao = foraMono ? null : ((r && r.djPadraoIn) ? r.djPadraoIn : (enel.disjEnel || 40));
+    var djGeral = foraMono ? null : ((r && (r.disjuntorGeral || r.disjGeral)) ? (r.disjuntorGeral || r.disjGeral) : djPadrao);
+    var ibGeral = (r && (r.ibGeral != null ? r.ibGeral : r.correnteGeral)) ? (r.ibGeral != null ? r.ibGeral : r.correnteGeral) : 0;
+    var qtdDps = (r && typeof r.qtdDps === 'number') ? r.qtdDps : polosEnt;
     var temDr = !(r && r.temDr === false);
-    var drIn = (r && r.drIn) ? r.drIn : djGeral;
+    var drIn = foraMono ? null : ((r && (r.idrA || r.drIn)) ? (r.idrA || r.drIn) : 40);
     var temReserva = !(r && r.temReserva === false);
 
     var colStep = 86;
@@ -141,28 +168,31 @@
     svg.push('<rect x="13" y="13" width="' + (W - 26) + '" height="' + (H - 26) + '" fill="none" stroke="#64748b" stroke-width="0.8"/>');
 
     // Cabeçalho técnico discreto no canto superior esquerdo
+    var subHdrUnif = foraMono
+      ? ('⚠ FORA DO PADRÃO MONOFÁSICO (teto 40 A / 10 mm²) • Ib ' + fmt(ibGeral, 1) + ' A • Demanda ' + fmt((r && r.demandaVA) || 0, 0) + ' VA — pede padrão bifásico')
+      : ('Fornecimento: ' + enel.tipo + ' • Fase ' + fmt(bitFase, 0) + ' mm² • Neutro ' + fmt(bitNeutro, 0) + ' mm² • Terra ' + fmt(bitTerra, 0) + ' mm²');
     svg.push('<text x="24" y="32" fill="#0f172a" font-size="11.5" font-weight="900" font-family="Arial,sans-serif">DIAGRAMA UNIFILAR — QDC RESIDENCIAL (NBR 5410 / NBR 5444)</text>');
-    svg.push('<text x="24" y="46" fill="#475569" font-size="9.5" font-family="Arial,sans-serif">Fornecimento: ' + esc(enel.tipo) + ' • ' + fmt(tensao, 0) + ' V • Ramal ' + fmt(enel.cabo, 0) + ' mm² • Terra ' + fmt(enel.terra, 0) + ' mm²</text>');
+    svg.push('<text x="24" y="46" fill="' + (foraMono ? '#b91c1c' : '#475569') + '" font-size="9.5" font-weight="' + (foraMono ? '700' : '400') + '" font-family="Arial,sans-serif">' + esc(subHdrUnif) + '</text>');
 
     // 1. Caixa de Entrada / Padrão (tracejada âmbar no topo, igual ao QDG Studio)
     var selEnt = selecionadoId === 'entrada';
     svg.push('<g data-qdc-sym="entrada" style="cursor:pointer;">');
-    svg.push('<rect x="' + (cxEntrada - 74) + '" y="56" width="148" height="32" rx="6" fill="' + (selEnt ? '#dbeafe' : '#fff7ed') + '" stroke="' + (selEnt ? '#2563eb' : '#d97706') + '" stroke-width="' + (selEnt ? '2' : '1.4') + '" stroke-dasharray="5 3"/>');
-    svg.push('<text x="' + cxEntrada + '" y="70" text-anchor="middle" fill="#9a3412" font-size="9.5" font-weight="800" font-family="Arial,sans-serif">PADRÃO DE ENTRADA (kWh)</text>');
-    svg.push('<text x="' + cxEntrada + '" y="82" text-anchor="middle" fill="#475569" font-size="8.5" font-family="monospace">' + esc(sistema) + ' • ' + fmt(tensao, 0) + ' V • Cabo ' + fmt(enel.cabo, 0) + ' mm²</text>');
+    svg.push('<rect x="' + (cxEntrada - 84) + '" y="56" width="168" height="32" rx="6" fill="' + (foraMono ? '#fef2f2' : (selEnt ? '#dbeafe' : '#fff7ed')) + '" stroke="' + (foraMono ? '#dc2626' : (selEnt ? '#2563eb' : '#d97706')) + '" stroke-width="' + (selEnt ? '2' : '1.4') + '" stroke-dasharray="5 3"/>');
+    svg.push('<text x="' + cxEntrada + '" y="70" text-anchor="middle" fill="' + (foraMono ? '#991b1b' : '#9a3412') + '" font-size="9.5" font-weight="800" font-family="Arial,sans-serif">PADRÃO DE ENTRADA (kWh)</text>');
+    svg.push('<text x="' + cxEntrada + '" y="82" text-anchor="middle" fill="' + (foraMono ? '#b91c1c' : '#475569') + '" font-size="8.2" font-family="monospace">' + (foraMono ? 'FORA DO MONOFÁSICO (pede bifásico)' : (esc(sistema) + ' • ' + fmt(tensao, 0) + ' V • Cabo ' + fmt(bitFase, 0) + ' mm²')) + '</text>');
     svg.push('</g>');
 
     // Alimentador vertical do Padrão → Disjuntor do Padrão → Disjuntor Geral do QDC
     svg.push('<line x1="' + cxEntrada + '" y1="88" x2="' + cxEntrada + '" y2="108" stroke="#0f172a" stroke-width="1.9"/>');
-    svg.push(symCondutoresUnifilar(cxEntrada, 93, bifasico ? 2 : 1, !bifasico, true));
+    svg.push(symCondutoresUnifilar(cxEntrada, 93, polosEnt, true, true));
 
     // 2A. Disjuntor do Padrão (clicável)
     var selPad = selecionadoId === 'padrao';
     svg.push('<g data-qdc-sym="padrao" style="cursor:pointer;">');
     if (selPad) svg.push('<rect x="' + (cxEntrada - 20) + '" y="104" width="136" height="40" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>');
-    svg.push(symDisjuntor(cxEntrada, 108, selPad ? '#2563eb' : '#0f172a'));
-    svg.push('<text x="' + (cxEntrada + 14) + '" y="121" fill="' + (selPad ? '#1d4ed8' : '#0f172a') + '" font-size="10" font-weight="900" font-family="Arial,sans-serif">C' + fmt(djPadrao, 0) + ' A</text>');
-    svg.push('<text x="' + (cxEntrada + 14) + '" y="133" fill="#475569" font-size="8.2" font-weight="700" font-family="Arial,sans-serif">Disj. Padrão (' + (bifasico ? '2P' : '1P') + ')</text>');
+    svg.push(symDisjuntor(cxEntrada, 108, foraMono ? '#dc2626' : (selPad ? '#2563eb' : '#0f172a')));
+    svg.push('<text x="' + (cxEntrada + 14) + '" y="121" fill="' + (foraMono ? '#b91c1c' : (selPad ? '#1d4ed8' : '#0f172a')) + '" font-size="10" font-weight="900" font-family="Arial,sans-serif">' + (foraMono ? '> 40 A' : ('C' + fmt(djPadrao, 0) + ' A')) + '</text>');
+    svg.push('<text x="' + (cxEntrada + 14) + '" y="133" fill="#475569" font-size="8.2" font-weight="700" font-family="Arial,sans-serif">' + (foraMono ? 'Fora do monofásico' : ('Disj. Padrão (' + polosEnt + 'P)')) + '</text>');
     svg.push('</g>');
 
     svg.push('<line x1="' + cxEntrada + '" y1="142" x2="' + cxEntrada + '" y2="164" stroke="#0f172a" stroke-width="1.9"/>');
@@ -171,9 +201,9 @@
     var selGeral = selecionadoId === 'geral';
     svg.push('<g data-qdc-sym="geral" style="cursor:pointer;">');
     if (selGeral) svg.push('<rect x="' + (cxEntrada - 20) + '" y="160" width="132" height="44" rx="6" fill="#eff6ff" stroke="#2563eb" stroke-width="1.4"/>');
-    svg.push(symDisjuntor(cxEntrada, 164, selGeral ? '#2563eb' : '#0f172a'));
-    svg.push('<text x="' + (cxEntrada + 14) + '" y="176" fill="' + (selGeral ? '#1d4ed8' : '#0f172a') + '" font-size="10.5" font-weight="900" font-family="Arial,sans-serif">C' + fmt(djGeral, 0) + ' A</text>');
-    svg.push('<text x="' + (cxEntrada + 14) + '" y="187" fill="#2563eb" font-size="8.5" font-weight="700" font-family="Arial,sans-serif">Geral QDC ' + fmt(djGeral, 0) + ' A (' + (bifasico ? '2P' : '1P') + ')</text>');
+    svg.push(symDisjuntor(cxEntrada, 164, foraMono ? '#dc2626' : (selGeral ? '#2563eb' : '#0f172a')));
+    svg.push('<text x="' + (cxEntrada + 14) + '" y="176" fill="' + (foraMono ? '#b91c1c' : (selGeral ? '#1d4ed8' : '#0f172a')) + '" font-size="10.5" font-weight="900" font-family="Arial,sans-serif">' + (foraMono ? '> 40 A' : ('C' + fmt(djGeral, 0) + ' A')) + '</text>');
+    svg.push('<text x="' + (cxEntrada + 14) + '" y="187" fill="' + (foraMono ? '#b91c1c' : '#2563eb') + '" font-size="8.5" font-weight="700" font-family="Arial,sans-serif">' + (foraMono ? 'Pede padrão bifásico' : ('Geral QDC ' + fmt(djGeral, 0) + ' A (' + polosEnt + 'P)')) + '</text>');
     svg.push('<text x="' + (cxEntrada + 14) + '" y="198" fill="#64748b" font-size="8" font-family="monospace">Ib ' + fmt(ibGeral, 1) + ' A</text>');
     svg.push('</g>');
 
@@ -216,8 +246,8 @@
       svg.push(symDisjuntor(xIdr, yBusGeral + 24, selIdr ? '#2563eb' : '#0f172a'));
       svg.push('<ellipse cx="' + xIdr + '" cy="' + (yBusGeral + 62) + '" rx="9" ry="4.5" fill="none" stroke="#2563eb" stroke-width="1.6"/>');
       svg.push('<line x1="' + xIdr + '" y1="' + (yBusGeral + 58) + '" x2="' + xIdr + '" y2="' + yBusCirc + '" stroke="#0f172a" stroke-width="2"/>');
-      svg.push('<text x="' + (xIdr + 14) + '" y="' + (yBusGeral + 35) + '" fill="' + (selIdr ? '#1d4ed8' : '#0f172a') + '" font-size="10" font-weight="900" font-family="Arial,sans-serif">' + fmt(drIn, 0) + ' A • 30 mA</text>');
-      svg.push('<text x="' + (xIdr + 14) + '" y="' + (yBusGeral + 46) + '" fill="#2563eb" font-size="8.2" font-weight="700" font-family="Arial,sans-serif">IDR ' + (bifasico ? '2P' : '2P (F+N)') + '</text>');
+      svg.push('<text x="' + (xIdr + 14) + '" y="' + (yBusGeral + 35) + '" fill="' + (foraMono ? '#b91c1c' : (selIdr ? '#1d4ed8' : '#0f172a')) + '" font-size="10" font-weight="900" font-family="Arial,sans-serif">' + (foraMono ? '> 40 A • 30 mA' : (fmt(drIn, 0) + ' A • 30 mA')) + '</text>');
+      svg.push('<text x="' + (xIdr + 14) + '" y="' + (yBusGeral + 46) + '" fill="#2563eb" font-size="8.2" font-weight="700" font-family="Arial,sans-serif">IDR ' + (polosEnt >= 2 ? '4P (2F+N)' : '2P (F+N)') + '</text>');
       svg.push('<text x="' + (xIdr + 14) + '" y="' + (yBusGeral + 57) + '" fill="#64748b" font-size="7.8" font-family="Arial,sans-serif">Proteção diferencial</text>');
       svg.push('</g>');
     } else {
@@ -263,20 +293,24 @@
       // Descida do barramento + disjuntor parcial
       svg.push('<line x1="' + x + '" y1="' + yBusCirc + '" x2="' + x + '" y2="' + (yBusCirc + 18) + '" stroke="' + corC + '" stroke-width="1.7"/>');
       svg.push(symDisjuntor(x, yBusCirc + 18, corC));
+      var eh2PC = circuitoEh2P(c);
+      var tensaoC = c.tensao || tensao;
+      var fasesC = typeof c.fases === 'number' ? c.fases : (eh2PC ? 2 : 1);
+      var temNeutroC = typeof c.temNeutro === 'boolean' ? c.temNeutro : !eh2PC;
       // Dados do disjuntor ao lado
       svg.push('<text x="' + (x + 11) + '" y="' + (yBusCirc + 27) + '" fill="' + corC + '" font-size="9.5" font-weight="900" font-family="Arial,sans-serif">' + esc(c.curva || 'C') + fmt(c.disj, 0) + ' A</text>');
-      svg.push('<text x="' + (x + 11) + '" y="' + (yBusCirc + 37) + '" fill="#64748b" font-size="7.5" font-family="Arial,sans-serif">' + (bifasico && tipoC === 'tue' ? '2P' : '1P') + (c.idr ? ' • IDR' : '') + '</text>');
+      svg.push('<text x="' + (x + 11) + '" y="' + (yBusCirc + 37) + '" fill="#64748b" font-size="7.5" font-family="Arial,sans-serif">' + (eh2PC ? '2P' : '1P') + (c.idr ? ' • IDR' : '') + '</text>');
       svg.push('<text x="' + (x + 11) + '" y="' + (yBusCirc + 47) + '" fill="#0284c7" font-size="7.8" font-weight="700" font-family="monospace">' + fmt(c.ib, 1) + ' A</text>');
 
-      // Linha vertical até a carga + traços NBR 5444 (F + N + PE obrigatório em todos os circuitos, inclusive iluminação)
+      // Linha vertical até a carga + traços NBR 5444 (metadado explícito do circuito)
       svg.push('<line x1="' + x + '" y1="' + (yBusCirc + 52) + '" x2="' + x + '" y2="536" stroke="' + corC + '" stroke-width="1.6"/>');
-      svg.push(symCondutoresUnifilar(x, yBusCirc + 68, (bifasico && tipoC === 'tue') ? 2 : 1, !(bifasico && tipoC === 'tue'), true));
+      svg.push(symCondutoresUnifilar(x, yBusCirc + 68, fasesC, temNeutroC, true));
 
       // Etiqueta vertical rotacionada igual ao QDG Studio (com folga para não encostar no Ib do disjuntor)
       var tx = x + 13, ty = 532;
       svg.push('<g transform="translate(' + tx + ',' + ty + ') rotate(-90)">');
       svg.push('<text x="0" y="0" fill="' + corC + '" font-size="8.1" font-weight="900" font-family="Arial,sans-serif">' + esc(cId + ' · ' + nomeCurto) + '</text>');
-      svg.push('<text x="0" y="10" fill="#475569" font-size="7.3" font-family="monospace">' + fmt(c.va, 0) + ' VA • ' + fmt(tensao, 0) + ' V • Cabo ' + fmt(c.cabo, 1) + ' mm²</text>');
+      svg.push('<text x="0" y="10" fill="#475569" font-size="7.3" font-family="monospace">' + fmt(c.va, 0) + ' VA • ' + fmt(tensaoC, 0) + ' V • Cabo ' + fmt(c.cabo, 1) + ' mm²</text>');
       svg.push('</g>');
 
       // Símbolo de carga na base + corrente
@@ -306,21 +340,24 @@
   /** Monta o texto do painel inspetor ao clicar em qualquer símbolo da prancha. */
   function descreverSimbolo(r, symId) {
     if (!symId || !r) return 'Clique em qualquer símbolo da prancha (Padrão, Geral, DPS, IDR ou Circuitos C01–Cn) para inspecionar os dados NBR 5410.';
-    var enel = r.enel || { disjEnel: 40, cabo: 10, terra: 6, tipo: 'Monofásico 220 V (F+N)' };
+    var enel = r.enel || { disjEnel: 40, fase: 10, neutro: 10, cabo: 10, terra: 6, polos: 1, tipo: 'Monofásico 220 V (F+N)' };
+    var bitF = enel.fase != null ? enel.fase : (enel.cabo || 10);
+    var bitN = enel.neutro != null ? enel.neutro : bitF;
+    var bitT = enel.terra != null ? enel.terra : 6;
     if (symId === 'entrada') {
-      return '⚡ PADRÃO DE ENTRADA: ' + enel.tipo + ' • Disjuntor Padrão ' + fmt(r.djPadraoIn || enel.disjEnel, 0) + ' A • Ramal ' + fmt(enel.cabo, 0) + ' mm² • Aterramento mínimo ' + fmt(enel.terra, 0) + ' mm².';
+      return '⚡ PADRÃO DE ENTRADA: ' + enel.tipo + ' • Disjuntor Padrão ' + fmt(r.djPadraoIn || enel.disjEnel, 0) + ' A • Fase ' + fmt(bitF, 0) + ' mm² • Neutro ' + fmt(bitN, 0) + ' mm² • Terra mín. ' + fmt(bitT, 0) + ' mm².';
     }
     if (symId === 'padrao') {
-      return '🔌 DISJUNTOR DO PADRÃO: C' + fmt(r.djPadraoIn || enel.disjEnel, 0) + ' A • Proteção geral na caixa de medição externa antes da entrada do QDC.';
+      return '🔌 DISJUNTOR DO PADRÃO: C' + fmt(r.djPadraoIn || enel.disjEnel, 0) + ' A (' + (enel.polos || 1) + 'P) • Proteção geral na caixa de medição externa antes da entrada do QDC.';
     }
     if (symId === 'geral') {
-      return '🛡 DISJUNTOR GERAL QDC: C' + fmt(r.disjuntorGeral || r.disjGeral || enel.disjEnel, 0) + ' A • Corrente de demanda Ib = ' + fmt(r.correnteGeral != null ? r.correnteGeral : (r.ibGeral || 0), 1) + ' A • Potência demandada = ' + fmt(r.demandaTotalVA || r.demandaVA || r.potenciaTotalVA || r.potenciaInstalada || 0, 0) + ' VA.';
+      return '🛡 DISJUNTOR GERAL QDC: C' + fmt(r.disjuntorGeral || r.disjGeral || enel.disjEnel, 0) + ' A (' + (enel.polos || 1) + 'P) • Corrente de demanda Ib = ' + fmt(r.ibGeral != null ? r.ibGeral : (r.correnteGeral || 0), 1) + ' A • Potência demandada = ' + fmt(r.demandaVA || r.demandaTotalVA || r.potenciaInstalada || 0, 0) + ' VA.';
     }
-    if (symId === 'dps1' || symId === 'dps2') {
-      return '⛈ DPS CLASSE II (' + symId.toUpperCase() + '): 275 V / 20 kA • Proteção contra surtos atmosféricos ligada ao Barramento de Terra (PE).';
+    if (symId === 'dps1' || symId === 'dps2' || symId === 'dps3') {
+      return '⛈ DPS CLASSE II (' + symId.toUpperCase() + '): ' + (r.dps || '275 V / 20 kA') + ' • Proteção contra surtos atmosféricos ligada ao Barramento de Terra (PE).';
     }
     if (symId === 'idr') {
-      return '🔒 IDR GERAL (30 mA): ' + fmt(r.disjuntorGeral || enel.disjEnel, 0) + ' A • Sensibilidade 30 mA contra choques elétricos e fugas à terra (obrigatório NBR 5410 para áreas molhadas).';
+      return '🔒 IDR GERAL (30 mA): ' + fmt(r.idrA || r.disjGeral || enel.disjEnel, 0) + ' A • Sensibilidade 30 mA contra choques elétricos e fugas à terra (obrigatório NBR 5410 para áreas molhadas).';
     }
     if (symId === 'reserva') {
       return '📦 CIRCUITO RESERVA: Disjuntor C16 A (aberto) previsto para expansão futura do QDC conforme boas práticas NBR 5410.';
@@ -330,7 +367,7 @@
       return ('C' + (item.num < 10 ? '0' : '') + item.num) === symId;
     });
     if (c) {
-      return '🔌 ' + symId + ' — ' + (c.nome || '') + ': ' + fmt(c.va, 0) + ' VA • Ib = ' + fmt(c.ib, 1) + ' A • Disjuntor ' + (c.curva || 'C') + fmt(c.disj, 0) + ' A • Cabo ' + fmt(c.cabo, 1) + ' mm²' + (c.idr ? ' • Protegido por IDR 30 mA' : '') + '.';
+      return '🔌 ' + symId + ' — ' + (c.nome || '') + ' [' + fmt(c.tensao || r.tensao || 220, 0) + ' V ' + (c.sistemaCircuito || 'F+N') + ']: ' + fmt(c.va, 0) + ' VA • Ib = ' + fmt(c.ib, 1) + ' A • Disjuntor ' + (c.curva || 'C') + fmt(c.disj, 0) + ' A (' + (c.polos || 1) + 'P) • Cabo ' + fmt(c.cabo, 1) + ' mm²' + (c.idr ? ' • Protegido por IDR 30 mA' : '') + (c.motivoDisjuntor ? (' • ' + c.motivoDisjuntor) : '') + '.';
     }
     return '';
   }
@@ -344,11 +381,17 @@
     var circs = (r && Array.isArray(r.circuitos)) ? r.circuitos.filter(Boolean) : [];
     var tensao = (r && r.tensao) ? r.tensao : 220;
     var sistema = (r && r.sistema) ? r.sistema : 'F+N';
-    var bifasico = sistema === 'F+F';
-    var enel = (r && r.enel) ? r.enel : { disjEnel: 40, cabo: 10, terra: 6, tipo: 'Monofásico 220 V (F+N)' };
-    var djGeral = (r && (r.disjuntorGeral || r.disjGeral)) ? (r.disjuntorGeral || r.disjGeral) : (enel.disjEnel || 40);
-    var ibGeral = (r && (r.correnteGeral != null ? r.correnteGeral : r.ibGeral)) ? (r.correnteGeral != null ? r.correnteGeral : r.ibGeral) : 0;
-    var qtdDpsM = (r && typeof r.qtdDps === 'number') ? r.qtdDps : (bifasico ? 2 : 1);
+    var foraMonoM = !!(r && r.foraDoMonofasico);
+    var polosEntM = resolverPolosEntrada(r);
+    var bifasico = !foraMonoM && polosEntM >= 2;
+    var enel = (r && r.enel) ? r.enel : { disjEnel: 40, fase: 10, neutro: 10, cabo: 10, terra: 6, polos: 1, tipo: 'Monofásico 220 V (F+N)' };
+    var bitFaseM = enel.fase != null ? enel.fase : enel.cabo;
+    var bitNeutroM = enel.neutro != null ? enel.neutro : bitFaseM;
+    var bitTerraM = enel.terra;
+    var djGeral = foraMonoM ? null : ((r && (r.disjuntorGeral || r.disjGeral)) ? (r.disjuntorGeral || r.disjGeral) : (enel.disjEnel || 40));
+    var drInM = foraMonoM ? null : ((r && (r.idrA || r.drIn)) ? (r.idrA || r.drIn) : 40);
+    var ibGeral = (r && (r.ibGeral != null ? r.ibGeral : r.correnteGeral)) ? (r.ibGeral != null ? r.ibGeral : r.correnteGeral) : 0;
+    var qtdDpsM = (r && typeof r.qtdDps === 'number') ? r.qtdDps : polosEntM;
     var temReservaM = !(r && r.temReserva === false);
 
     var colStep = 94;
@@ -389,14 +432,17 @@
     svg.push('<rect x="13" y="13" width="' + (W - 26) + '" height="' + (H - 26) + '" fill="none" stroke="#64748b" stroke-width="0.8"/>');
 
     svg.push('<text x="24" y="31" fill="#0f172a" font-size="11.5" font-weight="900" font-family="Arial,sans-serif">DIAGRAMA MULTIFILAR (FIO A FIO) — QDC RESIDENCIAL (NBR 5410)</text>');
-    svg.push('<text x="24" y="45" fill="#475569" font-size="9.5" font-family="Arial,sans-serif">Condutores individuais: Fase F1 (vermelho)' + (bifasico ? ' • Fase F2 (marrom)' : '') + ' • Neutro N (azul) • Proteção PE (verde)</text>');
+    var subHdrMult = foraMonoM
+      ? ('⚠ FORA DO PADRÃO MONOFÁSICO (teto 40 A / 10 mm²) • Ib ' + fmt(ibGeral, 1) + ' A — pede padrão bifásico')
+      : ('Entrada: Fase ' + fmt(bitFaseM, 0) + ' mm² • Neutro ' + fmt(bitNeutroM, 0) + ' mm² • Terra ' + fmt(bitTerraM, 0) + ' mm² | F1 (vermelho)' + (bifasico ? ' • F2 (marrom)' : '') + ' • N (azul) • PE (verde)');
+    svg.push('<text x="24" y="45" fill="' + (foraMonoM ? '#b91c1c' : '#475569') + '" font-size="9.5" font-weight="' + (foraMonoM ? '700' : '400') + '" font-family="Arial,sans-serif">' + esc(subHdrMult) + '</text>');
 
     // 1. REDE DA CONCESSIONÁRIA + MEDIDOR kWh
     var selEnt = selecionadoId === 'entrada';
     svg.push('<g data-qdc-sym="entrada" style="cursor:pointer;">');
     svg.push('<rect x="' + (cxMid - 86) + '" y="54" width="172" height="24" rx="4" fill="' + (selEnt ? '#dbeafe' : '#f8fafc') + '" stroke="' + (selEnt ? '#2563eb' : '#0f172a') + '" stroke-width="1.5"/>');
     svg.push('<text x="' + cxMid + '" y="65" text-anchor="middle" fill="#0f172a" font-size="8.5" font-weight="900" font-family="Arial,sans-serif">REDE DA CONCESSIONÁRIA</text>');
-    svg.push('<text x="' + cxMid + '" y="74" text-anchor="middle" fill="#475569" font-size="7.5" font-family="monospace">' + esc(sistema) + ' • ' + fmt(tensao, 0) + ' V • Ramal ' + fmt(enel.cabo, 0) + ' mm²</text>');
+    svg.push('<text x="' + cxMid + '" y="74" text-anchor="middle" fill="' + (foraMonoM ? '#b91c1c' : '#475569') + '" font-size="7.5" font-family="monospace">' + (foraMonoM ? 'FORA DO MONOFÁSICO (pede bifásico)' : (esc(sistema) + ' • ' + fmt(tensao, 0) + ' V • Ramal ' + fmt(bitFaseM, 0) + ' mm²')) + '</text>');
 
     // Fios da Rede → Medidor kWh
     svg.push('<line x1="' + xF1 + '" y1="78" x2="' + xF1 + '" y2="92" stroke="' + corF1 + '" stroke-width="1.8"/>');
@@ -438,7 +484,7 @@
       svg.push(symDisjuntor(xF2, 132, corF2));
       svg.push('<line x1="' + (xF1 - 4) + '" y1="149" x2="' + (xF2 - 2) + '" y2="149" stroke="#475569" stroke-width="1.2" stroke-dasharray="2 2"/>');
     }
-    svg.push('<text x="' + (xN + 14) + '" y="146" fill="#0f172a" font-size="8.5" font-weight="800" font-family="Arial,sans-serif">' + fmt(enel.disjEnel, 0) + ' A • ' + (bifasico ? '2P' : '1P') + '</text>');
+    svg.push('<text x="' + (xN + 14) + '" y="146" fill="' + (foraMonoM ? '#b91c1c' : '#0f172a') + '" font-size="8.5" font-weight="800" font-family="Arial,sans-serif">' + (foraMonoM ? '> 40 A (fora mono)' : (fmt(enel.disjEnel, 0) + ' A • ' + (bifasico ? '2P' : '1P'))) + '</text>');
     svg.push('<text x="' + (xN + 14) + '" y="156" fill="#64748b" font-size="7.5" font-family="Arial,sans-serif">Disjuntor do padrão</text>');
 
     svg.push('<line x1="' + xF1 + '" y1="166" x2="' + xF1 + '" y2="184" stroke="' + corF1 + '" stroke-width="1.8"/>');
@@ -453,7 +499,7 @@
       svg.push(symDisjuntor(xF2, 184, selGeral ? '#2563eb' : corF2));
       svg.push('<line x1="' + (xF1 - 4) + '" y1="201" x2="' + (xF2 - 2) + '" y2="201" stroke="#475569" stroke-width="1.2" stroke-dasharray="2 2"/>');
     }
-    svg.push('<text x="' + (xN + 14) + '" y="198" fill="' + (selGeral ? '#1d4ed8' : '#0f172a') + '" font-size="9.5" font-weight="900" font-family="Arial,sans-serif">C' + fmt(djGeral, 0) + ' A</text>');
+    svg.push('<text x="' + (xN + 14) + '" y="198" fill="' + (foraMonoM ? '#b91c1c' : (selGeral ? '#1d4ed8' : '#0f172a')) + '" font-size="9.5" font-weight="900" font-family="Arial,sans-serif">' + (foraMonoM ? '> 40 A' : ('C' + fmt(djGeral, 0) + ' A')) + '</text>');
     svg.push('<text x="' + (xN + 14) + '" y="209" fill="#2563eb" font-size="8" font-weight="700" font-family="Arial,sans-serif">Geral QDC • Ib ' + fmt(ibGeral, 1) + ' A</text>');
     svg.push('</g>');
 
@@ -520,7 +566,7 @@
     svg.push('<line x1="' + ixF1 + '" y1="316" x2="' + ixF1 + '" y2="' + yBusInfF1 + '" stroke="' + corF1 + '" stroke-width="1.9"/>');
     if (bifasico) svg.push('<line x1="' + ixF2 + '" y1="316" x2="' + ixF2 + '" y2="' + yBusInfF2 + '" stroke="' + corF2 + '" stroke-width="1.9"/>');
     svg.push('<line x1="' + ixN + '" y1="316" x2="' + ixN + '" y2="' + yBusInfN + '" stroke="' + corN + '" stroke-width="1.9"/>');
-    svg.push('<text x="' + (ixN + 14) + '" y="296" fill="' + (selIdr ? '#1d4ed8' : '#0f172a') + '" font-size="9.5" font-weight="900" font-family="Arial,sans-serif">' + fmt(djGeral, 0) + ' A • 30 mA</text>');
+    svg.push('<text x="' + (ixN + 14) + '" y="296" fill="' + (foraMonoM ? '#b91c1c' : (selIdr ? '#1d4ed8' : '#0f172a')) + '" font-size="9.5" font-weight="900" font-family="Arial,sans-serif">' + (foraMonoM ? '> 40 A • 30 mA' : (fmt(drInM, 0) + ' A • 30 mA')) + '</text>');
     svg.push('<text x="' + (ixN + 14) + '" y="307" fill="#2563eb" font-size="8" font-weight="700" font-family="Arial,sans-serif">IDR ' + (bifasico ? '4P' : '2P') + ' (F+N)</text>');
     svg.push('</g>');
 
@@ -553,7 +599,7 @@
       var selC = selecionadoId === cId;
       var tipoC = classificarTipoCarga(c);
       var ehSemDr = temSplitM && c.idr === false;
-      var eh2P = bifasico && tipoC === 'tue';
+      var eh2P = circuitoEh2P(c);
       var usaF2 = bifasico && !eh2P && (idx % 2 === 1);
       var corFaseC = usaF2 ? corF2 : corF1;
       var yBusC = ehSemDr ? (usaF2 ? yBusSupF2 : yBusSupF1) : (usaF2 ? yBusInfF2 : yBusInfF1);
