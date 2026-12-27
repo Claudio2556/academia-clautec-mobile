@@ -56,6 +56,7 @@
     var etapaAtual = 0; // 0..3; 4 = visualizando Planta & QDC existentes
     var drawer = null;  // { tipo: 'comodo' | 'tue', idx: number, confirmarDel: boolean } | null
     var erroFd = '';
+    var confirmDelTueIdx = -1;
 
     function ehMobile() {
       if (typeof window === 'undefined') return false;
@@ -110,10 +111,20 @@
       '</nav>';
     }
 
+    function textoUltimoSalvo() {
+      var el = typeof document !== 'undefined' ? document.getElementById('dem-ultimo-info') : null;
+      var txt = el ? String(el.textContent || '').trim() : '';
+      return txt || 'Último projeto salvo: Nenhum projeto salvo ainda';
+    }
+
     function renderEtapaProjeto(proj, r) {
       var par = proj.entrada.parametros;
       var fdVal = fmtInputDec(par.fatorDemanda !== undefined ? Number(par.fatorDemanda).toFixed(2) : '0.80');
       var avisoMig = opts.getAvisoMigracao && opts.getAvisoMigracao();
+      var txtSalvo = textoUltimoSalvo();
+      var entradaResumo = r.foraDoMonofasico
+        ? '⚠️ Acima de 40 A'
+        : ('Mono ' + r.disjGeral + ' A • ' + r.enel.fase + ' mm²');
       return '<div class="dem-mob-sec" data-mob-etapa="0">' +
         (avisoMig ? '<div class="dem-mob-banner aviso">ℹ️ ' + esc(avisoMig) + '</div>' : '') +
         '<h3 class="dem-mob-h3">1. Dados do Projeto</h3>' +
@@ -136,7 +147,22 @@
             '</div>' +
           '</div>' +
         '</div>' +
-        '<div class="dem-mob-hint">Os dados salvam automaticamente e sincronizam com a visão desktop.</div>' +
+        '<div class="dem-mob-card dem-mob-resumo-e1">' +
+          '<div class="dem-mob-resumo-tit">Resumo do projeto atual</div>' +
+          '<div class="dem-mob-kpis">' +
+            '<div class="dem-mob-kpi"><span>Área total</span><b>' + fmtBR(r.areaTotal, 2) + ' m²</b><small>' + proj.entrada.comodos.length + ' cômodo(s)</small></div>' +
+            '<div class="dem-mob-kpi destaque"><span>Demanda (FD ' + fmtBR(r.fatorDemanda, 2) + ')</span><b>' + fmtBR(r.demandaVA, 0) + ' VA</b><small>Ib ' + fmtBR(r.ibGeral, 1) + ' A</small></div>' +
+            '<div class="dem-mob-kpi"><span>Entrada escolhida</span><b>' + esc(entradaResumo) + '</b><small>220 V F+N (Enel)</small></div>' +
+            '<div class="dem-mob-kpi"><span>Circuitos e TUEs</span><b>' + r.circuitos.length + ' circuito(s)</b><small>' + proj.entrada.tues.length + ' TUE(s)</small></div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="dem-mob-card dem-mob-salvo-card">' +
+          '<div class="dem-mob-salvo-txt" data-mob-salvo-txt>💾 ' + esc(txtSalvo) + '</div>' +
+          '<div class="dem-mob-row2">' +
+            '<button type="button" class="dem-mob-btn secundario" data-mob-salvar-rapido>💾 Salvar agora</button>' +
+            '<button type="button" class="dem-mob-btn secundario" data-mob-carregar-exemplo>🏠 Exemplo 59,45 m²</button>' +
+          '</div>' +
+        '</div>' +
       '</div>';
     }
 
@@ -155,8 +181,11 @@
               '<span class="dem-mob-item-nome">' + esc(c.nome || ('Cômodo ' + (idx + 1))) + '</span>' +
               '<span class="dem-mob-badge">' + esc(nomeTipoComodo(c.tipo)) + '</span>' +
             '</div>' +
+            '<div class="dem-mob-item-medidas">' +
+              '<span>' + larg + ' × ' + comp + ' m</span>' +
+              '<span class="dem-mob-area-pill">' + fmtBR(rc.area, 2) + ' m²</span>' +
+            '</div>' +
             '<div class="dem-mob-item-meta">' +
-              '<span>' + larg + ' × ' + comp + ' m (' + fmtBR(rc.area, 2) + ' m²)</span>' +
               '<span>💡 ' + fmtBR(rc.ilumVA, 0) + ' VA • 🔌 ' + rc.qtdTugs + ' TUGs (' + fmtBR(rc.tugVA, 0) + ' VA)</span>' +
             '</div>' +
           '</button>';
@@ -187,23 +216,31 @@
         listaHtml = tues.map(function (t, idx) {
           var lt = r.tues[idx];
           var va = lt ? lt.va : M.calcularVaTue(t);
-          return '<button type="button" class="dem-mob-item-card" data-mob-edit-tue="' + idx + '">' +
-            '<div class="dem-mob-item-top">' +
-              '<span class="dem-mob-item-nome">' + esc(t.nome || 'Equipamento') + '</span>' +
-              '<span class="dem-mob-badge">' + (parseInt(t.qtd, 10) || 1) + '×</span>' +
-            '</div>' +
-            '<div class="dem-mob-item-meta">' +
-              '<span>⚡ ' + fmtBR(parseDec(t.w) || 0, 0) + ' W • FP ' + fmtBR(parseDec(t.fp) || 1, 2) + ' • <b>' + fmtBR(va, 0) + ' VA</b></span>' +
-              (t.comodo ? '<span>📍 ' + esc(t.comodo) + '</span>' : '') +
-            '</div>' +
-          '</button>';
+          var qtd = parseInt(t.qtd, 10) || 1;
+          var confirmando = confirmDelTueIdx === idx;
+          return '<div class="dem-mob-tue-row">' +
+            '<button type="button" class="dem-mob-item-card dem-mob-tue-main" data-mob-edit-tue="' + idx + '">' +
+              '<div class="dem-mob-item-top">' +
+                '<span class="dem-mob-item-nome">' + esc(t.nome || 'Equipamento') + '</span>' +
+              '</div>' +
+              '<div class="dem-mob-tue-specs">' +
+                '<span>⚡ ' + fmtBR(parseDec(t.w) || 0, 0) + ' W</span>' +
+                '<span class="dem-mob-badge">Qtd: ' + qtd + '×</span>' +
+                '<b>' + fmtBR(va, 0) + ' VA</b>' +
+              '</div>' +
+              (t.comodo ? '<div class="dem-mob-item-meta"><span>📍 ' + esc(t.comodo) + '</span></div>' : '') +
+            '</button>' +
+            '<button type="button" class="dem-mob-tue-del' + (confirmando ? ' confirmando' : '') + '" data-mob-del-tue-card="' + idx + '" aria-label="' + (confirmando ? 'Confirmar remoção de ' : 'Remover ') + esc(t.nome || 'TUE') + '">' +
+              (confirmando ? 'Confirmar' : '🗑') +
+            '</button>' +
+          '</div>';
         }).join('');
       }
 
       return '<div class="dem-mob-sec" data-mob-etapa="2">' +
         '<div class="dem-mob-sec-top">' +
           '<h3 class="dem-mob-h3">3. TUEs (' + tues.length + ')</h3>' +
-          '<span class="dem-mob-sub">' + fmtBR(r.totalTueVA, 0) + ' VA</span>' +
+          '<span class="dem-mob-sub">' + fmtBR(r.totalTueVA, 0) + ' VA • ' + fmtBR(r.totalTueW, 0) + ' W</span>' +
         '</div>' +
         '<div class="dem-mob-label-sm">Atalhos rápidos (valores editáveis):</div>' +
         atalhosHtml +
@@ -249,17 +286,21 @@
       return '<div class="dem-mob-sec" data-mob-etapa="3">' +
         '<h3 class="dem-mob-h3">4. Revisão Geral</h3>' +
         '<div class="dem-mob-kpis">' +
+          '<div class="dem-mob-kpi destaque"><span>Demanda (FD ' + fmtBR(r.fatorDemanda, 2) + ')</span><b>' + fmtBR(r.demandaVA, 0) + ' VA</b><small>Instalada ' + fmtBR(r.potenciaInstalada, 0) + ' VA</small></div>' +
+          '<div class="dem-mob-kpi destaque"><span>Corrente Geral (Ib)</span><b>' + fmtBR(r.ibGeral, 1) + ' A</b><small>' + (r.foraDoMonofasico ? 'Fora do teto 40 A' : ('Disj. Geral ' + r.disjGeral + ' A')) + '</small></div>' +
           '<div class="dem-mob-kpi"><span>Área Total</span><b>' + fmtBR(r.areaTotal, 2) + ' m²</b><small>' + proj.entrada.comodos.length + ' cômodo(s)</small></div>' +
           '<div class="dem-mob-kpi"><span>Iluminação</span><b>' + fmtBR(r.totalIlum, 0) + ' VA</b><small>Cabo mín. 1,5 mm²</small></div>' +
           '<div class="dem-mob-kpi"><span>TUGs</span><b>' + fmtBR(r.totalTugVA, 0) + ' VA</b><small>' + r.totalTugQtd + ' ponto(s)</small></div>' +
           '<div class="dem-mob-kpi"><span>TUEs</span><b>' + fmtBR(r.totalTueVA, 0) + ' VA</b><small>' + fmtBR(r.totalTueW, 0) + ' W</small></div>' +
-          '<div class="dem-mob-kpi destaque"><span>Demanda (FD ' + fmtBR(r.fatorDemanda, 2) + ')</span><b>' + fmtBR(r.demandaVA, 0) + ' VA</b><small>Instalada ' + fmtBR(r.potenciaInstalada, 0) + ' VA</small></div>' +
-          '<div class="dem-mob-kpi destaque"><span>Corrente Geral (Ib)</span><b>' + fmtBR(r.ibGeral, 1) + ' A</b><small>' + (r.foraDoMonofasico ? 'Fora do teto 40 A' : ('Disj. Geral ' + r.disjGeral + ' A')) + '</small></div>' +
         '</div>' +
         alertaHtml +
+        '<div class="dem-mob-rev-acoes">' +
+          '<button type="button" class="dem-mob-btn primario" data-mob-abrir-planta>🗺️ Abrir Planta</button>' +
+          '<button type="button" class="dem-mob-btn verde" data-mob-conferir>✓ Conferir Projeto</button>' +
+        '</div>' +
         '<h4 class="dem-mob-h4">Circuitos do QDC (' + r.circuitos.length + ')</h4>' +
         '<div class="dem-mob-lista">' + circsHtml + '</div>' +
-        '<button type="button" class="dem-mob-btn verde bloco" data-mob-copiar>📋 Copiar Resumo Técnico</button>' +
+        '<button type="button" class="dem-mob-btn secundario bloco" data-mob-copiar>📋 Copiar Resumo Técnico</button>' +
       '</div>';
     }
 
@@ -436,20 +477,62 @@
       if (stepBtn) {
         etapaAtual = parseInt(stepBtn.getAttribute('data-mob-step'), 10) || 0;
         drawer = null;
+        confirmDelTueIdx = -1;
         render();
         return;
       }
       if (e.target.closest('[data-mob-prev]')) {
-        if (etapaAtual > 0) { etapaAtual--; drawer = null; render(); }
+        if (etapaAtual > 0) { etapaAtual--; drawer = null; confirmDelTueIdx = -1; render(); }
         return;
       }
       if (e.target.closest('[data-mob-next]')) {
-        if (etapaAtual < 4) { etapaAtual++; drawer = null; render(); }
+        if (etapaAtual < 4) { etapaAtual++; drawer = null; confirmDelTueIdx = -1; render(); }
         return;
       }
       if (e.target.closest('[data-mob-voltar-rev]')) {
-        etapaAtual = 3; drawer = null; render();
+        etapaAtual = 3; drawer = null; confirmDelTueIdx = -1; render();
         return;
+      }
+      if (e.target.closest('[data-mob-salvar-rapido]')) {
+        var btnSalv = document.getElementById('dem-salvar');
+        if (btnSalv) btnSalv.click();
+        var elTxtS = host.querySelector('[data-mob-salvo-txt]');
+        if (elTxtS) elTxtS.textContent = '💾 ' + textoUltimoSalvo();
+        return;
+      }
+      if (e.target.closest('[data-mob-carregar-exemplo]')) {
+        var btnEx = document.getElementById('dem-exemplo');
+        if (btnEx) btnEx.click();
+        return;
+      }
+      if (e.target.closest('[data-mob-abrir-planta]')) {
+        etapaAtual = 4; drawer = null; confirmDelTueIdx = -1; render();
+        return;
+      }
+      if (e.target.closest('[data-mob-conferir]')) {
+        etapaAtual = 4; drawer = null; confirmDelTueIdx = -1; render();
+        var btnConf = document.querySelector('#modal-demanda [data-planta-conferir="1"]');
+        if (btnConf && btnConf.getAttribute('aria-expanded') !== 'true') {
+          btnConf.click();
+        }
+        return;
+      }
+      var delTueCard = e.target.closest('[data-mob-del-tue-card]');
+      if (delTueCard) {
+        var dIdx = parseInt(delTueCard.getAttribute('data-mob-del-tue-card'), 10);
+        if (confirmDelTueIdx !== dIdx) {
+          confirmDelTueIdx = dIdx;
+          render();
+          return;
+        }
+        proj.entrada.tues.splice(dIdx, 1);
+        confirmDelTueIdx = -1;
+        opts.onMutate();
+        render();
+        return;
+      }
+      if (confirmDelTueIdx !== -1) {
+        confirmDelTueIdx = -1;
       }
       var fdPreset = e.target.closest('[data-mob-fd-preset]');
       if (fdPreset) {
