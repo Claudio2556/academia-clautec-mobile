@@ -1,7 +1,7 @@
 /* ==========================================================================
    ACADEMIA CLAUTEC MOBILE — SERVICE WORKER (PWA OFFLINE)
    ========================================================================== */
-const CACHE_NAME = 'clautec-mobile-v51';
+const CACHE_NAME = 'clautec-mobile-v52';
 
 const CORE_ASSETS = [
   './',
@@ -55,12 +55,12 @@ const CORE_ASSETS = [
   './bancada-recursos-avancados.js',
   './bancada-ui.js',
   './projeto-eletrico-modelo.js?v=51',
-  './projeto-eletrico-roteamento.js?v=51',
+  './projeto-eletrico-roteamento.js?v=52',
   './projeto-eletrico-validacao.js?v=51',
   './projeto-eletrico-prancha.js?v=51',
   './demanda-mobile-wizard.js?v=51',
   './demanda-nbr5410.js?v=51',
-  './planta-demanda.js?v=51',
+  './planta-demanda.js?v=52',
   './prancha-qdc-pro.js?v=51',
   './padrao-enel-ce-modulos.js',
   './atuador-consul-modulo.js',

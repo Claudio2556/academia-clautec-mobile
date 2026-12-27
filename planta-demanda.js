@@ -441,16 +441,7 @@
   }
 
   function normalizarAbertura(ab) {
-    if (!ab || typeof ab !== 'object') return null;
-    var tipo = (ab.tipo === 'janela' || ab.tipo === 'vao' || ab.tipo === 'sanfonada' || ab.tipo === 'portao') ? ab.tipo : 'porta';
-    var parede = (ab.parede === 'topo' || ab.parede === 'base' || ab.parede === 'esq' || ab.parede === 'dir')
-      ? ab.parede : 'base';
-    var pos = isFinite(parseFloat(ab.pos)) ? clamp(+parseFloat(ab.pos).toFixed(3), 0.05, 0.95) : 0.5;
-    var largDef = tipo === 'portao' ? 2.5 : (tipo === 'janela' ? 1.2 : (tipo === 'vao' ? 1.0 : 0.8));
-    var larg = isFinite(parseFloat(ab.larg)) ? clamp(+parseFloat(ab.larg).toFixed(2), 0.4, 4.5) : largDef;
-    var sentido = parseInt(ab.sentido, 10) === -1 ? -1 : 1;
-    var giro = parseInt(ab.giro, 10) === -1 ? -1 : 1; // 1 = para dentro do cômodo, -1 = para fora
-    return { tipo: tipo, parede: parede, pos: pos, larg: larg, sentido: sentido, giro: giro };
+    return obterMotorRoteamento().normalizarAbertura(ab);
   }
 
   function ciclarAberturaPorta(ab) {
@@ -464,40 +455,11 @@
   }
 
   function aberturasPadraoComodo(tipo, largM, compM) {
-    var l = Math.max(0.6, num(largM, 3));
-    var c = Math.max(0.6, num(compM, 3));
-    var arr = [];
-    if (tipo === 'sala') {
-      arr.push({ tipo: 'porta',  parede: 'base', pos: 0.24, larg: Math.min(0.8, +(l - 0.2).toFixed(2)), sentido: 1 });
-      arr.push({ tipo: 'janela', parede: 'topo', pos: 0.50, larg: Math.min(1.4, +(l - 0.3).toFixed(2)), sentido: 1 });
-    } else if (tipo === 'quarto') {
-      arr.push({ tipo: 'porta',  parede: 'base', pos: 0.26, larg: Math.min(0.8, +(l - 0.2).toFixed(2)), sentido: 1 });
-      arr.push({ tipo: 'janela', parede: 'topo', pos: 0.50, larg: Math.min(1.2, +(l - 0.3).toFixed(2)), sentido: 1 });
-    } else if (tipo === 'cozinha') {
-      arr.push({ tipo: 'porta',  parede: 'esq',  pos: 0.28, larg: Math.min(0.8, +(c - 0.2).toFixed(2)), sentido: 1 });
-      arr.push({ tipo: 'janela', parede: 'base', pos: 0.55, larg: Math.min(1.2, +(l - 0.3).toFixed(2)), sentido: 1 });
-    } else if (tipo === 'banheiro') {
-      arr.push({ tipo: 'porta',  parede: 'base', pos: 0.34, larg: Math.min(0.6, +(l - 0.2).toFixed(2)), sentido: 1 });
-      arr.push({ tipo: 'janela', parede: 'topo', pos: 0.50, larg: Math.min(0.6, +(l - 0.25).toFixed(2)), sentido: 1 });
-    } else if (tipo === 'servico') {
-      arr.push({ tipo: 'porta',  parede: 'esq',  pos: 0.34, larg: Math.min(0.8, +(c - 0.2).toFixed(2)), sentido: 1 });
-      arr.push({ tipo: 'janela', parede: 'dir',  pos: 0.50, larg: Math.min(1.0, +(c - 0.3).toFixed(2)), sentido: 1 });
-    }
-    return arr.map(normalizarAbertura).filter(Boolean);
+    return obterMotorRoteamento().aberturasPadraoComodo(tipo, largM, compM);
   }
 
   function geomAbertura(ab, w, h, escala) {
-    var horiz = (ab.parede === 'topo' || ab.parede === 'base');
-    var wallLen = horiz ? w : h;
-    var L = Math.max(12, Math.min(num(ab.larg, 0.8) * escala, Math.max(12, wallLen - 8)));
-    var half = L / 2;
-    var centro = clamp(num(ab.pos, 0.5) * wallLen, half + 4, Math.max(half + 4, wallLen - half - 4));
-    var cx, cy, ang;
-    if (ab.parede === 'topo')      { cx = centro; cy = 0;      ang = 0; }
-    else if (ab.parede === 'base') { cx = centro; cy = h;      ang = 180; }
-    else if (ab.parede === 'esq')  { cx = 0;      cy = centro; ang = -90; }
-    else                           { cx = w;      cy = centro; ang = 90; }
-    return { L: L, half: half, cx: cx, cy: cy, ang: ang, wallLen: wallLen };
+    return obterMotorRoteamento().geomAbertura(ab, w, h, escala);
   }
 
   function desenharAberturaSvg(ab, w, h, escala, origIdx, abIdx, salaX, salaY) {
@@ -1044,82 +1006,7 @@
   }
 
   function mapearCircuitos(r) {
-    var mapa = {
-      ilum: '',
-      ilums: [],
-      seca: '',
-      cozinha: '',
-      servico: '',
-      banheiro: '',
-      tues: [],
-      gerais: [],
-      porTag: Object.create(null)
-    };
-    var circs = (r && Array.isArray(r.circuitos)) ? r.circuitos : [];
-    circs.forEach(function (c) {
-      if (!c) return;
-      var tag = 'C' + fmt(c.num, 0);
-      var nm = String(c.nome || '').toLowerCase();
-      var meta = String(c.categoria || c.tipo || c.grupo || c.uso || c.funcao || '').trim().toLowerCase();
-      var cat = '';
-
-      // 1) Metadados explícitos do circuito (prioridade)
-      if (c.ehTue === true || c.tue === true || meta === 'tue' || meta === 'especifico' || meta === 'específico') {
-        mapa.tues.push({ tag: tag, nome: nm });
-        cat = 'tue';
-      } else if (meta === 'ilum' || meta === 'iluminacao' || meta === 'iluminação' || meta === 'luz' || meta === 'lighting') {
-        if (!mapa.ilum) mapa.ilum = tag;
-        mapa.ilums.push(tag);
-        cat = 'ilum';
-      } else if (meta === 'cozinha' || meta === 'tug_cozinha') {
-        if (!mapa.cozinha) mapa.cozinha = tag;
-        cat = 'cozinha';
-      } else if (meta === 'servico' || meta === 'serviço' || meta === 'area_servico' || meta === 'tug_servico') {
-        if (!mapa.servico) mapa.servico = tag;
-        cat = 'servico';
-      } else if (meta === 'banheiro' || meta === 'wc' || meta === 'tug_banheiro') {
-        if (!mapa.banheiro) mapa.banheiro = tag;
-        cat = 'banheiro';
-      } else if (meta === 'seca' || meta === 'secas' || meta === 'tug' || meta === 'tug_seca' || meta === 'tomadas' || meta === 'tomada' || meta === 'geral' || meta === 'tomadas_gerais' || meta === 'tug_geral') {
-        if (!mapa.seca) mapa.seca = tag;
-        mapa.gerais.push({ tag: tag, nome: String(c.nome || ''), categoria: 'tug_geral' });
-        cat = 'seca';
-      }
-
-      // 2) Fallback por nome (compatibilidade)
-      if (!cat) {
-        if (nm.indexOf('ilumina') >= 0) {
-          if (!mapa.ilum) mapa.ilum = tag;
-          mapa.ilums.push(tag);
-          cat = 'ilum';
-        } else if (nm.indexOf('secas') >= 0) {
-          if (!mapa.seca) mapa.seca = tag;
-          cat = 'seca';
-        } else if (nm.indexOf('cozinha') >= 0) {
-          if (!mapa.cozinha) mapa.cozinha = tag;
-          cat = 'cozinha';
-        } else if (nm.indexOf('servi') >= 0) {
-          if (!mapa.servico) mapa.servico = tag;
-          cat = 'servico';
-        } else if (nm.indexOf('banheiro') >= 0) {
-          if (!mapa.banheiro) mapa.banheiro = tag;
-          cat = 'banheiro';
-        } else if (nm.indexOf('tue:') === 0) {
-          mapa.tues.push({ tag: tag, nome: nm });
-          cat = 'tue';
-        }
-      }
-
-      // 3) Fallback seguro final para circuitos personalizados -> tomadas gerais
-      if (!cat) {
-        mapa.gerais.push({ tag: tag, nome: String(c.nome || ''), categoria: 'tug_geral' });
-        if (!mapa.seca) mapa.seca = tag;
-        cat = 'tug_geral';
-      }
-
-      mapa.porTag[tag] = { tag: tag, nome: String(c.nome || ''), categoria: cat };
-    });
-    return mapa;
+    return obterMotorRoteamento().mapearCircuitos(r);
   }
 
   function obterInfoConcessionaria(r) {
@@ -1164,31 +1051,7 @@
   }
 
   function orientacaoParede(rx, ry, largM, compM, w, h, halfLbl) {
-    var l = Math.max(0.1, num(largM, 1));
-    var c = Math.max(0.1, num(compM, 1));
-    var rxc = clamp(rx, 0, 1);
-    var ryc = clamp(ry, 0, 1);
-    var dEsq = rxc * l;
-    var dDir = (1 - rxc) * l;
-    var dTopo = ryc * c;
-    var dBase = (1 - ryc) * c;
-    var minD = Math.min(dEsq, dDir, dTopo, dBase);
-    var hl = halfLbl || 18;
-    var px = (w || 120) * rxc;
-    var ww = w || 120;
-    // Triângulo base aponta para cima (0°): gira para apontar sempre para DENTRO do cômodo
-    if (minD === dBase) {
-      var ancB = px < hl + 6 ? 'start' : (ww - px < hl + 6 ? 'end' : 'middle');
-      var lxB = ancB === 'start' ? -4 : (ancB === 'end' ? 4 : 0);
-      return { parede: 'base', ang: 0, lx: lxB, ly: -7.5, anchor: ancB };
-    }
-    if (minD === dTopo) {
-      var ancT = px < hl + 6 ? 'start' : (ww - px < hl + 6 ? 'end' : 'middle');
-      var lxT = ancT === 'start' ? -4 : (ancT === 'end' ? 4 : 0);
-      return { parede: 'topo', ang: 180, lx: lxT, ly: 12.5, anchor: ancT };
-    }
-    if (minD === dEsq) return { parede: 'esq', ang: 90, lx: 8, ly: 2.5, anchor: 'start' };
-    return { parede: 'dir', ang: -90, lx: -8, ly: 2.5, anchor: 'end' };
+    return obterMotorRoteamento().orientacaoParede(rx, ry, largM, compM, w, h, halfLbl);
   }
 
   var QDC_REC_PAREDE = 6;   // 4,5 px (meia espessura do símbolo 9 px) + 1,5 px (meia linha da parede 2,6 px)
