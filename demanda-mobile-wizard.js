@@ -58,7 +58,12 @@
     var erroFd = '';
 
     function ehMobile() {
-      return typeof window !== 'undefined' && window.innerWidth <= 767;
+      if (typeof window === 'undefined') return false;
+      if (window.innerWidth <= 767) return true;
+      var ehToqueCurto = window.innerHeight <= 500 &&
+        typeof window.matchMedia === 'function' &&
+        window.matchMedia('(pointer: coarse)').matches;
+      return !!ehToqueCurto;
     }
 
     function nomeTipoComodo(id) {
@@ -667,7 +672,8 @@
 
     if (typeof window !== 'undefined') {
       window.addEventListener('resize', function () {
-        aplicarModoModal();
+        if (ehMobile()) render();
+        else aplicarModoModal();
       });
     }
 

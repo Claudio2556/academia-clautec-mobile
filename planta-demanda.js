@@ -6039,12 +6039,12 @@
                 (ultimaValidacao
                   ? '<button type="button" class="dem-btn' + (ultimaValidacao.prontoParaPrancha ? ' verde' : ' perigo') + '" data-planta-conferir="1" aria-expanded="' + (conferenciaAberta ? 'true' : 'false') + '" title="Abrir lista de conferência de obra (erros e avisos)">' +
                     (ultimaValidacao.prontoParaPrancha
-                      ? ('✓ Conferir projeto (' + (ultimaValidacao.resumo.avisos ? (ultimaValidacao.resumo.avisos + ' av.') : 'OK') + ')')
-                      : ('⛔ Conferir projeto (' + ultimaValidacao.resumo.erros + ' erro' + (ultimaValidacao.resumo.erros > 1 ? 's' : '') + ')')) +
+                      ? ('✓ Conferir<span class="dem-lbl-desk"> projeto</span> (' + (ultimaValidacao.resumo.avisos ? (ultimaValidacao.resumo.avisos + ' av.') : 'OK') + ')')
+                      : ('⛔ Conferir<span class="dem-lbl-desk"> projeto</span> (' + ultimaValidacao.resumo.erros + ' erro' + (ultimaValidacao.resumo.erros > 1 ? 's' : '') + ')')) +
                     '</button>' +
                     '<button type="button" class="dem-btn' + (ultimaValidacao.prontoParaPrancha ? ' primario' : '') + '" data-planta-prancha="1" data-prancha-bloqueada="' + (ultimaValidacao.prontoParaPrancha ? '0' : '1') + '" title="' + (ultimaValidacao.prontoParaPrancha ? 'Gerar Prancha A4 paisagem e Lista de Material' : 'Bloqueada: corrija os erros na conferência antes de gerar a prancha') + '">' +
                     (ultimaValidacao.prontoParaPrancha
-                      ? '📐 Prancha & Lista'
+                      ? '📐 Prancha<span class="dem-lbl-desk"> &amp; Lista</span>'
                       : ('🔒 Prancha (' + ultimaValidacao.resumo.erros + ' erro' + (ultimaValidacao.resumo.erros > 1 ? 's' : '') + ')')) +
                     '</button>'
                   : '') +
@@ -6054,7 +6054,7 @@
                 (temBackup
                   ? '<button type="button" class="dem-btn verde" data-planta-restaurar-backup title="Restaurar o último snapshot salvo antes do reset">↩ Restaurar</button>'
                   : '') +
-                '<button type="button" class="dem-btn' + (resetConfirmPendente ? ' perigo' : '') + '" data-planta-reset title="' + (resetConfirmPendente ? 'Clique novamente em até 4s para confirmar o reset (um snapshot será salvo antes de limpar)' : 'Voltar ao layout padrão (pede confirmação e salva backup)') + '" aria-label="' + (resetConfirmPendente ? 'Confirmar reset da planta baixa' : 'Resetar layout da planta baixa') + '">' + (resetConfirmPendente ? 'Confirmar Reset?' : '↺ Resetar') + '</button>' +
+                '<button type="button" class="dem-btn' + (resetConfirmPendente ? ' perigo' : '') + '" data-planta-reset title="' + (resetConfirmPendente ? 'Clique novamente em até 4s para confirmar o reset (um snapshot será salvo antes de limpar)' : 'Voltar ao layout padrão (pede confirmação e salva backup)') + '" aria-label="' + (resetConfirmPendente ? 'Confirmar reset da planta baixa' : 'Resetar layout da planta baixa') + '">' + (resetConfirmPendente ? 'Confirmar Reset?' : '↺<span class="dem-lbl-desk"> Resetar</span>') + '</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -6121,8 +6121,15 @@
     var estiloScrollPlanta = zoomPlanta > 1
       ? ('overflow:auto;' + (modoRolarPlanta ? '-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;' : 'touch-action:none;') + 'max-height:70vh;border:1px solid rgba(56,189,248,0.28);border-radius:10px;padding:4px;')
       : 'overflow:hidden;touch-action:none;';
+    var zoomFlutuanteHtml = temComodos
+      ? '<div class="no-print dem-planta-zoom-float" role="group" aria-label="Zoom da planta">' +
+          '<button type="button" class="dem-btn" data-planta-zoom="-" aria-label="Diminuir zoom">−</button>' +
+          '<button type="button" class="dem-btn' + (zoomPlanta > 1 ? ' ativo' : '') + '" data-planta-zoom="reset" aria-label="Voltar zoom para 100%">' + Math.round(zoomPlanta * 100) + '%</button>' +
+          '<button type="button" class="dem-btn" data-planta-zoom="+" aria-label="Aumentar zoom">+</button>' +
+        '</div>'
+      : '';
     var wrapPlanta = temComodos
-      ? ('<div class="dem-planta-scroll" style="' + estiloScrollPlanta + '">' + svgPlanta + '</div>')
+      ? ('<div class="dem-planta-stage"><div class="dem-planta-scroll" style="' + estiloScrollPlanta + '">' + svgPlanta + '</div>' + zoomFlutuanteHtml + '</div>')
       : svgPlanta;
     elPlanta.innerHTML = barra + wrapPlanta + blocoNotas;
     var newScrollEl = elPlanta.querySelector('.dem-planta-scroll');

@@ -127,6 +127,13 @@
     var toastDem = document.getElementById('dem-toast');
 
     function avisar(msg) {
+      if (!toastDem && modal) {
+        toastDem = document.createElement('div');
+        toastDem.id = 'dem-toast';
+        toastDem.className = 'dem-toast no-print';
+        toastDem.setAttribute('role', 'status');
+        modal.appendChild(toastDem);
+      }
       if (!toastDem) return;
       toastDem.textContent = msg;
       toastDem.classList.add('vis');
@@ -297,7 +304,17 @@
       }
 
       if (typeof root.renderizarPlantaEUnifilar === 'function') {
-        root.renderizarPlantaEUnifilar(r);
+        try {
+          root.renderizarPlantaEUnifilar(r);
+        } catch (errPlanta) {
+          var ctxComodos = (projeto && projeto.entrada && Array.isArray(projeto.entrada.comodos))
+            ? projeto.entrada.comodos.map(function (c) { return (c.nome || c.tipo) + '(' + c.largura + 'x' + c.comprimento + ')'; }).join(', ')
+            : 'sem-comodos';
+          if (typeof console !== 'undefined' && console.error) {
+            console.error('[DemandaNBR5410] Falha em renderizarPlantaEUnifilar(r) | comodos=[' + ctxComodos + '] | layout=' + (projeto && projeto.layout ? 'presente' : 'null'), errPlanta);
+          }
+          avisar('⚠️ Planta temporariamente indisponível para estes dados. Confira as medidas dos cômodos.');
+        }
       }
       if (mobWizard) mobWizard.atualizarChip(r);
 

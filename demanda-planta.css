@@ -69,7 +69,7 @@
       display: none !important;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
       .dem-topbar {
         flex-direction: row;
         flex-wrap: nowrap;
@@ -982,7 +982,7 @@
   #dem-mob-wizard { display: none !important; }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 767px), (max-height: 500px) and (pointer: coarse) {
   #modal-demanda.dem-mob-ativo {
     background: #161c26;
     overflow-x: hidden;
@@ -1507,40 +1507,248 @@
     gap: 8px;
   }
 
-  /* Fase 4A: Planta interativa no celular — alvos >= 44px, zero rolagem lateral */
+  /* Parte 2 visual: Planta em destaque no celular (<= 767px) — Desktop intocado */
+  #modal-demanda.dem-mob-ativo.dem-mob-ver-prancha .dem-body {
+    padding: 6px 8px 74px 8px;
+  }
+  #modal-demanda.dem-mob-ativo.dem-mob-ver-prancha #dem-sec-planta {
+    padding: 0;
+    border: none;
+    background: transparent;
+    border-radius: 0;
+  }
+  #modal-demanda.dem-mob-ativo.dem-mob-ver-prancha #dem-sec-planta > .dem-sec-head {
+    display: none;
+  }
   .dem-planta-toolbar {
+    position: relative;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
+    margin-bottom: 6px;
   }
   .dem-planta-grupos {
+    display: flex;
+    flex-direction: column;
     gap: 6px;
+  }
+  .dem-planta-grupo-lbl {
+    display: none !important;
+  }
+  .dem-planta-grupo-zoom {
+    display: none !important;
   }
   .dem-planta-grupo {
     width: 100%;
     max-width: 100%;
-    flex-wrap: wrap;
+    padding: 0 !important;
+    background: transparent !important;
+    border: none !important;
     box-sizing: border-box;
   }
-  .dem-planta-seg {
-    flex-wrap: wrap;
-    max-width: 100%;
+  /* Camadas em 1 linha rolável de chips limpos (Tudo, Iluminação, Tomadas, Eletrodutos, + extras) */
+  .dem-planta-grupo-ver {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
   }
-  .dem-planta-toolbar .dem-btn,
+  .dem-planta-grupo-ver::-webkit-scrollbar { display: none; }
+  .dem-planta-grupo-ver .dem-planta-seg {
+    display: contents;
+  }
+  #dem-visao-tudo { order: -4; }
+  #dem-visao-iluminacao { order: -3; }
+  #dem-visao-tomadas { order: -2; }
+  #dem-visao-eletrodutos { order: -1; }
+  .dem-planta-grupo-ver .dem-btn {
+    flex: 0 0 auto !important;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 12px !important;
+    font-size: 12.5px !important;
+    font-weight: 600;
+    white-space: nowrap;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.05) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    color: #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+  .dem-planta-grupo-ver .dem-btn.ouro {
+    background: rgba(90, 167, 255, 0.2) !important;
+    border-color: rgba(90, 167, 255, 0.65) !important;
+    color: #eef2f7 !important;
+  }
+  .dem-planta-grupo-ver .dem-planta-metros {
+    flex: 0 0 auto;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 10px;
+    border-radius: 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  /* Ações compactas em 1 linha: Inserir, Conferir, Prancha, Reset */
+  .dem-planta-grupo-editar {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap !important;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .dem-planta-grupo-editar::-webkit-scrollbar { display: none; }
+  .dem-planta-grupo-editar .dem-planta-seg {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+  .dem-planta-grupo-editar .dem-btn {
+    flex: 1 0 auto !important;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px !important;
+    font-size: 12px !important;
+    font-weight: 700;
+    white-space: nowrap;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #eef2f7 !important;
+    box-shadow: none !important;
+  }
+  .dem-planta-grupo-editar [data-planta-conferir].verde {
+    background: rgba(67, 214, 138, 0.16) !important;
+    border-color: rgba(67, 214, 138, 0.5) !important;
+    color: #86efac !important;
+  }
+  .dem-planta-grupo-editar [data-planta-conferir].perigo {
+    background: rgba(255, 138, 122, 0.18) !important;
+    border-color: rgba(255, 138, 122, 0.6) !important;
+    color: #fecaca !important;
+  }
+  .dem-planta-grupo-editar [data-planta-prancha].primario,
+  .dem-planta-grupo-editar [data-planta-inserir-toggle].primario {
+    background: rgba(90, 167, 255, 0.22) !important;
+    border-color: rgba(90, 167, 255, 0.65) !important;
+    color: #eef2f7 !important;
+  }
+  .dem-planta-grupo-editar [data-planta-reset] {
+    flex: 0 0 44px !important;
+    padding: 0 !important;
+  }
+  /* Painel + Inserir flutuante: não empurra o SVG para fora da tela, todos os alvos >= 44px */
+  .dem-planta-inserir-panel {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 4px);
+    z-index: 35;
+    background: #1d2532 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 12px !important;
+    padding: 10px !important;
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.68);
+    max-height: 56vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .dem-planta-inserir-panel[hidden] {
+    display: none !important;
+  }
+  .dem-planta-inserir-panel .dem-planta-subgrupo {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .dem-planta-inserir-panel .dem-in,
+  .dem-planta-inserir-panel .dem-btn {
+    min-height: 44px !important;
+    min-width: 44px !important;
+    padding: 8px 10px !important;
+    font-size: 13px !important;
+    border-radius: 10px !important;
+    box-sizing: border-box;
+  }
+  .dem-planta-inserir-panel .dem-in {
+    background: #161c26 !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #eef2f7 !important;
+    flex: 1 1 110px;
+  }
+  /* Zoom flutuante no canto inferior sobre o SVG (44x44 mínimos) */
+  .dem-planta-stage {
+    position: relative;
+    width: 100%;
+  }
+  .dem-planta-zoom-float {
+    position: fixed;
+    right: 12px;
+    bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+    z-index: 90;
+    display: inline-flex !important;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 12px;
+    background: rgba(22, 28, 38, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+  }
+  .dem-planta-zoom-float .dem-btn {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 8px !important;
+    font-size: 14px !important;
+    font-weight: 700;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    color: #eef2f7 !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dem-planta-zoom-float .dem-btn.ativo {
+    background: rgba(90, 167, 255, 0.24) !important;
+    border-color: rgba(90, 167, 255, 0.65) !important;
+  }
+  /* Inspetor e barras de seleção: todos os botões >= 44px e fechar 44x44 mínimo */
+  .dem-planta-toolbar > div:not(.dem-planta-grupos) .dem-btn,
+  .dem-planta-toolbar > div:not(.dem-planta-grupos) .dem-in,
   .dem-sala-barra .dem-btn,
   .dem-sala-barra .dem-in,
   .dem-planta-inspetor .dem-btn,
   [data-planta-alertas] .dem-btn,
-  .dem-val-painel .dem-btn {
-    min-height: 44px;
+  .dem-val-painel .dem-btn,
+  .dem-notas-btn {
+    min-height: 44px !important;
     padding: 8px 10px !important;
     font-size: 12.5px !important;
     box-sizing: border-box;
   }
-  .dem-planta-toolbar .dem-planta-seg > .dem-btn {
-    flex: 1 1 auto;
-    min-width: 44px;
-    text-align: center;
+  .dem-planta-inspetor [data-insp-fechar],
+  .dem-planta-toolbar [data-sel-fechar],
+  .dem-sala-barra [data-sala-fechar] {
+    min-width: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 44px !important;
   }
   .dem-sala-barra-acoes {
     width: 100%;
@@ -1553,6 +1761,8 @@
 }
 
 /* ===== FASE 4A: CAMADAS DA PLANTA, BARRA DO CÔMODO E INSPETOR ===== */
+.dem-planta-stage { position: relative; }
+.dem-planta-zoom-float { display: none; }
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-pt-tug,
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-tue-pin,
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-camada-conduites {
