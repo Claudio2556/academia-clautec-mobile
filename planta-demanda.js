@@ -5665,19 +5665,20 @@
         return {};
       }
 
-      // 1) Pontos e interruptores (prioridade máxima: vale o mais próximo do dedo)
-      var nearTier1 = encontrarMaisProximo('.dem-pt-tug, .dem-tue-pin, .dem-int, .dem-abertura', cx, cy, rPt);
+      // 1) Pontos e interruptores (prioridade máxima: vale o mais próximo do dedo), seguidos de aberturas (distância ao retângulo)
+      var nearTier1 = encontrarMaisProximo('.dem-pt-tug, .dem-tue-pin, .dem-int', cx, cy, rPt);
       var dirTug = tgt.closest('.dem-pt-tug');
       var dirTue = tgt.closest('.dem-tue-pin');
       var dirInt = tgt.closest('.dem-int');
-      var dirAb = tgt.closest('.dem-abertura');
-      var elT1 = nearTier1 ? nearTier1.el : (dirTug || dirInt || dirTue || dirAb);
+      var elT1 = nearTier1 ? nearTier1.el : (dirTug || dirInt || dirTue);
       if (elT1) {
         if (elT1.classList.contains('dem-pt-tug')) return { ptTug: elT1 };
         if (elT1.classList.contains('dem-int')) return { intEl: elT1 };
         if (elT1.classList.contains('dem-tue-pin')) return { tuePin: elT1 };
-        if (elT1.classList.contains('dem-abertura')) return { ptAb: elT1 };
       }
+      var dirAb = tgt.closest('.dem-abertura');
+      var nearAb = encontrarAberturaProxima(cx, cy, ehTouch ? 14 : 8, -1);
+      if (dirAb || nearAb) return { ptAb: dirAb || nearAb.el };
 
       // 2) Caixas de teto, caixas auxiliares, QDC e rótulos
       var nearTier2 = encontrarMaisProximo('.dem-pt-luz, .dem-caixa-aux, .dem-qdc', cx, cy, rCx);
@@ -5766,8 +5767,8 @@
         }
         return;
       }
-      // No modo "Rolar Tela" (zoom > 100%) ou quando ampliado sem item selecionado no celular, deixa o dedo navegar a planta
-      if (zoomPlanta > 1 && (modoNavegarPlanta || (ehMobileViewport() && !itemSel && salaSelIdx < 0))) return;
+      // No modo explícito "Rolar Tela" (desktop), deixa o ponteiro navegar a planta; no celular, toque seleciona mesmo com zoom > 100%
+      if (zoomPlanta > 1 && modoNavegarPlanta) return;
       // Ignora botão direito/meio para não interferir no contextmenu (deletar)
       if (ev.button !== undefined && ev.button !== 0) return;
       var tgt = ev.target;
@@ -6140,8 +6141,24 @@
         var tolPx = (ev.pointerType === 'touch') ? 10 : 4;
         var distTela = Math.hypot(ev.clientX - (drag.startClientX || 0), ev.clientY - (drag.startClientY || 0));
         if (distTela <= tolPx) return;
-        // Parte 5B + 5H: no celular, na planta inteira só arrasta o já selecionado; no Modo Foco arrasta direto sem abrir janela
-        if (ehMobileViewport() && focoComodoIdx < 0 && !drag.jaSelecionado) return;
+        // Parte 5B + 5H + v72: no celular, na planta inteira só arrasta o já selecionado; com zoom > 100%, arrastar sem selecionar faz pan da planta
+        if (ehMobileViewport() && focoComodoIdx < 0 && !drag.jaSelecionado) {
+          if (zoomPlanta > 1) {
+            var scPan = container.querySelector('.dem-planta-scroll');
+            if (scPan) {
+              if (!drag.panning) {
+                drag.panning = true;
+                drag.panSL = scPan.scrollLeft;
+                drag.panST = scPan.scrollTop;
+                drag.panX0 = ev.clientX;
+                drag.panY0 = ev.clientY;
+              }
+              scPan.scrollLeft = drag.panSL - (ev.clientX - drag.panX0);
+              scPan.scrollTop = drag.panST - (ev.clientY - drag.panY0);
+            }
+          }
+          return;
+        }
         drag.moveu = true;
       }
 
@@ -6463,6 +6480,7 @@
         }
         return;
       }
+      if (d.panning) return;
       if (!d.moveu) {
         inspetorExpandido = false;
         // Clique simples sem arrastar: troca a letra de comando do interruptor ou do ponto de luz
@@ -7368,7 +7386,7 @@
       newScrollEl.addEventListener('pointerdown', function (e) {
         if (zoomPlanta <= 1) return;
         var ehMobPan = typeof window !== 'undefined' && window.innerWidth <= 767;
-        var panLivreMob = ehMobPan && !itemSel && salaSelIdx < 0;
+        var panLivreMob = ehMobPan && (e.target === newScrollEl || (e.target && e.target.tagName && e.target.tagName.toLowerCase() === 'svg'));
         var querPan = (e.button === 1) || (e.button === 0 && (e.altKey || modoNavegarPlanta || panLivreMob));
         if (!querPan) return;
         panPlanta = { x: e.clientX, y: e.clientY, sl: newScrollEl.scrollLeft, st: newScrollEl.scrollTop, moveu: false };
