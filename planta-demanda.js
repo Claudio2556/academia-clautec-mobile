@@ -4573,28 +4573,49 @@
       });
     }
 
-    // Parte 5F: Trocar tipo/comando de interruptor, altura/tipo de tomada e potência de lâmpada no inspetor
-    function sincronizarLetraIntELuz(listaI, idxInt, oldCmd, newCmd) {
+    // Parte 5F + v71: Trocar letra de comando de forma isolada (sem efeito dominó em outros cômodos)
+    // - No interruptor: muda SOMENTE este interruptor (e seu par paralelo/intermediário no MESMO cômodo).
+    // - Na caixa de teto: muda a caixa e acompanha SOMENTE os interruptores deste cômodo vinculados à letra antiga.
+    function aplicarLetraInterruptorIsolado(listaI, idxInt, oldCmd, newCmd) {
       var oldBase = String(oldCmd || 'a').split(',')[0].trim().toLowerCase();
       var newBase = String(newCmd || 'a').split(',')[0].trim().toLowerCase();
-      if (!newBase) return;
-      for (var siS = 0; siS < listaI.length; siS++) {
-        if (!listaI[siS]) continue;
-        if (siS === idxInt || String(listaI[siS].cmd || '').split(',')[0].trim().toLowerCase() === oldBase) {
-          listaI[siS].cmd = newBase;
+      if (!newBase || !listaI || !listaI[idxInt]) return;
+      var itAlvo = listaI[idxInt];
+      var oIdxAlvo = isFinite(parseInt(itAlvo.origIdx, 10)) ? parseInt(itAlvo.origIdx, 10) : -1;
+      var ehParTipo = (itAlvo.tipo === 'threeway' || itAlvo.tipo === 'fourway');
+      itAlvo.cmd = newBase;
+      if (ehParTipo && oldBase) {
+        for (var siS = 0; siS < listaI.length; siS++) {
+          if (siS === idxInt || !listaI[siS]) continue;
+          var mesmoComodo = (oIdxAlvo < 0) || (parseInt(listaI[siS].origIdx, 10) === oIdxAlvo);
+          if (mesmoComodo && (listaI[siS].tipo === 'threeway' || listaI[siS].tipo === 'fourway') &&
+              String(listaI[siS].cmd || '').split(',')[0].trim().toLowerCase() === oldBase) {
+            listaI[siS].cmd = newBase;
+          }
         }
       }
-      if (r && Array.isArray(r.comodos)) {
-        for (var ciS = 0; ciS < r.comodos.length; ciS++) {
-          var cmS = r.comodos[ciS];
-          if (!cmS || !cmS.orig) continue;
-          var luzC = String(cmS.orig.luzCmd || String.fromCharCode(97 + (ciS % 26))).trim().toLowerCase();
-          if (luzC === oldBase) cmS.orig.luzCmd = newBase;
-          if (Array.isArray(cmS.orig.luzExtras)) {
-            for (var eiS = 0; eiS < cmS.orig.luzExtras.length; eiS++) {
-              if (String(cmS.orig.luzExtras[eiS].cmd || '').trim().toLowerCase() === oldBase) {
-                cmS.orig.luzExtras[eiS].cmd = newBase;
-              }
+    }
+    function aplicarLetraCaixaTeto(origIdx, extraIdx, newCmd) {
+      if (!r || !Array.isArray(r.comodos) || !r.comodos[origIdx] || !r.comodos[origIdx].orig) return;
+      var cmL = r.comodos[origIdx];
+      var newBase = String(newCmd || '').split(',')[0].trim().toLowerCase().slice(0, 4);
+      if (!newBase) return;
+      var oldBase = '';
+      if (extraIdx >= 0 && Array.isArray(cmL.orig.luzExtras) && cmL.orig.luzExtras[extraIdx]) {
+        oldBase = String(cmL.orig.luzExtras[extraIdx].cmd || '').split(',')[0].trim().toLowerCase();
+        cmL.orig.luzExtras[extraIdx].cmd = newBase;
+      } else {
+        oldBase = String(cmL.orig.luzCmd || String.fromCharCode(97 + (origIdx % 26))).split(',')[0].trim().toLowerCase();
+        cmL.orig.luzCmd = newBase;
+        // Atualiza apenas os interruptores DESTE cômodo vinculados à letra antiga da caixa principal
+        var listaIL = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        if (Array.isArray(listaIL) && oldBase) {
+          for (var iiL = 0; iiL < listaIL.length; iiL++) {
+            var itL = listaIL[iiL];
+            if (!itL) continue;
+            if (parseInt(itL.origIdx, 10) === origIdx &&
+                String(itL.cmd || '').split(',')[0].trim().toLowerCase() === oldBase) {
+              itL.cmd = newBase;
             }
           }
         }
@@ -4676,7 +4697,7 @@
         if (!it) return;
         var nv = String(inInspIntCmd.value || '').trim().toLowerCase().slice(0, 4);
         if (!nv) return;
-        sincronizarLetraIntELuz(listaI, itemSel.idx, it.cmd, nv);
+        aplicarLetraInterruptorIsolado(listaI, itemSel.idx, it.cmd, nv);
         inspetorPlanta = construirInspetorInt(itemSel.idx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
@@ -4690,8 +4711,20 @@
         var it = listaI && listaI[itemSel.idx];
         if (!it) return;
         var nv = proximaLetraCmd(it.cmd || 'a', it.tipo);
-        sincronizarLetraIntELuz(listaI, itemSel.idx, it.cmd, nv);
+        aplicarLetraInterruptorIsolado(listaI, itemSel.idx, it.cmd, nv);
         inspetorPlanta = construirInspetorInt(itemSel.idx);
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var inInspLuzCmd = container.querySelector('[data-insp-luz-cmd]');
+    if (inInspLuzCmd) {
+      inInspLuzCmd.addEventListener('change', function () {
+        if (!itemSel || itemSel.tipo !== 'luz') return;
+        var nvL = String(inInspLuzCmd.value || '').trim().toLowerCase().slice(0, 4);
+        if (!nvL) return;
+        aplicarLetraCaixaTeto(itemSel.origIdx, itemSel.extraIdx, nvL);
+        inspetorPlanta = construirInspetorCaixa(itemSel.origIdx, itemSel.extraIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       });
@@ -5126,11 +5159,10 @@
         if (!itemSel || itemSel.tipo !== 'luz' || !r || !Array.isArray(r.comodos)) return;
         var cmL = r.comodos[itemSel.origIdx];
         if (!cmL || !cmL.orig) return;
-        if (itemSel.extraIdx >= 0 && Array.isArray(cmL.orig.luzExtras) && cmL.orig.luzExtras[itemSel.extraIdx]) {
-          cmL.orig.luzExtras[itemSel.extraIdx].cmd = proximaLetraCmd(cmL.orig.luzExtras[itemSel.extraIdx].cmd, 'simples');
-        } else {
-          cmL.orig.luzCmd = proximaLetraCmd(cmL.orig.luzCmd, 'simples');
-        }
+        var curCmdL = (itemSel.extraIdx >= 0 && Array.isArray(cmL.orig.luzExtras) && cmL.orig.luzExtras[itemSel.extraIdx])
+          ? (cmL.orig.luzExtras[itemSel.extraIdx].cmd || 'a')
+          : (cmL.orig.luzCmd || String.fromCharCode(97 + (itemSel.origIdx % 26)));
+        aplicarLetraCaixaTeto(itemSel.origIdx, itemSel.extraIdx, proximaLetraCmd(curCmdL, 'simples'));
         inspetorPlanta = construirInspetorCaixa(itemSel.origIdx, itemSel.extraIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
@@ -6438,39 +6470,24 @@
           inspetorPlanta = construirInspetorInt(d.intIdx);
           var jaIntSel = !!(itemSel && itemSel.tipo === 'int' && itemSel.idx === d.intIdx);
           itemSel = { tipo: 'int', idx: d.intIdx };
-          if (jaIntSel) {
+          if (jaIntSel && !ehMobileViewport()) {
             var oldCmd = String(d.orig.cmd || 'a').trim();
             var newCmd = proximaLetraCmd(oldCmd, d.orig.tipo);
             d.orig.cmd = newCmd;
             intCmdSel = newCmd;
-            // Se o interruptor está dentro de um cômodo cujo ponto de luz tinha o mesmo comando, atualiza junto
-            if (Array.isArray(d.salas) && Array.isArray(r.comodos)) {
-              var oldBase = oldCmd.split(',')[0].trim();
-              var newBase = newCmd.split(',')[0].trim();
-              for (var si2 = 0; si2 < d.salas.length; si2++) {
-                var sl2 = d.salas[si2];
-                if (d.x0 >= sl2.x - 6 && d.x0 <= sl2.x + sl2.w + 6 && d.y0 >= sl2.y - 6 && d.y0 <= sl2.y + sl2.h + 6) {
-                  var com2 = (isFinite(sl2.origIdx) && sl2.origIdx >= 0) ? r.comodos[sl2.origIdx] : null;
-                  if (com2 && com2.orig && String(com2.orig.luzCmd || '').trim() === oldBase) {
-                    com2.orig.luzCmd = newBase;
-                  }
-                  break;
-                }
-              }
-            }
+            salvarLayout(r);
           }
-          salvarLayout(r);
           renderizarPlantaNoEl(container, r);
         } else if (d.tipo === 'luz' && d.orig) {
           inspetorPlanta = construirInspetorCaixa(d.origIdx, d.luzExtraIdx);
           var jaLuzSel = !!(itemSel && itemSel.tipo === 'luz' && itemSel.origIdx === d.origIdx && itemSel.extraIdx === d.luzExtraIdx);
           itemSel = { tipo: 'luz', origIdx: d.origIdx, extraIdx: d.luzExtraIdx };
-          if (jaLuzSel) {
-            if (d.luzExtraIdx >= 0 && Array.isArray(d.orig.luzExtras) && d.orig.luzExtras[d.luzExtraIdx]) {
-              d.orig.luzExtras[d.luzExtraIdx].cmd = proximaLetraCmd(d.orig.luzExtras[d.luzExtraIdx].cmd, 'simples');
-            } else {
-              d.orig.luzCmd = proximaLetraCmd(d.orig.luzCmd, 'simples');
-            }
+          if (jaLuzSel && !ehMobileViewport()) {
+            var curCmdTap = (d.luzExtraIdx >= 0 && Array.isArray(d.orig.luzExtras) && d.orig.luzExtras[d.luzExtraIdx])
+              ? (d.orig.luzExtras[d.luzExtraIdx].cmd || 'a')
+              : (d.orig.luzCmd || String.fromCharCode(97 + (d.origIdx % 26)));
+            aplicarLetraCaixaTeto(d.origIdx, d.luzExtraIdx, proximaLetraCmd(curCmdTap, 'simples'));
+            inspetorPlanta = construirInspetorCaixa(d.origIdx, d.luzExtraIdx);
             salvarLayout(r);
           }
           renderizarPlantaNoEl(container, r);
@@ -6949,9 +6966,8 @@
             ? '<div class="dem-insp-alerta">📍 Toque na parede onde fica o 2º interruptor paralelo <button type="button" class="dem-btn" data-insp-par-cancel="1">Cancelar</button></div>'
             : '') +
           '<div class="dem-insp-linha">' +
-            '<span class="dem-insp-lbl">Cmd:</span>' +
-            '<input type="text" class="dem-in" data-insp-int-cmd value="' + esc(cmdI) + '" maxlength="4" aria-label="Letra de comando" style="width:54px;text-align:center;">' +
-            '<button type="button" class="dem-btn ouro" data-insp-int-prox="1">↻ Letra</button>' +
+            '<span class="dem-insp-lbl">Cmd (mude na caixa de teto):</span>' +
+            '<input type="text" class="dem-in" data-insp-int-cmd value="' + esc(cmdI) + '" maxlength="4" aria-label="Letra de comando deste interruptor" style="width:50px;text-align:center;">' +
             '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑 Remover</button>' +
           '</div>';
       } else if (itemSel && (itemSel.tipo === 'tug' || itemSel.tipo === 'tue')) {
@@ -6990,11 +7006,14 @@
         var vaLI = (cmLI.calc && isFinite(cmLI.calc.ilumVA)) ? Math.round(cmLI.calc.ilumVA) : 100;
         acoesInsp =
           '<div class="dem-insp-linha">' +
-            '<span class="dem-insp-lbl">Cmd <b>"' + esc(cmdLI) + '"</b></span>' +
-            '<button type="button" class="dem-btn ouro" data-sel-luz-prox>↻ Trocar</button>' +
-            '<span class="dem-insp-lbl">VA:</span>' +
-            '<input type="text" inputmode="numeric" class="dem-in" data-insp-luz-va value="' + vaLI + '" aria-label="Potência da lâmpada em VA" style="width:68px;text-align:center;">' +
-            '<button type="button" class="dem-btn primario" data-insp-luz-va-ok="1">✓ VA</button>' +
+            '<span class="dem-insp-lbl">Letra (Cmd):</span>' +
+            '<input type="text" class="dem-in" data-insp-luz-cmd value="' + esc(cmdLI) + '" maxlength="4" aria-label="Letra de comando da caixa de teto" style="width:54px;text-align:center;">' +
+            '<button type="button" class="dem-btn ouro" data-sel-luz-prox style="flex:1;">↻ Próxima letra</button>' +
+          '</div>' +
+          '<div class="dem-insp-linha">' +
+            '<span class="dem-insp-lbl">Potência (VA):</span>' +
+            '<input type="text" inputmode="numeric" class="dem-in" data-insp-luz-va value="' + vaLI + '" aria-label="Potência da lâmpada em VA" style="width:74px;text-align:center;">' +
+            '<button type="button" class="dem-btn primario" data-insp-luz-va-ok="1" style="flex:1;">✓ Aplicar VA</button>' +
             (itemSel.extraIdx >= 0 ? '<button type="button" class="dem-btn perigo" data-sel-apagar>🗑</button>' : '') +
           '</div>';
       }
