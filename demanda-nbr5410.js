@@ -95,6 +95,18 @@
   /* ========================== INTERFACE DOM =============================== */
   function initUI() {
     if (typeof document === 'undefined') return;
+    var cursoParam = '';
+    try {
+      cursoParam = (typeof location !== 'undefined' && location.search)
+        ? (new URLSearchParams(location.search).get('curso') || '').toLowerCase()
+        : '';
+    } catch (_) {}
+    if (cursoParam === 'lavadora') {
+      if (document.body) document.body.classList.add('curso-lavadora');
+      var btnDemLav = document.getElementById('btn-demanda');
+      if (btnDemLav && btnDemLav.parentNode) btnDemLav.parentNode.removeChild(btnDemLav);
+      return;
+    }
     var modal = document.getElementById('modal-demanda');
     if (!modal) return;
 
