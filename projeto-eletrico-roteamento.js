@@ -46,6 +46,7 @@
   ];
 
   var ELETRODUTOS_NBR5410 = [
+    { bitola: 16, pol: '3/8"', areaInt: 102.1 },
     { bitola: 20, pol: '1/2"', areaInt: 165.1 },
     { bitola: 25, pol: '3/4"', areaInt: 268.8 },
     { bitola: 32, pol: '1"',   areaInt: 452.4 }
@@ -147,6 +148,42 @@
       }
     }
     return grupos.length ? grupos : [{ circs: list, qtdFios: 0, areaFios: 0, bitola: cond.bitola, pol: cond.pol, areaInt: cond.areaInt }];
+  }
+
+  /**
+   * Fase 6.2: calcula a área ocupada pelos condutores da legenda de um trecho
+   * (seção com isolação PVC 750 V) e escolhe a menor bitola comercial (DN 16, 20, 25 ou 32)
+   * que respeita o limite de ocupação NBR 5410 (53% 1 fio, 31% 2 fios, 40% >=3 fios).
+   */
+  function escolherBitolaEletroduto(condutores, mapaCabos, tagIlum) {
+    var lista = Array.isArray(condutores) ? condutores.filter(Boolean) : [];
+    var qtdFios = 0;
+    var areaFios = 0;
+    for (var i = 0; i < lista.length; i++) {
+      var m = calcularFiosAreaCircuito(lista[i], mapaCabos, tagIlum);
+      qtdFios += m.nFios;
+      areaFios += m.area;
+    }
+    var limTaxa = qtdFios <= 1 ? 0.53 : (qtdFios === 2 ? 0.31 : 0.40);
+    var limPct = Math.round(limTaxa * 100);
+    var escolhido = ELETRODUTOS_NBR5410[ELETRODUTOS_NBR5410.length - 1];
+    for (var j = 0; j < ELETRODUTOS_NBR5410.length; j++) {
+      var el = ELETRODUTOS_NBR5410[j];
+      if (areaFios <= el.areaInt * limTaxa + 1e-6) {
+        escolhido = el;
+        break;
+      }
+    }
+    var ocupPct = escolhido.areaInt > 0 ? Math.round((areaFios / escolhido.areaInt) * 1000) / 10 : 0;
+    return {
+      dn: escolhido.bitola,
+      pol: escolhido.pol,
+      areaIntMm2: escolhido.areaInt,
+      areaFiosMm2: +areaFios.toFixed(2),
+      qtdFios: qtdFios,
+      ocupPct: ocupPct,
+      limiteOcupPct: limPct
+    };
   }
 
   function dimensionarEletrodutoTrecho(circsInfo, mapaCabos, tagIlum) {
@@ -1202,9 +1239,10 @@
         // Medição oficial única: comprimento exato do caminho final recortado
         var compPxFinal = medirComprimentoCaminhoPx(ptsGr);
         var compMFinal = +(compPxFinal / escala).toFixed(2);
-        var bitG = grF.bitola || BITOLA_CONDUITE_PADRAO;
-        var polG = grF.pol || obterEletrodutoPorBitola(bitG).pol;
-        var ocupPctGr = grF.areaInt ? Math.round((grF.areaFios / grF.areaInt) * 1000) / 10 : 0;
+        var dimRealGr = escolherBitolaEletroduto(circsGr, mapaCabos, tag);
+        var bitG = dimRealGr.dn;
+        var polG = dimRealGr.pol;
+        var ocupPctGr = dimRealGr.ocupPct;
 
         var segsGr = extrairSegsPolyline(ptsGr);
         var corridaId = null;
@@ -1232,8 +1270,11 @@
           circuitos: circsGr.map(function (c) { return c.tag; }),
           tagGrupo: (circsGr[0] && circsGr[0].tag) || tag,
           condutores: circsGr,
-          qtdFios: grF.qtdFios || 0,
+          qtdFios: dimRealGr.qtdFios,
+          areaFiosMm2: dimRealGr.areaFiosMm2,
+          areaIntMm2: dimRealGr.areaIntMm2,
           ocupPct: ocupPctGr,
+          limiteOcupPct: dimRealGr.limiteOcupPct,
           portaSaida: pA ? { caixaId: pA.caixaId, porta: pA.portIdx, empilhada: pA.empilhada } : null,
           portaChegada: pB ? { caixaId: pB.caixaId, porta: pB.portIdx, empilhada: pB.empilhada } : null,
           comprimentoPx: +compPxFinal.toFixed(1),
@@ -1298,6 +1339,7 @@
         registrarTrechos(melhorR.pts);
         var compPxD = medirComprimentoCaminhoPx(melhorR.pts);
         var compMD = +(compPxD / escala).toFixed(2);
+        var dimRealD = escolherBitolaEletroduto(condInfoD, mapaCabos, tag);
         var segsD = extrairSegsPolyline(melhorR.pts);
         var sigD = assinaturaCircs(condInfoD);
         var corrUsada = null;
@@ -1326,13 +1368,16 @@
           ehTue: destDev.tipo === 'tue',
           mostrarDotOrigem: !!mostrarDotOrigem,
           caminho: melhorR.pts.map(function (pt) { return { x: r1(pt.x), y: r1(pt.y) }; }),
-          dn: dimD.bitola,
-          pol: dimD.pol,
+          dn: dimRealD.dn,
+          pol: dimRealD.pol,
           circuitos: condInfoD.map(function (c) { return c.tag; }),
           tagGrupo: tagD,
           condutores: condInfoD,
-          qtdFios: dimD.qtdFios || 0,
-          ocupPct: dimD.ocupPct || 0,
+          qtdFios: dimRealD.qtdFios,
+          areaFiosMm2: dimRealD.areaFiosMm2,
+          areaIntMm2: dimRealD.areaIntMm2,
+          ocupPct: dimRealD.ocupPct,
+          limiteOcupPct: dimRealD.limiteOcupPct,
           portaSaida: pADev ? { caixaId: pADev.caixaId, porta: pADev.portIdx, empilhada: pADev.empilhada } : null,
           portaChegada: null,
           comprimentoPx: +compPxD.toFixed(1),
@@ -1572,6 +1617,19 @@
     var porBitolaArr = ELETRODUTOS_NBR5410.map(function (el) {
       return { bitola: el.bitola, dn: el.bitola, pol: el.pol, metros: +(metrosPorBitola[el.bitola] || 0).toFixed(2) };
     }).filter(function (b) { return b.metros > 0; });
+
+    // Garante invariante exata: soma(porBitola) === totalEletrodutoM (diferença 0,00 m)
+    if (porBitolaArr.length) {
+      var somaBit = +porBitolaArr.reduce(function (acc, b) { return acc + b.metros; }, 0).toFixed(2);
+      var resBit = +(totalEletrodutoM - somaBit).toFixed(2);
+      if (Math.abs(resBit) > 0 && Math.abs(resBit) <= 0.05) {
+        var idxMaiorB = 0;
+        for (var ib = 1; ib < porBitolaArr.length; ib++) {
+          if (porBitolaArr[ib].metros > porBitolaArr[idxMaiorB].metros) idxMaiorB = ib;
+        }
+        porBitolaArr[idxMaiorB].metros = +(porBitolaArr[idxMaiorB].metros + resBit).toFixed(2);
+      }
+    }
 
     var porCircArr = Object.keys(metrosPorCircuito).sort(function (a, b) {
       return (parseInt(numCircTag(a), 10) || 999) - (parseInt(numCircTag(b), 10) || 999);
@@ -2402,6 +2460,7 @@
     BITOLA_CONDUITE_PADRAO: BITOLA_CONDUITE_PADRAO,
     METODO_MEDICAO: METODO_MEDICAO,
     areaCondutorMm2: areaCondutorMm2,
+    escolherBitolaEletroduto: escolherBitolaEletroduto,
     dividirCircsEmConduites: dividirCircsEmConduites,
     dimensionarEletrodutoTrecho: dimensionarEletrodutoTrecho,
     simplificarOrtogonal: simplificarOrtogonal,

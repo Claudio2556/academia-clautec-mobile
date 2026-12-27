@@ -1721,3 +1721,542 @@ svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-qdc {
   color: #94a3b8;
   padding: 4px 2px;
 }
+
+/* ==================== FASE 6: PRANCHA A4 PAISAGEM & LISTA DE MATERIAL ==================== */
+.prancha-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 12000;
+  display: none;
+  flex-direction: column;
+  background: #0f172a;
+  color: #0f172a;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+.prancha-modal.aberto {
+  display: flex;
+}
+.prancha-modal *,
+.prancha-modal *::before,
+.prancha-modal *::after {
+  box-sizing: border-box;
+}
+
+.prancha-modal-bar {
+  flex: 0 0 auto;
+  background: #161e2e;
+  color: #f8fafc;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+  padding: max(8px, env(safe-area-inset-top)) 12px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.prancha-bar-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.prancha-bar-tit {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.prancha-bar-tit strong {
+  font-size: 14px;
+  color: #f8fafc;
+}
+.prancha-bar-tit span {
+  font-size: 11.5px;
+  color: #94a3b8;
+}
+.prancha-bar-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.prancha-bar-acoes .dem-btn {
+  min-height: 36px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.prancha-bar-carimbo {
+  display: grid;
+  grid-template-columns: 1.2fr 1.3fr 90px;
+  gap: 8px;
+}
+.prancha-bar-carimbo label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.prancha-bar-carimbo label span {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+.prancha-bar-carimbo input {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+  padding: 5px 8px;
+  border-radius: 7px;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+  background: #0f172a;
+  color: #f8fafc;
+  font-size: 12.5px;
+}
+
+.prancha-modal-scroll {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 12px 28px;
+  background: #1e293b;
+}
+
+.prancha-folhas {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  align-items: center;
+  width: 100%;
+}
+
+.prancha-folha {
+  width: 100%;
+  max-width: 1122px; /* ~297mm em 96dpi (A4 paisagem) */
+  background: #ffffff;
+  color: #0f172a;
+  border-radius: 6px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+  padding: 12px;
+  overflow: hidden;
+}
+
+.prancha-borda-abnt {
+  border: 2px solid #0f172a;
+  outline: 1px solid #0f172a;
+  outline-offset: -4px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #ffffff;
+}
+
+.prancha-sec-tit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px;
+  background: #0f172a;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  padding: 4px 7px;
+  text-transform: uppercase;
+}
+.prancha-tag-med {
+  font-weight: 700;
+  color: #fde68a;
+}
+
+.prancha-box {
+  border: 1px solid #334155;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* Página 1 — Layout A4 Paisagem */
+.prancha-p1-topo {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.prancha-p1-planta-area {
+  border: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  min-width: 0;
+}
+.prancha-planta-svg-box {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  background: #ffffff;
+  color: #0f172a;
+  min-height: 290px;
+  overflow: hidden;
+}
+.prancha-planta-svg {
+  width: 100%;
+  height: auto;
+  max-height: 510px;
+  display: block;
+  color: #0f172a;
+}
+/* Contraste técnico nítido em papel branco para elementos do SVG da planta */
+.prancha-planta-svg rect[fill="#0f172a"] {
+  fill: #ffffff !important;
+  stroke: #cbd5e1 !important;
+  stroke-width: 0.65 !important;
+}
+.prancha-planta-svg rect[fill="#1e293b"] {
+  fill: #f8fafc !important;
+}
+.prancha-planta-svg text[fill="#cbd5e1"],
+.prancha-planta-svg text[fill="#e2e8f0"],
+.prancha-planta-svg text[fill="#f8fafc"],
+.prancha-planta-svg text[fill="#94a3b8"] {
+  fill: #0f172a !important;
+}
+.prancha-planta-svg line[stroke="#f8fafc"],
+.prancha-planta-svg line[stroke="#e2e8f0"],
+.prancha-planta-svg polyline[stroke="#f8fafc"] {
+  stroke: #0f172a !important;
+}
+.prancha-planta-svg .dem-pt-rotulo text {
+  fill: #0f172a !important;
+  opacity: 1 !important;
+}
+
+.prancha-p1-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.prancha-tab {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10px;
+  line-height: 1.25;
+  color: #0f172a;
+}
+.prancha-tab th,
+.prancha-tab td {
+  border: 1px solid #cbd5e1;
+  padding: 3.5px 5px;
+  text-align: left;
+  vertical-align: middle;
+}
+.prancha-tab th {
+  background: #f1f5f9;
+  font-weight: 800;
+  color: #0f172a;
+}
+.prancha-tab tfoot td {
+  background: #f8fafc;
+  border-top: 1.5px solid #0f172a;
+}
+.prancha-tab .num {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.prancha-tab .c-tag {
+  font-weight: 800;
+  white-space: nowrap;
+}
+.prancha-tab .c-desc {
+  word-break: break-word;
+}
+.prancha-dv-alerta {
+  color: #b91c1c;
+  font-weight: 800;
+  background: #fef2f2;
+}
+
+.prancha-obs-box {
+  flex: 1 1 auto;
+}
+.prancha-obs-lista {
+  margin: 0;
+  padding: 5px 7px 5px 18px;
+  font-size: 8.6px;
+  line-height: 1.25;
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+  gap: 2.5px;
+}
+.prancha-obs-entrada {
+  color: #0f172a;
+}
+
+.prancha-p1-rodape {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 8px;
+  align-items: stretch;
+}
+.prancha-legenda-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px 8px;
+  padding: 6px 8px;
+}
+.prancha-leg-item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 9.2px;
+  color: #0f172a;
+  line-height: 1.2;
+}
+.prancha-leg-ico {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Carimbo ABNT */
+.prancha-carimbo {
+  border: 1.5px solid #0f172a;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: #ffffff;
+}
+.carimbo-linha {
+  padding: 5px 8px;
+  border-bottom: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.carimbo-titulo strong {
+  font-size: 12.5px;
+  color: #0f172a;
+}
+.carimbo-lbl {
+  font-size: 8px;
+  font-weight: 800;
+  color: #475569;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.carimbo-grid-4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.carimbo-grid-4 > div {
+  padding: 4px 6px;
+  border-right: 1px solid #334155;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.carimbo-grid-4 > div:last-child {
+  border-right: none;
+}
+.carimbo-grid-4 strong {
+  font-size: 9.8px;
+  color: #0f172a;
+  word-break: break-word;
+}
+
+/* Página 2 — Lista de Material */
+.prancha-p2-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 2px solid #0f172a;
+  padding-bottom: 6px;
+}
+.prancha-p2-head h3 {
+  margin: 0;
+  font-size: 13.5px;
+  color: #0f172a;
+}
+.prancha-p2-head p {
+  margin: 2px 0 0;
+  font-size: 10.5px;
+  color: #334155;
+}
+.prancha-p2-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 10.5px;
+  color: #0f172a;
+}
+.prancha-p2-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.prancha-p2-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.prancha-cor-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 5px;
+  vertical-align: middle;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+}
+
+.prancha-p2-conf {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1.5px solid #16a34a;
+  background: #f0fdf4;
+  color: #14532d;
+  font-size: 10.5px;
+}
+.prancha-p2-conf.div {
+  border-color: #dc2626;
+  background: #fef2f2;
+  color: #7f1d1d;
+}
+.prancha-conf-selo {
+  font-weight: 900;
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: #16a34a;
+  color: #ffffff;
+  white-space: nowrap;
+}
+.prancha-p2-conf.div .prancha-conf-selo {
+  background: #dc2626;
+}
+
+/* Mobile <= 767px: prévia rolável verticalmente, SEM rolagem lateral */
+@media (max-width: 767px) {
+  .prancha-bar-carimbo {
+    grid-template-columns: 1fr;
+  }
+  .prancha-modal-scroll {
+    padding: 8px 6px 24px;
+  }
+  .prancha-folha {
+    padding: 6px;
+    border-radius: 4px;
+  }
+  .prancha-borda-abnt {
+    padding: 6px;
+    outline-offset: -3px;
+  }
+  .prancha-p1-topo,
+  .prancha-p1-rodape,
+  .prancha-p2-grid {
+    grid-template-columns: 1fr;
+  }
+  .prancha-legenda-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .carimbo-grid-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .carimbo-grid-4 > div:nth-child(2) {
+    border-right: none;
+  }
+  .carimbo-grid-4 > div:nth-child(1),
+  .carimbo-grid-4 > div:nth-child(2) {
+    border-bottom: 1px solid #334155;
+  }
+  .prancha-tab {
+    font-size: 9px;
+    table-layout: fixed;
+  }
+  .prancha-tab th,
+  .prancha-tab td {
+    padding: 3px 3px;
+    word-break: break-word;
+  }
+  .prancha-tab .num {
+    white-space: normal;
+  }
+  .prancha-planta-svg-box {
+    min-height: 200px;
+    padding: 2px;
+  }
+}
+
+/* Impressão / Salvar PDF dedicado da Prancha A4 Paisagem (2 páginas) */
+@media print {
+  body.imprimindo-prancha-obra > *:not(#modal-prancha-obra) {
+    display: none !important;
+  }
+  body.imprimindo-prancha-obra {
+    background: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  body.imprimindo-prancha-obra #modal-prancha-obra {
+    position: static !important;
+    display: block !important;
+    inset: auto !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+  body.imprimindo-prancha-obra .prancha-modal-bar {
+    display: none !important;
+  }
+  body.imprimindo-prancha-obra .prancha-modal-scroll {
+    padding: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+  }
+  body.imprimindo-prancha-obra .prancha-folhas {
+    gap: 0 !important;
+  }
+  body.imprimindo-prancha-obra .prancha-folha {
+    page: pranchaA4;
+    max-width: none !important;
+    width: 100% !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  body.imprimindo-prancha-obra .prancha-folha-2 {
+    page-break-before: always;
+    break-before: page;
+  }
+  @page pranchaA4 {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+}

@@ -355,20 +355,21 @@
     }
 
     // ------------------------------------------------------------------------
-    // AVISO 1: Ocupação de eletroduto acima de 40%
+    // AVISO 1: Ocupação de eletroduto acima do limite NBR 5410 na bitola dimensionada
     // ------------------------------------------------------------------------
     for (var to = 0; to < trechos.length; to++) {
       var tro = trechos[to];
       if (!tro) continue;
-      if (num(tro.ocupPct, 0) > LIMITE_OCUPACAO_PCT) {
+      var limOcT = num(tro.limiteOcupPct, LIMITE_OCUPACAO_PCT);
+      if (num(tro.ocupPct, 0) > limOcT) {
         var ptsO = Array.isArray(tro.caminho) ? tro.caminho : [];
         var midO = ptsO.length ? ptsO[Math.floor(ptsO.length / 2)] : null;
         addItem(
           'AVS_OCUPACAO_ELETRODUTO',
           'aviso',
-          'Ocupação acima de 40% no eletroduto (' + fmtBr(tro.ocupPct, 0) + '%)',
+          'Ocupação acima de ' + fmtBr(limOcT, 0) + '% no eletroduto DN ' + tro.dn + ' mm (' + fmtBr(tro.ocupPct, 0) + '%)',
           'O trecho ' + (tro.origem ? tro.origem.id : '') + ' → ' + (tro.destino ? tro.destino.id : '') +
-            ' (DN ' + tro.dn + ' mm) atingiu ' + fmtBr(tro.ocupPct, 1) + '% de ocupação (limite NBR 5410: 40%). Considere bitola maior ou eletroduto separado.',
+            ' (DN ' + tro.dn + ' mm) atingiu ' + fmtBr(tro.ocupPct, 1) + '% de ocupação (limite NBR 5410: ' + fmtBr(limOcT, 0) + '%). Considere bitola maior ou eletroduto separado.',
           { tipo: 'trecho', id: tro.id, x: midO ? midO.x : null, y: midO ? midO.y : null },
           null
         );

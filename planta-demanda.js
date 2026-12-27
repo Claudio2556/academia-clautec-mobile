@@ -44,6 +44,10 @@
   var conferenciaAberta = false; // Fase 5: painel "Conferir projeto" aberto/fechado
   var ultimaValidacao = null; // Fase 5: resultado do motor puro ProjetoEletricoValidacao
   var destaqueLocal = null; // Fase 5: { x, y, severidade } para anel pulsante na planta
+  var modoPrancha = false; // Fase 6: gera SVG limpo para Prancha A4 (sem alças/guias/legenda móvel)
+  var ultimosIntsPlanta = []; // Fase 6: lista efetiva de interruptores na planta (auto + manuais)
+  var ultimasDimensoesCasaM = { larguraM: 0, comprimentoM: 0 }; // Fase 6.1: dimensões reais da casa (m) para escala no carimbo A4
+  var PRANCHA_META_KEY = 'clautec_prancha_meta_v1';
   var modoDiagramaQdc = 'unifilar'; // '2d' | 'unifilar' | 'multifilar'
   var qdcSimboloSel = null;
   var zoomQdc = 1;
@@ -3226,6 +3230,7 @@
           parede: itV.parede || ''
         };
       });
+      ultimosIntsPlanta = intsVal;
       ultimaValidacao = root.ProjetoEletricoValidacao.validarProjetoObra(null, r, ultimoRoteamento, {
         escala: escala,
         offX: offX,
@@ -3238,15 +3243,30 @@
       ultimaValidacao = null;
     }
 
-    // Fase 5: Anel de destaque pulsante na planta ao tocar em item da conferência
-    var temDestP = destaqueLocal && isFinite(destaqueLocal.x) && isFinite(destaqueLocal.y);
-    var corDestP = (destaqueLocal && destaqueLocal.severidade === 'aviso') ? '#f59e0b' : '#ef4444';
-    s += '<g class="dem-destaque-pulso" data-destaque-pulso="1" transform="translate(' +
-      r1(temDestP ? destaqueLocal.x : 0) + ',' + r1(temDestP ? destaqueLocal.y : 0) +
-      ')" style="' + (temDestP ? '' : 'display:none;') + 'pointer-events:none;">' +
-      '<circle class="dem-pulso-anel" cx="0" cy="0" r="24" fill="' + corDestP + '" fill-opacity="0.18" stroke="' + corDestP + '" stroke-width="2.6"/>' +
-      '<circle cx="0" cy="0" r="8" fill="none" stroke="' + corDestP + '" stroke-width="2"/>' +
+    // Fase 6: Na prancha limpa, indica explicitamente o ramal de entrada chegando ao QDC
+    if (modoPrancha && qdcCaixaRot) {
+      var exQ = (qdcCaixaRot.x1 + qdcCaixaRot.x2) * 0.5;
+      var eyQ = qdcCaixaRot.y1;
+      var entradaTxt = 'ENTRADA ' + ((r && r.enel && r.enel.disjEnel) ? (r.enel.disjEnel + 'A ') : '') + ((r && r.sistema) || 'F+N');
+      s += '<g class="prancha-entrada-qdc" style="pointer-events:none;">' +
+        '<line x1="' + r1(exQ) + '" y1="' + r1(Math.max(4, eyQ - 16)) + '" x2="' + r1(exQ) + '" y2="' + r1(eyQ - 2) + '" stroke="#0f172a" stroke-width="1.6" stroke-dasharray="3 1.5"/>' +
+        '<polygon points="' + r1(exQ) + ',' + r1(eyQ) + ' ' + r1(exQ - 3.5) + ',' + r1(eyQ - 6) + ' ' + r1(exQ + 3.5) + ',' + r1(eyQ - 6) + '" fill="#0f172a"/>' +
+        '<rect x="' + r1(exQ - 34) + '" y="' + r1(Math.max(1, eyQ - 27)) + '" width="68" height="11" rx="2" fill="#ffffff" stroke="#0f172a" stroke-width="0.9"/>' +
+        '<text x="' + r1(exQ) + '" y="' + r1(Math.max(9, eyQ - 19)) + '" text-anchor="middle" font-size="6.8" font-weight="800" fill="#0f172a">' + esc(entradaTxt) + '</text>' +
       '</g>';
+    }
+
+    // Fase 5: Anel de destaque pulsante na planta ao tocar em item da conferência (omitido na prancha limpa)
+    if (!modoPrancha) {
+      var temDestP = destaqueLocal && isFinite(destaqueLocal.x) && isFinite(destaqueLocal.y);
+      var corDestP = (destaqueLocal && destaqueLocal.severidade === 'aviso') ? '#f59e0b' : '#ef4444';
+      s += '<g class="dem-destaque-pulso" data-destaque-pulso="1" transform="translate(' +
+        r1(temDestP ? destaqueLocal.x : 0) + ',' + r1(temDestP ? destaqueLocal.y : 0) +
+        ')" style="' + (temDestP ? '' : 'display:none;') + 'pointer-events:none;">' +
+        '<circle class="dem-pulso-anel" cx="0" cy="0" r="24" fill="' + corDestP + '" fill-opacity="0.18" stroke="' + corDestP + '" stroke-width="2.6"/>' +
+        '<circle cx="0" cy="0" r="8" fill="none" stroke="' + corDestP + '" stroke-width="2"/>' +
+        '</g>';
+    }
 
     // Fase 4A: Cotas gerais externas da casa (largura total no topo e comprimento total na lateral)
     if (comodos.length) {
@@ -3284,8 +3304,8 @@
       }
     }
 
-    // Fase 4A: Alças grandes de redimensionamento no cômodo selecionado (grade de 0,10 m)
-    if (salaSelIdx >= 0) {
+    // Fase 4A: Alças grandes de redimensionamento no cômodo selecionado (omitidas na prancha limpa)
+    if (!modoPrancha && salaSelIdx >= 0) {
       var cSelH = null;
       for (var shi = 0; shi < comodos.length; shi++) {
         if (comodos[shi].origIdx === salaSelIdx) { cSelH = comodos[shi]; break; }
@@ -3318,14 +3338,16 @@
       }
     }
 
-    // Guias de alinhamento magnético e mira do centro do cômodo (invisíveis fora do arraste)
-    s += '<line data-guia-x x1="0" y1="0" x2="0" y2="0" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 3" style="display:none;pointer-events:none;"/>';
-    s += '<line data-guia-y x1="0" y1="0" x2="0" y2="0" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 3" style="display:none;pointer-events:none;"/>';
-    s += '<g data-guia-centro style="display:none;pointer-events:none;">' +
-      '<line x1="-10" y1="0" x2="10" y2="0" stroke="#38bdf8" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
-      '<line x1="0" y1="-10" x2="0" y2="10" stroke="#38bdf8" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
-      '<circle data-guia-centro-pt cx="0" cy="0" r="3" fill="#38bdf8" stroke="#0f172a" stroke-width="1"/>' +
-      '</g>';
+    // Guias de alinhamento magnético e mira do centro do cômodo (omitidas na prancha limpa)
+    if (!modoPrancha) {
+      s += '<line data-guia-x x1="0" y1="0" x2="0" y2="0" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 3" style="display:none;pointer-events:none;"/>';
+      s += '<line data-guia-y x1="0" y1="0" x2="0" y2="0" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 3" style="display:none;pointer-events:none;"/>';
+      s += '<g data-guia-centro style="display:none;pointer-events:none;">' +
+        '<line x1="-10" y1="0" x2="10" y2="0" stroke="#38bdf8" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
+        '<line x1="0" y1="-10" x2="0" y2="10" stroke="#38bdf8" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
+        '<circle data-guia-centro-pt cx="0" cy="0" r="3" fill="#38bdf8" stroke="#0f172a" stroke-width="1"/>' +
+        '</g>';
+    }
 
     defs += '</defs>';
     s = defs + s;
@@ -3480,7 +3502,9 @@
       texto(sxLeg + 22, sbY + 9, 'Porta sanfonada', { anchor: 'start', fs: 8.8 });
 
     legS += '</g>';
-    s += legS;
+    if (!modoPrancha) {
+      s += legS;
+    }
 
     // Monta dinamicamente o conteúdo das notas (alturas, eletrodutos NBR 5410 ≤40% e TUEs) para o bloco recolhível
     var notasLinhas = [];
@@ -3513,6 +3537,32 @@
       notasLinhas.push('<div style="margin-top:5px;font-weight:700;">TUEs: nenhuma cadastrada.</div>');
     }
     ultimasNotasPlantaHtml = notasLinhas.join('');
+
+    if (modoPrancha) {
+      var pMinX = Infinity, pMaxX = -Infinity, pMinY = Infinity, pMaxY = -Infinity;
+      for (var pbi = 0; pbi < comodos.length; pbi++) {
+        var pbc = comodos[pbi];
+        var px1 = offX + pbc.px, py1 = pad + pbc.py;
+        if (px1 < pMinX) pMinX = px1;
+        if (px1 + pbc.pw > pMaxX) pMaxX = px1 + pbc.pw;
+        if (py1 < pMinY) pMinY = py1;
+        if (py1 + pbc.ph > pMaxY) pMaxY = py1 + pbc.ph;
+      }
+      if (!isFinite(pMinX)) { pMinX = offX; pMaxX = offX + plantaW; pMinY = pad; pMaxY = pad + plantaH; }
+      ultimasDimensoesCasaM = {
+        larguraM: +((pMaxX - pMinX) / escala).toFixed(2),
+        comprimentoM: +((pMaxY - pMinY) / escala).toFixed(2)
+      };
+      var vbMinX = Math.max(0, Math.min(pMinX - 24, qdcBadgeCaixaRot.x1 - 14));
+      var vbMinY = Math.max(0, Math.min(pMinY - 26, qdcBadgeCaixaRot.y1 - 28));
+      var vbMaxX = Math.max(pMaxX + 20, qdcBadgeCaixaRot.x2 + 14);
+      var vbMaxY = Math.max(pMaxY + 20, qdcBadgeCaixaRot.y2 + 14);
+      var vbW = Math.max(200, vbMaxX - vbMinX);
+      var vbH = Math.max(160, vbMaxY - vbMinY);
+      return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" class="prancha-planta-svg" data-planta-prancha-svg="1" data-camada-ativa="tudo" data-escala="' + r1(escala) +
+        '" viewBox="' + r1(vbMinX) + ' ' + r1(vbMinY) + ' ' + r1(vbW) + ' ' + r1(vbH) +
+        '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Planta baixa elétrica limpa para prancha"><title>Planta baixa elétrica — Escala 1:50</title>' + s + '</svg>';
+    }
 
     svgW = Math.max(svgW, legX + legWReal + pad, qdcBadgeCaixaRot.x2 + pad);
     var svgH = Math.max(pad + plantaH + pad, legY + legH + pad, qdcBadgeCaixaRot.y2 + pad);
@@ -4278,6 +4328,22 @@
         conferenciaAberta = !conferenciaAberta;
         if (!conferenciaAberta) destaqueLocal = null;
         renderizarPlantaNoEl(container, r);
+      });
+    }
+    // Fase 6: Trava e abertura da Prancha A4 + Lista de Material
+    var btnsPrancha = container.querySelectorAll('[data-planta-prancha]');
+    for (var bpi = 0; bpi < btnsPrancha.length; bpi++) {
+      btnsPrancha[bpi].addEventListener('click', function () {
+        if (!ultimaValidacao || !ultimaValidacao.prontoParaPrancha) {
+          conferenciaAberta = true;
+          renderizarPlantaNoEl(container, r);
+          var painelVal = container.querySelector('[data-planta-conferencia="1"]');
+          if (painelVal && typeof painelVal.scrollIntoView === 'function') {
+            painelVal.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }
+          return;
+        }
+        abrirPranchaModal(r, container);
       });
     }
     var btnsValItem = container.querySelectorAll('[data-val-idx]');
@@ -6352,6 +6418,11 @@
                     (ultimaValidacao.prontoParaPrancha
                       ? ('✓ Conferir projeto (' + (ultimaValidacao.resumo.avisos ? (ultimaValidacao.resumo.avisos + ' av.') : 'OK') + ')')
                       : ('⛔ Conferir projeto (' + ultimaValidacao.resumo.erros + ' erro' + (ultimaValidacao.resumo.erros > 1 ? 's' : '') + ')')) +
+                    '</button>' +
+                    '<button type="button" class="dem-btn' + (ultimaValidacao.prontoParaPrancha ? ' primario' : '') + '" data-planta-prancha="1" data-prancha-bloqueada="' + (ultimaValidacao.prontoParaPrancha ? '0' : '1') + '" title="' + (ultimaValidacao.prontoParaPrancha ? 'Gerar Prancha A4 paisagem e Lista de Material' : 'Bloqueada: corrija os erros na conferência antes de gerar a prancha') + '">' +
+                    (ultimaValidacao.prontoParaPrancha
+                      ? '📐 Prancha & Lista'
+                      : ('🔒 Prancha (' + ultimaValidacao.resumo.erros + ' erro' + (ultimaValidacao.resumo.erros > 1 ? 's' : '') + ')')) +
                     '</button>'
                   : '') +
                 (zoomPlanta > 1
@@ -6387,6 +6458,7 @@
                   '<div class="dem-val-selo ' + (ultimaValidacao.prontoParaPrancha ? 'pronto' : 'bloqueado') + '" data-val-selo="' + (ultimaValidacao.prontoParaPrancha ? 'pronto' : 'bloqueado') + '">' +
                     '<strong>' + (ultimaValidacao.prontoParaPrancha ? '✓ Pronto para prancha' : ('⛔ ' + rV.erros + ' erro' + (rV.erros > 1 ? 's impedem' : ' impede') + ' a prancha')) + '</strong>' +
                     '<span>' + rV.circuitos + ' circuitos • ' + rV.pontos + ' pontos • ' + fmt(rV.metrosEletroduto, 2) + ' m de eletroduto</span>' +
+                    (ultimaValidacao.prontoParaPrancha ? '<button type="button" class="dem-btn primario" data-planta-prancha="1" style="margin-left:auto;">📐 Gerar Prancha &amp; Lista</button>' : '') +
                   '</div>' +
                   (errosV.length ? ('<div class="dem-val-sec-tit erro">Erros (impedem a prancha)</div>' + errosV.map(renderItemV).join('')) : '') +
                   (avisosV.length ? ('<div class="dem-val-sec-tit aviso">Avisos (decisão do eletricista)</div>' + avisosV.map(renderItemV).join('')) : '') +
@@ -6754,6 +6826,195 @@
     }
   }
 
+  /* ==================== FASE 6: PRANCHA A4 E LISTA DE MATERIAL ============ */
+
+  function lerMetaPrancha() {
+    var def = { responsavel: '', revisao: 'R00' };
+    try {
+      var raw = localStorage.getItem(PRANCHA_META_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object') {
+          if (typeof o.responsavel === 'string') def.responsavel = o.responsavel;
+          if (typeof o.revisao === 'string' && o.revisao.trim()) def.revisao = o.revisao.trim();
+        }
+      }
+    } catch (_) {}
+    return def;
+  }
+
+  function salvarMetaPrancha(meta) {
+    try {
+      localStorage.setItem(PRANCHA_META_KEY, JSON.stringify({
+        responsavel: String((meta && meta.responsavel) || ''),
+        revisao: String((meta && meta.revisao) || 'R00').trim() || 'R00'
+      }));
+    } catch (_) {}
+  }
+
+  function gerarSvgPlantaLimpa(r) {
+    var bakVisao = visaoPlanta;
+    var bakCond = mostrarConduites;
+    var bakFios = mostrarFios;
+    var bakNomes = mostrarNomes;
+    var bakSala = salaSelIdx;
+    var bakDest = destaqueLocal;
+    var bakZoom = zoomPlanta;
+    var bakModo = modoPrancha;
+    try {
+      visaoPlanta = 'tudo';
+      mostrarConduites = true;
+      mostrarFios = true;
+      mostrarNomes = true;
+      salaSelIdx = -1;
+      destaqueLocal = null;
+      zoomPlanta = 1;
+      modoPrancha = true;
+      return desenharPlanta(r);
+    } finally {
+      visaoPlanta = bakVisao;
+      mostrarConduites = bakCond;
+      mostrarFios = bakFios;
+      mostrarNomes = bakNomes;
+      salaSelIdx = bakSala;
+      destaqueLocal = bakDest;
+      zoomPlanta = bakZoom;
+      modoPrancha = bakModo;
+    }
+  }
+
+  function abrirPranchaModal(r, containerPlanta) {
+    if (typeof document === 'undefined') return null;
+    if (!root.ProjetoEletricoPrancha) return null;
+    var resAtivo = r || ultimoResultadoPlanta;
+    if (!resAtivo) return null;
+
+    // Trava dupla: nunca abre prancha se houver erros na conferência da Fase 5
+    if (!ultimaValidacao || !ultimaValidacao.prontoParaPrancha) {
+      conferenciaAberta = true;
+      if (containerPlanta) renderizarPlantaNoEl(containerPlanta, resAtivo);
+      return null;
+    }
+
+    var meta = lerMetaPrancha();
+    var nomeInput = document.getElementById('dem-nome');
+    var nomeProj = (nomeInput && nomeInput.value && nomeInput.value.trim())
+      ? nomeInput.value.trim()
+      : 'Projeto Elétrico Residencial';
+
+    var svgLimpo = gerarSvgPlantaLimpa(resAtivo);
+    var dadosPrancha = root.ProjetoEletricoPrancha.montarDadosPrancha(
+      null,
+      resAtivo,
+      ultimoRoteamento,
+      ultimaValidacao,
+      {
+        nomeProjeto: nomeProj,
+        responsavel: meta.responsavel,
+        revisao: meta.revisao,
+        interruptores: ultimosIntsPlanta,
+        dimensoesPlantaM: ultimasDimensoesCasaM
+      }
+    );
+    if (!dadosPrancha || dadosPrancha.bloqueado) {
+      conferenciaAberta = true;
+      if (containerPlanta) renderizarPlantaNoEl(containerPlanta, resAtivo);
+      return null;
+    }
+
+    var modal = document.getElementById('modal-prancha-obra');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'modal-prancha-obra';
+      modal.className = 'prancha-modal';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-label', 'Prancha A4 Paisagem e Lista de Material');
+      document.body.appendChild(modal);
+    }
+
+    var htmlFolhas = root.ProjetoEletricoPrancha.gerarHtmlPrancha(dadosPrancha, svgLimpo);
+    modal.innerHTML =
+      '<div class="prancha-modal-bar no-print">' +
+        '<div class="prancha-bar-top">' +
+          '<div class="prancha-bar-tit">' +
+            '<strong>📐 Prancha A4 &amp; Lista de Material</strong>' +
+            '<span>2 folhas (A4 paisagem) • Conferida com 0 erros</span>' +
+          '</div>' +
+          '<div class="prancha-bar-acoes">' +
+            '<button type="button" class="dem-btn primario" data-prancha-imprimir="1">🖨️ Imprimir / PDF</button>' +
+            '<button type="button" class="dem-btn verde" data-prancha-whatsapp="1">📲 WhatsApp</button>' +
+            '<button type="button" class="dem-btn perigo" data-prancha-fechar="1">✕ Fechar</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="prancha-bar-carimbo">' +
+          '<label><span>Projeto</span><input type="text" data-carimbo-in="nomeProjeto" value="' + esc(dadosPrancha.carimbo.nomeProjeto) + '" placeholder="Nome do projeto"></label>' +
+          '<label><span>Responsável técnico</span><input type="text" data-carimbo-in="responsavel" value="' + esc(dadosPrancha.carimbo.responsavel) + '" placeholder="Ex.: João Silva — CFT/CREA"></label>' +
+          '<label class="rev"><span>Revisão</span><input type="text" data-carimbo-in="revisao" value="' + esc(dadosPrancha.carimbo.revisao) + '" maxlength="12" placeholder="R00"></label>' +
+        '</div>' +
+      '</div>' +
+      '<div class="prancha-modal-scroll" data-prancha-scroll="1">' +
+        htmlFolhas +
+      '</div>';
+
+    modal.classList.add('aberto');
+
+    function fecharPrancha() {
+      modal.classList.remove('aberto');
+      document.body.classList.remove('imprimindo-prancha-obra');
+    }
+
+    var btnFechar = modal.querySelector('[data-prancha-fechar]');
+    if (btnFechar) btnFechar.addEventListener('click', fecharPrancha);
+
+    var inputsCar = modal.querySelectorAll('[data-carimbo-in]');
+    for (var ci = 0; ci < inputsCar.length; ci++) {
+      inputsCar[ci].addEventListener('input', function () {
+        var campo = this.getAttribute('data-carimbo-in');
+        var valor = this.value;
+        dadosPrancha.carimbo[campo] = valor;
+        if (campo === 'responsavel' || campo === 'revisao') {
+          salvarMetaPrancha({ responsavel: dadosPrancha.carimbo.responsavel, revisao: dadosPrancha.carimbo.revisao });
+        }
+        var alvos = modal.querySelectorAll('[data-carimbo-campo="' + campo + '"]');
+        for (var ai = 0; ai < alvos.length; ai++) {
+          alvos[ai].textContent = (campo === 'responsavel' && !valor.trim()) ? 'Não informado (editável)' : (valor || '—');
+        }
+      });
+    }
+
+    var btnImp = modal.querySelector('[data-prancha-imprimir]');
+    if (btnImp) {
+      btnImp.addEventListener('click', function () {
+        document.body.classList.add('imprimindo-prancha-obra');
+        var limparApos = function () {
+          document.body.classList.remove('imprimindo-prancha-obra');
+          window.removeEventListener('afterprint', limparApos);
+        };
+        window.addEventListener('afterprint', limparApos);
+        window.print();
+      });
+    }
+
+    var btnWpp = modal.querySelector('[data-prancha-whatsapp]');
+    if (btnWpp) {
+      btnWpp.addEventListener('click', function () {
+        var txtWpp = root.ProjetoEletricoPrancha.gerarTextoWhatsApp(dadosPrancha);
+        if (navigator.share) {
+          navigator.share({
+            title: 'Prancha & Lista — ' + dadosPrancha.carimbo.nomeProjeto,
+            text: txtWpp
+          }).catch(function () {});
+        } else {
+          var url = 'https://wa.me/?text=' + encodeURIComponent(txtWpp);
+          window.open(url, '_blank', 'noopener,noreferrer');
+        }
+      });
+    }
+
+    return dadosPrancha;
+  }
+
   root.renderizarPlantaEUnifilar = renderizarPlantaEUnifilar;
   root.PlantaDemandaLayout = {
     getStorageKey: getStorageKey,
@@ -6769,6 +7030,12 @@
   root.__plantaDemanda = {
     mapearCircuitos: mapearCircuitos,
     desenharPlanta: desenharPlanta,
+    gerarSvgPlantaLimpa: gerarSvgPlantaLimpa,
+    abrirPrancha: function () {
+      var elP = typeof document !== 'undefined' ? document.getElementById('dem-planta') : null;
+      return abrirPranchaModal(ultimoResultadoPlanta, elP);
+    },
+    obterInterruptores: function () { return ultimosIntsPlanta.slice(); },
     desenharUnifilar: desenharUnifilar,
     desenharMultifilar: desenharMultifilar,
     dimensionarEletrodutoTrecho: dimensionarEletrodutoTrecho,
