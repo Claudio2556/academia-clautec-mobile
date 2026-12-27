@@ -298,7 +298,9 @@
 
   function rotearPlanta(ctx) {
     var qdc = ctx && ctx.qdc;
-    var luminarias = (ctx && Array.isArray(ctx.luminarias)) ? ctx.luminarias : [];
+    var luminariasIn = (ctx && Array.isArray(ctx.luminarias)) ? ctx.luminarias : [];
+    var luminarias = luminariasIn.slice();
+    var caixasAuxIn = (ctx && Array.isArray(ctx.caixasAuxiliares)) ? ctx.caixasAuxiliares : [];
     var textosComodos = (ctx && Array.isArray(ctx.textosComodos)) ? ctx.textosComodos : [];
     var aberturas = (ctx && Array.isArray(ctx.aberturas)) ? ctx.aberturas : [];
     var derivacoesIn = (ctx && Array.isArray(ctx.derivacoes)) ? ctx.derivacoes : [];
@@ -375,13 +377,13 @@
       };
     }).filter(Boolean);
 
-    // 1) Árvore mínima Prim-Dijkstra (alpha = 0,25) QDC <-> Caixas octogonais
+    // 1) Árvore mínima Prim-Dijkstra (alpha = 0,25) QDC <-> Caixas octogonais principais
     var nodes = [{ id: 'QDC', x: qdc.x, y: qdc.y, raio: qdc.raio || 11, ehQdc: true, nome: 'QDC' }].concat(luminarias);
-    var m = nodes.length;
-    var inTree = new Uint8Array(m);
-    var bestScore = new Float32Array(m);
-    var bestP = new Int32Array(m);
-    var distQdc = new Float32Array(m);
+    var mBase = nodes.length;
+    var inTree = new Uint8Array(mBase);
+    var bestScore = new Float32Array(mBase);
+    var bestP = new Int32Array(mBase);
+    var distQdc = new Float32Array(mBase);
     var ALPHA_QDC = 0.25;
     inTree[0] = 1;
     distQdc[0] = 0;
@@ -390,15 +392,15 @@
       return Math.hypot(a.x - b.x, a.y - b.y);
     }
 
-    for (var i = 1; i < m; i++) {
+    for (var i = 1; i < mBase; i++) {
       bestScore[i] = distAresta(nodes[0], nodes[i]);
       bestP[i] = 0;
     }
 
     var arestas = [];
-    for (var stepM = 1; stepM < m; stepM++) {
+    for (var stepM = 1; stepM < mBase; stepM++) {
       var u = -1, minS = Infinity;
-      for (var j = 1; j < m; j++) {
+      for (var j = 1; j < mBase; j++) {
         if (!inTree[j] && bestScore[j] < minS) {
           minS = bestScore[j];
           u = j;
@@ -410,7 +412,7 @@
       var edgeLen = Math.hypot(nodes[u].x - nodes[pIdx].x, nodes[u].y - nodes[pIdx].y);
       distQdc[u] = distQdc[pIdx] + edgeLen;
       arestas.push({ idxA: pIdx, idxB: u, a: nodes[pIdx], b: nodes[u] });
-      for (var v = 1; v < m; v++) {
+      for (var v = 1; v < mBase; v++) {
         if (!inTree[v]) {
           var sc = distAresta(nodes[u], nodes[v]) + ALPHA_QDC * distQdc[u];
           if (sc < bestScore[v]) {
@@ -420,6 +422,36 @@
         }
       }
     }
+
+    // Fase 4B: anexa caixas auxiliares (overflow > 8 portas) diretamente à caixa-pai sem alterar a MST principal
+    var auxNodesMeta = [];
+    for (var ai = 0; ai < caixasAuxIn.length; ai++) {
+      var ax = caixasAuxIn[ai];
+      if (!ax || !ax.paiId || !isFinite(ax.x) || !isFinite(ax.y)) continue;
+      var paiIdx = -1;
+      for (var ni = 1; ni < nodes.length; ni++) {
+        if (nodes[ni].id === ax.paiId) { paiIdx = ni; break; }
+      }
+      if (paiIdx < 1) continue;
+      var auxNode = {
+        id: ax.id || ('AUX_' + ai),
+        origIdx: ax.origIdx !== undefined ? ax.origIdx : nodes[paiIdx].origIdx,
+        nome: ax.nome || ('Auxiliar ' + nodes[paiIdx].nome),
+        cmd: '',
+        circ: nodes[paiIdx].circ || tag,
+        x: ax.x,
+        y: ax.y,
+        raio: ax.raio || 13,
+        ehAuxiliar: true,
+        paiId: ax.paiId
+      };
+      var auxIdx = nodes.length;
+      luminarias.push(auxNode);
+      nodes.push(auxNode);
+      arestas.push({ idxA: paiIdx, idxB: auxIdx, a: nodes[paiIdx], b: auxNode });
+      auxNodesMeta.push({ auxNode: auxNode, auxIdx: auxIdx, paiNode: nodes[paiIdx], paiIdx: paiIdx });
+    }
+    var m = nodes.length;
 
     var trechosDesenhados = [];
     var obstsCruzamentos = [];
@@ -610,6 +642,91 @@
       if (nIdx >= 1 && nIdx < m) devsPorNo[nIdx].push(dev);
       derivacoesMapeadas.push({ dev: dev, lum: lumO });
     });
+
+    // Fase 4B: redistribui ramais (derivações e, se necessário, sub-troncos) entre caixa estourada e sua caixa auxiliar
+    if (auxNodesMeta.length) {
+      var contarCircsSubarvore = function (nIdx) {
+        var setC = Object.create(null);
+        var dfsC = function (u) {
+          var lumU = nodes[u];
+          if (lumU && !lumU.ehQdc && !lumU.ehAuxiliar) setC[normalizarTagCirc(lumU.circ || tag)] = true;
+          var dU = devsPorNo[u] || [];
+          for (var i = 0; i < dU.length; i++) setC[normalizarTagCirc(dU[i].tag || tag)] = true;
+          var fs = filhosNo[u] || [];
+          for (var j = 0; j < fs.length; j++) dfsC(fs[j]);
+        };
+        dfsC(nIdx);
+        return Object.keys(setC).length;
+      };
+      var estimarPortasNo = function (nIdx) {
+        // Troncos de entrada (divididos em até 3 circuitos/eletroduto) + troncos de saída para filhos + ramais locais
+        var nEnt = Math.max(1, Math.ceil(contarCircsSubarvore(nIdx) / 3));
+        var nSaidaFilhos = 0;
+        var fs = filhosNo[nIdx] || [];
+        for (var fi = 0; fi < fs.length; fi++) {
+          var cFilho = contarCircsSubarvore(fs[fi]);
+          if (cFilho > 0) nSaidaFilhos += Math.max(1, Math.ceil(cFilho / 3));
+        }
+        var devsN = devsPorNo[nIdx] || [];
+        var paredesVistas = Object.create(null);
+        var nRamais = 0;
+        for (var di = 0; di < devsN.length; di++) {
+          var dv = devsN[di];
+          var kP = dv.parede ? (dv.parede + '|' + (dv.tag || '')) : ('solo_' + di);
+          if (!paredesVistas[kP]) { paredesVistas[kP] = true; nRamais++; }
+        }
+        return nEnt + nSaidaFilhos + nRamais;
+      };
+
+      auxNodesMeta.forEach(function (am) {
+        var paiIdx = am.paiIdx;
+        var auxIdx = am.auxIdx;
+        var paiNode = am.paiNode;
+        var auxNode = am.auxNode;
+
+        // 1) Move derivações (TUG/TUE/INT) do pai para a auxiliar (mais próximas da auxiliar primeiro),
+        // agrupando por parede+circuito para liberar portas inteiras no pai
+        var candsDev = derivacoesMapeadas.filter(function (dm) { return dm.lum.id === paiNode.id; });
+        candsDev.sort(function (a, b) {
+          var da = Math.hypot(a.dev.x - auxNode.x, a.dev.y - auxNode.y);
+          var db = Math.hypot(b.dev.x - auxNode.x, b.dev.y - auxNode.y);
+          return da - db;
+        });
+
+        for (var ci = 0; ci < candsDev.length; ci++) {
+          if (estimarPortasNo(paiIdx) <= 7) break;
+          if (estimarPortasNo(auxIdx) >= 7) break;
+          var alvo = candsDev[ci];
+          alvo.lum = auxNode;
+          var arrPai = devsPorNo[paiIdx];
+          var idxRem = arrPai.indexOf(alvo.dev);
+          if (idxRem >= 0) arrPai.splice(idxRem, 1);
+          devsPorNo[auxIdx].push(alvo.dev);
+        }
+
+        // 2) Se pai ainda estourar (> 8), reparenta sub-tronco(s) de cômodos filhos mais próximos da auxiliar
+        if (estimarPortasNo(paiIdx) > 8 && estimarPortasNo(auxIdx) < 7) {
+          var arestasFilhas = arestas.filter(function (ar) {
+            return ar.idxA === paiIdx && ar.idxB !== auxIdx && !ar.b.ehAuxiliar;
+          });
+          arestasFilhas.sort(function (a, b) {
+            var da = Math.hypot(a.b.x - auxNode.x, a.b.y - auxNode.y);
+            var db = Math.hypot(b.b.x - auxNode.x, b.b.y - auxNode.y);
+            return da - db;
+          });
+          for (var af = 0; af < arestasFilhas.length; af++) {
+            if (estimarPortasNo(paiIdx) <= 8) break;
+            if (estimarPortasNo(auxIdx) >= 7) break;
+            var arM = arestasFilhas[af];
+            arM.idxA = auxIdx;
+            arM.a = auxNode;
+            var fpIdx = filhosNo[paiIdx].indexOf(arM.idxB);
+            if (fpIdx >= 0) filhosNo[paiIdx].splice(fpIdx, 1);
+            filhosNo[auxIdx].push(arM.idxB);
+          }
+        }
+      });
+    }
 
     function coletarDevsSubarvore(nodeIdx, acc) {
       var loc = devsPorNo[nodeIdx] || [];
@@ -931,7 +1048,7 @@
     // Alocação de portas octogonais (8 portas; sinaliza empilhamento para alerta)
     var portasUsadas = Object.create(null);
     function ehCaixaOctogonal(node) {
-      return !!(node && node.id && String(node.id).indexOf('LUZ_') === 0);
+      return !!(node && node.id && (String(node.id).indexOf('LUZ_') === 0 || String(node.id).indexOf('AUX_') === 0 || node.ehAuxiliar));
     }
 
     function alocarPortaOctogono(node, targetPt) {
@@ -1656,6 +1773,98 @@
     return { cx: w, cy: c, L: L, horiz: false };
   }
 
+  /**
+   * Verifica se uma coordenada ao longo de uma parede colide com alguma abertura (porta/janela/vão).
+   */
+  function verificarColisaoAbertura(parede, coordPx, aberturas, w, h, escala) {
+    if (!Array.isArray(aberturas) || !aberturas.length) return false;
+    for (var i = 0; i < aberturas.length; i++) {
+      var ab = aberturas[i];
+      if (!ab || ab.parede !== parede) continue;
+      var g = geomAbertura(ab, w, h, escala);
+      var centroAb = g.horiz ? g.cx : g.cy;
+      var meiaAb = g.L * 0.5 + 8;
+      if (coordPx >= centroAb - meiaAb && coordPx <= centroAb + meiaAb) return true;
+    }
+    return false;
+  }
+
+  /**
+   * Fase 4B: posiciona automaticamente 1 interruptor simples na parede interna do cômodo:
+   * perto da porta quando houver porta; sem porta, na parede mais próxima da entrada lógica (QDC/centro).
+   * Retorna { x, y, parede } em metros (sem mutar entrada).
+   */
+  function posicionarInterruptorAutomatico(comodo, aberturas, qdcPx, qdcPy, escala) {
+    var esc = Math.max(10, escala || ESCALA_PADRAO);
+    var w = comodo.pw || +(comodo.larg * esc).toFixed(2);
+    var h = comodo.ph || +(comodo.comp * esc).toFixed(2);
+    var passo = Math.max(2, esc * 0.1);
+    var inset = 8;
+    var abs = Array.isArray(aberturas) ? aberturas : [];
+
+    // Procura primeira porta (ou vão/sanfonada) do cômodo
+    var porta = null;
+    for (var i = 0; i < abs.length; i++) {
+      if (abs[i] && (abs[i].tipo === 'porta' || abs[i].tipo === 'sanfonada' || abs[i].tipo === 'vao')) {
+        porta = abs[i];
+        break;
+      }
+    }
+
+    var parede = 'esq';
+    var coord = 0;
+    if (porta) {
+      parede = porta.parede || 'base';
+      var gP = geomAbertura(porta, w, h, esc);
+      var lenWall = gP.horiz ? w : h;
+      var cP = gP.horiz ? gP.cx : gP.cy;
+      var folga = gP.L * 0.5 + Math.max(14, esc * 0.22);
+      var candDir = Math.round((cP + folga) / passo) * passo;
+      var candEsq = Math.round((cP - folga) / passo) * passo;
+      var minC = 14, maxC = Math.max(14, lenWall - 14);
+      var okDir = (candDir <= maxC && !verificarColisaoAbertura(parede, candDir, abs, w, h, esc));
+      var okEsq = (candEsq >= minC && !verificarColisaoAbertura(parede, candEsq, abs, w, h, esc));
+      if (okDir && okEsq) {
+        coord = ((lenWall - candDir) >= candEsq) ? candDir : candEsq;
+      } else if (okDir) {
+        coord = candDir;
+      } else if (okEsq) {
+        coord = candEsq;
+      } else {
+        // Fallback: parede adjacente livre próxima da porta
+        parede = gP.horiz ? (cP < w * 0.5 ? 'esq' : 'dir') : (cP < h * 0.5 ? 'topo' : 'base');
+        var lenAdj = (parede === 'topo' || parede === 'base') ? w : h;
+        coord = clamp(Math.round((lenAdj * 0.35) / passo) * passo, 14, Math.max(14, lenAdj - 14));
+      }
+    } else {
+      // Sem porta (ex.: Corredor): escolhe parede mais próxima do QDC (entrada lógica)
+      var cxCom = (comodo.px || 0) + w * 0.5;
+      var cyCom = (comodo.py || 0) + h * 0.5;
+      var qxRef = isFinite(qdcPx) ? qdcPx : cxCom;
+      var qyRef = isFinite(qdcPy) ? qdcPy : cyCom;
+      var dTop = Math.abs(qyRef - (comodo.py || 0));
+      var dBot = Math.abs(qyRef - ((comodo.py || 0) + h));
+      var dEsq = Math.abs(qxRef - (comodo.px || 0));
+      var dDir = Math.abs(qxRef - ((comodo.px || 0) + w));
+      var mD = Math.min(dTop, dBot, dEsq, dDir);
+      // Evita encostar exatamente em cima do QDC: usa parede adjacente livre se QDC estiver na mesma parede
+      parede = (mD === dEsq) ? 'dir' : (mD === dDir ? 'esq' : (mD === dTop ? 'base' : 'topo'));
+      var lenW2 = (parede === 'topo' || parede === 'base') ? w : h;
+      coord = clamp(Math.round((lenW2 * 0.35) / passo) * passo, 14, Math.max(14, lenW2 - 14));
+      if (verificarColisaoAbertura(parede, coord, abs, w, h, esc)) {
+        coord = clamp(Math.round((lenW2 * 0.72) / passo) * passo, 14, Math.max(14, lenW2 - 14));
+      }
+    }
+
+    var lx = (parede === 'esq') ? inset : (parede === 'dir' ? Math.max(inset, w - inset) : clamp(coord, 12, Math.max(12, w - 12)));
+    var ly = (parede === 'topo') ? inset : (parede === 'base' ? Math.max(inset, h - inset) : clamp(coord, 12, Math.max(12, h - 12)));
+    return {
+      parede: parede,
+      x: +(((comodo.px || 0) + lx) / esc).toFixed(3),
+      y: +(((comodo.py || 0) + ly) / esc).toFixed(3)
+    };
+  }
+
   function posPadraoTug(i, total, w, h) {
     var yBot = h - 10, xSide = 10;
     if (total === 1) return { x: w * 0.5, y: yBot };
@@ -1772,8 +1981,8 @@
     comodos.forEach(function (c) {
       var temX = c.xSalvo !== undefined && c.xSalvo !== null && c.xSalvo !== '' && isFinite(parseFloat(c.xSalvo));
       var temY = c.ySalvo !== undefined && c.ySalvo !== null && c.ySalvo !== '' && isFinite(parseFloat(c.ySalvo));
-      c.px = temX ? Math.max(0, Math.round(parseFloat(c.xSalvo) * escala)) : c.autoPx;
-      c.py = temY ? Math.max(0, Math.round(parseFloat(c.ySalvo) * escala)) : c.autoPy;
+      c.px = temX ? Math.max(0, +(parseFloat(c.xSalvo) * escala).toFixed(2)) : c.autoPx;
+      c.py = temY ? Math.max(0, +(parseFloat(c.ySalvo) * escala).toFixed(2)) : c.autoPy;
     });
 
     // Posição QDC
@@ -1914,9 +2123,74 @@
       });
     });
 
+    // Fase 4B: interruptores automáticos (1 simples por ponto de luz) + interruptores salvos no layout
+    var intsLayout = (lay && Array.isArray(lay.interruptores)) ? lay.interruptores.slice() : [];
+    var cmdsComInt = Object.create(null);
+    intsLayout.forEach(function (it) {
+      if (it && it.cmd) {
+        String(it.cmd).toLowerCase().split(',').forEach(function (lt) {
+          var k = lt.trim();
+          if (k) cmdsComInt[k] = true;
+        });
+      }
+    });
+    comodos.forEach(function (c, idxSala) {
+      if (c.ilumVA <= 0) return;
+      var cmdL = LETRAS_CMD[idxSala % LETRAS_CMD.length];
+      if (cmdsComInt[cmdL]) return;
+      var absI = c.aberturas || aberturasPadraoComodo(c.tipo, c.larg, c.comp);
+      var pAuto = posicionarInterruptorAutomatico(c, absI, qdcPx, qdcPy, escala);
+      intsLayout.push({
+        id: 'INT_AUTO_' + c.origIdx,
+        tipo: 'simples',
+        cmd: cmdL,
+        circ: mapaCirc.ilum || 'C1',
+        origIdx: c.origIdx,
+        parede: pAuto.parede,
+        x: pAuto.x,
+        y: pAuto.y,
+        auto: true
+      });
+      cmdsComInt[cmdL] = true;
+    });
+
+    intsLayout.forEach(function (it, iIdx) {
+      if (!it) return;
+      var ipx = Math.max(0, +(num(it.x, 0.3) * escala).toFixed(2));
+      var ipy = Math.max(0, +(num(it.y, 0.3) * escala).toFixed(2));
+      var circStr = it.circ || mapaCirc.ilum || 'C1';
+      derivacoesRot.push({
+        id: it.id || ('INT_' + iIdx),
+        tipo: 'int',
+        intTipo: it.tipo || 'simples',
+        tag: circStr,
+        cor: corCircuitoConduite(circStr, 'ilum', 0),
+        cmd: String(it.cmd || 'a').trim(),
+        origIdx: it.origIdx !== undefined ? it.origIdx : -1,
+        parede: it.parede || '',
+        x: pad + ipx,
+        y: pad + ipy,
+        raio: 6
+      });
+    });
+
+    // Caixas auxiliares salvas no layout (se houver)
+    var caixasAuxRot = (lay && Array.isArray(lay.caixasAuxiliares)) ? lay.caixasAuxiliares.map(function (ax, ai) {
+      return {
+        id: ax.id || ('AUX_' + ai),
+        paiId: ax.paiId,
+        origIdx: ax.origIdx,
+        nome: ax.nome || ('Auxiliar ' + ax.paiId),
+        x: pad + Math.max(0, +(num(ax.x, 0.5) * escala).toFixed(2)),
+        y: pad + Math.max(0, +(num(ax.y, 0.5) * escala).toFixed(2)),
+        raio: 13
+      };
+    }) : [];
+
     return rotearPlanta({
       qdc: { x: pad + qdcPx, y: pad + qdcPy, raio: 12 },
       luminarias: luminariasRot,
+      caixasAuxiliares: caixasAuxRot,
       textosComodos: textosComodosRot,
       aberturas: aberturasRot,
       derivacoes: derivacoesRot,
@@ -1999,6 +2273,8 @@
     recortarExtremosCirculo: recortarExtremosCirculo,
     avaliarInteracaoTrechos: avaliarInteracaoTrechos,
     medirComprimentoCaminhoPx: medirComprimentoCaminhoPx,
+    verificarColisaoAbertura: verificarColisaoAbertura,
+    posicionarInterruptorAutomatico: posicionarInterruptorAutomatico,
     rotearPlanta: rotearPlanta,
     calcularRoteamento: calcularRoteamento,
     formatarBlocoQuantitativo: formatarBlocoQuantitativo

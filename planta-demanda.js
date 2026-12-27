@@ -26,6 +26,7 @@
   var qdcPosMem = null;
   var legendaPosMem = null;
   var interruptoresMem = [];
+  var caixasAuxMem = []; // Fase 4B: caixas octogonais auxiliares para redistribuir overflow (>8 portas)
   var intTipoSel = 'simples';
   var intCmdSel = 'a';
   var abComodoSel = 0;
@@ -404,7 +405,7 @@
 
   function clonarPos(p) {
     if (!p || !isFinite(parseFloat(p.rx)) || !isFinite(parseFloat(p.ry))) return null;
-    var obj = { rx: +parseFloat(p.rx).toFixed(3), ry: +parseFloat(p.ry).toFixed(3) };
+    var obj = { rx: +parseFloat(p.rx).toFixed(4), ry: +parseFloat(p.ry).toFixed(4) };
     if (ALTURAS_TOM[p.alt]) obj.alt = p.alt;
     return obj;
   }
@@ -653,8 +654,8 @@
       var o = (t && t.orig) || {};
       return {
         nome: o.nome || '',
-        x: isFinite(parseFloat(o.x)) ? +parseFloat(o.x).toFixed(3) : null,
-        y: isFinite(parseFloat(o.y)) ? +parseFloat(o.y).toFixed(3) : null,
+        x: isFinite(parseFloat(o.x)) ? +parseFloat(o.x).toFixed(4) : null,
+        y: isFinite(parseFloat(o.y)) ? +parseFloat(o.y).toFixed(4) : null,
         alt: ALTURAS_TOM[o.alt] ? o.alt : null
       };
     }) : [];
@@ -667,14 +668,29 @@
     var intsSrc = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
     var interruptores = Array.isArray(intsSrc) ? intsSrc.filter(Boolean).map(function (it) {
       return {
+        id: it.id || null,
         tipo: TIPOS_INT[it.tipo] ? it.tipo : 'simples',
         cmd: String(it.cmd || 'a').slice(0, 10),
         circ: String(it.circ || ''),
+        origIdx: isFinite(parseInt(it.origIdx, 10)) ? parseInt(it.origIdx, 10) : undefined,
+        parede: it.parede || '',
+        auto: !!it.auto,
         x: isFinite(parseFloat(it.x)) ? +parseFloat(it.x).toFixed(3) : 0,
         y: isFinite(parseFloat(it.y)) ? +parseFloat(it.y).toFixed(3) : 0
       };
     }) : [];
-    return { qdc: qdc, legenda: legenda, conduites: mostrarConduites, fios: mostrarFios, nomes: mostrarNomes, interruptores: interruptores, comodos: comodos, tues: tues };
+    var auxSrc = (r && Array.isArray(r.caixasAuxiliares)) ? r.caixasAuxiliares : caixasAuxMem;
+    var caixasAuxiliares = Array.isArray(auxSrc) ? auxSrc.filter(Boolean).map(function (ax) {
+      return {
+        id: String(ax.id || 'AUX_0'),
+        paiId: String(ax.paiId || 'LUZ_0'),
+        origIdx: isFinite(parseInt(ax.origIdx, 10)) ? parseInt(ax.origIdx, 10) : 0,
+        nome: String(ax.nome || ('Auxiliar ' + (ax.paiId || 'LUZ_0'))),
+        x: isFinite(parseFloat(ax.x)) ? +parseFloat(ax.x).toFixed(3) : 0.5,
+        y: isFinite(parseFloat(ax.y)) ? +parseFloat(ax.y).toFixed(3) : 0.5
+      };
+    }) : [];
+    return { qdc: qdc, legenda: legenda, conduites: mostrarConduites, fios: mostrarFios, nomes: mostrarNomes, interruptores: interruptores, caixasAuxiliares: caixasAuxiliares, comodos: comodos, tues: tues };
   }
 
   function salvarLayout(r) {
@@ -863,10 +879,24 @@
           }
         }
         if (!src) return;
-        if (src.x !== null && src.x !== undefined && isFinite(parseFloat(src.x))) { t.orig.x = +parseFloat(src.x).toFixed(3); aplicou = true; }
-        if (src.y !== null && src.y !== undefined && isFinite(parseFloat(src.y))) { t.orig.y = +parseFloat(src.y).toFixed(3); aplicou = true; }
+        if (src.x !== null && src.x !== undefined && isFinite(parseFloat(src.x))) { t.orig.x = +parseFloat(src.x).toFixed(4); aplicou = true; }
+        if (src.y !== null && src.y !== undefined && isFinite(parseFloat(src.y))) { t.orig.y = +parseFloat(src.y).toFixed(4); aplicou = true; }
         if (ALTURAS_TOM[src.alt]) { t.orig.alt = src.alt; aplicou = true; }
       });
+    }
+    if (Array.isArray(lay.caixasAuxiliares)) {
+      caixasAuxMem = lay.caixasAuxiliares.filter(Boolean).map(function (ax, ai) {
+        return {
+          id: String(ax.id || ('AUX_' + ai)),
+          paiId: String(ax.paiId || 'LUZ_0'),
+          origIdx: isFinite(parseInt(ax.origIdx, 10)) ? parseInt(ax.origIdx, 10) : 0,
+          nome: String(ax.nome || ('Auxiliar ' + (ax.paiId || 'LUZ_0'))),
+          x: isFinite(parseFloat(ax.x)) ? +parseFloat(ax.x).toFixed(3) : 0.5,
+          y: isFinite(parseFloat(ax.y)) ? +parseFloat(ax.y).toFixed(3) : 0.5
+        };
+      });
+      r.caixasAuxiliares = caixasAuxMem;
+      if (caixasAuxMem.length) aplicou = true;
     }
     return aplicou;
   }
@@ -903,6 +933,7 @@
     qdcPosMem = null;
     legendaPosMem = null;
     interruptoresMem = [];
+    caixasAuxMem = [];
     intTipoSel = 'simples';
     intCmdSel = 'a';
     mostrarConduites = true;
@@ -914,6 +945,7 @@
       delete r.qdcPos;
       delete r.legendaPos;
       delete r.interruptores;
+      delete r.caixasAuxiliares;
       if (Array.isArray(r.comodos)) {
         r.comodos.forEach(function (c) {
           if (c && c.orig) {
@@ -1747,7 +1779,7 @@
           var retsUnicosSvg = [];
           var retsVistosSvg = Object.create(null);
           for (var ri = 0; ri < retsArr.length; ri++) {
-            var ltsR = normalizarLetrasCmd(retsArr[ri]);
+            var ltsR = String(retsArr[ri] || '').toLowerCase().split(/[,;\s]+/).filter(Boolean);
             for (var rj = 0; rj < ltsR.length; rj++) {
               var lr = ltsR[rj];
               if (!retsVistosSvg[lr]) {
@@ -2316,8 +2348,8 @@
       var temTY = to.y !== undefined && to.y !== null && to.y !== '' && isFinite(parseFloat(to.y));
       var tx, ty;
       if (temTX && temTY) {
-        tx = Math.max(8, Math.round(parseFloat(to.x) * escala));
-        ty = Math.max(8, Math.round(parseFloat(to.y) * escala));
+        tx = Math.max(8, +(parseFloat(to.x) * escala).toFixed(2));
+        ty = Math.max(8, +(parseFloat(to.y) * escala).toFixed(2));
       } else {
         var ln = nomeCompleto.toLowerCase();
         var alvoTipo = ln.indexOf('chuveiro') >= 0 ? 'banheiro'
@@ -2400,8 +2432,8 @@
         }
         if (to && typeof to === 'object') {
           try {
-            to.x = +(tx / escala).toFixed(2);
-            to.y = +(ty / escala).toFixed(2);
+            to.x = +(tx / escala).toFixed(4);
+            to.y = +(ty / escala).toFixed(4);
           } catch (_) {}
         }
       }
@@ -2464,8 +2496,8 @@
       var ehSalaSel = (salaSelIdx === c.origIdx);
       var ehSobrep = !!sobrepostosMap[c.origIdx];
       s += '<g class="dem-sala' + (ehSalaSel ? ' selecionada' : '') + (ehSobrep ? ' sobreposta' : '') +
-        '" data-orig-idx="' + c.origIdx + '" data-x="' + r1(x) + '" data-y="' + r1(y) +
-        '" data-w="' + r1(w) + '" data-h="' + r1(h) + '" data-lm="' + r1(c.larg) + '" data-cm="' + r1(c.comp) +
+        '" data-orig-idx="' + c.origIdx + '" data-x="' + (+x.toFixed(2)) + '" data-y="' + (+y.toFixed(2)) +
+        '" data-w="' + (+w.toFixed(2)) + '" data-h="' + (+h.toFixed(2)) + '" data-lm="' + r1(c.larg) + '" data-cm="' + r1(c.comp) +
         '" data-sobreposto="' + (ehSobrep ? '1' : '0') +
         '" transform="translate(' + r1(x) + ',' + r1(y) +
         ')" style="cursor:grab;touch-action:none;">';
@@ -2599,6 +2631,7 @@
           octPts.push(r1(Math.cos(angV) * rOctVert) + ',' + r1(Math.sin(angV) * rOctVert));
         }
         s += '<g class="dem-pt dem-pt-luz" data-orig-idx="' + c.origIdx + '" data-px="' + r1(cx) + '" data-py="' + r1(cy) +
+          '" data-def-cy="' + (+defCy.toFixed(3)) +
           '" data-rad="' + r1(radLuz) + '" data-caixa-vazia="' + (verIlum ? '0' : '1') +
           '" transform="translate(' + r1(cx) + ',' + r1(cy) + ')" style="cursor:move;touch-action:none;">' +
           '<title>' + esc(tipCaixaTeto) + '</title>' +
@@ -2701,7 +2734,7 @@
             }
           });
           s += '<g class="dem-pt dem-pt-tug" data-orig-idx="' + c.origIdx + '" data-tug-idx="' + i +
-            '" data-px="' + r1(tx) + '" data-py="' + r1(ty) + '" data-hlx="' + r1(halfLbl) + '" data-alt="' + altTug +
+            '" data-px="' + (+tx.toFixed(2)) + '" data-py="' + (+ty.toFixed(2)) + '" data-def-px="' + (+defP.x.toFixed(2)) + '" data-def-py="' + (+defP.y.toFixed(2)) + '" data-hlx="' + r1(halfLbl) + '" data-alt="' + altTug +
             '" transform="translate(' + r1(tx) + ',' + r1(ty) + ')" style="cursor:move;touch-action:none;">' +
             '<title>' + esc(tugTip) + '</title>' +
             '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
@@ -2884,16 +2917,49 @@
       '</g>' +
       '</g>';
 
-    // Interruptores posicionáveis na planta — rótulo curto (apenas letra, ex.: a) com desvio automático contra sobreposição
+    // Fase 4B: Interruptor automático por ponto de luz (1 simples perto da porta ou entrada lógica)
     var listaInts = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+    if (!Array.isArray(listaInts)) listaInts = [];
+    var motorRotInt = obterMotorRoteamento();
+    var cmdsComIntMap = Object.create(null);
+    listaInts.forEach(function (itE) {
+      if (itE && itE.cmd) {
+        String(itE.cmd).toLowerCase().split(',').forEach(function (lt) {
+          var k = lt.trim();
+          if (k) cmdsComIntMap[k] = true;
+        });
+      }
+    });
+    comodos.forEach(function (cI) {
+      if (cI.ilumVA <= 0) return;
+      var cmdI = (cI.orig && cI.orig.luzCmd) ? String(cI.orig.luzCmd).trim().toLowerCase() : LETRAS_CMD[cI.origIdx % LETRAS_CMD.length];
+      if (cmdsComIntMap[cmdI]) return;
+      var absI = (cI.orig && Array.isArray(cI.orig.aberturas)) ? cI.orig.aberturas : aberturasPadraoComodo(cI.tipo, cI.larg, cI.comp);
+      var posAuto = (motorRotInt && typeof motorRotInt.posicionarInterruptorAutomatico === 'function')
+        ? motorRotInt.posicionarInterruptorAutomatico(cI, absI, qdcPx, qdcPy, escala)
+        : { parede: 'esq', x: +((cI.px + 8) / escala).toFixed(3), y: +((cI.py + cI.ph * 0.5) / escala).toFixed(3) };
+      listaInts.push({
+        id: 'INT_AUTO_' + cI.origIdx,
+        tipo: 'simples',
+        cmd: cmdI,
+        circ: mapaCirc.ilum || 'C1',
+        origIdx: cI.origIdx,
+        parede: posAuto.parede,
+        x: posAuto.x,
+        y: posAuto.y,
+        auto: true
+      });
+      cmdsComIntMap[cmdI] = true;
+    });
+    interruptoresMem = listaInts;
     if (r && typeof r === 'object') {
       try { r.interruptores = listaInts; } catch (_) {}
     }
     if (verIlum) listaInts.forEach(function (it, iIdx) {
       if (!it) return;
       var info = TIPOS_INT[it.tipo] || TIPOS_INT.simples;
-      var ipx = Math.max(0, Math.round(num(it.x, 0.3) * escala));
-      var ipy = Math.max(0, Math.round(num(it.y, 0.3) * escala));
+      var ipx = Math.max(0, +(num(it.x, 0.3) * escala).toFixed(2));
+      var ipy = Math.max(0, +(num(it.y, 0.3) * escala).toFixed(2));
       var ix = offX + ipx, iy = pad + ipy;
       var circStr = it.circ || mapaCirc.ilum || 'C1';
       var lblInt = String(it.cmd || 'a').trim();
@@ -2990,10 +3056,32 @@
       });
     }
 
+    // Fase 4B: Caixas auxiliares para redistribuição de overflow (> 8 eletrodutos)
+    var listaAux = (r && Array.isArray(r.caixasAuxiliares)) ? r.caixasAuxiliares : caixasAuxMem;
+    if (!Array.isArray(listaAux)) listaAux = [];
+    caixasAuxMem = listaAux;
+    if (r && typeof r === 'object') {
+      try { r.caixasAuxiliares = listaAux; } catch (_) {}
+    }
+    var caixasAuxRot = listaAux.filter(Boolean).map(function (ax, ai) {
+      var axPx = Math.max(0, +(num(ax.x, 0.5) * escala).toFixed(2));
+      var ayPx = Math.max(0, +(num(ax.y, 0.5) * escala).toFixed(2));
+      return {
+        id: ax.id || ('AUX_' + ai),
+        paiId: ax.paiId || 'LUZ_0',
+        origIdx: isFinite(parseInt(ax.origIdx, 10)) ? parseInt(ax.origIdx, 10) : 0,
+        nome: ax.nome || ('Auxiliar ' + (ax.paiId || 'LUZ_0')),
+        x: offX + axPx,
+        y: pad + ayPx,
+        raio: 13
+      };
+    });
+
     // Roteamento automático de conduítes: arcos suaves + derivações + simbologia NBR 5444 + ocupação máx. 40% NBR 5410
     var resConduites = rotearConduitesSvg({
       qdc: { x: qx, y: qy, raio: 12 },
       luminarias: luminariasRot,
+      caixasAuxiliares: caixasAuxRot,
       salas: salasQdcGeom,
       textosComodos: textosComodosRot,
       aberturas: aberturasRot,
@@ -3019,6 +3107,35 @@
     ultimoRoteamento = resConduites.roteamento || null;
     ultimoResultadoPlanta = r;
     s = s.replace('<!--CONDUITES_SLOT-->', mostrarConduites ? resConduites.svg : '');
+
+    // Fase 4B: desenha caixas octogonais auxiliares (passagem) no teto — móveis por toque
+    if (caixasAuxRot.length) {
+      var auxMapEst = Object.create(null);
+      if (ultimoRoteamento && Array.isArray(ultimoRoteamento.caixas)) {
+        ultimoRoteamento.caixas.forEach(function (cxA) {
+          if (cxA && cxA.estourada) auxMapEst[cxA.id] = true;
+        });
+      }
+      caixasAuxRot.forEach(function (axR, axIdx) {
+        var rAux = 13;
+        var rAuxV = rAux / Math.cos(Math.PI / 8);
+        var ptsAux = [];
+        for (var okA = 0; okA < 8; okA++) {
+          var angA = (okA + 0.5) * (Math.PI / 4);
+          ptsAux.push(r1(Math.cos(angA) * rAuxV) + ',' + r1(Math.sin(angA) * rAuxV));
+        }
+        var estA = !!auxMapEst[axR.id];
+        s += '<g class="dem-pt dem-caixa-aux" data-aux-id="' + esc(axR.id) + '" data-aux-idx="' + axIdx +
+          '" data-x="' + r1(axR.x) + '" data-y="' + r1(axR.y) +
+          '" transform="translate(' + r1(axR.x) + ',' + r1(axR.y) + ')" style="cursor:move;touch-action:none;">' +
+          '<title>' + esc(axR.nome + ' (' + axR.id + ') — Arraste para mover • Toque para inspecionar/remover') + '</title>' +
+          '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
+          (estA ? '<circle cx="0" cy="0" r="16.5" fill="rgba(239,68,68,0.18)" stroke="#ef4444" stroke-width="2" stroke-dasharray="3 2"/>' : '') +
+          '<polygon points="' + ptsAux.join(' ') + '" fill="#0f172a" fill-opacity="0.92" stroke="' + (estA ? '#ef4444' : '#38bdf8') + '" stroke-width="1.8" stroke-dasharray="3 1.5"/>' +
+          '<text x="0" y="3" text-anchor="middle" font-size="7.2" font-weight="800" fill="' + (estA ? '#fca5a5' : '#7dd3fc') + '" style="pointer-events:none;">AUX</text>' +
+        '</g>';
+      });
+    }
 
     // Fase 4A: Cotas gerais externas da casa (largura total no topo e comprimento total na lateral)
     if (comodos.length) {
@@ -4051,6 +4168,179 @@
       });
     }
 
+    // Fase 4B: Redistribuir pontos do cômodo selecionado (volta luz, TUGs e interruptor ao automático)
+    var btnSalaRedist = container.querySelector('[data-sala-redistribuir]');
+    if (btnSalaRedist) {
+      btnSalaRedist.addEventListener('click', function () {
+        if (salaSelIdx < 0 || !r || !Array.isArray(r.comodos) || !r.comodos[salaSelIdx] || !r.comodos[salaSelIdx].orig) return;
+        var cmR = r.comodos[salaSelIdx].orig;
+        delete cmR.luzPos;
+        delete cmR.tugsPos;
+        var cmdAlvo = String(cmR.luzCmd || LETRAS_CMD[salaSelIdx % LETRAS_CMD.length]).trim().toLowerCase();
+        var listaIR = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        for (var ir = listaIR.length - 1; ir >= 0; ir--) {
+          var itR = listaIR[ir];
+          if (itR && (itR.origIdx === salaSelIdx || String(itR.cmd || '').trim().toLowerCase() === cmdAlvo)) {
+            listaIR.splice(ir, 1);
+          }
+        }
+        interruptoresMem = listaIR;
+        if (r) r.interruptores = listaIR;
+        // Garante ordem determinística por origIdx ao recriar interruptor automático
+        desenharPlanta(r);
+        listaIR.sort(function (a, b) {
+          var oa = isFinite(parseInt(a && a.origIdx, 10)) ? parseInt(a.origIdx, 10) : 999;
+          var ob = isFinite(parseInt(b && b.origIdx, 10)) ? parseInt(b.origIdx, 10) : 999;
+          return oa - ob;
+        });
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+        notificarPlanta('↺ Pontos de ' + (cmR.nome || 'Cômodo') + ' redistribuídos automaticamente.');
+      });
+    }
+
+    // Fase 4B: Inserir caixa auxiliar no alerta de overflow (> 8 eletrodutos)
+    var btnsAuxAdd = container.querySelectorAll('[data-aux-add]');
+    for (var bai = 0; bai < btnsAuxAdd.length; bai++) {
+      btnsAuxAdd[bai].addEventListener('click', function () {
+        var paiId = this.getAttribute('data-aux-add');
+        if (!paiId || !ultimoRoteamento || !Array.isArray(ultimoRoteamento.caixas)) return;
+        var cxPai = null;
+        for (var ci = 0; ci < ultimoRoteamento.caixas.length; ci++) {
+          if (ultimoRoteamento.caixas[ci].id === paiId) { cxPai = ultimoRoteamento.caixas[ci]; break; }
+        }
+        if (!cxPai || !cxPai.pos) return;
+        var listaA = (r && Array.isArray(r.caixasAuxiliares)) ? r.caixasAuxiliares : caixasAuxMem;
+        if (!Array.isArray(listaA)) listaA = [];
+        var nExist = listaA.length;
+        var offXM = (nExist % 2 === 0 ? 0.75 : -0.75);
+        var offYM = (nExist < 2 ? 0.45 : -0.45);
+        var axX = Math.max(0.2, +(((cxPai.pos.x - offX) / escala) + offXM).toFixed(3));
+        var axY = Math.max(0.2, +(((cxPai.pos.y - pad) / escala) + offYM).toFixed(3));
+        listaA.push({
+          id: 'AUX_' + nExist + '_' + paiId,
+          paiId: paiId,
+          origIdx: cxPai.origIdx >= 0 ? cxPai.origIdx : 0,
+          nome: 'Auxiliar ' + (cxPai.comodo || paiId),
+          x: axX,
+          y: axY
+        });
+        caixasAuxMem = listaA;
+        if (r) r.caixasAuxiliares = listaA;
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+        notificarPlanta('⬡ Caixa auxiliar inserida junto a ' + paiId + ' — ramais redistribuídos!');
+      });
+    }
+
+    // Fase 4B: Remover caixa auxiliar (volta o alerta se estourar)
+    var btnAuxDel = container.querySelector('[data-aux-del]');
+    if (btnAuxDel) {
+      btnAuxDel.addEventListener('click', function () {
+        var auxId = this.getAttribute('data-aux-del');
+        var listaA = (r && Array.isArray(r.caixasAuxiliares)) ? r.caixasAuxiliares : caixasAuxMem;
+        if (!Array.isArray(listaA)) return;
+        for (var i = listaA.length - 1; i >= 0; i--) {
+          if (listaA[i] && listaA[i].id === auxId) listaA.splice(i, 1);
+        }
+        caixasAuxMem = listaA;
+        if (r) r.caixasAuxiliares = listaA;
+        inspetorPlanta = null;
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+        notificarPlanta('🗑 Caixa auxiliar ' + auxId + ' removida.');
+      });
+    }
+
+    // Fase 4B: Adicionar segundo interruptor paralelo (Three-Way) para a mesma luz
+    var btnSelPar = container.querySelector('[data-sel-paralelo]');
+    if (btnSelPar) {
+      btnSelPar.addEventListener('click', function () {
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        if (!Array.isArray(listaI)) return;
+        var cmdAlvo = '', origAlvo = -1, circAlvo = 'C1', swExist = null;
+        if (itemSel && itemSel.tipo === 'int' && listaI[itemSel.idx]) {
+          swExist = listaI[itemSel.idx];
+          cmdAlvo = String(swExist.cmd || 'a').split(',')[0].trim().toLowerCase();
+          origAlvo = isFinite(parseInt(swExist.origIdx, 10)) ? parseInt(swExist.origIdx, 10) : -1;
+          circAlvo = swExist.circ || 'C1';
+        } else if (itemSel && itemSel.tipo === 'luz' && r && r.comodos && r.comodos[itemSel.origIdx]) {
+          origAlvo = itemSel.origIdx;
+          var cmL0 = r.comodos[origAlvo].orig;
+          cmdAlvo = String((cmL0 && cmL0.luzCmd) || LETRAS_CMD[origAlvo % LETRAS_CMD.length]).trim().toLowerCase();
+          for (var si0 = 0; si0 < listaI.length; si0++) {
+            if (listaI[si0] && String(listaI[si0].cmd || '').split(',')[0].trim().toLowerCase() === cmdAlvo) {
+              swExist = listaI[si0];
+              circAlvo = swExist.circ || 'C1';
+              break;
+            }
+          }
+        }
+        if (!cmdAlvo) return;
+        if (swExist) swExist.tipo = 'threeway';
+        // Posiciona 2º interruptor three-way na parede oposta do cômodo
+        var salaElP = (origAlvo >= 0) ? container.querySelector('.dem-sala[data-orig-idx="' + origAlvo + '"]') : null;
+        var nx2 = swExist ? num(swExist.x, 0.5) + 0.8 : 0.8;
+        var ny2 = swExist ? num(swExist.y, 0.5) : 0.5;
+        var parOp = 'topo';
+        if (salaElP) {
+          var sxP = parseFloat(salaElP.getAttribute('data-x')) || 0;
+          var syP = parseFloat(salaElP.getAttribute('data-y')) || 0;
+          var swP = parseFloat(salaElP.getAttribute('data-w')) || 120;
+          var shP = parseFloat(salaElP.getAttribute('data-h')) || 120;
+          var parAtual = (swExist && swExist.parede) || 'base';
+          parOp = parAtual === 'base' ? 'topo' : (parAtual === 'topo' ? 'base' : (parAtual === 'esq' ? 'dir' : 'esq'));
+          var px2 = (parOp === 'esq') ? (sxP + 8) : (parOp === 'dir' ? (sxP + swP - 8) : (sxP + swP * 0.5));
+          var py2 = (parOp === 'topo') ? (syP + 8) : (parOp === 'base' ? (syP + shP - 8) : (syP + shP * 0.5));
+          nx2 = Math.max(0, +((px2 - offX) / escala).toFixed(3));
+          ny2 = Math.max(0, +((py2 - pad) / escala).toFixed(3));
+        }
+        listaI.push({
+          id: 'INT_3W_' + cmdAlvo + '_' + listaI.length,
+          tipo: 'threeway',
+          cmd: cmdAlvo,
+          circ: circAlvo,
+          origIdx: origAlvo,
+          parede: parOp,
+          x: nx2,
+          y: ny2
+        });
+        interruptoresMem = listaI;
+        if (r) r.interruptores = listaI;
+        itemSel = { tipo: 'int', idx: listaI.length - 1 };
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+        notificarPlanta('🔀 Interruptor paralelo (Three-Way) adicionado para o comando "' + cmdAlvo + '".');
+      });
+    }
+
+    // Fase 4B: Trocar parede do interruptor selecionado
+    var btnSelIntPar = container.querySelector('[data-sel-int-parede]');
+    if (btnSelIntPar) {
+      btnSelIntPar.addEventListener('click', function () {
+        if (!itemSel || itemSel.tipo !== 'int') return;
+        var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+        var it = listaI[itemSel.idx];
+        if (!it) return;
+        var oIdx = isFinite(parseInt(it.origIdx, 10)) ? parseInt(it.origIdx, 10) : -1;
+        var salaElI = (oIdx >= 0) ? container.querySelector('.dem-sala[data-orig-idx="' + oIdx + '"]') : null;
+        if (!salaElI) return;
+        var sxI = parseFloat(salaElI.getAttribute('data-x')) || 0;
+        var syI = parseFloat(salaElI.getAttribute('data-y')) || 0;
+        var swI = parseFloat(salaElI.getAttribute('data-w')) || 120;
+        var shI = parseFloat(salaElI.getAttribute('data-h')) || 120;
+        var ordemP = ['topo', 'dir', 'base', 'esq'];
+        var proxP = ordemP[(ordemP.indexOf(it.parede || 'base') + 1) % 4];
+        var lx = (proxP === 'esq') ? 8 : (proxP === 'dir' ? swI - 8 : swI * 0.5);
+        var ly = (proxP === 'topo') ? 8 : (proxP === 'base' ? shI - 8 : shI * 0.5);
+        it.parede = proxP;
+        it.x = Math.max(0, +((sxI + lx - offX) / escala).toFixed(3));
+        it.y = Math.max(0, +((syI + ly - pad) / escala).toFixed(3));
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+
     var selTipoEl = container.querySelector('[data-int-tipo]');
     var inCmdEl = container.querySelector('[data-int-cmd]');
     if (selTipoEl) {
@@ -4666,6 +4956,50 @@
       };
     }
 
+    function construirInspetorAux(auxId) {
+      var cxDados = null;
+      if (ultimoRoteamento && Array.isArray(ultimoRoteamento.caixas)) {
+        for (var ci = 0; ci < ultimoRoteamento.caixas.length; ci++) {
+          if (ultimoRoteamento.caixas[ci].id === auxId) { cxDados = ultimoRoteamento.caixas[ci]; break; }
+        }
+      }
+      var nOcup = (cxDados && Array.isArray(cxDados.portasOcupadas)) ? cxDados.portasOcupadas.length : 0;
+      var nLivres = (cxDados && Array.isArray(cxDados.portasLivres)) ? cxDados.portasLivres.length : Math.max(0, 8 - nOcup);
+      return {
+        titulo: '⬡ Caixa Auxiliar — ' + auxId,
+        subtitulo: 'Passagem octogonal de teto • ' + (cxDados && cxDados.comodo ? cxDados.comodo : 'Redistribuição'),
+        circuitos: 'Múltiplos',
+        detalhe: 'Caixa auxiliar • ' + nOcup + ' de 8 portas ocupadas (' + nLivres + ' livres)' + (cxDados && cxDados.estourada ? ' — ALERTA: acima de 8 eletrodutos' : ''),
+        auxId: auxId
+      };
+    }
+
+    // Fase 4B: projeta ponto na parede interna do cômodo (grade 0,10 m) e verifica colisão com porta/janela
+    function projetarNaParedeComAberturas(rawX, rawY, salaW, salaH, origIdx, insetPx) {
+      var inset = insetPx || 10;
+      var passo = Math.max(2, escala * 0.1);
+      var dTop = Math.abs(rawY);
+      var dBot = Math.abs(salaH - rawY);
+      var dEsq = Math.abs(rawX);
+      var dDir = Math.abs(salaW - rawX);
+      var m = Math.min(dTop, dBot, dEsq, dDir);
+      var parede = (m === dTop) ? 'topo' : (m === dBot ? 'base' : (m === dEsq ? 'esq' : 'dir'));
+      var horiz = (parede === 'topo' || parede === 'base');
+      var lenWall = horiz ? salaW : salaH;
+      var rawCoord = horiz ? rawX : rawY;
+      var coordSnap = clamp(Math.round(rawCoord / passo) * passo, inset, Math.max(inset, lenWall - inset));
+      var cmObj = (r && Array.isArray(r.comodos) && origIdx >= 0 && r.comodos[origIdx]) ? r.comodos[origIdx].orig : null;
+      var absSala = (cmObj && Array.isArray(cmObj.aberturas)) ? cmObj.aberturas
+        : (cmObj ? aberturasPadraoComodo(String(cmObj.tipo || 'sala').toLowerCase(), num(cmObj.largura, 3), num(cmObj.comprimento, 3)) : []);
+      var motorR = obterMotorRoteamento();
+      var colisao = (motorR && typeof motorR.verificarColisaoAbertura === 'function')
+        ? motorR.verificarColisaoAbertura(parede, coordSnap, absSala, salaW, salaH, escala)
+        : false;
+      var nx = (parede === 'esq') ? inset : (parede === 'dir' ? Math.max(inset, salaW - inset) : coordSnap);
+      var ny = (parede === 'topo') ? inset : (parede === 'base' ? Math.max(inset, salaH - inset) : coordSnap);
+      return { x: nx, y: ny, parede: parede, colisaoAbertura: colisao };
+    }
+
     svg.addEventListener('pointerdown', function (ev) {
       ultimoPointerType = ev.pointerType || 'mouse';
       // No modo "Rolar Tela" (zoom > 100%), deixa o dedo rolar a planta livremente sem mover peças
@@ -4676,16 +5010,17 @@
       if (!tgt || !tgt.closest) return;
 
       var resizeH = tgt.closest('[data-resize-handle]');
-      var ptLuz = !resizeH ? tgt.closest('.dem-pt-luz') : null;
-      var ptTug = (!resizeH && !ptLuz) ? tgt.closest('.dem-pt-tug') : null;
-      var ptRotulo = (!resizeH && !ptLuz && !ptTug) ? tgt.closest('.dem-pt-rotulo') : null;
-      var ptAb = (!resizeH && !ptLuz && !ptTug && !ptRotulo) ? tgt.closest('.dem-abertura') : null;
-      var intEl = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb) ? tgt.closest('.dem-int') : null;
-      var tuePin = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl) ? tgt.closest('.dem-tue-pin') : null;
-      var qdcEl = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin) ? tgt.closest('.dem-qdc') : null;
-      var legEl = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl) ? tgt.closest('.dem-legenda') : null;
-      var trechoEl = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl) ? tgt.closest('polyline[data-trecho-id]') : null;
-      var sala = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl && !trechoEl) ? tgt.closest('.dem-sala') : null;
+      var auxEl = !resizeH ? tgt.closest('.dem-caixa-aux') : null;
+      var ptLuz = (!resizeH && !auxEl) ? tgt.closest('.dem-pt-luz') : null;
+      var ptTug = (!resizeH && !auxEl && !ptLuz) ? tgt.closest('.dem-pt-tug') : null;
+      var ptRotulo = (!resizeH && !auxEl && !ptLuz && !ptTug) ? tgt.closest('.dem-pt-rotulo') : null;
+      var ptAb = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo) ? tgt.closest('.dem-abertura') : null;
+      var intEl = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb) ? tgt.closest('.dem-int') : null;
+      var tuePin = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl) ? tgt.closest('.dem-tue-pin') : null;
+      var qdcEl = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin) ? tgt.closest('.dem-qdc') : null;
+      var legEl = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl) ? tgt.closest('.dem-legenda') : null;
+      var trechoEl = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl) ? tgt.closest('polyline[data-trecho-id]') : null;
+      var sala = (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl && !trechoEl) ? tgt.closest('.dem-sala') : null;
 
       if (trechoEl) {
         ev.preventDefault();
@@ -4695,7 +5030,7 @@
         return;
       }
 
-      if (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl && !sala) {
+      if (!resizeH && !auxEl && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl && !sala) {
         if (itemSel || salaSelIdx >= 0 || inspetorPlanta) {
           itemSel = null;
           salaSelIdx = -1;
@@ -4707,7 +5042,25 @@
       ev.preventDefault();
       var pt = clientParaSvg(ev);
 
-      if (resizeH) {
+      if (auxEl) {
+        var axIdx = parseInt(auxEl.getAttribute('data-aux-idx'), 10);
+        var listaA = (r && Array.isArray(r.caixasAuxiliares)) ? r.caixasAuxiliares : caixasAuxMem;
+        var axObj = listaA[axIdx];
+        if (!axObj) return;
+        var ax0 = parseFloat(auxEl.getAttribute('data-x')) || 0;
+        var ay0 = parseFloat(auxEl.getAttribute('data-y')) || 0;
+        drag = {
+          tipo: 'aux',
+          el: auxEl,
+          auxIdx: axIdx,
+          auxId: auxEl.getAttribute('data-aux-id') || axObj.id,
+          orig: axObj,
+          pointerId: ev.pointerId,
+          startSvgX: pt.x, startSvgY: pt.y,
+          x0: ax0, y0: ay0, nx: ax0, ny: ay0,
+          moveu: false
+        };
+      } else if (resizeH) {
         var rOrigIdx = parseInt(resizeH.getAttribute('data-orig-idx'), 10);
         var salaR = svg.querySelector('.dem-sala[data-orig-idx="' + rOrigIdx + '"]');
         var itemR = r.comodos[rOrigIdx];
@@ -4801,7 +5154,10 @@
           triEl: ptTug ? elPt.querySelector('[data-tug-tri]') : null,
           txtEl: ptTug ? elPt.querySelector('[data-tug-txt]') : (ptLuz ? elPt.querySelector('[data-luz-txt]') : null),
           hlx: ptTug ? (parseFloat(elPt.getAttribute('data-hlx')) || 22) : 0,
+          defPx: ptTug ? parseFloat(elPt.getAttribute('data-def-px')) : NaN,
+          defPy: ptTug ? parseFloat(elPt.getAttribute('data-def-py')) : NaN,
           rad: ptLuz ? (parseFloat(elPt.getAttribute('data-rad')) || 16) : 0,
+          defCy: ptLuz ? (parseFloat(elPt.getAttribute('data-def-cy')) || (h / 2)) : (h / 2),
           rw: rotWReal,
           rh: rotHReal,
           pointerId: ev.pointerId,
@@ -4853,6 +5209,7 @@
         var allSt = svg.querySelectorAll('.dem-sala');
         for (var sti = 0; sti < allSt.length; sti++) {
           salasTue.push({
+            origIdx: parseInt(allSt[sti].getAttribute('data-orig-idx'), 10),
             x: parseFloat(allSt[sti].getAttribute('data-x')) || 0,
             y: parseFloat(allSt[sti].getAttribute('data-y')) || 0,
             w: parseFloat(allSt[sti].getAttribute('data-w')) || 0,
@@ -5058,8 +5415,8 @@
         nx = clamp(drag.x0 + dx, mLuz, Math.max(mLuz, drag.w - mLuz));
         ny = clamp(drag.y0 + dy, mLuz, Math.max(mLuz, drag.h - mLuz));
         var cxSala = drag.w / 2;
-        var cySala = drag.h / 2;
-        var tolC = 10;
+        var cySala = isFinite(drag.defCy) ? drag.defCy : (drag.h / 2);
+        var tolC = 6;
         var snapCx = Math.abs(nx - cxSala) <= tolC;
         var snapCy = Math.abs(ny - cySala) <= tolC;
         if (snapCx) nx = cxSala;
@@ -5089,42 +5446,71 @@
           } else guiaYEl.style.display = 'none';
         }
       } else if (drag.tipo === 'tug') {
-        nx = clamp(drag.x0 + dx, 10, Math.max(10, drag.w - 10));
-        ny = clamp(drag.y0 + dy, 10, Math.max(10, drag.h - 10));
+        // Fase 4B: desliza pela parede do cômodo com encaixe 0,10 m e bloqueio sobre porta/janela
+        var projT = projetarNaParedeComAberturas(drag.x0 + dx, drag.y0 + dy, drag.w, drag.h, drag.origIdx, 10);
+        nx = projT.x;
+        ny = projT.y;
+        if (isFinite(drag.defPx) && isFinite(drag.defPy) && Math.hypot((drag.x0 + dx) - drag.defPx, (drag.y0 + dy) - drag.defPy) <= 6) {
+          nx = drag.defPx;
+          ny = drag.defPy;
+          projT.colisaoAbertura = false;
+        }
+        drag.colisaoAbertura = projT.colisaoAbertura;
+        drag.el.setAttribute('data-colisao-abertura', projT.colisaoAbertura ? '1' : '0');
+        drag.el.style.opacity = projT.colisaoAbertura ? '0.55' : '';
         var oriT = orientacaoParede(nx / drag.w, ny / drag.h, drag.largM, drag.compM, drag.w, drag.h, drag.hlx || 20);
         if (drag.triEl) drag.triEl.setAttribute('transform', 'rotate(' + oriT.ang + ')');
         if (drag.txtEl) {
           drag.txtEl.setAttribute('x', r1(oriT.lx));
           drag.txtEl.setAttribute('y', r1(oriT.ly));
           drag.txtEl.setAttribute('text-anchor', oriT.anchor);
+          if (projT.colisaoAbertura) drag.txtEl.setAttribute('fill', '#ef4444');
         }
       } else if (drag.tipo === 'int') {
-        nx = Math.max(6, drag.x0 + dx);
-        ny = Math.max(6, drag.y0 + dy);
-        if (drag.txtEl && Array.isArray(drag.salas)) {
+        // Fase 4B: interruptor desliza pela parede interna do cômodo com encaixe 0,10 m e guarda de abertura
+        var rawIx = Math.max(6, drag.x0 + dx);
+        var rawIy = Math.max(6, drag.y0 + dy);
+        nx = rawIx;
+        ny = rawIy;
+        drag.colisaoAbertura = false;
+        if (Array.isArray(drag.salas)) {
           var slInt = null;
           for (var ki0 = 0; ki0 < drag.salas.length; ki0++) {
             var s0 = drag.salas[ki0];
-            if (nx >= s0.x && nx <= s0.x + s0.w && ny >= s0.y && ny <= s0.y + s0.h) { slInt = s0; break; }
+            if (rawIx >= s0.x && rawIx <= s0.x + s0.w && rawIy >= s0.y && rawIy <= s0.y + s0.h) { slInt = s0; break; }
           }
           if (!slInt) {
             for (var ki = 0; ki < drag.salas.length; ki++) {
               var sl = drag.salas[ki];
-              if (nx >= sl.x - 6 && nx <= sl.x + sl.w + 6 && ny >= sl.y - 6 && ny <= sl.y + sl.h + 6) { slInt = sl; break; }
+              if (rawIx >= sl.x - 16 && rawIx <= sl.x + sl.w + 16 && rawIy >= sl.y - 16 && rawIy <= sl.y + sl.h + 16) { slInt = sl; break; }
             }
           }
-          var oriInt = { lx: 8.5, ly: 3, anchor: 'start' };
           if (slInt) {
+            var projI = projetarNaParedeComAberturas(rawIx - slInt.x, rawIy - slInt.y, slInt.w, slInt.h, slInt.origIdx, 8);
+            nx = slInt.x + projI.x;
+            ny = slInt.y + projI.y;
+            drag.paredeAtual = projI.parede;
+            drag.origIdxAtual = slInt.origIdx;
+            drag.colisaoAbertura = projI.colisaoAbertura;
+            drag.el.setAttribute('data-colisao-abertura', projI.colisaoAbertura ? '1' : '0');
+            drag.el.style.opacity = projI.colisaoAbertura ? '0.55' : '';
+          }
+          if (drag.txtEl && slInt) {
+            var oriInt = { lx: 8.5, ly: 3, anchor: 'start' };
             var oM = orientacaoParede((nx - slInt.x) / slInt.w, (ny - slInt.y) / slInt.h, slInt.lm, slInt.cm, slInt.w, slInt.h, drag.hlx || 14);
             if (oM.parede === 'base')      oriInt = { lx: 0,    ly: -8.5, anchor: 'middle' };
             else if (oM.parede === 'topo') oriInt = { lx: 0,    ly: 13.5, anchor: 'middle' };
             else if (oM.parede === 'esq')  oriInt = { lx: 8.5,  ly: 3,    anchor: 'start'  };
             else                           oriInt = { lx: -8.5, ly: 3,    anchor: 'end'    };
+            drag.txtEl.setAttribute('x', r1(oriInt.lx));
+            drag.txtEl.setAttribute('y', r1(oriInt.ly));
+            drag.txtEl.setAttribute('text-anchor', oriInt.anchor);
           }
-          drag.txtEl.setAttribute('x', r1(oriInt.lx));
-          drag.txtEl.setAttribute('y', r1(oriInt.ly));
-          drag.txtEl.setAttribute('text-anchor', oriInt.anchor);
         }
+      } else if (drag.tipo === 'aux') {
+        var passoAux = Math.max(2, escala * 0.1);
+        nx = Math.max(offX + 10, offX + Math.round((drag.x0 + dx - offX) / passoAux) * passoAux);
+        ny = Math.max(pad + 10, pad + Math.round((drag.y0 + dy - pad) / passoAux) * passoAux);
       } else if (drag.tipo === 'rotulo') {
         var margR = 6;
         nx = clamp(drag.x0 + dx, margR, Math.max(margR, drag.w - drag.rw - margR));
@@ -5208,13 +5594,22 @@
           rectSalaD.setAttribute('stroke', temSobrepDrag ? '#ef4444' : '#38bdf8');
         }
       } else if (drag.tipo === 'tue') {
-        nx = Math.max(6, drag.x0 + dx);
-        ny = Math.max(6, drag.y0 + dy);
+        var rawTx = Math.max(6, drag.x0 + dx);
+        var rawTy = Math.max(6, drag.y0 + dy);
+        nx = rawTx;
+        ny = rawTy;
+        drag.colisaoAbertura = false;
         if (Array.isArray(drag.salas)) {
           var oriTu = { ang: 90, lx: 8.5, ly: 2.8, anchor: 'start' };
           for (var kt2 = 0; kt2 < drag.salas.length; kt2++) {
             var slt = drag.salas[kt2];
-            if (nx >= slt.x - 6 && nx <= slt.x + slt.w + 6 && ny >= slt.y - 6 && ny <= slt.y + slt.h + 6) {
+            if (rawTx >= slt.x - 12 && rawTx <= slt.x + slt.w + 12 && rawTy >= slt.y - 12 && rawTy <= slt.y + slt.h + 12) {
+              var projTu = projetarNaParedeComAberturas(rawTx - slt.x, rawTy - slt.y, slt.w, slt.h, slt.origIdx, 10);
+              nx = slt.x + projTu.x;
+              ny = slt.y + projTu.y;
+              drag.colisaoAbertura = projTu.colisaoAbertura;
+              drag.el.setAttribute('data-colisao-abertura', projTu.colisaoAbertura ? '1' : '0');
+              drag.el.style.opacity = projTu.colisaoAbertura ? '0.55' : '';
               oriTu = orientacaoParede((nx - slt.x) / slt.w, (ny - slt.y) / slt.h, slt.lm, slt.cm, slt.w, slt.h, drag.hlx || 16);
               break;
             }
@@ -5360,22 +5755,44 @@
           }
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
+        } else if (d.tipo === 'aux') {
+          itemSel = null;
+          inspetorPlanta = construirInspetorAux(d.auxId);
+          renderizarPlantaNoEl(container, r);
         } else if (d.tipo === 'qdc') {
           itemSel = null;
           inspetorPlanta = construirInspetorQdc();
           renderizarPlantaNoEl(container, r);
         } else if (d.tipo === 'sala') {
-          // Fase 4A: tocar num cômodo seleciona-o (mostra alças de redimensionamento, girar e porta/janela)
-          salaSelIdx = d.origIdx;
-          itemSel = null;
-          inspetorPlanta = null;
           var locX = d.startSvgX - d.x0;
           var locY = d.startSvgY - d.y0;
           var dT = Math.abs(locY), dB = Math.abs(d.h - locY), dE = Math.abs(locX), dD = Math.abs(d.w - locX);
           var minW = Math.min(dT, dB, dE, dD);
-          if (minW <= 26) {
-            paredeTocada = (minW === dT) ? 'topo' : (minW === dB ? 'base' : (minW === dE ? 'esq' : 'dir'));
+          var parCl = (minW === dT) ? 'topo' : (minW === dB ? 'base' : (minW === dE ? 'esq' : 'dir'));
+          // Fase 4B: se um interruptor está selecionado e o usuário toca na parede destino do mesmo cômodo, move o interruptor para lá
+          if (itemSel && itemSel.tipo === 'int' && minW <= 26) {
+            var listaIT = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+            var itSelT = listaIT[itemSel.idx];
+            if (itSelT && (!isFinite(parseInt(itSelT.origIdx, 10)) || parseInt(itSelT.origIdx, 10) === d.origIdx)) {
+              var projTap = projetarNaParedeComAberturas(locX, locY, d.w, d.h, d.origIdx, 8);
+              if (projTap.colisaoAbertura) {
+                notificarPlanta('⚠ Interruptor não pode ficar sobre porta ou janela.');
+              } else {
+                itSelT.origIdx = d.origIdx;
+                itSelT.parede = projTap.parede;
+                itSelT.x = Math.max(0, +((d.x0 + projTap.x - offX) / escala).toFixed(3));
+                itSelT.y = Math.max(0, +((d.y0 + projTap.y - pad) / escala).toFixed(3));
+                salvarLayout(r);
+                renderizarPlantaNoEl(container, r);
+                return;
+              }
+            }
           }
+          // Fase 4A: tocar num cômodo seleciona-o (mostra alças de redimensionamento, girar e porta/janela)
+          salaSelIdx = d.origIdx;
+          itemSel = null;
+          inspetorPlanta = null;
+          if (minW <= 26) paredeTocada = parCl;
           renderizarPlantaNoEl(container, r);
         } else if (itemSel || salaSelIdx >= 0 || inspetorPlanta) {
           itemSel = null;
@@ -5394,11 +5811,11 @@
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'luz') {
         if (d.luzExtraIdx >= 0 && Array.isArray(d.orig.luzExtras) && d.orig.luzExtras[d.luzExtraIdx]) {
-          d.orig.luzExtras[d.luzExtraIdx].rx = +(d.nx / d.w).toFixed(3);
-          d.orig.luzExtras[d.luzExtraIdx].ry = +(d.ny / d.h).toFixed(3);
+          d.orig.luzExtras[d.luzExtraIdx].rx = +(d.nx / d.w).toFixed(4);
+          d.orig.luzExtras[d.luzExtraIdx].ry = +(d.ny / d.h).toFixed(4);
           itemSel = { tipo: 'luz', origIdx: d.origIdx, extraIdx: d.luzExtraIdx };
         } else {
-          d.orig.luzPos = { rx: +(d.nx / d.w).toFixed(3), ry: +(d.ny / d.h).toFixed(3) };
+          d.orig.luzPos = { rx: +(d.nx / d.w).toFixed(4), ry: +(d.ny / d.h).toFixed(4) };
           itemSel = { tipo: 'luz', origIdx: d.origIdx, extraIdx: -1 };
         }
         d.el.setAttribute('data-px', r1(d.nx));
@@ -5406,9 +5823,14 @@
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'tug') {
+        if (d.colisaoAbertura) {
+          notificarPlanta('⚠ Tomada não pode ficar sobre porta ou janela — posição restaurada.');
+          renderizarPlantaNoEl(container, r);
+          return;
+        }
         if (!Array.isArray(d.orig.tugsPos)) d.orig.tugsPos = [];
         var prevAlt = (d.orig.tugsPos[d.tugIdx] && ALTURAS_TOM[d.orig.tugsPos[d.tugIdx].alt]) ? d.orig.tugsPos[d.tugIdx].alt : null;
-        var novoTugPos = { rx: +(d.nx / d.w).toFixed(3), ry: +(d.ny / d.h).toFixed(3) };
+        var novoTugPos = { rx: +(d.nx / d.w).toFixed(4), ry: +(d.ny / d.h).toFixed(4) };
         if (prevAlt) novoTugPos.alt = prevAlt;
         d.orig.tugsPos[d.tugIdx] = novoTugPos;
         itemSel = { tipo: 'tug', origIdx: d.origIdx, tugIdx: d.tugIdx };
@@ -5421,15 +5843,32 @@
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'int') {
+        if (d.colisaoAbertura) {
+          notificarPlanta('⚠ Interruptor não pode ficar sobre porta ou janela — posição restaurada.');
+          renderizarPlantaNoEl(container, r);
+          return;
+        }
         d.orig.x = Math.max(0, +((d.nx - offX) / escala).toFixed(3));
         d.orig.y = Math.max(0, +((d.ny - pad) / escala).toFixed(3));
+        if (d.paredeAtual) d.orig.parede = d.paredeAtual;
+        if (isFinite(d.origIdxAtual)) d.orig.origIdx = d.origIdxAtual;
         itemSel = { tipo: 'int', idx: d.intIdx };
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'tue') {
+        if (d.colisaoAbertura) {
+          notificarPlanta('⚠ TUE não pode ficar sobre porta ou janela — posição restaurada.');
+          renderizarPlantaNoEl(container, r);
+          return;
+        }
         d.orig.x = Math.max(0, +((d.nx - offX) / escala).toFixed(3));
         d.orig.y = Math.max(0, +((d.ny - pad) / escala).toFixed(3));
         itemSel = { tipo: 'tue', idx: d.tueIdx };
+        salvarLayout(r);
+        renderizarPlantaNoEl(container, r);
+      } else if (d.tipo === 'aux') {
+        d.orig.x = Math.max(0, +((d.nx - offX) / escala).toFixed(3));
+        d.orig.y = Math.max(0, +((d.ny - pad) / escala).toFixed(3));
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'qdc') {
@@ -5577,6 +6016,7 @@
         barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(245,158,11,0.14);border:1px solid rgba(245,158,11,0.42);color:#fde68a;">' +
           '<span>💡 <b>' + esc(cmL.orig.nome || ('Cômodo ' + (itemSel.origIdx + 1))) + '</b> • ' + (ehExtraL ? 'Lâmpada extra' : 'Ponto de luz NBR 5410') + ' • Cmd <b>' + esc(cmdL) + '</b></span>' +
           '<button type="button" class="dem-btn ouro" data-sel-luz-prox style="padding:3px 8px;font-size:11px;">↻ Letra</button>' +
+          '<button type="button" class="dem-btn primario" data-sel-paralelo="1" style="padding:3px 8px;font-size:11px;" title="Adicionar segundo comando paralelo (Three-Way) para esta luz">+ 🔀 Paralelo (3W)</button>' +
           (ehExtraL ? '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Apagar</button>' : '') +
           btnFecharSel +
         '</div>';
@@ -5605,9 +6045,11 @@
       var itS = listaIS[itemSel.idx];
       if (itS) {
         var infS = TIPOS_INT[itS.tipo] || TIPOS_INT.simples;
-        barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.38);color:#ddd6fe;">' +
+          barraSel = '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;background:rgba(167,139,250,0.12);border:1px solid rgba(167,139,250,0.38);color:#ddd6fe;">' +
           '<span>○ <b>' + esc(infS.nome) + '</b> (' + esc(itS.circ || 'C1') + ')</span>' +
           '<input type="text" class="dem-in" data-sel-int-cmd value="' + esc(itS.cmd || 'a') + '" maxlength="10" title="Letra do comando" style="width:52px;padding:2px 6px;font-size:11px;">' +
+          '<button type="button" class="dem-btn" data-sel-int-parede="1" style="padding:3px 8px;font-size:11px;">🔁 Parede</button>' +
+          '<button type="button" class="dem-btn primario" data-sel-paralelo="1" style="padding:3px 8px;font-size:11px;" title="Adicionar segundo comando paralelo (Three-Way) para a mesma luz">+ 🔀 Paralelo (3W)</button>' +
           '<button type="button" class="dem-btn ouro" data-sel-int-prox style="padding:3px 8px;font-size:11px;">↻ Letra</button>' +
           '<button type="button" class="dem-btn perigo" data-sel-apagar style="padding:3px 8px;font-size:11px;">🗑 Apagar</button>' +
           btnFecharSel +
@@ -5646,6 +6088,7 @@
             '<input type="text" inputmode="decimal" class="dem-in" data-sala-ab-larg value="0,80" aria-label="Largura da abertura em metros" title="Largura (m)" style="width:62px;">' +
             '<button type="button" class="dem-btn primario" data-sala-add-ab="porta">+ 🚪 Porta</button>' +
             '<button type="button" class="dem-btn" data-sala-add-ab="janela">+ 🪟 Janela</button>' +
+            '<button type="button" class="dem-btn" data-sala-redistribuir="1" title="Voltar pontos deste cômodo ao posicionamento automático">↺ Redistribuir pontos</button>' +
             '<button type="button" class="dem-btn" data-sala-fechar="1" aria-label="Fechar seleção do cômodo">✕</button>' +
           '</div>' +
         '</div>';
@@ -5662,6 +6105,9 @@
           '</div>' +
           '<div class="dem-planta-insp-sub">' + esc(inspetorPlanta.subtitulo) + ' • Circuito: <strong>' + esc(inspetorPlanta.circuitos) + '</strong></div>' +
           '<div class="dem-planta-insp-det">' + esc(inspetorPlanta.detalhe) + '</div>' +
+          (inspetorPlanta.auxId
+            ? '<div style="margin-top:8px;"><button type="button" class="dem-btn perigo" data-aux-del="' + esc(inspetorPlanta.auxId) + '">🗑 Remover caixa auxiliar</button></div>'
+            : '') +
         '</div>';
     }
     var metrosTxt = fmt(ultimoResumoConduites.metrosTotais || 0, 2) + ' m';
@@ -5767,9 +6213,12 @@
           barraSel +
           inspetorHtml +
           (ultimoRoteamento && Array.isArray(ultimoRoteamento.alertas) && ultimoRoteamento.alertas.length
-            ? '<div data-planta-alertas style="margin-top:6px;padding:7px 10px;border-radius:6px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.55);color:#fecaca;font-size:11.5px;line-height:1.4;">' +
-              '<strong>⚠️ Alerta de Roteamento:</strong> ' +
-              ultimoRoteamento.alertas.map(function (al) { return esc(al.detalhe); }).join(' • ') +
+            ? '<div data-planta-alertas style="margin-top:6px;padding:8px 10px;border-radius:8px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.55);color:#fecaca;font-size:11.5px;line-height:1.4;display:flex;flex-wrap:wrap;align-items:center;gap:8px;">' +
+              '<span><strong>⚠️ Alerta de Roteamento:</strong> ' +
+              ultimoRoteamento.alertas.map(function (al) { return esc(al.detalhe); }).join(' • ') + '</span>' +
+              ultimoRoteamento.alertas.filter(function (al) { return al && String(al.tipo || '').toUpperCase().indexOf('ESTOURADA') >= 0 && al.onde; }).map(function (al) {
+                return '<button type="button" class="dem-btn primario" data-aux-add="' + esc(al.onde) + '">+ ⬡ Inserir caixa auxiliar (' + esc(al.onde) + ')</button>';
+              }).join('') +
               '</div>'
             : '') +
         '</div>'
