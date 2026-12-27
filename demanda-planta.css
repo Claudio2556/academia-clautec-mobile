@@ -635,7 +635,7 @@
   /* ===== IMPRESSÃO / SALVAR PDF LIMPO E ECONÔMICO (isolado em @media print) ===== */
   @media print {
     @page {
-      margin: 10mm;
+      margin: 8mm;
     }
     html, body {
       height: auto !important;
@@ -734,8 +734,8 @@
     #dem-planta svg[data-planta-svg] {
       width: var(--planta-w-cm, 100%) !important;
       height: var(--planta-h-cm, auto) !important;
-      max-width: 190mm !important;
-      max-height: 235mm !important;
+      max-width: 194mm !important;
+      max-height: 256mm !important;
       margin: 0 auto !important;
       display: block !important;
       break-inside: avoid;
@@ -914,8 +914,8 @@
     body.imprimindo-tudo #dem-planta svg[data-planta-svg] {
       width: var(--planta-w-cm, 100%) !important;
       height: var(--planta-h-cm, auto) !important;
-      max-width: 190mm !important;
-      max-height: 225mm !important;
+      max-width: 194mm !important;
+      max-height: 256mm !important;
     }
     body.imprimindo-tudo #dem-qdc-unifilar svg,
     body.imprimindo-tudo #dem-multifilar svg {
@@ -3207,5 +3207,47 @@ svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-qdc {
   @page pranchaA4 {
     size: A4 landscape;
     margin: 8mm;
+  }
+  /* v73: limpeza final de impressão (sobrescreve regras mobile que vêm após o primeiro @media print) */
+  .dem-planta-zoom-float,
+  .dem-planta-mob-bar,
+  .dem-foco-bar,
+  .dem-foco-head,
+  .dem-planta-sel-faixa,
+  .dem-planta-inspetor,
+  .dem-sala-barra,
+  .dem-camadas-sheet,
+  .dem-camadas-backdrop,
+  .dem-planta-toolbar,
+  .dem-notas-btn {
+    display: none !important;
+  }
+  #dem-notas-acc {
+    border: none !important;
+    border-top: 1px solid #d1d5db !important;
+    border-radius: 0 !important;
+    margin-top: 4px !important;
+    background: #ffffff !important;
+  }
+  #dem-notas-acc .dem-notas-corpo {
+    display: block !important;
+    grid-template-rows: 1fr !important;
+  }
+  #dem-notas-acc .dem-notas-inner {
+    padding: 3px 4px !important;
+    border-top: none !important;
+    font-size: 8.5px !important;
+    line-height: 1.25 !important;
+    color: #111827 !important;
+    overflow: visible !important;
+  }
+  #dem-sec-planta {
+    border: none !important;
+    padding: 0 !important;
+  }
+  #dem-planta .dem-planta-stage {
+    border: none !important;
+    padding: 0 !important;
+    background: #ffffff !important;
   }
 }
