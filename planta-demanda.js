@@ -3824,36 +3824,39 @@
       });
     }
 
-    var btnReset = container.querySelector('[data-planta-reset]');
-    if (btnReset) {
-      btnReset.addEventListener('click', function () {
-        if (!resetConfirmPendente) {
-          resetConfirmPendente = true;
-          btnReset.textContent = 'Confirmar Reset?';
-          btnReset.classList.add('perigo');
-          btnReset.title = 'Clique novamente em até 4s para confirmar o reset (um snapshot será salvo antes de limpar)';
-          btnReset.setAttribute('aria-label', 'Confirmar reset da planta baixa');
-          if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
-          resetConfirmTimer = setTimeout(function () {
-            resetConfirmPendente = false;
-            resetConfirmTimer = null;
-            if (btnReset && btnReset.isConnected) {
-              btnReset.textContent = '↺ Resetar';
-              btnReset.classList.remove('perigo');
-              btnReset.title = 'Voltar ao layout padrão (pede confirmação e salva backup)';
-              btnReset.setAttribute('aria-label', 'Resetar layout da planta baixa');
-            }
-          }, 4000);
-          return;
-        }
-        cancelarConfirmacaoReset();
-        var salvouBak = salvarBackupLayout(r);
-        limparLayout(r);
-        renderizarPlantaNoEl(container, r);
-        notificarPlanta(salvouBak
-          ? '↺ Planta resetada. Snapshot salvo — use ↩ Restaurar se precisar.'
-          : '↺ Planta resetada para o layout padrão.');
-      });
+    var btnsReset = container.querySelectorAll('[data-planta-reset]');
+    for (var ri = 0; ri < btnsReset.length; ri++) {
+      (function (btnReset) {
+        btnReset.addEventListener('click', function () {
+          if (!resetConfirmPendente) {
+            resetConfirmPendente = true;
+            btnReset.textContent = 'Confirmar Reset?';
+            btnReset.classList.add('perigo');
+            btnReset.title = 'Clique novamente em até 4s para confirmar o reset (um snapshot será salvo antes de limpar)';
+            btnReset.setAttribute('aria-label', 'Confirmar reset da planta baixa');
+            if (resetConfirmTimer) clearTimeout(resetConfirmTimer);
+            resetConfirmTimer = setTimeout(function () {
+              resetConfirmPendente = false;
+              resetConfirmTimer = null;
+              if (btnReset && btnReset.isConnected) {
+                btnReset.textContent = '↺ Resetar';
+                btnReset.classList.remove('perigo');
+                btnReset.title = 'Voltar ao layout padrão (pede confirmação e salva backup)';
+                btnReset.setAttribute('aria-label', 'Resetar layout da planta baixa');
+              }
+            }, 4000);
+            return;
+          }
+          cancelarConfirmacaoReset();
+          camadasFolhaAberta = false;
+          var salvouBak = salvarBackupLayout(r);
+          limparLayout(r);
+          renderizarPlantaNoEl(container, r);
+          notificarPlanta(salvouBak
+            ? '↺ Planta resetada. Snapshot salvo — use ↩ Restaurar se precisar.'
+            : '↺ Planta resetada para o layout padrão.');
+        });
+      })(btnsReset[ri]);
     }
 
     var btnRestaurarBak = container.querySelector('[data-planta-restaurar-backup]');
@@ -4995,7 +4998,22 @@
         } else if (itemSel.tipo === 'int') {
           var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
           if (itemSel.idx >= 0 && itemSel.idx < listaI.length) {
+            var itRem = listaI[itemSel.idx];
+            var cmdRem = itRem ? String(itRem.cmd || '').split(',')[0].trim().toLowerCase() : '';
             listaI.splice(itemSel.idx, 1);
+            // Parte 5F.1: se restou apenas 1 paralelo/intermediário do mesmo comando, volta a Simples sem órfão
+            if (cmdRem) {
+              var restPar = [];
+              for (var rpi = 0; rpi < listaI.length; rpi++) {
+                if (listaI[rpi] && String(listaI[rpi].cmd || '').split(',')[0].trim().toLowerCase() === cmdRem) {
+                  restPar.push(listaI[rpi]);
+                }
+              }
+              if (restPar.length === 1 && (restPar[0].tipo === 'threeway' || restPar[0].tipo === 'fourway')) {
+                restPar[0].tipo = 'simples';
+                notificarPlanta('ℹ️ Par removido — interruptor restante do comando "' + cmdRem + '" voltou para Simples.');
+              }
+            }
             interruptoresMem = listaI;
             if (r) r.interruptores = listaI;
           }
@@ -5133,11 +5151,13 @@
     function clientParaSvg(ev) {
       var rect = svg.getBoundingClientRect();
       var vb = svg.viewBox && svg.viewBox.baseVal;
+      var vbX = (vb && isFinite(vb.x)) ? vb.x : 0;
+      var vbY = (vb && isFinite(vb.y)) ? vb.y : 0;
       var vbW = (vb && vb.width) ? vb.width : (rect.width || 1);
       var vbH = (vb && vb.height) ? vb.height : (rect.height || 1);
       return {
-        x: ((ev.clientX - rect.left) / (rect.width || 1)) * vbW,
-        y: ((ev.clientY - rect.top) / (rect.height || 1)) * vbH
+        x: vbX + ((ev.clientX - rect.left) / (rect.width || 1)) * vbW,
+        y: vbY + ((ev.clientY - rect.top) / (rect.height || 1)) * vbH
       };
     }
 
@@ -5161,7 +5181,21 @@
         var iIdx = parseInt(intEl.getAttribute('data-int-idx'), 10);
         var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
         if (iIdx >= 0 && iIdx < listaI.length) {
+          var itRemE = listaI[iIdx];
+          var cmdRemE = itRemE ? String(itRemE.cmd || '').split(',')[0].trim().toLowerCase() : '';
           listaI.splice(iIdx, 1);
+          if (cmdRemE) {
+            var restParE = [];
+            for (var rpe = 0; rpe < listaI.length; rpe++) {
+              if (listaI[rpe] && String(listaI[rpe].cmd || '').split(',')[0].trim().toLowerCase() === cmdRemE) {
+                restParE.push(listaI[rpe]);
+              }
+            }
+            if (restParE.length === 1 && (restParE[0].tipo === 'threeway' || restParE[0].tipo === 'fourway')) {
+              restParE[0].tipo = 'simples';
+              notificarPlanta('ℹ️ Par removido — interruptor restante do comando "' + cmdRemE + '" voltou para Simples.');
+            }
+          }
           interruptoresMem = listaI;
           if (r) r.interruptores = listaI;
           if (itemSel && itemSel.tipo === 'int') itemSel = null;
@@ -5291,9 +5325,17 @@
       var it = listaI[intIdx];
       if (!it) return null;
       var inf = TIPOS_INT[it.tipo] || TIPOS_INT.simples;
+      var cmdBaseI = String(it.cmd || 'a').split(',')[0].trim().toLowerCase();
+      var qtdParI = 0;
+      for (var piI = 0; piI < listaI.length; piI++) {
+        if (piI !== intIdx && listaI[piI] && String(listaI[piI].cmd || '').split(',')[0].trim().toLowerCase() === cmdBaseI) {
+          qtdParI++;
+        }
+      }
+      var parTxt = qtdParI > 0 ? (' • Par vinculado (' + (qtdParI + 1) + ' pontos)') : '';
       return {
         titulo: '○ Interruptor ' + inf.nome,
-        subtitulo: 'Comando "' + (it.cmd || 'a') + '"',
+        subtitulo: 'Comando "' + (it.cmd || 'a') + '"' + parTxt,
         circuitos: it.circ || 'C1',
         detalhe: 'Fios: Fase + Retorno(s) de comando "' + (it.cmd || 'a') + '"'
       };
@@ -5556,7 +5598,9 @@
           var shP2 = parseFloat(salaAlvoPar.getAttribute('data-h')) || 120;
           var projP2 = projetarNaParedeComAberturas(ptPar.x - sxP2, ptPar.y - syP2, swP2, shP2, sOrigP, 8);
           var listaIP = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+          var idxParNovo = listaIP.length;
           listaIP.push({
+            id: 'INT_PAR_' + Date.now() + '_' + idxParNovo,
             tipo: 'threeway',
             cmd: aguardandoParParalelo.cmd,
             circ: aguardandoParParalelo.circ || 'C1',
@@ -5567,9 +5611,9 @@
           });
           interruptoresMem = listaIP;
           if (r) r.interruptores = listaIP;
-          itemSel = { tipo: 'int', idx: aguardandoParParalelo.intIdx };
+          itemSel = { tipo: 'int', idx: idxParNovo };
           aguardandoParParalelo = null;
-          inspetorPlanta = construirInspetorInt(itemSel.idx);
+          inspetorPlanta = construirInspetorInt(idxParNovo);
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
         }

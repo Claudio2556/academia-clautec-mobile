@@ -2139,6 +2139,14 @@
     margin: 0 auto;
     display: block;
   }
+  #modal-demanda.dem-foco-ativo:has([data-planta-inspetor="1"]) .dem-planta-scroll {
+    max-height: calc(100vh - 520px) !important;
+    max-height: calc(100dvh - 520px) !important;
+  }
+  #modal-demanda.dem-foco-ativo:has([data-planta-inspetor="1"]) .dem-planta-scroll svg[data-foco-comodo] {
+    max-height: calc(100vh - 524px) !important;
+    max-height: calc(100dvh - 524px) !important;
+  }
   #modal-demanda.dem-foco-ativo .dem-planta-inspetor {
     bottom: calc(158px + env(safe-area-inset-bottom, 0px)) !important;
   }
