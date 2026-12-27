@@ -599,6 +599,18 @@
     root.DemandaNBR5410.recalcular = function () {
       renderComodos();
       atualizarResultados();
+      if (mobWizard) mobWizard.render();
+    };
+    root.DemandaNBR5410.atualizarComodo = function (idx, patch) {
+      var coms = projeto && projeto.entrada && projeto.entrada.comodos;
+      if (!coms || !coms[idx] || !patch) return false;
+      if (patch.largura !== undefined) coms[idx].largura = patch.largura;
+      if (patch.comprimento !== undefined) coms[idx].comprimento = patch.comprimento;
+      if (patch.nome !== undefined) coms[idx].nome = patch.nome;
+      renderComodos();
+      atualizarResultados();
+      if (mobWizard) mobWizard.render();
+      return true;
     };
   }
 

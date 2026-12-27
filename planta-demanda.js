@@ -36,7 +36,10 @@
   var mostrarConduites = true;
   var mostrarFios = true;
   var mostrarNomes = true;
-  var visaoPlanta = 'tudo'; // 'iluminacao' | 'tomadas' | 'tudo'
+  var visaoPlanta = 'tudo'; // 'iluminacao' | 'tomadas' | 'eletrodutos' | 'tudo'
+  var salaSelIdx = -1; // Fase 4A: índice do cômodo selecionado (alças de redimensionamento, girar, aberturas)
+  var paredeTocada = 'base'; // Fase 4A: última parede tocada no cômodo selecionado para porta/janela
+  var inspetorPlanta = null; // Fase 4A: cartão de inspeção somente leitura ao tocar em caixa/ponto/eletroduto
   var modoDiagramaQdc = 'unifilar'; // '2d' | 'unifilar' | 'multifilar'
   var qdcSimboloSel = null;
   var zoomQdc = 1;
@@ -2062,9 +2065,10 @@
       var ehDeriv = tr.origem && tr.origem.tipo !== 'qdc' && (!tr.destino || tr.destino.tipo !== 'octogonal');
       var sw = ehDeriv ? (tr.ehTue ? '1.4' : '1.25') : '1.5';
       var op = ehDeriv ? '0.86' : '0.88';
-      var extraAttrs = ' data-fios-qtd="' + (tr.qtdFios || 0) + '" data-ocup-pct="' + (tr.ocupPct || 0) + '"' +
+      var extraAttrs = ' data-trecho-id="' + esc(tr.id || ('TR_' + tri)) + '" data-fios-qtd="' + (tr.qtdFios || 0) + '" data-ocup-pct="' + (tr.ocupPct || 0) + '"' +
         (tr.portaSaida ? (' data-porta-a="' + tr.portaSaida.caixaId + ':' + tr.portaSaida.porta + '"') : '') +
-        (tr.portaChegada ? (' data-porta-b="' + tr.portaChegada.caixaId + ':' + tr.portaChegada.porta + '"') : '');
+        (tr.portaChegada ? (' data-porta-b="' + tr.portaChegada.caixaId + ':' + tr.portaChegada.porta + '"') : '') +
+        ' style="pointer-events:stroke;cursor:pointer;"';
       var frag = desenharPolylineConduite(pts, COR_ELETRODUTO, sw, op, !!tr.ehEntreTomadas, tr.dn, extraAttrs);
       var pIni = pts[0], pFim = pts[pts.length - 1];
       if (!ehDeriv) {
@@ -2118,7 +2122,7 @@
 
     var qEl = rot.quantitativo.eletrodutos;
     return {
-      svg: svgOut ? ('<g class="dem-camada-conduites" style="pointer-events:none;">' + svgOut + '</g>') : '',
+      svg: svgOut ? ('<g class="dem-camada-conduites">' + svgOut + '</g>') : '',
       metrosTotais: qEl.totalM,
       porCircuito: qEl.porCircuito,
       porBitola: qEl.porBitola,
@@ -2234,8 +2238,8 @@
       var temX = o && o.x !== undefined && o.x !== null && o.x !== '' && isFinite(parseFloat(o.x));
       var temY = o && o.y !== undefined && o.y !== null && o.y !== '' && isFinite(parseFloat(o.y));
       if (temX && temY) {
-        c.px = Math.max(0, Math.round(parseFloat(o.x) * escala));
-        c.py = Math.max(0, Math.round(parseFloat(o.y) * escala));
+        c.px = Math.max(0, +(parseFloat(o.x) * escala).toFixed(2));
+        c.py = Math.max(0, +(parseFloat(o.y) * escala).toFixed(2));
       } else {
         c.px = c.autoPx;
         c.py = c.autoPy;
@@ -2410,8 +2414,23 @@
     var svgW = Math.max(legW + pad * 2, 576);
     var offX = (svgW - plantaW) / 2;
 
-    var verIlum = (visaoPlanta === 'tudo' || visaoPlanta === 'iluminacao');
-    var verTomadas = (visaoPlanta === 'tudo' || visaoPlanta === 'tomadas');
+    // Detecta sobreposição de retângulos de cômodos (tolerância 2 px para parede compartilhada)
+    var sobrepostosMap = Object.create(null);
+    for (var sA = 0; sA < comodos.length; sA++) {
+      for (var sB = sA + 1; sB < comodos.length; sB++) {
+        var cA = comodos[sA], cB = comodos[sB];
+        var ox = Math.min(cA.px + cA.pw, cB.px + cB.pw) - Math.max(cA.px, cB.px);
+        var oy = Math.min(cA.py + cA.ph, cB.py + cB.ph) - Math.max(cA.py, cB.py);
+        if (ox > 2.5 && oy > 2.5) {
+          sobrepostosMap[cA.origIdx] = true;
+          sobrepostosMap[cB.origIdx] = true;
+        }
+      }
+    }
+
+    // Fase 4A: sempre desenha todas as camadas no SVG e destaca/esmaece via CSS sem recalcular o roteamento
+    var verIlum = true;
+    var verTomadas = true;
     var circsIlumMap = Object.create(null);
     circsIlumMap[String(mapaCirc.ilum || 'C1').trim().toUpperCase()] = true;
     if (Array.isArray(mapaCirc.ilums)) {
@@ -2442,17 +2461,24 @@
       defs += '<clipPath id="' + cpId + '"><rect x="4" y="4" width="' + r1(w - 8) +
         '" height="' + r1(h - 8) + '"/></clipPath>';
 
-      s += '<g class="dem-sala" data-orig-idx="' + c.origIdx + '" data-x="' + r1(x) + '" data-y="' + r1(y) +
+      var ehSalaSel = (salaSelIdx === c.origIdx);
+      var ehSobrep = !!sobrepostosMap[c.origIdx];
+      s += '<g class="dem-sala' + (ehSalaSel ? ' selecionada' : '') + (ehSobrep ? ' sobreposta' : '') +
+        '" data-orig-idx="' + c.origIdx + '" data-x="' + r1(x) + '" data-y="' + r1(y) +
         '" data-w="' + r1(w) + '" data-h="' + r1(h) + '" data-lm="' + r1(c.larg) + '" data-cm="' + r1(c.comp) +
+        '" data-sobreposto="' + (ehSobrep ? '1' : '0') +
         '" transform="translate(' + r1(x) + ',' + r1(y) +
         ')" style="cursor:grab;touch-action:none;">';
 
-      // Paredes arquitetônicas técnicas (parede dupla sem aspecto de cartão solto)
+      // Paredes arquitetônicas técnicas (destaque vermelho imediato se sobreposto; azul se selecionado)
+      var strokeExt = ehSobrep ? '#ef4444' : (ehSalaSel ? '#38bdf8' : 'currentColor');
+      var fillSala = ehSobrep ? '#ef4444' : (areaMolhada ? cor : 'currentColor');
+      var fillOpSala = ehSobrep ? '0.16' : (areaMolhada ? '0.07' : '0.03');
       s += '<rect x="0" y="0" width="' + r1(w) + '" height="' + r1(h) +
-        '" fill="' + (areaMolhada ? cor : 'currentColor') + '" fill-opacity="' + (areaMolhada ? '0.07' : '0.03') +
-        '" stroke="currentColor" stroke-width="3"/>';
+        '" fill="' + fillSala + '" fill-opacity="' + fillOpSala +
+        '" stroke="' + strokeExt + '" stroke-width="' + (ehSalaSel || ehSobrep ? '3.4' : '3') + '"/>';
       s += '<rect x="3.5" y="3.5" width="' + r1(w - 7) + '" height="' + r1(h - 7) +
-        '" fill="none" stroke="' + cor + '" stroke-opacity="0.55" stroke-width="1"/>';
+        '" fill="none" stroke="' + (ehSobrep ? '#f87171' : cor) + '" stroke-opacity="0.55" stroke-width="1"/>';
 
       // Coleta portas, janelas e vãos livres para camada superior (acima de todas as paredes, inclusive divisas encostadas)
       if (c.orig && c.orig.aberturas === undefined) {
@@ -2475,30 +2501,46 @@
 
       s += '<g clip-path="url(#' + cpId + ')">';
 
-      // Identificação técnica do ambiente e cotas (L × C m • área) — arrastável dentro do cômodo
+      // Identificação técnica do ambiente e cotas (L × C m • área) — sem vazar em cômodos estreitos
       var padTxt = w < 80 ? 5 : 8;
-      var maxTxtW = Math.max(24, w - padTxt * 2 - 2);
+      var maxTxtW = Math.max(20, w - padTxt * 2 - 2);
       var nomeUp = c.nome.toUpperCase();
-      var fsNome = clamp(maxTxtW / (Math.max(4, nomeUp.length) * 0.64), 8.8, 13.0);
+      var estreitoVert = (w < 78 && h > w * 1.15);
       var cabFimY = 30;
       var rotInner = '', rotW = 0, rotH = 26;
-      rotInner += texto(0, 11, nomeUp, { anchor: 'start', fs: r1(fsNome), b: true });
-      if (w < 165) {
-        var dim1 = fmt(c.larg, 1) + '×' + fmt(c.comp, 1) + (w < 72 ? 'm' : ' m');
-        var dim2 = fmt(c.area, 2) + ' m²';
-        var fsD1 = clamp(maxTxtW / (Math.max(dim1.length, dim2.length) * 0.58), 8.6, 10.2);
-        rotInner += texto(0, 22, dim1, { anchor: 'start', fs: r1(fsD1), fill: '#cbd5e1' });
-        rotInner += texto(0, 32, dim2, { anchor: 'start', fs: r1(Math.max(8.4, fsD1 - 0.2)), fill: '#cbd5e1' });
-        rotW = Math.min(w - 10, Math.ceil(Math.max(nomeUp.length * fsNome * 0.62, Math.max(dim1.length, dim2.length) * fsD1 * 0.58)));
-        rotH = 35;
-        cabFimY = 43;
+      if (estreitoVert) {
+        // Cômodo estreito vertical (ex.: Corredor 0,8×1,5 m): gira o texto 90° para caber no comprimento sem vazar
+        var maxLenV = Math.max(28, h - 14);
+        var fsNV = clamp(maxLenV / (Math.max(4, nomeUp.length) * 0.64), 6.8, 10.5);
+        var dimV = fmt(c.larg, 1) + '×' + fmt(c.comp, 1) + 'm • ' + fmt(c.area, 2) + 'm²';
+        var fsDV = clamp(maxLenV / (dimV.length * 0.58), 6.2, 8.6);
+        rotInner += '<g transform="translate(10,' + r1(Math.min(h - 10, maxLenV)) + ') rotate(-90)">' +
+          texto(0, 0, nomeUp, { anchor: 'start', fs: r1(fsNV), b: true }) +
+          texto(0, 10.5, dimV, { anchor: 'start', fs: r1(fsDV), fill: '#cbd5e1' }) +
+          '</g>';
+        rotW = Math.min(w - 10, 24);
+        rotH = Math.min(h - 10, Math.ceil(Math.max(nomeUp.length * fsNV * 0.62, dimV.length * fsDV * 0.58)));
+        cabFimY = w < 165 ? 43 : 35;
       } else {
-        var dimTxt = fmt(c.larg, 1) + '×' + fmt(c.comp, 1) + ' m (' + fmt(c.area, 2) + ' m²)';
-        var fsDim = clamp(maxTxtW / (dimTxt.length * 0.58), 9.4, 10.8);
-        rotInner += texto(0, 24, dimTxt, { anchor: 'start', fs: r1(fsDim), fill: '#cbd5e1' });
-        rotW = Math.min(w - 12, Math.ceil(Math.max(nomeUp.length * fsNome * 0.62, dimTxt.length * fsDim * 0.58)));
-        rotH = 27;
-        cabFimY = 35;
+        var fsNome = clamp(maxTxtW / (Math.max(4, nomeUp.length) * 0.64), 6.5, 13.0);
+        rotInner += texto(0, 11, nomeUp, { anchor: 'start', fs: r1(fsNome), b: true });
+        if (w < 165) {
+          var dim1 = fmt(c.larg, 1) + '×' + fmt(c.comp, 1) + (w < 72 ? 'm' : ' m');
+          var dim2 = fmt(c.area, 2) + ' m²';
+          var fsD1 = clamp(maxTxtW / (Math.max(dim1.length, dim2.length) * 0.58), 6.2, 10.2);
+          rotInner += texto(0, 22, dim1, { anchor: 'start', fs: r1(fsD1), fill: '#cbd5e1' });
+          rotInner += texto(0, 32, dim2, { anchor: 'start', fs: r1(Math.max(6.0, fsD1 - 0.2)), fill: '#cbd5e1' });
+          rotW = Math.min(w - 10, Math.ceil(Math.max(nomeUp.length * fsNome * 0.62, Math.max(dim1.length, dim2.length) * fsD1 * 0.58)));
+          rotH = 35;
+          cabFimY = 43;
+        } else {
+          var dimTxt = fmt(c.larg, 1) + '×' + fmt(c.comp, 1) + ' m (' + fmt(c.area, 2) + ' m²)';
+          var fsDim = clamp(maxTxtW / (dimTxt.length * 0.58), 7.5, 10.8);
+          rotInner += texto(0, 24, dimTxt, { anchor: 'start', fs: r1(fsDim), fill: '#cbd5e1' });
+          rotW = Math.min(w - 12, Math.ceil(Math.max(nomeUp.length * fsNome * 0.62, dimTxt.length * fsDim * 0.58)));
+          rotH = 27;
+          cabFimY = 35;
+        }
       }
       var margRot = 5;
       var rp = c.orig && clonarPos(c.orig.rotuloPos);
@@ -2964,21 +3006,89 @@
       mapaCircMeta: mapaCircMeta,
       sistema: (r && r.sistema) || 'F+N',
       mostrarFios: mostrarFios,
-      visao: visaoPlanta,
+      visao: 'tudo',
       circsIlum: circsIlumMap,
       escala: escala
     });
-    if (visaoPlanta === 'tudo' || !ultimoResumoConduites || !ultimoResumoConduites.metrosTotais) {
-      ultimoResumoConduites = {
-        metrosTotais: resConduites.metrosTotais,
-        porCircuito: resConduites.porCircuito,
-        porBitola: resConduites.porBitola,
-        redeIluminacao: resConduites.redeIluminacao
-      };
-      ultimoRoteamento = resConduites.roteamento || null;
-    }
+    ultimoResumoConduites = {
+      metrosTotais: resConduites.metrosTotais,
+      porCircuito: resConduites.porCircuito,
+      porBitola: resConduites.porBitola,
+      redeIluminacao: resConduites.redeIluminacao
+    };
+    ultimoRoteamento = resConduites.roteamento || null;
     ultimoResultadoPlanta = r;
     s = s.replace('<!--CONDUITES_SLOT-->', mostrarConduites ? resConduites.svg : '');
+
+    // Fase 4A: Cotas gerais externas da casa (largura total no topo e comprimento total na lateral)
+    if (comodos.length) {
+      var cgMinX = Infinity, cgMaxX = -Infinity, cgMinY = Infinity, cgMaxY = -Infinity;
+      for (var cgi = 0; cgi < comodos.length; cgi++) {
+        var cgc = comodos[cgi];
+        var cgx = offX + cgc.px, cgy = pad + cgc.py;
+        if (cgx < cgMinX) cgMinX = cgx;
+        if (cgx + cgc.pw > cgMaxX) cgMaxX = cgx + cgc.pw;
+        if (cgy < cgMinY) cgMinY = cgy;
+        if (cgy + cgc.ph > cgMaxY) cgMaxY = cgy + cgc.ph;
+      }
+      var cgW = cgMaxX - cgMinX;
+      var cgH = cgMaxY - cgMinY;
+      if (cgW > 40 && cgH > 40) {
+        var cotaG = '<g class="dem-cotas-gerais" data-cota-geral="1" style="pointer-events:none;">';
+        var yTopC = Math.max(10, cgMinY - 12);
+        var txtLargG = fmt(cgW / escala, 2) + ' m';
+        cotaG += '<line x1="' + r1(cgMinX) + '" y1="' + r1(yTopC) + '" x2="' + r1(cgMaxX) + '" y2="' + r1(yTopC) + '" stroke="#94a3b8" stroke-width="0.9" stroke-opacity="0.75"/>' +
+          '<line x1="' + r1(cgMinX) + '" y1="' + r1(yTopC - 3.5) + '" x2="' + r1(cgMinX) + '" y2="' + r1(yTopC + 3.5) + '" stroke="#94a3b8" stroke-width="1"/>' +
+          '<line x1="' + r1(cgMaxX) + '" y1="' + r1(yTopC - 3.5) + '" x2="' + r1(cgMaxX) + '" y2="' + r1(yTopC + 3.5) + '" stroke="#94a3b8" stroke-width="1"/>' +
+          '<rect x="' + r1((cgMinX + cgMaxX) * 0.5 - 22) + '" y="' + r1(yTopC - 6.5) + '" width="44" height="12" rx="3" fill="#0f172a" fill-opacity="0.88"/>' +
+          '<text x="' + r1((cgMinX + cgMaxX) * 0.5) + '" y="' + r1(yTopC + 2.8) + '" text-anchor="middle" font-size="8.6" font-weight="700" fill="#cbd5e1">' + esc(txtLargG) + '</text>';
+        var xLatC = cgMinX >= 18 ? (cgMinX - 12) : (cgMaxX + 12);
+        var txtCompG = fmt(cgH / escala, 2) + ' m';
+        cotaG += '<line x1="' + r1(xLatC) + '" y1="' + r1(cgMinY) + '" x2="' + r1(xLatC) + '" y2="' + r1(cgMaxY) + '" stroke="#94a3b8" stroke-width="0.9" stroke-opacity="0.75"/>' +
+          '<line x1="' + r1(xLatC - 3.5) + '" y1="' + r1(cgMinY) + '" x2="' + r1(xLatC + 3.5) + '" y2="' + r1(cgMinY) + '" stroke="#94a3b8" stroke-width="1"/>' +
+          '<line x1="' + r1(xLatC - 3.5) + '" y1="' + r1(cgMaxY) + '" x2="' + r1(xLatC + 3.5) + '" y2="' + r1(cgMaxY) + '" stroke="#94a3b8" stroke-width="1"/>' +
+          '<g transform="translate(' + r1(xLatC) + ',' + r1((cgMinY + cgMaxY) * 0.5) + ') rotate(-90)">' +
+            '<rect x="-22" y="-6.5" width="44" height="12" rx="3" fill="#0f172a" fill-opacity="0.88"/>' +
+            '<text x="0" y="2.8" text-anchor="middle" font-size="8.6" font-weight="700" fill="#cbd5e1">' + esc(txtCompG) + '</text>' +
+          '</g>';
+        cotaG += '</g>';
+        s += cotaG;
+      }
+    }
+
+    // Fase 4A: Alças grandes de redimensionamento no cômodo selecionado (grade de 0,10 m)
+    if (salaSelIdx >= 0) {
+      var cSelH = null;
+      for (var shi = 0; shi < comodos.length; shi++) {
+        if (comodos[shi].origIdx === salaSelIdx) { cSelH = comodos[shi]; break; }
+      }
+      if (cSelH) {
+        var hx = offX + cSelH.px, hy = pad + cSelH.py, hw = cSelH.pw, hh = cSelH.ph;
+        s += '<g class="dem-resize-handles" data-resize-group="' + cSelH.origIdx + '">' +
+          '<rect data-resize-preview x="' + r1(hx) + '" y="' + r1(hy) + '" width="' + r1(hw) + '" height="' + r1(hh) +
+          '" rx="3" fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 3" style="display:none;pointer-events:none;"/>' +
+          '<text data-resize-lbl x="' + r1(hx + hw / 2) + '" y="' + r1(hy - 8) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#38bdf8" style="display:none;pointer-events:none;"></text>' +
+          '<g data-resize-handle="e" data-orig-idx="' + cSelH.origIdx + '" transform="translate(' + r1(hx + hw) + ',' + r1(hy + hh / 2) + ')" style="cursor:ew-resize;touch-action:none;">' +
+            '<title>Arraste para alterar a largura (grade 0,10 m)</title>' +
+            '<circle cx="0" cy="0" r="22" fill="transparent"/>' +
+            '<circle cx="0" cy="0" r="8.5" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>' +
+            '<text x="0" y="3.2" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" style="pointer-events:none;">↔</text>' +
+          '</g>' +
+          '<g data-resize-handle="s" data-orig-idx="' + cSelH.origIdx + '" transform="translate(' + r1(hx + hw / 2) + ',' + r1(hy + hh) + ')" style="cursor:ns-resize;touch-action:none;">' +
+            '<title>Arraste para alterar o comprimento (grade 0,10 m)</title>' +
+            '<circle cx="0" cy="0" r="22" fill="transparent"/>' +
+            '<circle cx="0" cy="0" r="8.5" fill="#38bdf8" stroke="#0f172a" stroke-width="2"/>' +
+            '<text x="0" y="3.2" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0f172a" style="pointer-events:none;">↕</text>' +
+          '</g>' +
+          '<g data-resize-handle="se" data-orig-idx="' + cSelH.origIdx + '" transform="translate(' + r1(hx + hw) + ',' + r1(hy + hh) + ')" style="cursor:nwse-resize;touch-action:none;">' +
+            '<title>Arraste para redimensionar largura e comprimento (grade 0,10 m)</title>' +
+            '<circle cx="0" cy="0" r="22" fill="transparent"/>' +
+            '<circle cx="0" cy="0" r="9.5" fill="#ffd700" stroke="#0f172a" stroke-width="2"/>' +
+            '<text x="0" y="3.4" text-anchor="middle" font-size="10" font-weight="800" fill="#0f172a" style="pointer-events:none;">⤡</text>' +
+          '</g>' +
+        '</g>';
+      }
+    }
 
     // Guias de alinhamento magnético e mira do centro do cômodo (invisíveis fora do arraste)
     s += '<line data-guia-x x1="0" y1="0" x2="0" y2="0" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="4 3" style="display:none;pointer-events:none;"/>';
@@ -3184,7 +3294,7 @@
     var estiloZoomSvg = zoomPlanta > 1
       ? ('--planta-w-cm:' + larguraCm + 'cm;--planta-h-cm:' + alturaCm + 'cm;width:' + Math.round(zoomPlanta * 100) + '%;max-width:none;height:auto;display:block;touch-action:' + taSvg + ';user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;')
       : ('--planta-w-cm:' + larguraCm + 'cm;--planta-h-cm:' + alturaCm + 'cm;width:100%;max-width:' + larguraCm + 'cm;height:auto;display:block;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;');
-    return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" data-planta-svg="1" data-escala="' + r1(escala) +
+    return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" data-planta-svg="1" data-camada-ativa="' + esc(visaoPlanta) + '" data-escala="' + r1(escala) +
       '" data-offx="' + r1(offX) + '" data-pad="' + pad + '" viewBox="0 0 ' + r1(svgW) + ' ' + r1(svgH) +
       '" style="' + estiloZoomSvg + '" ' +
       'role="img" aria-label="Planta baixa técnica escala 1:50"><title>Planta baixa técnica — Escala 1:50</title>' + s + '</svg>';
@@ -3859,10 +3969,85 @@
     for (var vi = 0; vi < btnsVisao.length; vi++) {
       btnsVisao[vi].addEventListener('click', function () {
         var nv = this.getAttribute('data-planta-visao');
-        if ((nv === 'iluminacao' || nv === 'tomadas' || nv === 'tudo') && nv !== visaoPlanta) {
+        if ((nv === 'iluminacao' || nv === 'tomadas' || nv === 'eletrodutos' || nv === 'tudo') && nv !== visaoPlanta) {
           visaoPlanta = nv;
+          // Fase 4A: alterna camada apenas via atributo/CSS sem recalcular o roteamento
+          var svgCam = container.querySelector('svg[data-planta-svg]');
+          if (svgCam) svgCam.setAttribute('data-camada-ativa', visaoPlanta);
+          for (var vj = 0; vj < btnsVisao.length; vj++) {
+            var bv = btnsVisao[vj];
+            var ativaV = bv.getAttribute('data-planta-visao') === visaoPlanta;
+            bv.classList.toggle('ouro', ativaV);
+            bv.setAttribute('aria-pressed', ativaV ? 'true' : 'false');
+          }
+        }
+      });
+    }
+
+    // Fase 4A: ações da barra do cômodo selecionado (girar, adicionar porta/janela na parede, fechar)
+    var btnSalaGirar = container.querySelector('[data-sala-girar]');
+    if (btnSalaGirar) {
+      btnSalaGirar.addEventListener('click', function () {
+        if (salaSelIdx < 0 || !r || !Array.isArray(r.comodos) || !r.comodos[salaSelIdx] || !r.comodos[salaSelIdx].orig) return;
+        var origG = r.comodos[salaSelIdx].orig;
+        var lAtual = num(origG.largura, 3);
+        var cAtual = num(origG.comprimento, 3);
+        if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.atualizarComodo === 'function') {
+          root.DemandaNBR5410.atualizarComodo(salaSelIdx, { largura: cAtual, comprimento: lAtual });
+        } else {
+          origG.largura = cAtual;
+          origG.comprimento = lAtual;
+          salvarLayout(r);
           renderizarPlantaNoEl(container, r);
         }
+      });
+    }
+    var selSalaPar = container.querySelector('[data-sala-ab-parede]');
+    if (selSalaPar) {
+      selSalaPar.value = paredeTocada || 'base';
+      selSalaPar.addEventListener('change', function () {
+        paredeTocada = selSalaPar.value || 'base';
+      });
+    }
+    var btnsSalaAddAb = container.querySelectorAll('[data-sala-add-ab]');
+    for (var sbi = 0; sbi < btnsSalaAddAb.length; sbi++) {
+      btnsSalaAddAb[sbi].addEventListener('click', function () {
+        if (salaSelIdx < 0 || !r || !Array.isArray(r.comodos) || !r.comodos[salaSelIdx] || !r.comodos[salaSelIdx].orig) return;
+        var tipoAb = this.getAttribute('data-sala-add-ab') === 'janela' ? 'janela' : 'porta';
+        var cmS = r.comodos[salaSelIdx].orig;
+        if (!Array.isArray(cmS.aberturas)) cmS.aberturas = [];
+        var parEscolhida = selSalaPar ? selSalaPar.value : (paredeTocada || 'base');
+        var largInput = container.querySelector('[data-sala-ab-larg]');
+        var largVal = largInput ? parseFloat(String(largInput.value || '').replace(',', '.')) : NaN;
+        if (!isFinite(largVal) || largVal < 0.4) largVal = (tipoAb === 'janela' ? 1.2 : 0.8);
+        var novaAb = normalizarAbertura({
+          tipo: tipoAb,
+          parede: parEscolhida,
+          pos: 0.5,
+          larg: clamp(largVal, 0.4, 4.0),
+          sentido: 1,
+          giro: 1
+        });
+        if (novaAb) {
+          cmS.aberturas.push(novaAb);
+          itemSel = { tipo: 'abertura', origIdx: salaSelIdx, abIdx: cmS.aberturas.length - 1 };
+          salvarLayout(r);
+          renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
+    var btnSalaFechar = container.querySelector('[data-sala-fechar]');
+    if (btnSalaFechar) {
+      btnSalaFechar.addEventListener('click', function () {
+        salaSelIdx = -1;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnInspFechar = container.querySelector('[data-insp-fechar]');
+    if (btnInspFechar) {
+      btnInspFechar.addEventListener('click', function () {
+        inspetorPlanta = null;
+        renderizarPlantaNoEl(container, r);
       });
     }
 
@@ -4302,8 +4487,8 @@
         });
       });
 
-      var nx = snapX !== null ? snapX : Math.round(rawX / passo) * passo;
-      var ny = snapY !== null ? snapY : Math.round(rawY / passo) * passo;
+      var nx = snapX !== null ? snapX : (offX + Math.round((rawX - offX) / passo) * passo);
+      var ny = snapY !== null ? snapY : (pad + Math.round((rawY - pad) / passo) * passo);
       return {
         x: Math.max(4, nx),
         y: Math.max(4, ny),
@@ -4387,6 +4572,100 @@
       return false;
     }
 
+    // Fase 4A: construtores do cartão de inspeção somente leitura (lê dados de ultimoRoteamento / r)
+    function construirInspetorTrecho(trechoId) {
+      if (!trechoId || !ultimoRoteamento || !Array.isArray(ultimoRoteamento.trechos)) return null;
+      var tr = null;
+      for (var ti = 0; ti < ultimoRoteamento.trechos.length; ti++) {
+        if (ultimoRoteamento.trechos[ti].id === trechoId) { tr = ultimoRoteamento.trechos[ti]; break; }
+      }
+      if (!tr) return null;
+      var fiosTxt = (Array.isArray(tr.condutores) && tr.condutores.length)
+        ? tr.condutores.map(function (f) {
+            return String(f.funcao || '').toUpperCase() + (f.circuito ? (' (' + f.circuito + ')') : '') +
+              (f.bitola ? (' ' + fmt(f.bitola, 1) + ' mm²') : '');
+          }).join(' • ')
+        : (tr.legenda || '—');
+      return {
+        titulo: '〰 Eletroduto DN ' + fmt(tr.dnMm, 0) + ' mm (' + (tr.dnPol || '') + ')',
+        subtitulo: String(tr.origem || '') + ' → ' + String(tr.destino || '') + ' • ' + fmt(tr.comprimentoM, 2) + ' m',
+        circuitos: (Array.isArray(tr.circuitos) && tr.circuitos.length) ? tr.circuitos.join(', ') : '—',
+        detalhe: 'Fios que passam: ' + fiosTxt
+      };
+    }
+    function construirInspetorCaixa(origIdx, extraIdx) {
+      var cm = (r && Array.isArray(r.comodos)) ? r.comodos[origIdx] : null;
+      var nomeC = (cm && cm.orig && cm.orig.nome) ? cm.orig.nome : ('Cômodo ' + (origIdx + 1));
+      var caixaId = (extraIdx >= 0) ? ('LUZ_' + origIdx + '_EX_' + extraIdx) : ('LUZ_' + origIdx);
+      var cxDados = null;
+      if (ultimoRoteamento && Array.isArray(ultimoRoteamento.caixas)) {
+        for (var ci = 0; ci < ultimoRoteamento.caixas.length; ci++) {
+          if (ultimoRoteamento.caixas[ci].id === caixaId) { cxDados = ultimoRoteamento.caixas[ci]; break; }
+        }
+      }
+      var mcI = mapearCircuitos(r);
+      var circI = mcI.ilum || 'C1';
+      var nOcup = (cxDados && Array.isArray(cxDados.portasOcupadas)) ? cxDados.portasOcupadas.length : 0;
+      var nLivres = (cxDados && Array.isArray(cxDados.portasLivres)) ? cxDados.portasLivres.length : Math.max(0, 8 - nOcup);
+      var capP = (cxDados && isFinite(cxDados.capacidadePortas)) ? cxDados.capacidadePortas : (nOcup + nLivres || 8);
+      var detalheC = cxDados
+        ? ('Caixa octogonal • ' + nOcup + ' de ' + capP + ' portas ocupadas (' + nLivres + ' livres)' + (cxDados.estourada ? ' — ALERTA: acima de 8 eletrodutos' : ''))
+        : ('Ponto de luz • ' + fmt(cm && cm.calc ? cm.calc.ilumVA : 0, 0) + ' VA');
+      return {
+        titulo: '💡 Caixa de Teto — ' + nomeC,
+        subtitulo: caixaId + (cm && cm.calc ? (' • ' + fmt(cm.calc.ilumVA, 0) + ' VA') : ''),
+        circuitos: circI,
+        detalhe: detalheC
+      };
+    }
+    function construirInspetorQdc() {
+      var nC = (r && Array.isArray(r.circuitos)) ? r.circuitos.length : 0;
+      return {
+        titulo: '⚡ QDC — Quadro de Distribuição',
+        subtitulo: 'Disjuntor geral ' + fmt(r && r.disjGeral, 0) + ' A • ' + nC + ' circuitos',
+        circuitos: (r && Array.isArray(r.circuitos)) ? r.circuitos.map(function (c) { return 'C' + c.num; }).join(', ') : '—',
+        detalhe: 'Demanda: ' + fmt(r && r.demandaVA, 0) + ' VA • Ib: ' + fmt(r && r.ibGeral, 1) + ' A'
+      };
+    }
+    function construirInspetorTug(origIdx, tugIdx) {
+      var cm = (r && Array.isArray(r.comodos)) ? r.comodos[origIdx] : null;
+      if (!cm || !cm.orig) return null;
+      var tipoT = String(cm.orig.tipo || 'sala').toLowerCase();
+      var mcT = mapearCircuitos(r);
+      var circT = circuitoDoComodo(tipoT, mcT) || 'TUG';
+      var vaT = vaDaTug(tipoT, tugIdx || 0);
+      return {
+        titulo: '🔌 Tomada (TUG) — ' + (cm.orig.nome || ('Cômodo ' + (origIdx + 1))),
+        subtitulo: fmt(vaT, 0) + ' VA • F + N + PE',
+        circuitos: circT,
+        detalhe: 'Fios: Fase + Neutro + Terra (PE) • ' + circT
+      };
+    }
+    function construirInspetorTue(tueIdx) {
+      var tu = (r && Array.isArray(r.tues)) ? r.tues[tueIdx] : null;
+      if (!tu || !tu.orig) return null;
+      var mcTu = mapearCircuitos(r);
+      var tagTu = (mcTu.tues[tueIdx] && mcTu.tues[tueIdx].tag) ? mcTu.tues[tueIdx].tag : ('TUE ' + (tueIdx + 1));
+      return {
+        titulo: '⚡ TUE — ' + (tu.orig.nome || 'Equipamento'),
+        subtitulo: fmt(tu.va, 0) + ' VA • Circuito dedicado',
+        circuitos: tagTu,
+        detalhe: 'Fios: Fase + Neutro + Terra (PE) • ' + tagTu
+      };
+    }
+    function construirInspetorInt(intIdx) {
+      var listaI = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+      var it = listaI[intIdx];
+      if (!it) return null;
+      var inf = TIPOS_INT[it.tipo] || TIPOS_INT.simples;
+      return {
+        titulo: '○ Interruptor ' + inf.nome,
+        subtitulo: 'Comando "' + (it.cmd || 'a') + '"',
+        circuitos: it.circ || 'C1',
+        detalhe: 'Fios: Fase + Retorno(s) de comando "' + (it.cmd || 'a') + '"'
+      };
+    }
+
     svg.addEventListener('pointerdown', function (ev) {
       ultimoPointerType = ev.pointerType || 'mouse';
       // No modo "Rolar Tela" (zoom > 100%), deixa o dedo rolar a planta livremente sem mover peças
@@ -4396,19 +4675,31 @@
       var tgt = ev.target;
       if (!tgt || !tgt.closest) return;
 
-      var ptLuz = tgt.closest('.dem-pt-luz');
-      var ptTug = !ptLuz ? tgt.closest('.dem-pt-tug') : null;
-      var ptRotulo = (!ptLuz && !ptTug) ? tgt.closest('.dem-pt-rotulo') : null;
-      var ptAb = (!ptLuz && !ptTug && !ptRotulo) ? tgt.closest('.dem-abertura') : null;
-      var intEl = (!ptLuz && !ptTug && !ptRotulo && !ptAb) ? tgt.closest('.dem-int') : null;
-      var tuePin = (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl) ? tgt.closest('.dem-tue-pin') : null;
-      var qdcEl = (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin) ? tgt.closest('.dem-qdc') : null;
-      var legEl = (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl) ? tgt.closest('.dem-legenda') : null;
-      var sala = (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl) ? tgt.closest('.dem-sala') : null;
+      var resizeH = tgt.closest('[data-resize-handle]');
+      var ptLuz = !resizeH ? tgt.closest('.dem-pt-luz') : null;
+      var ptTug = (!resizeH && !ptLuz) ? tgt.closest('.dem-pt-tug') : null;
+      var ptRotulo = (!resizeH && !ptLuz && !ptTug) ? tgt.closest('.dem-pt-rotulo') : null;
+      var ptAb = (!resizeH && !ptLuz && !ptTug && !ptRotulo) ? tgt.closest('.dem-abertura') : null;
+      var intEl = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb) ? tgt.closest('.dem-int') : null;
+      var tuePin = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl) ? tgt.closest('.dem-tue-pin') : null;
+      var qdcEl = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin) ? tgt.closest('.dem-qdc') : null;
+      var legEl = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl) ? tgt.closest('.dem-legenda') : null;
+      var trechoEl = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl) ? tgt.closest('polyline[data-trecho-id]') : null;
+      var sala = (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl && !trechoEl) ? tgt.closest('.dem-sala') : null;
 
-      if (!ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl && !sala) {
-        if (itemSel) {
+      if (trechoEl) {
+        ev.preventDefault();
+        var trId = trechoEl.getAttribute('data-trecho-id');
+        inspetorPlanta = construirInspetorTrecho(trId);
+        renderizarPlantaNoEl(container, r);
+        return;
+      }
+
+      if (!resizeH && !ptLuz && !ptTug && !ptRotulo && !ptAb && !intEl && !tuePin && !qdcEl && !legEl && !sala) {
+        if (itemSel || salaSelIdx >= 0 || inspetorPlanta) {
           itemSel = null;
+          salaSelIdx = -1;
+          inspetorPlanta = null;
           renderizarPlantaNoEl(container, r);
         }
         return;
@@ -4416,20 +4707,29 @@
       ev.preventDefault();
       var pt = clientParaSvg(ev);
 
-      // No toque em celular: se já há uma abertura selecionada e o dedo caiu bem perto dela (sobre a sala), prioriza arrastar a abertura
-      if (!ptAb && sala && ev.pointerType === 'touch' && itemSel && itemSel.tipo === 'abertura') {
-        var selAbEl = svg.querySelector('.dem-abertura[data-orig-idx="' + itemSel.origIdx + '"][data-ab-idx="' + itemSel.abIdx + '"]');
-        if (selAbEl) {
-          var selAx = parseFloat(selAbEl.getAttribute('data-ax'));
-          var selAy = parseFloat(selAbEl.getAttribute('data-ay'));
-          if (isFinite(selAx) && isFinite(selAy) && Math.hypot(pt.x - selAx, pt.y - selAy) <= 32) {
-            ptAb = selAbEl;
-            sala = null;
-          }
-        }
-      }
-
-      if (ptAb) {
+      if (resizeH) {
+        var rOrigIdx = parseInt(resizeH.getAttribute('data-orig-idx'), 10);
+        var salaR = svg.querySelector('.dem-sala[data-orig-idx="' + rOrigIdx + '"]');
+        var itemR = r.comodos[rOrigIdx];
+        if (!itemR || !itemR.orig || !salaR) return;
+        var sxR = parseFloat(salaR.getAttribute('data-x')) || 0;
+        var syR = parseFloat(salaR.getAttribute('data-y')) || 0;
+        var swR = parseFloat(salaR.getAttribute('data-w')) || 80;
+        var shR = parseFloat(salaR.getAttribute('data-h')) || 80;
+        drag = {
+          tipo: 'resize',
+          el: resizeH,
+          handle: resizeH.getAttribute('data-resize-handle') || 'se',
+          origIdx: rOrigIdx,
+          orig: itemR.orig,
+          previewEl: svg.querySelector('[data-resize-preview]'),
+          lblEl: svg.querySelector('[data-resize-lbl]'),
+          sx: sxR, sy: syR, w0: swR, h0: shR, nw: swR, nh: shR,
+          pointerId: ev.pointerId,
+          startSvgX: pt.x, startSvgY: pt.y,
+          moveu: false
+        };
+      } else if (ptAb) {
         var origAbIdx = parseInt(ptAb.getAttribute('data-orig-idx'), 10);
         var abIdx = parseInt(ptAb.getAttribute('data-ab-idx'), 10);
         var salaAb = svg.querySelector('.dem-sala[data-orig-idx="' + origAbIdx + '"]');
@@ -4635,6 +4935,7 @@
         drag = {
           tipo: 'sala',
           el: sala,
+          origIdx: sIdx,
           orig: sItem.orig,
           abEls: abElsSala,
           w: parseFloat(sala.getAttribute('data-w')) || 148,
@@ -4692,6 +4993,35 @@
         var distTela = Math.hypot(ev.clientX - (drag.startClientX || 0), ev.clientY - (drag.startClientY || 0));
         if (distTela <= tolPx) return;
         drag.moveu = true;
+      }
+
+      if (drag.tipo === 'resize') {
+        var passoR = Math.max(2, escala * 0.1);
+        var minPxR = Math.max(20, escala * 0.6);
+        var nwR = drag.w0;
+        var nhR = drag.h0;
+        if (drag.handle === 'e' || drag.handle === 'se') {
+          nwR = Math.max(minPxR, Math.round((drag.w0 + dx) / passoR) * passoR);
+        }
+        if (drag.handle === 's' || drag.handle === 'se') {
+          nhR = Math.max(minPxR, Math.round((drag.h0 + dy) / passoR) * passoR);
+        }
+        drag.nw = nwR;
+        drag.nh = nhR;
+        if (drag.previewEl) {
+          drag.previewEl.setAttribute('width', r1(nwR));
+          drag.previewEl.setAttribute('height', r1(nhR));
+          drag.previewEl.style.display = '';
+        }
+        if (drag.lblEl) {
+          var lmR = +(Math.round((nwR / escala) * 10) / 10).toFixed(2);
+          var cmR = +(Math.round((nhR / escala) * 10) / 10).toFixed(2);
+          drag.lblEl.setAttribute('x', r1(drag.sx + nwR / 2));
+          drag.lblEl.setAttribute('y', r1(Math.max(12, drag.sy - 8)));
+          drag.lblEl.textContent = fmt(lmR, 2) + ' × ' + fmt(cmR, 2) + ' m';
+          drag.lblEl.style.display = '';
+        }
+        return;
       }
 
       if (drag.tipo === 'abertura') {
@@ -4862,6 +5192,21 @@
             guiaYEl.style.display = '';
           } else guiaYEl.style.display = 'none';
         }
+        // Fase 4A: sinaliza sobreposição em tempo real durante o arraste sem bloquear o movimento
+        var temSobrepDrag = false;
+        var vizD = drag.vizinhos || [];
+        for (var viS = 0; viS < vizD.length; viS++) {
+          var vz = vizD[viS];
+          var oxD = Math.min(nx + drag.w, vz.x + vz.w) - Math.max(nx, vz.x);
+          var oyD = Math.min(ny + drag.h, vz.y + vz.h) - Math.max(ny, vz.y);
+          if (oxD > 2.5 && oyD > 2.5) { temSobrepDrag = true; break; }
+        }
+        drag.el.classList.toggle('sobreposta', temSobrepDrag);
+        drag.el.setAttribute('data-sobreposto', temSobrepDrag ? '1' : '0');
+        var rectSalaD = drag.el.querySelector('rect');
+        if (rectSalaD) {
+          rectSalaD.setAttribute('stroke', temSobrepDrag ? '#ef4444' : '#38bdf8');
+        }
       } else if (drag.tipo === 'tue') {
         nx = Math.max(6, drag.x0 + dx);
         ny = Math.max(6, drag.y0 + dy);
@@ -4911,9 +5256,27 @@
       if (ev && ev.type === 'pointercancel' && !d.moveu) {
         return;
       }
+      if (d.tipo === 'resize') {
+        if (d.previewEl) d.previewEl.style.display = 'none';
+        if (d.lblEl) d.lblEl.style.display = 'none';
+        if (d.moveu && d.orig) {
+          var novaLargR = Math.max(0.6, +(Math.round((d.nw / escala) * 10) / 10).toFixed(2));
+          var novoCompR = Math.max(0.6, +(Math.round((d.nh / escala) * 10) / 10).toFixed(2));
+          if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.atualizarComodo === 'function') {
+            root.DemandaNBR5410.atualizarComodo(d.origIdx, { largura: novaLargR, comprimento: novoCompR });
+          } else {
+            d.orig.largura = novaLargR;
+            d.orig.comprimento = novoCompR;
+            salvarLayout(r);
+            renderizarPlantaNoEl(container, r);
+          }
+        }
+        return;
+      }
       if (!d.moveu) {
         // Clique simples sem arrastar: troca a letra de comando do interruptor ou do ponto de luz
         if (d.tipo === 'int' && d.orig) {
+          inspetorPlanta = construirInspetorInt(d.intIdx);
           var jaIntSel = !!(itemSel && itemSel.tipo === 'int' && itemSel.idx === d.intIdx);
           itemSel = { tipo: 'int', idx: d.intIdx };
           if (jaIntSel) {
@@ -4940,6 +5303,7 @@
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
         } else if (d.tipo === 'luz' && d.orig) {
+          inspetorPlanta = construirInspetorCaixa(d.origIdx, d.luzExtraIdx);
           var jaLuzSel = !!(itemSel && itemSel.tipo === 'luz' && itemSel.origIdx === d.origIdx && itemSel.extraIdx === d.luzExtraIdx);
           itemSel = { tipo: 'luz', origIdx: d.origIdx, extraIdx: d.luzExtraIdx };
           if (jaLuzSel || d.luzExtraIdx < 0) {
@@ -4952,6 +5316,7 @@
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
         } else if (d.tipo === 'tug' && d.orig) {
+          inspetorPlanta = construirInspetorTug(d.origIdx, d.tugIdx);
           var jaTugSel = !!(itemSel && itemSel.tipo === 'tug' && itemSel.origIdx === d.origIdx && itemSel.tugIdx === d.tugIdx);
           itemSel = { tipo: 'tug', origIdx: d.origIdx, tugIdx: d.tugIdx };
           if (jaTugSel) {
@@ -4967,6 +5332,7 @@
           }
           renderizarPlantaNoEl(container, r);
         } else if (d.tipo === 'tue' && d.orig) {
+          inspetorPlanta = construirInspetorTue(d.tueIdx);
           var jaTueSel = !!(itemSel && itemSel.tipo === 'tue' && itemSel.idx === d.tueIdx);
           itemSel = { tipo: 'tue', idx: d.tueIdx };
           if (jaTueSel) {
@@ -4994,9 +5360,27 @@
           }
           salvarLayout(r);
           renderizarPlantaNoEl(container, r);
-        } else if (itemSel) {
-          // Toque simples em qualquer outro ponto (cômodo, rótulo, QDC, legenda) desmarca o item selecionado
+        } else if (d.tipo === 'qdc') {
           itemSel = null;
+          inspetorPlanta = construirInspetorQdc();
+          renderizarPlantaNoEl(container, r);
+        } else if (d.tipo === 'sala') {
+          // Fase 4A: tocar num cômodo seleciona-o (mostra alças de redimensionamento, girar e porta/janela)
+          salaSelIdx = d.origIdx;
+          itemSel = null;
+          inspetorPlanta = null;
+          var locX = d.startSvgX - d.x0;
+          var locY = d.startSvgY - d.y0;
+          var dT = Math.abs(locY), dB = Math.abs(d.h - locY), dE = Math.abs(locX), dD = Math.abs(d.w - locX);
+          var minW = Math.min(dT, dB, dE, dD);
+          if (minW <= 26) {
+            paredeTocada = (minW === dT) ? 'topo' : (minW === dB ? 'base' : (minW === dE ? 'esq' : 'dir'));
+          }
+          renderizarPlantaNoEl(container, r);
+        } else if (itemSel || salaSelIdx >= 0 || inspetorPlanta) {
+          itemSel = null;
+          salaSelIdx = -1;
+          inspetorPlanta = null;
           renderizarPlantaNoEl(container, r);
         }
         return;
@@ -5234,6 +5618,52 @@
     }
 
     var svgPlanta = desenharPlanta(r);
+
+    // Fase 4A: barra contextual do cômodo selecionado (girar, porta/janela com largura editável)
+    var barraSalaHtml = '';
+    if (salaSelIdx >= 0 && r && Array.isArray(r.comodos) && r.comodos[salaSelIdx] && r.comodos[salaSelIdx].orig) {
+      var cmSelObj = r.comodos[salaSelIdx].orig;
+      var nomeSalaSel = cmSelObj.nome || ('Cômodo ' + (salaSelIdx + 1));
+      var lSel = num(cmSelObj.largura, 3);
+      var cSel = num(cmSelObj.comprimento, 3);
+      var temSobrepSala = svgPlanta.indexOf('data-orig-idx="' + salaSelIdx + '"') >= 0 &&
+        svgPlanta.indexOf('sobreposta" data-orig-idx="' + salaSelIdx + '"') >= 0;
+      barraSalaHtml =
+        '<div class="dem-sala-barra" data-sala-barra="1">' +
+          '<div class="dem-sala-barra-info">' +
+            '<strong>▢ ' + esc(nomeSalaSel) + '</strong> ' +
+            '<span>' + fmt(lSel, 2) + ' × ' + fmt(cSel, 2) + ' m (' + fmt(lSel * cSel, 2) + ' m²)</span>' +
+            (temSobrepSala ? ' <span class="dem-sala-badge-sobrep">⚠ Sobreposto</span>' : '') +
+          '</div>' +
+          '<div class="dem-sala-barra-acoes">' +
+            '<button type="button" class="dem-btn ouro" data-sala-girar="1" title="Trocar largura e comprimento">↻ Girar</button>' +
+            '<select class="dem-in" data-sala-ab-parede aria-label="Parede para abertura">' +
+              '<option value="topo"' + (paredeTocada === 'topo' ? ' selected' : '') + '>Parede: Topo</option>' +
+              '<option value="base"' + (paredeTocada === 'base' ? ' selected' : '') + '>Parede: Base</option>' +
+              '<option value="esq"' + (paredeTocada === 'esq' ? ' selected' : '') + '>Parede: Esq</option>' +
+              '<option value="dir"' + (paredeTocada === 'dir' ? ' selected' : '') + '>Parede: Dir</option>' +
+            '</select>' +
+            '<input type="text" inputmode="decimal" class="dem-in" data-sala-ab-larg value="0,80" aria-label="Largura da abertura em metros" title="Largura (m)" style="width:62px;">' +
+            '<button type="button" class="dem-btn primario" data-sala-add-ab="porta">+ 🚪 Porta</button>' +
+            '<button type="button" class="dem-btn" data-sala-add-ab="janela">+ 🪟 Janela</button>' +
+            '<button type="button" class="dem-btn" data-sala-fechar="1" aria-label="Fechar seleção do cômodo">✕</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    // Fase 4A: cartão de inspeção somente leitura ao tocar em caixa, ponto ou eletroduto
+    var inspetorHtml = '';
+    if (inspetorPlanta) {
+      inspetorHtml =
+        '<div class="dem-planta-inspetor" data-planta-inspetor="1" role="region" aria-label="Informações do elemento">' +
+          '<div class="dem-planta-insp-head">' +
+            '<strong>' + esc(inspetorPlanta.titulo) + '</strong>' +
+            '<button type="button" class="dem-btn" data-insp-fechar="1" aria-label="Fechar cartão de informação">✕</button>' +
+          '</div>' +
+          '<div class="dem-planta-insp-sub">' + esc(inspetorPlanta.subtitulo) + ' • Circuito: <strong>' + esc(inspetorPlanta.circuitos) + '</strong></div>' +
+          '<div class="dem-planta-insp-det">' + esc(inspetorPlanta.detalhe) + '</div>' +
+        '</div>';
+    }
     var metrosTxt = fmt(ultimoResumoConduites.metrosTotais || 0, 2) + ' m';
     var bitolasTip = (ultimoResumoConduites.porBitola && ultimoResumoConduites.porBitola.length)
       ? (' • NBR 5410 (≤40%): ' + ultimoResumoConduites.porBitola.map(function (b) { return 'DN ' + b.bitola + ' mm (' + b.pol + '): ' + fmt(b.metros, 2) + ' m'; }).join(' | '))
@@ -5296,9 +5726,10 @@
             '<div class="dem-planta-grupo dem-planta-grupo-ver" role="group" aria-label="Camadas visíveis">' +
               '<span class="dem-planta-grupo-lbl">Ver</span>' +
               '<div class="dem-planta-seg" role="group" aria-label="Filtro de visão da planta">' +
-                '<button type="button" id="dem-visao-iluminacao" class="dem-btn' + (visaoPlanta === 'iluminacao' ? ' ouro' : '') + '" data-planta-visao="iluminacao" aria-pressed="' + (visaoPlanta === 'iluminacao' ? 'true' : 'false') + '" title="Mostrar somente iluminação (pontos de luz, interruptores e conduítes de iluminação)">💡 Iluminação</button>' +
-                '<button type="button" id="dem-visao-tomadas" class="dem-btn' + (visaoPlanta === 'tomadas' ? ' ouro' : '') + '" data-planta-visao="tomadas" aria-pressed="' + (visaoPlanta === 'tomadas' ? 'true' : 'false') + '" title="Mostrar somente tomadas (TUGs, TUEs e seus conduítes)">🔌 Tomadas</button>' +
-                '<button type="button" id="dem-visao-tudo" class="dem-btn' + (visaoPlanta === 'tudo' ? ' ouro' : '') + '" data-planta-visao="tudo" aria-pressed="' + (visaoPlanta === 'tudo' ? 'true' : 'false') + '" title="Mostrar iluminação e tomadas juntas">👁 Tudo</button>' +
+                '<button type="button" id="dem-visao-iluminacao" class="dem-btn' + (visaoPlanta === 'iluminacao' ? ' ouro' : '') + '" data-planta-visao="iluminacao" aria-pressed="' + (visaoPlanta === 'iluminacao' ? 'true' : 'false') + '" title="Destacar iluminação (pontos de luz e interruptores)">💡 Iluminação</button>' +
+                '<button type="button" id="dem-visao-tomadas" class="dem-btn' + (visaoPlanta === 'tomadas' ? ' ouro' : '') + '" data-planta-visao="tomadas" aria-pressed="' + (visaoPlanta === 'tomadas' ? 'true' : 'false') + '" title="Destacar tomadas (TUGs e TUEs)">🔌 Tomadas</button>' +
+                '<button type="button" id="dem-visao-eletrodutos" class="dem-btn' + (visaoPlanta === 'eletrodutos' ? ' ouro' : '') + '" data-planta-visao="eletrodutos" aria-pressed="' + (visaoPlanta === 'eletrodutos' ? 'true' : 'false') + '" title="Destacar eletrodutos e fios">〰 Eletrodutos</button>' +
+                '<button type="button" id="dem-visao-tudo" class="dem-btn' + (visaoPlanta === 'tudo' ? ' ouro' : '') + '" data-planta-visao="tudo" aria-pressed="' + (visaoPlanta === 'tudo' ? 'true' : 'false') + '" title="Mostrar todas as camadas juntas">👁 Tudo</button>' +
               '</div>' +
               '<div class="dem-planta-seg">' +
                 '<button type="button" class="dem-btn' + (mostrarConduites ? ' ouro' : '') + '" data-planta-conduites title="Mostrar ou ocultar conduítes automáticos">' + (mostrarConduites ? '〰 Conduítes: ON' : '〰 Conduítes: OFF') + '</button>' +
@@ -5332,7 +5763,9 @@
             '</div>' +
           '</div>' +
           painelInserirHtml +
+          barraSalaHtml +
           barraSel +
+          inspetorHtml +
           (ultimoRoteamento && Array.isArray(ultimoRoteamento.alertas) && ultimoRoteamento.alertas.length
             ? '<div data-planta-alertas style="margin-top:6px;padding:7px 10px;border-radius:6px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.55);color:#fecaca;font-size:11.5px;line-height:1.4;">' +
               '<strong>⚠️ Alerta de Roteamento:</strong> ' +
@@ -5416,6 +5849,66 @@
       newScrollEl.addEventListener('pointerup', fimPanPlanta);
       newScrollEl.addEventListener('pointercancel', fimPanPlanta);
       if (zoomPlanta > 1 && modoNavegarPlanta) newScrollEl.style.cursor = 'grab';
+
+      // Fase 4A: Pinça para zoom com 2 dedos + arraste (pan) com 2 dedos preservando o centro do toque
+      var pinchState = null;
+      newScrollEl.addEventListener('touchstart', function (e) {
+        if (!e.touches || e.touches.length !== 2) return;
+        e.preventDefault();
+        var t1 = e.touches[0], t2 = e.touches[1];
+        var rectP = newScrollEl.getBoundingClientRect();
+        var mx0 = ((t1.clientX + t2.clientX) * 0.5) - rectP.left;
+        var my0 = ((t1.clientY + t2.clientY) * 0.5) - rectP.top;
+        pinchState = {
+          dist0: Math.max(10, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY)),
+          zoom0: zoomPlanta,
+          novoZ: zoomPlanta,
+          mx0: mx0, my0: my0,
+          mx: mx0, my: my0,
+          ratioX: (newScrollEl.scrollLeft + mx0) / Math.max(1, newScrollEl.scrollWidth),
+          ratioY: (newScrollEl.scrollTop + my0) / Math.max(1, newScrollEl.scrollHeight)
+        };
+      }, { passive: false });
+      newScrollEl.addEventListener('touchmove', function (e) {
+        if (!pinchState || !e.touches || e.touches.length !== 2) return;
+        e.preventDefault();
+        var t1 = e.touches[0], t2 = e.touches[1];
+        var dist = Math.max(10, Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY));
+        var rectP = newScrollEl.getBoundingClientRect();
+        var mx = ((t1.clientX + t2.clientX) * 0.5) - rectP.left;
+        var my = ((t1.clientY + t2.clientY) * 0.5) - rectP.top;
+        var novoZ = clamp(pinchState.zoom0 * (dist / pinchState.dist0), 1, 4);
+        pinchState.novoZ = novoZ;
+        pinchState.mx = mx;
+        pinchState.my = my;
+        var svgP = newScrollEl.querySelector('svg[data-planta-svg]');
+        if (svgP) {
+          svgP.style.width = Math.round(novoZ * 100) + '%';
+          svgP.style.maxWidth = novoZ > 1 ? 'none' : '';
+          newScrollEl.style.overflow = novoZ > 1 ? 'auto' : 'hidden';
+          newScrollEl.scrollLeft = Math.max(0, pinchState.ratioX * newScrollEl.scrollWidth - mx);
+          newScrollEl.scrollTop = Math.max(0, pinchState.ratioY * newScrollEl.scrollHeight - my);
+        }
+      }, { passive: false });
+      var finalizarPinch = function (e) {
+        if (!pinchState) return;
+        if (e.touches && e.touches.length >= 2) return;
+        var ps = pinchState;
+        pinchState = null;
+        var finalZ = +(clamp(ps.novoZ, 1, 4)).toFixed(2);
+        if (Math.abs(finalZ - zoomPlanta) >= 0.03) {
+          zoomPlanta = finalZ;
+          if (zoomPlanta <= 1) modoNavegarPlanta = false;
+          renderizarPlantaNoEl(elPlanta, r);
+          var afterElP = elPlanta.querySelector('.dem-planta-scroll');
+          if (afterElP && zoomPlanta > 1) {
+            afterElP.scrollLeft = Math.max(0, ps.ratioX * afterElP.scrollWidth - ps.mx);
+            afterElP.scrollTop = Math.max(0, ps.ratioY * afterElP.scrollHeight - ps.my);
+          }
+        }
+      };
+      newScrollEl.addEventListener('touchend', finalizarPinch);
+      newScrollEl.addEventListener('touchcancel', finalizarPinch);
     }
     var zoomBtns = elPlanta.querySelectorAll('[data-planta-zoom]');
     for (var zi = 0; zi < zoomBtns.length; zi++) {

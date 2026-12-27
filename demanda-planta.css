@@ -1473,4 +1473,149 @@
     flex-direction: column;
     gap: 8px;
   }
+
+  /* Fase 4A: Planta interativa no celular — alvos >= 44px, zero rolagem lateral */
+  .dem-planta-toolbar {
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+  .dem-planta-grupos {
+    gap: 6px;
+  }
+  .dem-planta-grupo {
+    width: 100%;
+    max-width: 100%;
+    flex-wrap: wrap;
+    box-sizing: border-box;
+  }
+  .dem-planta-seg {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+  .dem-planta-toolbar .dem-btn,
+  .dem-sala-barra .dem-btn,
+  .dem-sala-barra .dem-in,
+  .dem-planta-inspetor .dem-btn {
+    min-height: 44px;
+    padding: 8px 10px !important;
+    font-size: 12.5px !important;
+    box-sizing: border-box;
+  }
+  .dem-planta-toolbar .dem-planta-seg > .dem-btn {
+    flex: 1 1 auto;
+    min-width: 44px;
+    text-align: center;
+  }
+  .dem-sala-barra-acoes {
+    width: 100%;
+  }
+  .dem-sala-barra-acoes > .dem-btn,
+  .dem-sala-barra-acoes > .dem-in {
+    flex: 1 1 auto;
+    min-width: 44px;
+  }
+}
+
+/* ===== FASE 4A: CAMADAS DA PLANTA, BARRA DO CÔMODO E INSPETOR ===== */
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-pt-tug,
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-tue-pin,
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-camada-conduites {
+  opacity: 0.14;
+  transition: opacity 0.18s ease;
+}
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-pt-luz,
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-int {
+  opacity: 1;
+}
+
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-pt-luz,
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-int,
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-camada-conduites {
+  opacity: 0.14;
+  transition: opacity 0.18s ease;
+}
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-pt-tug,
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-tue-pin {
+  opacity: 1;
+}
+
+svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-pt-tug,
+svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-tue-pin,
+svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-int,
+svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-pt-rotulo {
+  opacity: 0.18;
+  transition: opacity 0.18s ease;
+}
+svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-camada-conduites,
+svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-pt-luz,
+svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-qdc {
+  opacity: 1;
+}
+
+.dem-sala-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #e0f2fe;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+.dem-sala-barra-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.dem-sala-badge-sobrep {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.25);
+  border: 1px solid #ef4444;
+  color: #fecaca;
+  font-weight: 800;
+  font-size: 11px;
+}
+.dem-sala-barra-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.dem-planta-inspetor {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #161c26;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  color: #f8fafc;
+  font-size: 12.5px;
+  line-height: 1.4;
+  box-sizing: border-box;
+}
+.dem-planta-insp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: #7dd3fc;
+}
+.dem-planta-insp-sub {
+  color: #cbd5e1;
+  font-size: 12px;
+  margin-bottom: 4px;
+}
+.dem-planta-insp-det {
+  color: #94a3b8;
+  font-size: 11.5px;
+  word-break: break-word;
 }
