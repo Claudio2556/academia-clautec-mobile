@@ -5662,6 +5662,12 @@
 
   var __bancadaLoadedAt = Date.now();
   document.onkeydown = function (e) {
+    var tg = e.target || document.activeElement;
+    if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;
+    var modDem = document.getElementById('modal-demanda');
+    if (modDem && !modDem.classList.contains('oculto')) return;
+    var modPr = document.getElementById('modal-prancha-obra');
+    if (modPr && !modPr.classList.contains('oculto')) return;
     ativarAudio();
     var k = e.key || '', c = e.keyCode || 0;
     var isBack = k === 'Escape' || k === 'Backspace' || k === 'GoBack' || k === 'BrowserBack' || c === 4 || c === 27 || c === 8;

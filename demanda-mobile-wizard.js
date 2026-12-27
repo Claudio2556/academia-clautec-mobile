@@ -497,8 +497,25 @@
         render();
         return;
       }
-      if (e.target.closest('[data-mob-drawer-close]') || e.target.closest('[data-mob-drawer-done]') || e.target.classList.contains('dem-mob-drawer-bg')) {
+      if (e.target.closest('[data-mob-drawer-close]') || e.target.classList.contains('dem-mob-drawer-bg')) {
         drawer = null;
+        render();
+        return;
+      }
+      if (e.target.closest('[data-mob-drawer-done]') && drawer) {
+        var camposGaveta = host.querySelectorAll('.dem-mob-drawer [data-d-com], .dem-mob-drawer [data-d-tue]');
+        var primeiroInv = null;
+        for (var vi = 0; vi < camposGaveta.length; vi++) {
+          if (!validarCampoNumerico(camposGaveta[vi])) {
+            if (!primeiroInv) primeiroInv = camposGaveta[vi];
+          }
+        }
+        if (primeiroInv) {
+          primeiroInv.focus();
+          return;
+        }
+        drawer = null;
+        opts.onMutate();
         render();
         return;
       }
@@ -561,6 +578,69 @@
       }
     });
 
+    function setErroCampo(el, errSel, msg) {
+      var box = errSel ? host.querySelector(errSel) : null;
+      if (msg) {
+        el.classList.add('invalido');
+        if (box) box.textContent = msg;
+        return false;
+      }
+      el.classList.remove('invalido');
+      if (box) box.textContent = '';
+      return true;
+    }
+
+    function validarCampoNumerico(el) {
+      if (!el) return true;
+      var raw = String(el.value || '').trim();
+      if (el.hasAttribute('data-mob-proj-fd')) {
+        var vFd = parseDec(raw);
+        if (!raw || !isFinite(vFd) || vFd < 0.1 || vFd > 1.5) {
+          erroFd = 'Informe um valor entre 0,10 e 1,50.';
+          return setErroCampo(el, '[data-mob-err-fd]', erroFd);
+        }
+        erroFd = '';
+        return setErroCampo(el, '[data-mob-err-fd]', '');
+      }
+      var cField = el.getAttribute('data-d-com');
+      if (cField === 'largura' || cField === 'comprimento') {
+        var vM = parseDec(raw);
+        if (!raw || !(vM > 0)) {
+          return setErroCampo(el, '[data-mob-err="' + cField + '"]', 'Informe uma medida maior que zero.');
+        }
+        return setErroCampo(el, '[data-mob-err="' + cField + '"]', '');
+      }
+      var tField = el.getAttribute('data-d-tue');
+      if (tField === 'w') {
+        var vw = parseDec(raw);
+        if (!raw || !(vw > 0)) {
+          return setErroCampo(el, '[data-mob-err="w"]', 'Informe potência maior que zero.');
+        }
+        return setErroCampo(el, '[data-mob-err="w"]', '');
+      }
+      if (tField === 'qtd') {
+        var vq = parseInt(raw, 10);
+        if (!raw || !(vq >= 1)) {
+          return setErroCampo(el, '[data-mob-err="qtd"]', 'Mínimo 1 unidade.');
+        }
+        return setErroCampo(el, '[data-mob-err="qtd"]', '');
+      }
+      if (tField === 'fp') {
+        var vfp = parseDec(raw);
+        if (!raw || !(vfp >= 0.5 && vfp <= 1.0)) {
+          return setErroCampo(el, '[data-mob-err="fp"]', 'Use entre 0,50 e 1,00.');
+        }
+        return setErroCampo(el, '[data-mob-err="fp"]', '');
+      }
+      return true;
+    }
+
+    host.addEventListener('focusout', function (e) {
+      var el = e.target;
+      if (!el || el.tagName !== 'INPUT') return;
+      validarCampoNumerico(el);
+    });
+
     host.addEventListener('input', function (e) {
       var el = e.target;
       var proj = opts.getProjeto();
@@ -572,16 +652,16 @@
         return;
       }
       if (el.hasAttribute('data-mob-proj-fd')) {
-        var vFd = parseDec(el.value);
-        var errEl = host.querySelector('[data-mob-err-fd]');
-        if (!isFinite(vFd) || vFd < 0.1 || vFd > 1.5) {
-          erroFd = 'Informe um valor entre 0,10 e 1,50.';
-          el.classList.add('invalido');
-          if (errEl) errEl.textContent = erroFd;
-        } else {
+        var rawFd = String(el.value || '').trim();
+        if (!rawFd) {
           erroFd = '';
-          el.classList.remove('invalido');
-          if (errEl) errEl.textContent = '';
+          setErroCampo(el, '[data-mob-err-fd]', '');
+          return;
+        }
+        var vFd = parseDec(rawFd);
+        if (isFinite(vFd) && vFd >= 0.1 && vFd <= 1.5) {
+          erroFd = '';
+          setErroCampo(el, '[data-mob-err-fd]', '');
           proj.entrada.parametros.fatorDemanda = vFd;
           opts.onMutate();
           atualizarChip(opts.getResultado());
@@ -596,15 +676,14 @@
         if (cField === 'nome') {
           c.nome = el.value;
         } else if (cField === 'largura' || cField === 'comprimento') {
-          var vM = parseDec(el.value);
-          var eBox = host.querySelector('[data-mob-err="' + cField + '"]');
-          if (!(vM > 0)) {
-            el.classList.add('invalido');
-            if (eBox) eBox.textContent = 'Informe uma medida maior que zero.';
+          var rawM = String(el.value || '').trim();
+          if (!rawM) {
+            setErroCampo(el, '[data-mob-err="' + cField + '"]', '');
             return;
           }
-          el.classList.remove('invalido');
-          if (eBox) eBox.textContent = '';
+          var vM = parseDec(rawM);
+          if (!(vM > 0)) return;
+          setErroCampo(el, '[data-mob-err="' + cField + '"]', '');
           c[cField] = vM;
         } else if (cField === 'tugsManual') {
           var rawT = el.value.trim();
@@ -625,26 +704,29 @@
         if (tField === 'nome') {
           t.nome = el.value;
         } else if (tField === 'w') {
-          var vw = parseDec(el.value);
-          var ew = host.querySelector('[data-mob-err="w"]');
-          if (!(vw > 0)) { el.classList.add('invalido'); if (ew) ew.textContent = 'Informe potência maior que zero.'; return; }
-          el.classList.remove('invalido'); if (ew) ew.textContent = '';
+          var rawW = String(el.value || '').trim();
+          if (!rawW) { setErroCampo(el, '[data-mob-err="w"]', ''); return; }
+          var vw = parseDec(rawW);
+          if (!(vw > 0)) return;
+          setErroCampo(el, '[data-mob-err="w"]', '');
           t.w = vw;
         } else if (tField === 'qtd') {
-          var vq = parseInt(el.value, 10);
-          var eq = host.querySelector('[data-mob-err="qtd"]');
-          if (!(vq >= 1)) { el.classList.add('invalido'); if (eq) eq.textContent = 'Mínimo 1 unidade.'; return; }
-          el.classList.remove('invalido'); if (eq) eq.textContent = '';
+          var rawQ = String(el.value || '').trim();
+          if (!rawQ) { setErroCampo(el, '[data-mob-err="qtd"]', ''); return; }
+          var vq = parseInt(rawQ, 10);
+          if (!(vq >= 1)) return;
+          setErroCampo(el, '[data-mob-err="qtd"]', '');
           t.qtd = vq;
         } else if (tField === 'fp') {
-          var vfp = parseDec(el.value);
-          var efp = host.querySelector('[data-mob-err="fp"]');
-          if (!(vfp >= 0.5 && vfp <= 1.0)) { el.classList.add('invalido'); if (efp) efp.textContent = 'Use entre 0,50 e 1,00.'; return; }
-          el.classList.remove('invalido'); if (efp) efp.textContent = '';
+          var rawFp = String(el.value || '').trim();
+          if (!rawFp) { setErroCampo(el, '[data-mob-err="fp"]', ''); return; }
+          var vfp = parseDec(rawFp);
+          if (!(vfp >= 0.5 && vfp <= 1.0)) return;
+          setErroCampo(el, '[data-mob-err="fp"]', '');
           t.fp = vfp;
         }
         opts.onMutate();
-        var vaL = Math.round(((parseDec(t.w) || 0) * (parseInt(t.qtd, 10) || 1)) / Math.max(0.5, parseDec(t.fp) || 1));
+        var vaL = M.calcularVaTue(t);
         var liveT = host.querySelector('[data-mob-tue-live]');
         if (liveT) liveT.innerHTML = 'Potência aparente: <b>' + fmtBR(vaL, 0) + ' VA</b>';
         atualizarChip(opts.getResultado());
@@ -660,7 +742,10 @@
         if (!c) return;
         c.tipo = el.value;
         opts.onMutate();
-        render();
+        var rc = M.calcularComodo(c);
+        var liveC = host.querySelector('[data-mob-com-live]');
+        if (liveC) liveC.innerHTML = 'Área: <b>' + fmtBR(rc.area, 2) + ' m²</b> • Ilum: <b>' + fmtBR(rc.ilumVA, 0) + ' VA</b> • TUGs: <b>' + rc.qtdTugs + ' (' + fmtBR(rc.tugVA, 0) + ' VA)</b>';
+        atualizarChip(opts.getResultado());
       } else if (el.getAttribute('data-d-tue') === 'comodo' && drawer.tipo === 'tue') {
         var t = proj.entrada.tues[drawer.idx];
         if (!t) return;
@@ -672,8 +757,13 @@
 
     if (typeof window !== 'undefined') {
       var onViewportChange = function () {
-        if (ehMobile()) render();
-        else aplicarModoModal();
+        var eraAtivo = modal.classList.contains('dem-mob-ativo');
+        aplicarModoModal();
+        var agoraAtivo = modal.classList.contains('dem-mob-ativo');
+        var ativoEl = typeof document !== 'undefined' ? document.activeElement : null;
+        var focoEmCampo = !!(ativoEl && host.contains(ativoEl) && /^(INPUT|TEXTAREA|SELECT)$/i.test(ativoEl.tagName));
+        if (focoEmCampo) return;
+        if (agoraAtivo && (!eraAtivo || !host.innerHTML)) render();
       };
       window.addEventListener('resize', onViewportChange);
       window.addEventListener('orientationchange', onViewportChange);
