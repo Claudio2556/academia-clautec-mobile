@@ -2214,13 +2214,13 @@
   }
   .dem-foco-bar-grid {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
   }
   .dem-foco-bar .dem-btn {
     min-height: 44px !important;
-    padding: 0 6px !important;
-    font-size: 12px !important;
+    padding: 0 4px !important;
+    font-size: 11.5px !important;
     font-weight: 700;
     border-radius: 10px;
     background: #1e2736 !important;

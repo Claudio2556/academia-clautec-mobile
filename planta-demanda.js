@@ -4081,12 +4081,12 @@
           renderizarPlantaNoEl(container, r);
           return;
         }
-        if (tipoAdd === 'porta' || tipoAdd === 'janela' || tipoAdd === 'portao') {
+        if (tipoAdd === 'porta' || tipoAdd === 'sanfonada' || tipoAdd === 'vao' || tipoAdd === 'janela' || tipoAdd === 'portao') {
           if (!Array.isArray(itemCF.orig.aberturas)) {
             try { itemCF.orig.aberturas = aberturasPadraoComodo(String(itemCF.orig.tipo || 'sala').toLowerCase(), num(itemCF.orig.largura, 3), num(itemCF.orig.comprimento, 3)); } catch (_) { itemCF.orig.aberturas = []; }
           }
-          var largF = tipoAdd === 'portao' ? 2.5 : (tipoAdd === 'janela' ? 1.2 : 0.8);
-          var paredeF = tipoAdd === 'porta' ? 'base' : 'topo';
+          var largF = tipoAdd === 'portao' ? 2.5 : (tipoAdd === 'janela' ? 1.2 : (tipoAdd === 'vao' ? 1.0 : 0.8));
+          var paredeF = (tipoAdd === 'janela' || tipoAdd === 'portao') ? 'topo' : 'base';
           var novaAbF = normalizarAbertura({ tipo: tipoAdd, parede: paredeF, pos: 0.5, larg: largF, sentido: 1 });
           if (novaAbF) {
             itemCF.orig.aberturas.push(novaAbF);
@@ -4862,6 +4862,25 @@
         var m = this.getAttribute('data-planta-modo');
         if (m === 'pontos' || m === 'comodos' || m === 'aberturas') {
           modoEdicaoPlanta = m;
+          renderizarPlantaNoEl(container, r);
+        }
+      });
+    }
+    var selInspAbTipo = container.querySelector('[data-insp-ab-tipo]');
+    if (selInspAbTipo) {
+      selInspAbTipo.addEventListener('change', function () {
+        if (!itemSel || itemSel.tipo !== 'abertura' || !r || !Array.isArray(r.comodos)) return;
+        var cmT = r.comodos[itemSel.origIdx];
+        var abT = (cmT && cmT.orig && Array.isArray(cmT.orig.aberturas)) ? cmT.orig.aberturas[itemSel.abIdx] : null;
+        if (!abT) return;
+        var novoTp = selInspAbTipo.value;
+        if (novoTp === 'porta' || novoTp === 'sanfonada' || novoTp === 'vao' || novoTp === 'janela' || novoTp === 'portao') {
+          abT.tipo = novoTp;
+          if (novoTp === 'portao' && abT.larg < 2) abT.larg = 2.5;
+          else if (novoTp === 'sanfonada' && abT.larg > 1) abT.larg = 0.8;
+          else if (novoTp === 'porta' && abT.larg > 1.5) abT.larg = 0.8;
+          inspetorPlanta = construirInspetorAbertura(itemSel.origIdx, itemSel.abIdx);
+          salvarLayout(r);
           renderizarPlantaNoEl(container, r);
         }
       });
@@ -6893,13 +6912,23 @@
       if (inspetorPlanta.auxId) {
         acoesInsp = '<button type="button" class="dem-btn perigo" data-aux-del="' + esc(inspetorPlanta.auxId) + '">🗑 Remover caixa auxiliar</button>';
       } else if (itemSel && itemSel.tipo === 'abertura') {
-        var optsLargInsp = opcoesLargAberturaHtml(inspetorPlanta.abTipo || 'porta')
+        var tpAbCur = inspetorPlanta.abTipo || 'porta';
+        var optsLargInsp = opcoesLargAberturaHtml(tpAbCur)
           .replace(/\s+selected\b/g, '')
           .replace('value="' + String(inspetorPlanta.abLarg) + '"', 'value="' + String(inspetorPlanta.abLarg) + '" selected');
         acoesInsp =
           '<div class="dem-insp-linha">' +
-            '<select class="dem-in" data-insp-ab-larg aria-label="Largura da abertura" style="flex:1;min-width:86px;">' + optsLargInsp + '</select>' +
-            ((inspetorPlanta.abTipo === 'porta' || inspetorPlanta.abTipo === 'portao' || inspetorPlanta.abTipo === 'sanfonada')
+            '<select class="dem-in" data-insp-ab-tipo aria-label="Tipo da abertura" style="flex:1;">' +
+              '<option value="porta"' + (tpAbCur === 'porta' ? ' selected' : '') + '>🚪 Porta</option>' +
+              '<option value="sanfonada"' + (tpAbCur === 'sanfonada' ? ' selected' : '') + '>▤ Porta sanfonada</option>' +
+              '<option value="vao"' + (tpAbCur === 'vao' ? ' selected' : '') + '>▭ Vão livre</option>' +
+              '<option value="janela"' + (tpAbCur === 'janela' ? ' selected' : '') + '>🪟 Janela</option>' +
+              '<option value="portao"' + (tpAbCur === 'portao' ? ' selected' : '') + '>🚧 Portão</option>' +
+            '</select>' +
+            '<select class="dem-in" data-insp-ab-larg aria-label="Largura da abertura" style="width:92px;">' + optsLargInsp + '</select>' +
+          '</div>' +
+          '<div class="dem-insp-linha">' +
+            ((tpAbCur === 'porta' || tpAbCur === 'portao' || tpAbCur === 'sanfonada')
               ? '<button type="button" class="dem-btn ouro" data-sel-girar style="flex:1;">↻ Girar</button>'
               : '') +
             '<button type="button" class="dem-btn perigo" data-sel-apagar style="flex:1;">🗑 Remover</button>' +
@@ -7230,11 +7259,13 @@
         '<div class="no-print dem-foco-bar" data-foco-bar="1">' +
           '<div class="dem-foco-bar-grid">' +
             '<button type="button" class="dem-btn" data-foco-add="tug">🔌 Tomada</button>' +
-            '<button type="button" class="dem-btn" data-foco-add="int">○ Interruptor</button>' +
+            '<button type="button" class="dem-btn" data-foco-add="int">○ Interrup.</button>' +
+            '<button type="button" class="dem-btn" data-foco-add="luz">💡 Luz</button>' +
             '<button type="button" class="dem-btn" data-foco-add="porta">🚪 Porta</button>' +
+            '<button type="button" class="dem-btn" data-foco-add="sanfonada">▤ Sanfon.</button>' +
+            '<button type="button" class="dem-btn" data-foco-add="vao">▭ Vão</button>' +
             '<button type="button" class="dem-btn" data-foco-add="janela">🪟 Janela</button>' +
             '<button type="button" class="dem-btn" data-foco-add="portao">🚧 Portão</button>' +
-            '<button type="button" class="dem-btn" data-foco-add="luz">💡 Luz</button>' +
           '</div>' +
           '<button type="button" class="dem-btn primario dem-foco-voltar" data-foco-voltar="1">← Voltar para a planta inteira</button>' +
         '</div>';
