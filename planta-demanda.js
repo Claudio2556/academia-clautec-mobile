@@ -49,9 +49,9 @@
   var ZOOM_NIVEIS = [1, 1.4, 1.8, 2.3, 3.0, 4.0];
   var modoNavegarPlanta = false;
   var ultimoResumoConduites = { metrosTotais: 0, porCircuito: [], porBitola: [] };
+  var ultimoRoteamento = null;
   var ultimoResultadoPlanta = null;
   var ultimoResultadoQdc = null;
-  var hookResumoInstalado = false;
   var itemSel = null; // { tipo: 'abertura', origIdx, abIdx } | { tipo: 'int', idx } | { tipo: 'tug', ... } | { tipo: 'tue', idx }
   var hidratouMemoria = false;
   var ultimaChaveProjeto = null;
@@ -1014,7 +1014,7 @@
       if (!c) return;
       var tag = 'C' + fmt(c.num, 0);
       var nm = String(c.nome || '').toLowerCase();
-      var meta = String(c.tipo || c.categoria || c.grupo || c.uso || c.funcao || '').trim().toLowerCase();
+      var meta = String(c.categoria || c.tipo || c.grupo || c.uso || c.funcao || '').trim().toLowerCase();
       var cat = '';
 
       // 1) Metadados explícitos do circuito (prioridade)
@@ -1495,125 +1495,36 @@
     return { colinear: colinear, cruz: cruz };
   }
 
-  // Áreas externas nominais (mm²) de condutores isolados PVC 750V (NBR NM 247-3) e seções úteis de eletrodutos PVC (NBR 15465)
-  function areaCondutorMm2(caboMm2) {
-    var b = parseFloat(caboMm2) || 2.5;
-    if (b <= 1.5) return 7.07;  // Ø ext ~3,0 mm
-    if (b <= 2.5) return 10.18; // Ø ext ~3,6 mm
-    if (b <= 4.0) return 13.85; // Ø ext ~4,2 mm
-    if (b <= 6.0) return 18.10; // Ø ext ~4,8 mm
-    if (b <= 10.0) return 30.19; // Ø ext ~6,2 mm
-    if (b <= 16.0) return 43.01; // Ø ext ~7,4 mm
-    return 66.48; // 25 mm² (Ø ext ~9,2 mm)
-  }
-
-  var ELETRODUTOS_NBR5410 = [
-    { bitola: 20, pol: '1/2"', areaInt: 165.1 }, // DN 20 (1/2") — D_int ~14,5 mm (corrugado NBR 15465)
-    { bitola: 25, pol: '3/4"', areaInt: 268.8 }, // DN 25 (3/4") — D_int ~18,5 mm (padrão residencial único)
-    { bitola: 32, pol: '1"',   areaInt: 452.4 }  // DN 32 (1")   — D_int ~24,0 mm
-  ];
-  var BITOLA_CONDUITE_PADRAO = 25; // Padrão único de obra: DN 25 mm (3/4"), dividindo em múltiplos conduítes nas caixas octogonais
-
-  function obterEletrodutoPorBitola(bitola) {
-    for (var i = 0; i < ELETRODUTOS_NBR5410.length; i++) {
-      if (ELETRODUTOS_NBR5410[i].bitola === bitola) return ELETRODUTOS_NBR5410[i];
+  function obterMotorRoteamento() {
+    if (!root.ProjetoEletricoRoteamento) {
+      throw new Error('ProjetoEletricoRoteamento deve ser carregado antes de planta-demanda.js');
     }
-    return ELETRODUTOS_NBR5410[0];
+    return root.ProjetoEletricoRoteamento;
   }
 
-  function calcularFiosAreaCircuito(c, mapaCabos, tagIlum) {
-    if (!c) return { nFios: 0, area: 0 };
-    var nFios = (c.fases || 0) + (c.neutro || 0) + (c.terra || 0) +
-      (Array.isArray(c.paralelos) ? c.paralelos.length : 0) +
-      (Array.isArray(c.retornos) ? c.retornos.length : 0);
-    if (nFios <= 0) return { nFios: 0, area: 0 };
-    var caboDef = (c.tag === tagIlum || c.num === '1') ? 1.5 : 2.5;
-    var cabo = (mapaCabos && mapaCabos[c.tag]) ? mapaCabos[c.tag] : caboDef;
-    return { nFios: nFios, area: nFios * areaCondutorMm2(cabo) };
-  }
-
-  // Divide circuitos de um trecho em múltiplos conduítes paralelos de bitola única (Ø 20 mm),
-  // respeitando a taxa máxima de ocupação da NBR 5410 (6.2.11.1.6: 53% 1 fio, 31% 2 fios, 40% ≥3 fios)
   function dividirCircsEmConduites(circsInfo, mapaCabos, tagIlum, bitolaPadrao) {
-    var list = Array.isArray(circsInfo) ? circsInfo.filter(Boolean) : [];
-    if (!list.length) return [];
-    var cond = obterEletrodutoPorBitola(bitolaPadrao || BITOLA_CONDUITE_PADRAO);
-    var cap40 = cond.areaInt * 0.40;
-    var grupos = [];
-
-    for (var i = 0; i < list.length; i++) {
-      var c = list[i];
-      var mC = calcularFiosAreaCircuito(c, mapaCabos, tagIlum);
-      if (mC.nFios <= 0) continue;
-
-      var alocado = false;
-      for (var g = 0; g < grupos.length; g++) {
-        var gr = grupos[g];
-        var novoFios = gr.qtdFios + mC.nFios;
-        var novaArea = gr.areaFios + mC.area;
-        var taxaLim = novoFios <= 1 ? 0.53 : (novoFios === 2 ? 0.31 : 0.40);
-        if (gr.circs.length < 3 && novaArea <= cond.areaInt * taxaLim) {
-          gr.circs.push(c);
-          gr.qtdFios = novoFios;
-          gr.areaFios = novaArea;
-          alocado = true;
-          break;
-        }
-      }
-      if (!alocado) {
-        grupos.push({
-          circs: [c],
-          qtdFios: mC.nFios,
-          areaFios: mC.area,
-          bitola: cond.bitola,
-          pol: cond.pol,
-          areaInt: cond.areaInt,
-          cap40: cap40
-        });
-      }
-    }
-    return grupos.length ? grupos : [{ circs: list, qtdFios: 0, areaFios: 0, bitola: cond.bitola, pol: cond.pol, areaInt: cond.areaInt }];
+    return obterMotorRoteamento().dividirCircsEmConduites(circsInfo, mapaCabos, tagIlum, bitolaPadrao);
   }
 
   function dimensionarEletrodutoTrecho(circsInfo, mapaCabos, tagIlum) {
-    var cond = obterEletrodutoPorBitola(BITOLA_CONDUITE_PADRAO);
-    var grupos = dividirCircsEmConduites(circsInfo, mapaCabos, tagIlum, cond.bitola);
-    var qtdFios = 0;
-    var areaFios = 0;
-    var maxOcup = 0;
-    for (var i = 0; i < grupos.length; i++) {
-      qtdFios += grupos[i].qtdFios;
-      areaFios += grupos[i].areaFios;
-      var oc = (grupos[i].areaFios / cond.areaInt) * 100;
-      if (oc > maxOcup) maxOcup = oc;
-    }
-    return {
-      bitola: cond.bitola,
-      pol: cond.pol,
-      qtdConduites: Math.max(1, grupos.length),
-      qtdFios: qtdFios,
-      areaFios: +areaFios.toFixed(1),
-      ocupPct: +maxOcup.toFixed(1)
-    };
+    return obterMotorRoteamento().dimensionarEletrodutoTrecho(circsInfo, mapaCabos, tagIlum);
   }
 
   function formatarBlocoEletrodutosResumo(resumo) {
+    if (ultimoRoteamento && root.ProjetoEletricoRoteamento) {
+      return root.ProjetoEletricoRoteamento.formatarBlocoQuantitativo(ultimoRoteamento);
+    }
     if (!resumo || !resumo.metrosTotais || resumo.metrosTotais <= 0) return '';
-    var linhas = [];
-    linhas.push('');
-    linhas.push('〰 ELETRODUTOS NA PLANTA (ESCALA 1:50 • NBR 5410 OCUPAÇÃO MÁX. 40%)');
-    var pb = Array.isArray(resumo.porBitola) ? resumo.porBitola : [];
-    pb.forEach(function (b) {
-      if (b && b.metros > 0) {
-        linhas.push('• DN ' + b.bitola + ' mm (' + b.pol + '): ~' + fmt(b.metros, 1) + ' m');
-      }
-    });
-    linhas.push('• Total estimado em planta: ~' + fmt(resumo.metrosTotais, 1) + ' m');
-    return linhas.join('\n');
+    return '\n〰 ELETRODUTOS NA PLANTA\n• Total oficial em planta: ' + fmt(resumo.metrosTotais, 2) + ' m';
   }
 
+  /**
+   * Fase 2: Leitor puro de ProjetoEletricoRoteamento.rotearPlanta(ctx).
+   * Não calcula ocupação, portas nem condutores — apenas desenha o SVG
+   * a partir dos dados retornados pelo módulo puro de roteamento.
+   */
   function rotearConduitesSvg(ctx) {
-    var qdc = ctx.qdc;
+    var rot = obterMotorRoteamento().rotearPlanta(ctx);
     var luminarias = ctx.luminarias || [];
     var salas = ctx.salas || [];
     var textosComodos = ctx.textosComodos || [];
@@ -1623,652 +1534,38 @@
     var qdcBadgeCaixa = ctx.qdcBadgeCaixa || null;
     var cor = ctx.cor || '#f59e0b';
     var tag = ctx.tag || 'C1';
-    var mapaCabos = ctx.mapaCabos || {};
-    var mapaCircMeta = ctx.mapaCircMeta || {};
-    var sistema = String(ctx.sistema || 'F+N');
-    var ehBifasicoSemNeutro = /(^|\b)(2f|f\+f)(\b|$)/i.test(sistema) && !/\+n/i.test(sistema);
-    function condutoresCircuito(cTag) {
-      var k = String(cTag || '').trim().toUpperCase();
-      var meta = mapaCircMeta[k];
-      if (meta && typeof meta.fases === 'number') {
-        return { fases: meta.fases, neutro: meta.temNeutro ? 1 : 0 };
-      }
-      return { fases: ehBifasicoSemNeutro ? 2 : 1, neutro: ehBifasicoSemNeutro ? 0 : 1 };
-    }
-    var escala = Math.max(10, ctx.escala || 75.6);
-    var visao = ctx.visao || 'tudo';
-    var circsIlum = ctx.circsIlum || null;
-    var tagNormPad = String(tag || 'C1').trim().toUpperCase();
-    function ehTagIlum(cTag) {
-      var k = String(cTag || '').trim().toUpperCase();
-      if (!k) return false;
-      if (circsIlum && circsIlum[k]) return true;
-      return k === tagNormPad;
-    }
-    function passaFiltroVisao(cTag) {
-      if (visao === 'iluminacao') return ehTagIlum(cTag);
-      if (visao === 'tomadas') return !ehTagIlum(cTag);
-      return true;
-    }
+    var qdc = ctx.qdc;
 
-    if (!qdc || !luminarias.length) {
-      return { svg: '', metrosTotais: 0, porCircuito: [], porBitola: [], redeIluminacao: null };
-    }
-
-    // Árvore mínima com viés de distância ao QDC (Prim-Dijkstra, alpha = 0,25):
-    // conecta QDC ↔ caixas de iluminação diretamente a 90° sem voltas longas
-    var nodes = [{ id: 'QDC', x: qdc.x, y: qdc.y, raio: qdc.raio || 11, ehQdc: true }].concat(luminarias);
-    var m = nodes.length;
-    var inTree = new Uint8Array(m);
-    var bestScore = new Float32Array(m);
-    var bestP = new Int32Array(m);
-    var distQdc = new Float32Array(m);
-    var ALPHA_QDC = 0.25;
-    inTree[0] = 1;
-    distQdc[0] = 0;
-
-    function distAresta(a, b) {
-      return Math.hypot(a.x - b.x, a.y - b.y);
-    }
-
-    for (var i = 1; i < m; i++) {
-      bestScore[i] = distAresta(nodes[0], nodes[i]);
-      bestP[i] = 0;
-    }
-
-    var arestas = [];
-    for (var stepM = 1; stepM < m; stepM++) {
-      var u = -1, minS = Infinity;
-      for (var j = 1; j < m; j++) {
-        if (!inTree[j] && bestScore[j] < minS) {
-          minS = bestScore[j];
-          u = j;
-        }
-      }
-      if (u === -1) break;
-      inTree[u] = 1;
-      var pIdx = bestP[u];
-      var edgeLen = Math.hypot(nodes[u].x - nodes[pIdx].x, nodes[u].y - nodes[pIdx].y);
-      distQdc[u] = distQdc[pIdx] + edgeLen;
-      arestas.push({ idxA: pIdx, idxB: u, a: nodes[pIdx], b: nodes[u] });
-      for (var v = 1; v < m; v++) {
-        if (!inTree[v]) {
-          var sc = distAresta(nodes[u], nodes[v]) + ALPHA_QDC * distQdc[u];
-          if (sc < bestScore[v]) {
-            bestScore[v] = sc;
-            bestP[v] = u;
-          }
-        }
-      }
+    if (!rot || !rot.trechos || !rot.trechos.length) {
+      return {
+        svg: '',
+        metrosTotais: 0,
+        porCircuito: [],
+        porBitola: [],
+        redeIluminacao: rot ? rot.redeIluminacao : null,
+        roteamento: rot
+      };
     }
 
     var trechosDesenhados = [];
-    var obstsCruzamentos = [];
-
-    function registrarTrechos(pts) {
-      for (var ti = 1; ti < pts.length; ti++) {
-        var p1 = pts[ti - 1], p2 = pts[ti];
-        var ehH = Math.abs(p2.y - p1.y) < 0.25;
-        var segN = {
+    for (var ti0 = 0; ti0 < rot.trechos.length; ti0++) {
+      var pts0 = rot.trechos[ti0].caminho || [];
+      for (var si0 = 1; si0 < pts0.length; si0++) {
+        var p1 = pts0[si0 - 1], p2 = pts0[si0];
+        trechosDesenhados.push({
           x1: p1.x, y1: p1.y, x2: p2.x, y2: p2.y,
-          ehH: ehH,
+          ehH: Math.abs(p2.y - p1.y) < 0.25,
           minX: Math.min(p1.x, p2.x), maxX: Math.max(p1.x, p2.x),
           minY: Math.min(p1.y, p2.y), maxY: Math.max(p1.y, p2.y)
-        };
-        // Registra todo cruzamento em ângulo reto (H × V) para impedir qualquer rótulo sobre cruzamentos
-        for (var tj = 0; tj < trechosDesenhados.length; tj++) {
-          var sPrev = trechosDesenhados[tj];
-          if (ehH && !sPrev.ehH) {
-            if (sPrev.x1 > segN.minX + 1.5 && sPrev.x1 < segN.maxX - 1.5 && segN.y1 > sPrev.minY + 1.5 && segN.y1 < sPrev.maxY - 1.5) {
-              obstsCruzamentos.push({ x1: sPrev.x1 - 11, y1: segN.y1 - 11, x2: sPrev.x1 + 11, y2: segN.y1 + 11 });
-            }
-          } else if (!ehH && sPrev.ehH) {
-            if (segN.x1 > sPrev.minX + 1.5 && segN.x1 < sPrev.maxX - 1.5 && sPrev.y1 > segN.minY + 1.5 && sPrev.y1 < segN.maxY - 1.5) {
-              obstsCruzamentos.push({ x1: segN.x1 - 11, y1: sPrev.y1 - 11, x2: segN.x1 + 11, y2: sPrev.y1 + 11 });
-            }
-          }
-        }
-        trechosDesenhados.push(segN);
+        });
       }
     }
-
-    function avaliarCaminho(rawPts, a, b, obsts) {
-      var cheio = simplificarOrtogonal(rawPts);
-      var compCheio = 0;
-      for (var ci = 1; ci < cheio.length; ci++) {
-        compCheio += Math.abs(cheio[ci].x - cheio[ci - 1].x) + Math.abs(cheio[ci].y - cheio[ci - 1].y);
-      }
-      var rec = recortarExtremosCirculo(cheio, a, a.raio || 0, b, b.raio || 0);
-      var curvas = Math.max(0, rec.length - 2);
-      var colisoes = 0;
-      var penSobrep = 0;
-      var colineares = 0;
-      var cruzamentos = 0;
-      for (var si = 1; si < rec.length; si++) {
-        var x1 = rec[si - 1].x, y1 = rec[si - 1].y;
-        var x2 = rec[si].x, y2 = rec[si].y;
-        for (var oi = 0; oi < obsts.length; oi++) {
-          var ob = obsts[oi];
-          if (segInterceptaCaixa(x1, y1, x2, y2, ob.x1, ob.y1, ob.x2, ob.y2)) {
-            colisoes++;
-            var ox = Math.max(0, Math.min(Math.max(x1, x2), ob.x2) - Math.max(Math.min(x1, x2), ob.x1));
-            var oy = Math.max(0, Math.min(Math.max(y1, y2), ob.y2) - Math.max(Math.min(y1, y2), ob.y1));
-            penSobrep += ox + oy + 10;
-          }
-        }
-        var inter = avaliarInteracaoTrechos(x1, y1, x2, y2, trechosDesenhados);
-        colineares += inter.colinear;
-        cruzamentos += inter.cruz;
-      }
-      var custo = colisoes * 12000 + colineares * 20000 + cruzamentos * 120 + penSobrep * 50 + curvas * 36 + compCheio;
-      return { pts: rec, comp: compCheio, colisoes: colisoes, colineares: colineares, curvas: curvas, custo: custo };
-    }
-
-    function buscarMelhorRotaOrtogonal(a, b, obsts, offsLista, margemLocal) {
-      var cands = [
-        [a, { x: b.x, y: a.y }, b],
-        [a, { x: a.x, y: b.y }, b]
-      ];
-      var melhor = null;
-      for (var c0 = 0; c0 < cands.length; c0++) {
-        var av0 = avaliarCaminho(cands[c0], a, b, obsts);
-        if (!melhor || av0.custo < melhor.custo) melhor = av0;
-      }
-      if (melhor && (melhor.colisoes > 0 || melhor.colineares > 0)) {
-        var offs = offsLista || [-5, 5, -9, 9];
-        var maxOffA = Math.max(0, (a.raio || 0) - 2);
-        var maxOffB = Math.max(0, (b.raio || 0) - 2);
-        for (var fi = 0; fi < offs.length; fi++) {
-          var df = offs[fi];
-          var dfA = clamp(df, -maxOffA, maxOffA);
-          var dfB = clamp(df, -maxOffB, maxOffB);
-          // Sempre inicia estritamente dentro da caixa A e termina dentro da caixa B (nunca solta ponta fora de caixa)
-          if (Math.abs(df) <= maxOffA) {
-            var aOffY = { x: a.x, y: a.y + df };
-            var aOffX = { x: a.x + df, y: a.y };
-            var avOy = avaliarCaminho([aOffY, { x: b.x, y: aOffY.y }, b], a, b, obsts);
-            if (avOy.custo < melhor.custo) melhor = avOy;
-            var avOx = avaliarCaminho([aOffX, { x: aOffX.x, y: b.y }, b], a, b, obsts);
-            if (avOx.custo < melhor.custo) melhor = avOx;
-            var zFrs = [0.35, 0.5, 0.65];
-            for (var zf = 0; zf < zFrs.length; zf++) {
-              var zX = a.x + (b.x - a.x) * zFrs[zf], zY = a.y + (b.y - a.y) * zFrs[zf];
-              var avZy = avaliarCaminho([aOffY, { x: zX, y: aOffY.y }, { x: zX, y: b.y }, b], a, b, obsts);
-              if (avZy.custo < melhor.custo) melhor = avZy;
-              var avZx = avaliarCaminho([aOffX, { x: aOffX.x, y: zY }, { x: b.x, y: zY }, b], a, b, obsts);
-              if (avZx.custo < melhor.custo) melhor = avZx;
-            }
-          } else {
-            // Faixa paralela: sai de dentro da caixa A com deslocamento único, vai para a faixa paralela e entra em B
-            var sgnDf = df >= 0 ? 1 : -1;
-            var dfAUniq = sgnDf * Math.min(maxOffA, Math.max(1.5, Math.abs(df) * 0.25));
-            var dfBUniq = sgnDf * Math.min(maxOffB, Math.max(1.5, Math.abs(df) * 0.25));
-            var aInX = { x: a.x + dfAUniq, y: a.y };
-            var aInY = { x: a.x, y: a.y + dfAUniq };
-            var bInX = { x: b.x + dfBUniq, y: b.y };
-            var bInY = { x: b.x, y: b.y + dfBUniq };
-            var laneX = a.x + df;
-            var laneY = a.y + df;
-            var avLx = avaliarCaminho([aInY, { x: laneX, y: aInY.y }, { x: laneX, y: bInY.y }, bInY], a, b, obsts);
-            if (avLx.custo < melhor.custo) melhor = avLx;
-            var avLy = avaliarCaminho([aInX, { x: aInX.x, y: laneY }, { x: bInX.x, y: laneY }, bInX], a, b, obsts);
-            if (avLy.custo < melhor.custo) melhor = avLy;
-          }
-          if (Math.abs(df) <= maxOffB) {
-            var bOffY = { x: b.x, y: b.y + df };
-            var bOffX = { x: b.x + df, y: b.y };
-            var avBy = avaliarCaminho([a, { x: a.x, y: bOffY.y }, bOffY], a, b, obsts);
-            if (avBy.custo < melhor.custo) melhor = avBy;
-            var avBx = avaliarCaminho([a, { x: bOffX.x, y: a.y }, bOffX], a, b, obsts);
-            if (avBx.custo < melhor.custo) melhor = avBx;
-          }
-        }
-        var ml = margemLocal || 42;
-        var minBx = Math.min(a.x, b.x) - ml, maxBx = Math.max(a.x, b.x) + ml;
-        var minBy = Math.min(a.y, b.y) - ml, maxBy = Math.max(a.y, b.y) + ml;
-        var xs = [a.x + (b.x - a.x) * 0.25, (a.x + b.x) * 0.5, a.x + (b.x - a.x) * 0.75];
-        var ys = [a.y + (b.y - a.y) * 0.25, (a.y + b.y) * 0.5, a.y + (b.y - a.y) * 0.75];
-        for (var oi = 0; oi < obsts.length; oi++) {
-          var ob = obsts[oi];
-          if (ob.x1 - 6 >= minBx && ob.x1 - 6 <= maxBx) xs.push(ob.x1 - 6);
-          if (ob.x2 + 6 >= minBx && ob.x2 + 6 <= maxBx) xs.push(ob.x2 + 6);
-          if (ob.y1 - 6 >= minBy && ob.y1 - 6 <= maxBy) ys.push(ob.y1 - 6);
-          if (ob.y2 + 6 >= minBy && ob.y2 + 6 <= maxBy) ys.push(ob.y2 + 6);
-        }
-        for (var xi = 0; xi < xs.length; xi++) {
-          var mx = xs[xi];
-          var avX = avaliarCaminho([a, { x: mx, y: a.y }, { x: mx, y: b.y }, b], a, b, obsts);
-          if (avX.custo < melhor.custo) melhor = avX;
-        }
-        for (var yi = 0; yi < ys.length; yi++) {
-          var my = ys[yi];
-          var avY = avaliarCaminho([a, { x: a.x, y: my }, { x: b.x, y: my }, b], a, b, obsts);
-          if (avY.custo < melhor.custo) melhor = avY;
-        }
-      }
-      return melhor;
-    }
-
-    var svgPorCirc = Object.create(null);
-    var pxPorCirc = Object.create(null);
-    var corPorCirc = Object.create(null);
-    var ordemTags = [];
-    function acumularCirc(cTag, cCor, svgFrag, pxLen) {
-      if (!svgPorCirc[cTag]) {
-        svgPorCirc[cTag] = '';
-        pxPorCirc[cTag] = 0;
-        corPorCirc[cTag] = cCor;
-        ordemTags.push(cTag);
-      }
-      svgPorCirc[cTag] += svgFrag;
-      pxPorCirc[cTag] += pxLen;
-    }
-
-    var pxTotal = 0;
-    var arestasSalvas = [];
-    var condutoresSvg = '';
+    var obstsCruzamentos = rot.obstsCruzamentos || [];
     var caixasSimbCond = [];
-
-    // Pré-associa cada derivação à sua caixa de iluminação e mapeia subárvores (para saber exatamente quais circuitos passam em cada trecho)
-    function escolherCaixaOrigem(dev) {
-      if (dev.tipo === 'int' && dev.cmd) {
-        var cmds = String(dev.cmd).toLowerCase().split(',').map(function (s) { return s.trim(); }).filter(Boolean);
-        var melhorCmd = null, distCmd = Infinity;
-        for (var i0 = 0; i0 < luminarias.length; i0++) {
-          var l0 = luminarias[i0];
-          var lc = String(l0.cmd || '').toLowerCase().trim();
-          if (lc && cmds.indexOf(lc) >= 0) {
-            var d0 = Math.abs(l0.x - dev.x) + Math.abs(l0.y - dev.y) - (l0.origIdx === dev.origIdx ? 40 : 0);
-            if (d0 < distCmd) { distCmd = d0; melhorCmd = l0; }
-          }
-        }
-        if (melhorCmd) return melhorCmd;
-      }
-      if (dev.origIdx !== undefined && dev.origIdx >= 0) {
-        for (var i1 = 0; i1 < luminarias.length; i1++) {
-          if (luminarias[i1].origIdx === dev.origIdx) return luminarias[i1];
-        }
-      }
-      var bestL = luminarias[0], bestDL = Infinity;
-      for (var i2 = 0; i2 < luminarias.length; i2++) {
-        var l2 = luminarias[i2];
-        var d2 = Math.abs(l2.x - dev.x) + Math.abs(l2.y - dev.y);
-        if (d2 < bestDL) { bestDL = d2; bestL = l2; }
-      }
-      return bestL;
-    }
-
-    var devsPorNo = [];
-    var filhosNo = [];
-    for (var ni0 = 0; ni0 < m; ni0++) {
-      devsPorNo.push([]);
-      filhosNo.push([]);
-    }
-    arestas.forEach(function (ar) {
-      filhosNo[ar.idxA].push(ar.idxB);
-    });
-    var lumIdxMap = Object.create(null);
-    for (var liM = 0; liM < luminarias.length; liM++) {
-      lumIdxMap[luminarias[liM].id] = liM + 1;
-    }
-    var derivacoesMapeadas = [];
-    derivacoes.forEach(function (dev) {
-      if (!dev) return;
-      var lumO = escolherCaixaOrigem(dev);
-      if (!lumO) return;
-      var nIdx = lumIdxMap[lumO.id];
-      if (nIdx >= 1 && nIdx < m) devsPorNo[nIdx].push(dev);
-      derivacoesMapeadas.push({ dev: dev, lum: lumO });
-    });
-
-    function coletarDevsSubarvore(nodeIdx, acc) {
-      var loc = devsPorNo[nodeIdx] || [];
-      for (var k = 0; k < loc.length; k++) acc.push(loc[k]);
-      var fs = filhosNo[nodeIdx] || [];
-      for (var f = 0; f < fs.length; f++) coletarDevsSubarvore(fs[f], acc);
-      return acc;
-    }
 
     function numCircTag(t) {
       var mt = String(t || '').match(/\d+/);
       return mt ? mt[0] : '1';
-    }
-
-    var pxPorBitola = { 20: 0, 25: 0, 32: 0 };
-
-    // Profundidade de cada nó na árvore de teto a partir do QDC (0) para ordenar 1º e 2º interruptor paralelo (three-way)
-    var profNo = Object.create(null);
-    (function calcularProf(nIdx, p) {
-      profNo[nIdx] = p;
-      var fs = filhosNo[nIdx] || [];
-      for (var f = 0; f < fs.length; f++) calcularProf(fs[f], p + 1);
-    })(0, 0);
-
-    function normalizarTagCirc(cTag) {
-      var raw = String(cTag || tag).trim().toUpperCase();
-      return /^\d+$/.test(raw) ? ('C' + raw) : (raw || tag);
-    }
-
-    // Mapeia pares de interruptores paralelos (three-way) por circuito + letra de comando:
-    // 1º paralelo (mais próximo do QDC): recebe Fase e envia 2 fios paralelos
-    // 2º paralelo: recebe 2 fios paralelos e envia 1 Retorno à luminária (sem Fase)
-    var paresParalelo = Object.create(null);
-    (function mapearParalelos() {
-      var porChave = Object.create(null);
-      for (var i = 0; i < derivacoesMapeadas.length; i++) {
-        var dm = derivacoesMapeadas[i];
-        if (!dm || !dm.dev || dm.dev.tipo !== 'int' || dm.dev.intTipo !== 'threeway') continue;
-        var lt = String(dm.dev.cmd || 'a').toLowerCase().split(',')[0].trim() || 'a';
-        var cTagP = normalizarTagCirc(dm.dev.tag || dm.dev.circ || tag);
-        var chaveP = cTagP + '|' + lt;
-        if (!porChave[chaveP]) porChave[chaveP] = [];
-        porChave[chaveP].push(dm);
-      }
-      Object.keys(porChave).forEach(function (chaveP) {
-        var lista = porChave[chaveP];
-        var sep = chaveP.indexOf('|');
-        var cTagP = sep >= 0 ? chaveP.slice(0, sep) : tag;
-        var lt = sep >= 0 ? chaveP.slice(sep + 1) : chaveP;
-        lista.sort(function (a, b) {
-          var pa = profNo[lumIdxMap[a.lum.id]];
-          var pb = profNo[lumIdxMap[b.lum.id]];
-          if (pa !== pb) return (pa || 0) - (pb || 0);
-          var da = Math.abs(a.dev.x - qdc.x) + Math.abs(a.dev.y - qdc.y);
-          var db = Math.abs(b.dev.x - qdc.x) + Math.abs(b.dev.y - qdc.y);
-          return da - db;
-        });
-        for (var k = 0; k < lista.length; k++) {
-          lista[k].dev._cmdParalelo = lt;
-          lista[k].dev._circParalelo = cTagP;
-          lista[k].dev._papelParalelo = (k === 0) ? 'primeiro' : 'segundo';
-        }
-        paresParalelo[chaveP] = { circ: cTagP, letra: lt, sw1: lista[0], sw2: lista[1] || null, todos: lista };
-      });
-    })();
-
-    function coletarNosSubarvore(nodeIdx, accSet) {
-      accSet[nodeIdx] = true;
-      var fs = filhosNo[nodeIdx] || [];
-      for (var f = 0; f < fs.length; f++) coletarNosSubarvore(fs[f], accSet);
-      return accSet;
-    }
-
-    function normalizarLetrasCmd(val) {
-      var partes = String(val || '').toLowerCase().split(/[,;\s]+/);
-      var out = [];
-      var vistos = Object.create(null);
-      for (var i = 0; i < partes.length; i++) {
-        var lt = partes[i].trim();
-        if (lt && !vistos[lt]) {
-          vistos[lt] = true;
-          out.push(lt);
-        }
-      }
-      return out;
-    }
-
-    function retornosCruzandoAresta(childNodeIdx) {
-      var subNos = coletarNosSubarvore(childNodeIdx, Object.create(null));
-      var rets = [];
-      var pars = [];
-      var porCirc = Object.create(null);
-      var circsIlumSubMap = Object.create(null);
-      var circsIlumSub = [];
-      var vistosRet = Object.create(null);
-
-      function garantirCircRet(cTag) {
-        var k = normalizarTagCirc(cTag);
-        if (!porCirc[k]) porCirc[k] = { retornos: [], paralelos: [] };
-        return porCirc[k];
-      }
-      function registrarCircIlumSub(cTag) {
-        var k = normalizarTagCirc(cTag);
-        if (!circsIlumSubMap[k]) {
-          circsIlumSubMap[k] = true;
-          circsIlumSub.push(k);
-        }
-      }
-
-      // Coleta todos os circuitos de iluminação presentes nas luminárias ou interruptores da subárvore
-      for (var jl = 0; jl < luminarias.length; jl++) {
-        if (subNos[jl + 1]) {
-          registrarCircIlumSub(luminarias[jl].circ || luminarias[jl].tag || tag);
-        }
-      }
-      for (var di = 0; di < derivacoesMapeadas.length; di++) {
-        var dmSub = derivacoesMapeadas[di];
-        if (!dmSub || !dmSub.dev || dmSub.dev.tipo !== 'int') continue;
-        if (subNos[lumIdxMap[dmSub.lum.id]]) {
-          registrarCircIlumSub(dmSub.dev.tag || dmSub.dev.circ || tag);
-        }
-      }
-
-      // 1) Comandos simples/duplo/triplo: se interruptor e luminária do mesmo circuito+comando ficam em lados opostos da aresta, 1 retorno cruza
-      for (var i = 0; i < derivacoesMapeadas.length; i++) {
-        var dm = derivacoesMapeadas[i];
-        if (!dm || !dm.dev || dm.dev.tipo !== 'int' || !dm.dev.cmd) continue;
-        if (dm.dev.intTipo === 'threeway' || dm.dev.intTipo === 'fourway') continue;
-        var nInt = lumIdxMap[dm.lum.id];
-        var intNoSub = !!subNos[nInt];
-        var circInt = normalizarTagCirc(dm.dev.tag || dm.dev.circ || tag);
-        var letras = normalizarLetrasCmd(dm.dev.cmd);
-        for (var li = 0; li < letras.length; li++) {
-          var lt = letras[li];
-          var chaveRet = circInt + '|' + lt;
-          if (vistosRet[chaveRet]) continue;
-          for (var j = 0; j < luminarias.length; j++) {
-            var lum = luminarias[j];
-            if (String(lum.cmd || '').toLowerCase().trim() !== lt) continue;
-            var circLum = normalizarTagCirc(lum.circ || lum.tag || tag);
-            if (circLum !== circInt) continue;
-            var nLum = j + 1;
-            if (!!subNos[nLum] !== intNoSub) {
-              vistosRet[chaveRet] = true;
-              rets.push(lt);
-              garantirCircRet(circInt).retornos.push(lt);
-              break;
-            }
-          }
-        }
-      }
-
-      // 2) Interruptores paralelos (three-way): 2 fios paralelos cruzam entre o 1º e o 2º paralelo; 1 retorno cruza do 2º paralelo até a luminária
-      Object.keys(paresParalelo).forEach(function (chaveP) {
-        var par = paresParalelo[chaveP];
-        if (!par || !par.sw1) return;
-        var ltP = par.letra;
-        var circP = par.circ || tag;
-        var chaveRetP = circP + '|' + ltP;
-        var n1 = lumIdxMap[par.sw1.lum.id];
-        if (par.sw2) {
-          var n2 = lumIdxMap[par.sw2.lum.id];
-          if (!!subNos[n1] !== !!subNos[n2]) {
-            pars.push(ltP, ltP);
-            garantirCircRet(circP).paralelos.push(ltP, ltP);
-          }
-          if (!vistosRet[chaveRetP]) {
-            for (var j2 = 0; j2 < luminarias.length; j2++) {
-              var lum2 = luminarias[j2];
-              if (String(lum2.cmd || '').toLowerCase().trim() !== ltP) continue;
-              if (normalizarTagCirc(lum2.circ || lum2.tag || tag) !== circP) continue;
-              if (!!subNos[j2 + 1] !== !!subNos[n2]) {
-                vistosRet[chaveRetP] = true;
-                rets.push(ltP);
-                garantirCircRet(circP).retornos.push(ltP);
-                break;
-              }
-            }
-          }
-        } else if (!vistosRet[chaveRetP]) {
-          for (var j3 = 0; j3 < luminarias.length; j3++) {
-            var lum3 = luminarias[j3];
-            if (String(lum3.cmd || '').toLowerCase().trim() !== ltP) continue;
-            if (normalizarTagCirc(lum3.circ || lum3.tag || tag) !== circP) continue;
-            if (!!subNos[j3 + 1] !== !!subNos[n1]) {
-              vistosRet[chaveRetP] = true;
-              rets.push(ltP);
-              garantirCircRet(circP).retornos.push(ltP);
-              break;
-            }
-          }
-        }
-      });
-
-      return { retornos: rets, paralelos: pars, porCirc: porCirc, circsIlumSub: circsIlumSub };
-    }
-
-    function montarCondutoresLista(devsLista, incluirIlumTronco, extras) {
-      var mapa = Object.create(null);
-      var ordem = [];
-      function garantir(cTag, cCor) {
-        var rawK = String(cTag || tag).trim().toUpperCase();
-        var k = /^\d+$/.test(rawK) ? ('C' + rawK) : (rawK || tag);
-        if (!mapa[k]) {
-          mapa[k] = {
-            tag: k,
-            num: numCircTag(k),
-            cor: corCircuitoConduite(k) || cCor || cor,
-            fases: 0,
-            neutro: 0,
-            terra: 0,
-            paralelos: [],
-            retornos: [],
-            retSimplesVistos: Object.create(null)
-          };
-          ordem.push(k);
-        }
-        return mapa[k];
-      }
-
-      if (incluirIlumTronco) {
-        var circsIlumLista = (extras && Array.isArray(extras.circsIlumSub) && extras.circsIlumSub.length)
-          ? extras.circsIlumSub
-          : [tag];
-        for (var ciL = 0; ciL < circsIlumLista.length; ciL++) {
-          var cTagIl = circsIlumLista[ciL];
-          var cIl = garantir(cTagIl, corCircuitoConduite(cTagIl) || cor);
-          var condIl = condutoresCircuito(cTagIl);
-          cIl.fases = Math.max(cIl.fases, condIl.fases);
-          cIl.neutro = Math.max(cIl.neutro, condIl.neutro);
-          cIl.terra = Math.max(cIl.terra, 1); // PE (Terra) no circuito de iluminação conforme NBR 5410
-        }
-
-        if (extras && extras.porCirc && typeof extras.porCirc === 'object') {
-          Object.keys(extras.porCirc).forEach(function (cTagR) {
-            var infoR = extras.porCirc[cTagR];
-            if (!infoR) return;
-            var cAlvo = garantir(cTagR, corCircuitoConduite(cTagR) || cor);
-            var parsC = Array.isArray(infoR.paralelos) ? infoR.paralelos : [];
-            var retsC = Array.isArray(infoR.retornos) ? infoR.retornos : [];
-            for (var pxc = 0; pxc < parsC.length; pxc++) {
-              var plc = String(parsC[pxc] || '').trim().toLowerCase();
-              if (plc) cAlvo.paralelos.push(plc);
-            }
-            for (var rxc = 0; rxc < retsC.length; rxc++) {
-              var rListC = normalizarLetrasCmd(retsC[rxc]);
-              for (var rxci = 0; rxci < rListC.length; rxci++) {
-                var rlc = rListC[rxci];
-                if (!cAlvo.retSimplesVistos[rlc]) {
-                  cAlvo.retSimplesVistos[rlc] = true;
-                  cAlvo.retornos.push(rlc);
-                }
-              }
-            }
-          });
-        } else {
-          var cIlDef = garantir(tag, cor);
-          var retsEx = Array.isArray(extras) ? extras : (extras && Array.isArray(extras.retornos) ? extras.retornos : []);
-          var parsEx = (extras && Array.isArray(extras.paralelos)) ? extras.paralelos : [];
-          for (var px = 0; px < parsEx.length; px++) {
-            var pl = String(parsEx[px] || '').trim().toLowerCase();
-            if (pl) cIlDef.paralelos.push(pl);
-          }
-          for (var rx = 0; rx < retsEx.length; rx++) {
-            var rListEx = normalizarLetrasCmd(retsEx[rx]);
-            for (var rxi = 0; rxi < rListEx.length; rxi++) {
-              var rl = rListEx[rxi];
-              if (!cIlDef.retSimplesVistos[rl]) {
-                cIlDef.retSimplesVistos[rl] = true;
-                cIlDef.retornos.push(rl);
-              }
-            }
-          }
-        }
-      }
-
-      // Pré-varredura para detectar se 1º e 2º paralelos da mesma letra+circuito estão juntos neste trecho (descida compartilhada)
-      var parRolesNoTrecho = Object.create(null);
-      for (var ip = 0; ip < devsLista.length; ip++) {
-        var dp = devsLista[ip];
-        if (dp && dp.tipo === 'int' && dp.intTipo === 'threeway') {
-          var ltP0 = dp._cmdParalelo || (String(dp.cmd || 'a').toLowerCase().split(',')[0].trim() || 'a');
-          var cP0 = dp._circParalelo || normalizarTagCirc(dp.tag || dp.circ || tag);
-          var chavePar0 = cP0 + '|' + ltP0;
-          if (!parRolesNoTrecho[chavePar0]) parRolesNoTrecho[chavePar0] = { primeiro: false, segundo: false, processado: false };
-          if (dp._papelParalelo === 'segundo') parRolesNoTrecho[chavePar0].segundo = true;
-          else parRolesNoTrecho[chavePar0].primeiro = true;
-        }
-      }
-
-      for (var i = 0; i < devsLista.length; i++) {
-        var d = devsLista[i];
-        if (!d) continue;
-        if (d.tipo === 'int') {
-          var cI = garantir(d.tag || tag, cor);
-          var letras = normalizarLetrasCmd(d.cmd);
-          if (!letras.length) letras = ['a'];
-          if (d.intTipo === 'fourway') {
-            cI.paralelos.push(letras[0], letras[0], letras[0], letras[0]);
-          } else if (d.intTipo === 'threeway') {
-            var ltW = d._cmdParalelo || letras[0].toLowerCase();
-            var cW = d._circParalelo || normalizarTagCirc(d.tag || d.circ || tag);
-            var rInfo = parRolesNoTrecho[cW + '|' + ltW];
-            if (rInfo && !rInfo.processado) {
-              rInfo.processado = true;
-              if (rInfo.primeiro && rInfo.segundo) {
-                // Ambos os paralelos a jusante (descida compartilhada): sobe apenas 1 Fase + 1 Retorno; os 2 paralelos ficam entre o 1º e o 2º
-                cI.fases = Math.max(cI.fases, 1);
-                if (!cI.retSimplesVistos[ltW]) {
-                  cI.retSimplesVistos[ltW] = true;
-                  cI.retornos.push(ltW);
-                }
-              } else if (rInfo.primeiro) {
-                // 1º interruptor paralelo: 1 Fase do circuito + 2 fios paralelos para o 2º interruptor
-                cI.fases = Math.max(cI.fases, 1);
-                cI.paralelos.push(ltW, ltW);
-              } else {
-                // 2º interruptor paralelo: 2 fios paralelos vindos do 1º + 1 Retorno até a luminária (sem Fase)
-                cI.paralelos.push(ltW, ltW);
-                if (!cI.retSimplesVistos[ltW]) {
-                  cI.retSimplesVistos[ltW] = true;
-                  cI.retornos.push(ltW);
-                }
-              }
-            }
-          } else {
-            // Comando simples / duplo / triplo: Fase + 1 retorno por letra única (nunca duplica a mesma letra como a a ou b b)
-            cI.fases = Math.max(cI.fases, 1);
-            for (var li = 0; li < letras.length; li++) {
-              var lCur = letras[li];
-              if (!cI.retSimplesVistos[lCur]) {
-                cI.retSimplesVistos[lCur] = true;
-                cI.retornos.push(lCur);
-              }
-            }
-          }
-        } else {
-          var cT = garantir(d.tag || 'C2', d.cor || '#38bdf8');
-          var condT = condutoresCircuito(cT.tag);
-          cT.fases = Math.max(cT.fases, condT.fases);
-          cT.neutro = Math.max(cT.neutro, condT.neutro);
-          cT.terra = Math.max(cT.terra, 1);
-        }
-      }
-
-      ordem.sort(function (a, b) {
-        return (parseInt(numCircTag(a), 10) || 999) - (parseInt(numCircTag(b), 10) || 999);
-      });
-      return ordem.map(function (k) { return mapa[k]; });
     }
 
     // Obstáculos fixos separados por severidade: textos de cômodos, luminárias e rótulos NUNCA devem ser cobertos
@@ -2747,471 +2044,86 @@
         (ehEntreTomadas ? ' stroke-dasharray="3.5 2.4"' : '') + '/>';
     }
 
-    var caminhosRotuloCirc = Object.create(null);
-    function registrarCaminhoRotulo(cTag, cCor, arco, pts, comp, prio, ehSaidaQdc) {
-      if (!cTag) return;
-      if (!caminhosRotuloCirc[cTag]) caminhosRotuloCirc[cTag] = [];
-      caminhosRotuloCirc[cTag].push({
-        tag: cTag,
-        cor: cCor,
-        arco: arco || null,
-        pts: pts || null,
-        comp: comp || 0,
-        prio: prio !== undefined ? prio : 2,
-        ehSaidaQdc: !!ehSaidaQdc
-      });
+    // Renderiza polylines lendo diretamente rot.trechos (sem recalcular rotas ou portas)
+    var svgPorCirc = Object.create(null);
+    var ordemTags = [];
+    function acumularSvg(cTag, frag) {
+      if (!svgPorCirc[cTag]) {
+        svgPorCirc[cTag] = '';
+        ordemTags.push(cTag);
+      }
+      svgPorCirc[cTag] += frag;
     }
 
-    var corridas = [];
-    var corridasNo = Object.create(null); // nodeIdx -> { [sig]: corrida }
-    var PORTAS_ANG = [0, Math.PI * 0.25, Math.PI * 0.5, Math.PI * 0.75, Math.PI, -Math.PI * 0.75, -Math.PI * 0.5, -Math.PI * 0.25];
-    var portasUsadas = Object.create(null);
-
-    function ehCaixaOctogonal(node) {
-      return !!(node && node.id && String(node.id).indexOf('LUZ_') === 0);
+    for (var tri = 0; tri < rot.trechos.length; tri++) {
+      var tr = rot.trechos[tri];
+      var pts = tr.caminho;
+      if (!pts || pts.length < 2) continue;
+      var ehDeriv = tr.origem && tr.origem.tipo !== 'qdc' && (!tr.destino || tr.destino.tipo !== 'octogonal');
+      var sw = ehDeriv ? (tr.ehTue ? '1.4' : '1.25') : '1.5';
+      var op = ehDeriv ? '0.86' : '0.88';
+      var extraAttrs = ' data-fios-qtd="' + (tr.qtdFios || 0) + '" data-ocup-pct="' + (tr.ocupPct || 0) + '"' +
+        (tr.portaSaida ? (' data-porta-a="' + tr.portaSaida.caixaId + ':' + tr.portaSaida.porta + '"') : '') +
+        (tr.portaChegada ? (' data-porta-b="' + tr.portaChegada.caixaId + ':' + tr.portaChegada.porta + '"') : '');
+      var frag = desenharPolylineConduite(pts, COR_ELETRODUTO, sw, op, !!tr.ehEntreTomadas, tr.dn, extraAttrs);
+      var pIni = pts[0], pFim = pts[pts.length - 1];
+      if (!ehDeriv) {
+        frag += '<circle cx="' + r1(pIni.x) + '" cy="' + r1(pIni.y) + '" r="' + (tr.ehSaidaQdc ? '2.1' : '1.5') + '" fill="' + COR_ELETRODUTO + '" fill-opacity="0.95"/>' +
+          '<circle cx="' + r1(pFim.x) + '" cy="' + r1(pFim.y) + '" r="1.5" fill="' + COR_ELETRODUTO + '" fill-opacity="0.9"/>';
+      } else if (tr.mostrarDotOrigem) {
+        frag += '<circle cx="' + r1(pIni.x) + '" cy="' + r1(pIni.y) + '" r="1.3" fill="' + COR_ELETRODUTO + '" fill-opacity="0.88"/>';
+      }
+      acumularSvg(tr.tagGrupo || tag, frag);
     }
 
-    function alocarPortaOctogono(node, targetPt) {
-      if (!ehCaixaOctogonal(node)) return null;
-      if (!portasUsadas[node.id]) portasUsadas[node.id] = [0, 0, 0, 0, 0, 0, 0, 0];
-      var usos = portasUsadas[node.id];
-      var angAlvo = Math.atan2(targetPt.y - node.y, targetPt.x - node.x);
-      var minUso = Infinity;
-      for (var i = 0; i < 8; i++) {
-        if (usos[i] < minUso) minUso = usos[i];
-      }
-      var bestP = 0, bestDiff = Infinity;
-      for (var p = 0; p < 8; p++) {
-        if (usos[p] !== minUso) continue; // Nunca coloca 2 eletrodutos na mesma porta havendo porta livre
-        var diff = Math.abs(Math.atan2(Math.sin(PORTAS_ANG[p] - angAlvo), Math.cos(PORTAS_ANG[p] - angAlvo)));
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          bestP = p;
-        }
-      }
-      usos[bestP]++;
-      var r = node.raio || 16.5;
-      var ca = Math.cos(PORTAS_ANG[bestP]), sa = Math.sin(PORTAS_ANG[bestP]);
-      var px = node.x + ca * r;
-      var py = node.y + sa * r;
-      var sx = px, sy = py;
-      var stubLen = 6;
-      if (bestP === 0) sx = px + stubLen;
-      else if (bestP === 4) sx = px - stubLen;
-      else if (bestP === 2) sy = py + stubLen;
-      else if (bestP === 6) sy = py - stubLen;
-      else {
-        if (Math.abs(targetPt.x - px) >= Math.abs(targetPt.y - py)) {
-          sx = px + (ca >= 0 ? stubLen : -stubLen);
-        } else {
-          sy = py + (sa >= 0 ? stubLen : -stubLen);
-        }
-      }
-      return { portIdx: bestP, px: px, py: py, sx: sx, sy: sy, ca: ca, sa: sa, r: r };
-    }
-
-    function rotearEntrePortas(a, b, pA, pB, obstsBase, offsLista, margemLocal) {
-      var obstsR = obstsBase.slice();
-      if (pA) {
-        var rAi = Math.max(4, (a.raio || 16.5) - 2.5);
-        obstsR.push({ x1: a.x - rAi, y1: a.y - rAi, x2: a.x + rAi, y2: a.y + rAi });
-      }
-      if (pB) {
-        var rBi = Math.max(4, (b.raio || 16.5) - 2.5);
-        obstsR.push({ x1: b.x - rBi, y1: b.y - rBi, x2: b.x + rBi, y2: b.y + rBi });
-      }
-      var startN = pA ? { x: pA.sx, y: pA.sy, raio: 0 } : a;
-      var endN = pB ? { x: pB.sx, y: pB.sy, raio: 0 } : b;
-      var rota = buscarMelhorRotaOrtogonal(startN, endN, obstsR, offsLista, margemLocal);
-      if (!rota || !rota.pts || rota.pts.length < 2) return null;
-      var ptsF = rota.pts.slice();
-      if (pA) ptsF.unshift({ x: pA.px, y: pA.py });
-      if (pB) ptsF.push({ x: pB.px, y: pB.py });
-      ptsF = simplificarOrtogonal(ptsF);
-      var compF = 0;
-      for (var ci = 1; ci < ptsF.length; ci++) {
-        compF += Math.abs(ptsF[ci].x - ptsF[ci - 1].x) + Math.abs(ptsF[ci].y - ptsF[ci - 1].y);
-      }
-      return { pts: ptsF, comp: compF, colisoes: rota.colisoes, colineares: rota.colineares };
-    }
-
-    function deslocarLinhaParalelaPorta(pts, offPx, pA, pB) {
-      if (!pts || pts.length < 2 || Math.abs(offPx) < 0.25) return pts;
-      var out = pts.map(function (p) { return { x: p.x, y: p.y }; });
-      // Desloca cada segmento perpendicularmente preservando as pontas dentro da porta/lado da caixa
-      for (var i = 0; i + 1 < out.length; i++) {
-        var u = out[i], v = out[i + 1];
-        var ehH = Math.abs(v.y - u.y) < 0.25;
-        if (ehH) {
-          u.y += offPx;
-          v.y += offPx;
-        } else {
-          u.x += offPx;
-          v.x += offPx;
-        }
-      }
-      // Mantém a ponta inicial exatamente sobre a borda da porta A e a final sobre a borda da porta B
-      if (pA && out.length >= 2) {
-        var ehH0 = Math.abs(out[1].y - out[0].y) < 0.25;
-        if (ehH0) out[0].x = pA.px;
-        else out[0].y = pA.py;
-      }
-      if (pB && out.length >= 2) {
-        var last = out.length - 1;
-        var ehHL = Math.abs(out[last].y - out[last - 1].y) < 0.25;
-        if (ehHL) out[last].x = pB.px;
-        else out[last].y = pB.py;
-      }
-      return simplificarOrtogonal(out);
-    }
-
-    function extrairSegsPolyline(pts) {
-      var res = [];
-      if (!pts || pts.length < 2) return res;
-      for (var i = 1; i < pts.length; i++) {
-        var a = pts[i - 1], b = pts[i];
-        var len = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
-        if (len >= 4) res.push({ a: a, b: b, len: len });
-      }
-      return res;
-    }
-
-    function assinaturaCircs(circsLista) {
-      if (!Array.isArray(circsLista) || !circsLista.length) return '';
-      return circsLista.map(function (c) {
-        var pars = Array.isArray(c.paralelos) ? c.paralelos.slice().sort().join(',') : '';
-        var rets = Array.isArray(c.retornos) ? c.retornos.slice().sort().join(',') : '';
-        return (c.tag || ('C' + c.num)) + ':' + (c.fases || 0) + 'F' + (c.neutro || 0) + 'N' + (c.terra || 0) + 'T' +
-          (pars ? ('P' + pars) : '') + (rets ? ('R' + rets) : '');
-      }).join('|');
-    }
-
-    // 1) Rede principal de teto: QDC ↔ Caixas octogonais (8 portas) — divide por ocupação máx. 40% NBR 5410 em portas distintas
-    arestas.forEach(function (ar) {
-      var a = ar.a, b = ar.b;
-      var obsts = textosComodos.slice();
-      if (qdcBadgeCaixa) obsts.push(qdcBadgeCaixa);
-      for (var ni = 1; ni < m; ni++) {
-        if (ni === ar.idxA || ni === ar.idxB) continue;
-        var ln = nodes[ni];
-        var padL = (ln.raio || 15) + 6;
-        obsts.push({ x1: ln.x - padL, y1: ln.y - padL, x2: ln.x + padL, y2: ln.y + padL });
-      }
-      if (qdcCaixa && ar.idxA !== 0 && ar.idxB !== 0) {
-        obsts.push(qdcCaixa);
-      }
-      for (var dOb = 0; dOb < derivacoes.length; dOb++) {
-        var d0Ob = derivacoes[dOb];
-        if (!d0Ob) continue;
-        obsts.push({ x1: d0Ob.x - 10, y1: d0Ob.y - 10, x2: d0Ob.x + 10, y2: d0Ob.y + 10 });
-        if (d0Ob.rotCaixa) obsts.push(d0Ob.rotCaixa);
-      }
-
-      var devsSub = coletarDevsSubarvore(ar.idxB, []);
-      var devsSemIntLocal = devsSub.filter(function (d) { return d && d.tipo !== 'int'; });
-      var retsCruz = retornosCruzandoAresta(ar.idxB);
-      var condInfoTronco = montarCondutoresLista(devsSemIntLocal, true, retsCruz);
-      var circsArestaTodos = condInfoTronco.length ? condInfoTronco : [{ tag: tag, cor: corCircuitoConduite(tag), fases: 1, neutro: 1, terra: 1 }];
-      var circsArestaVis = circsArestaTodos.filter(function (cInfo) { return passaFiltroVisao(cInfo.tag || tag); });
-      if (!circsArestaVis.length) return;
-
-      // Divide os circuitos visíveis desta ligação em eletrodutos físicos Ø 20 mm (ocupação máx. 40% NBR 5410 — nunca 12 fios num só)
-      var gruposFisicos = dividirCircsEmConduites(circsArestaVis, mapaCabos, tag, BITOLA_CONDUITE_PADRAO);
-      if (!gruposFisicos.length) {
-        gruposFisicos = [{ circs: circsArestaVis, qtdFios: 0, areaFios: 0, bitola: BITOLA_CONDUITE_PADRAO, areaInt: 201.1 }];
-      }
-
-      var offsTronco = [-7, 7, -14, 14, -21, 21, -28, 28, -35, 35];
-      var ehSaidaQdcAr = (ar.idxA === 0);
-      var primeiraRotaAresta = null;
-
-      for (var gf = 0; gf < gruposFisicos.length; gf++) {
-        var grF = gruposFisicos[gf];
-        var circsGr = (grF.circs || []).filter(Boolean);
-        if (!circsGr.length) continue;
-
-        var pA = alocarPortaOctogono(a, b);
-        var pB = alocarPortaOctogono(b, a);
-        var rotaGr = rotearEntrePortas(a, b, pA, pB, obsts, offsTronco, 64);
-        if (!rotaGr || !rotaGr.pts || rotaGr.pts.length < 2) continue;
-        if (!primeiraRotaAresta) primeiraRotaAresta = rotaGr;
-
-        var bitG = grF.bitola || BITOLA_CONDUITE_PADRAO;
-        pxPorBitola[bitG] = (pxPorBitola[bitG] || 0) + rotaGr.comp;
-        pxTotal += rotaGr.comp;
-
-        var ocupPctGr = grF.areaInt ? Math.round((grF.areaFios / grF.areaInt) * 1000) / 10 : 0;
-        var extraAttrsGr = ' data-fios-qtd="' + (grF.qtdFios || 0) + '" data-ocup-pct="' + ocupPctGr + '"' +
-          (pA ? (' data-porta-a="' + a.id + ':' + pA.portIdx + '"') : '') +
-          (pB ? (' data-porta-b="' + b.id + ':' + pB.portIdx + '"') : '');
-
-        // 1 único eletroduto físico por grupo (≤40% NBR 5410 e ≤3 circuitos), com legenda unificada dos circuitos que passam nele
-        var ptsGr = rotaGr.pts;
-        if (!pA) {
-          ptsGr = recortarExtremosCirculo(ptsGr, a, a.raio || 0, null, 0);
-        }
-        if (!pB) {
-          ptsGr = recortarExtremosCirculo(ptsGr, null, 0, b, b.raio || 0);
-        }
-        if (!ptsGr || ptsGr.length < 2) ptsGr = rotaGr.pts;
-        registrarTrechos(ptsGr);
-        var pIniT = ptsGr[0], pFimT = ptsGr[ptsGr.length - 1];
-        var frag = desenharPolylineConduite(ptsGr, COR_ELETRODUTO, '1.5', '0.88', false, bitG, extraAttrsGr) +
-          '<circle cx="' + r1(pIniT.x) + '" cy="' + r1(pIniT.y) + '" r="' + (ehSaidaQdcAr ? '2.1' : '1.5') + '" fill="' + COR_ELETRODUTO + '" fill-opacity="0.95"/>' +
-          '<circle cx="' + r1(pFimT.x) + '" cy="' + r1(pFimT.y) + '" r="1.5" fill="' + COR_ELETRODUTO + '" fill-opacity="0.9"/>';
-        var tagPrimGr = (circsGr[0] && circsGr[0].tag) || tag;
-        acumularCirc(tagPrimGr, corCircuitoConduite(tagPrimGr), frag, rotaGr.comp);
-
-        var segsGr = extrairSegsPolyline(ptsGr);
-        if (segsGr.length) {
-          corridas.push({
-            id: 'COR_' + corridas.length,
-            sig: assinaturaCircs(circsGr),
-            info: circsGr,
-            segs: segsGr,
-            prio: ehSaidaQdcAr ? 1 : 2
-          });
-        }
-      }
-
-      if (primeiraRotaAresta) {
-        arestasSalvas.push({ de: ar.idxA, para: ar.idxB, pts: primeiraRotaAresta.pts, bitola: BITOLA_CONDUITE_PADRAO });
-      }
-    });
-
-    // 2) Derivações a partir das caixas de iluminação para interruptores, TUGs e TUEs
-    var rotulosDeriv = [];
-    for (var di0 = 0; di0 < derivacoes.length; di0++) {
-      if (derivacoes[di0] && derivacoes[di0].rotCaixa) rotulosDeriv.push(derivacoes[di0].rotCaixa);
-    }
-
-    function obstaculosParaDeriv(lumOrig, devA, devB) {
-      var obstsDev = textosComodos.concat(aberturas);
-      if (qdcCaixa) obstsDev.push(qdcCaixa);
-      for (var li = 0; li < luminarias.length; li++) {
-        var lm = luminarias[li];
-        if (lm === lumOrig) continue;
-        var padLm = (lm.raio || 15) + 5;
-        obstsDev.push({ x1: lm.x - padLm, y1: lm.y - padLm, x2: lm.x + padLm, y2: lm.y + padLm });
-      }
-      for (var di = 0; di < derivacoes.length; di++) {
-        var dv = derivacoes[di];
-        if (!dv || dv === devA || dv === devB) continue;
-        obstsDev.push({ x1: dv.x - 9, y1: dv.y - 9, x2: dv.x + 9, y2: dv.y + 9 });
-        if (dv.rotCaixa) obstsDev.push(dv.rotCaixa);
-      }
-      return obstsDev;
-    }
-
-    function trechoParedeLivre(p1, p2) {
-      for (var ai = 0; ai < aberturas.length; ai++) {
-        var ab = aberturas[ai];
-        if (segInterceptaCaixa(p1.x, p1.y, p2.x, p2.y, ab.x1, ab.y1, ab.x2, ab.y2)) return false;
-      }
-      for (var ti = 0; ti < textosComodos.length; ti++) {
-        var tc = textosComodos[ti];
-        if (segInterceptaCaixa(p1.x, p1.y, p2.x, p2.y, tc.x1, tc.y1, tc.x2, tc.y2)) return false;
-      }
-      return true;
-    }
-
-    function desenharTrechoDeriv(origNode, destDev, obstsDev, offs, mostrarDotOrigem, devsAlimentados, corrAlvo) {
-      var tagD = destDev.tag || tag;
-      if (!passaFiltroVisao(tagD)) return null;
-      var corD = corCircuitoConduite(tagD);
-      var swD = destDev.tipo === 'tue' ? '1.4' : '1.25';
-      var ehEntreCaixasParede = !mostrarDotOrigem &&
-        (origNode && (origNode.tipo === 'tug' || origNode.tipo === 'tue' || origNode.tipo === 'int')) &&
-        (destDev && (destDev.tipo === 'tug' || destDev.tipo === 'tue' || destDev.tipo === 'int'));
-      var ehEntreTomadas = ehEntreCaixasParede;
-
-      var listaAlim = Array.isArray(devsAlimentados) && devsAlimentados.length ? devsAlimentados : [destDev];
-      var condInfoD = montarCondutoresLista(listaAlim, false).filter(function (cD) { return cD && passaFiltroVisao(cD.tag); });
-      var dimD = dimensionarEletrodutoTrecho(condInfoD, mapaCabos, tag);
-
-      // Derivação ortogonal usando porta dedicada da caixa octogonal (nunca 2 eletrodutos na mesma porta havendo porta livre)
-      var pADev = alocarPortaOctogono(origNode, destDev);
-      var melhorR = pADev
-        ? rotearEntrePortas(origNode, destDev, pADev, null, obstsDev, [-4, 4, -7, 7, -11, 11, -15, 15, -21, 21], ehEntreTomadas ? 40 : 52)
-        : buscarMelhorRotaOrtogonal(origNode, destDev, obstsDev, [-4, 4, -7, 7, -11, 11, -15, 15, -21, 21], ehEntreTomadas ? 40 : 52);
-      if (melhorR && melhorR.pts && melhorR.pts.length >= 2) {
-        pxTotal += melhorR.comp;
-        pxPorBitola[dimD.bitola] = (pxPorBitola[dimD.bitola] || 0) + melhorR.comp;
-        registrarTrechos(melhorR.pts);
-        var pIniD = melhorR.pts[0];
-        var extraAttrsD = ' data-fios-qtd="' + (dimD.qtdFios || 0) + '" data-ocup-pct="' + (dimD.ocupPct || 0) + '"' +
-          (pADev ? (' data-porta-a="' + origNode.id + ':' + pADev.portIdx + '"') : '');
-        var fragD = desenharPolylineConduite(melhorR.pts, COR_ELETRODUTO, swD, '0.86', ehEntreTomadas, dimD.bitola, extraAttrsD) +
-          (mostrarDotOrigem ? ('<circle cx="' + r1(pIniD.x) + '" cy="' + r1(pIniD.y) + '" r="1.3" fill="' + COR_ELETRODUTO + '" fill-opacity="0.88"/>') : '');
-        acumularCirc(tagD, corD, fragD, melhorR.comp);
-
-        var segsD = extrairSegsPolyline(melhorR.pts);
-        var sigD = assinaturaCircs(condInfoD);
-        if (corrAlvo && corrAlvo.sig === sigD) {
-          for (var sd = 0; sd < segsD.length; sd++) corrAlvo.segs.push(segsD[sd]);
-          return corrAlvo;
-        }
-        if (condInfoD.length) {
-          var novaCorrD = {
-            id: 'COR_' + corridas.length,
-            sig: sigD,
-            info: condInfoD,
-            segs: segsD,
-            prio: ehEntreTomadas ? 3 : 2
-          };
-          corridas.push(novaCorrD);
-          return novaCorrD;
-        }
-      }
-      return corrAlvo || null;
-    }
-
-    // Conta derivações visíveis saindo de cada caixa octogonal (para saber quando um circuito único continua sem ramificar)
-    var derivsVisPorLum = Object.create(null);
-    derivacoesMapeadas.forEach(function (itemM) {
-      if (itemM && itemM.dev && itemM.lum && passaFiltroVisao(itemM.dev.tag || tag)) {
-        derivsVisPorLum[itemM.lum.id] = (derivsVisPorLum[itemM.lum.id] || 0) + 1;
-      }
-    });
-
-    // Agrupa derivações por (caixa de iluminação + parede do mesmo cômodo) para descida única / tronco compartilhado
-    var gruposParede = Object.create(null);
-    var ordemGrupos = [];
-    derivacoesMapeadas.forEach(function (itemM, idxD) {
-      var dev = itemM.dev;
-      var lumOrig = itemM.lum;
-      var mesmoComodo = (dev.origIdx !== undefined && dev.origIdx >= 0 && dev.origIdx === lumOrig.origIdx);
-      var chave = (mesmoComodo && dev.parede)
-        ? (lumOrig.id + '|' + dev.parede)
-        : (lumOrig.id + '|solo_' + idxD);
-      if (!gruposParede[chave]) {
-        gruposParede[chave] = { lum: lumOrig, parede: (mesmoComodo && dev.parede) ? dev.parede : '', itens: [] };
-        ordemGrupos.push(chave);
-      }
-      gruposParede[chave].itens.push(dev);
-    });
-
-    ordemGrupos.forEach(function (chaveG) {
-      var grp = gruposParede[chaveG];
-      var lumOrig = grp.lum;
-      var itens = grp.itens;
-      if (!itens.length) return;
-      var nLumIdx = lumIdxMap[lumOrig.id];
-      var mapLumCorr = (nLumIdx >= 1) ? corridasNo[nLumIdx] : null;
-      var podeHerdarLum = !!(mapLumCorr && derivsVisPorLum[lumOrig.id] === 1 && !(filhosNo[nLumIdx] && filhosNo[nLumIdx].length));
-
-      if (itens.length === 1 || !grp.parede) {
-        var dev0 = itens[0];
-        desenharTrechoDeriv(lumOrig, dev0, obstaculosParaDeriv(lumOrig, null, dev0), [-4, 4, -8, 8, -11, 11], true, [dev0], null);
-        return;
-      }
-
-      // Ordena pontos ao longo da parede e divide em clusters contínuos (sem cruzar portas/janelas/textos)
-      var horizPar = (grp.parede === 'topo' || grp.parede === 'base');
-      itens.sort(function (a, b) { return horizPar ? (a.x - b.x) : (a.y - b.y); });
-
-      var clusters = [[itens[0]]];
-      var distMaxCompart = escala * 1.6; // até 1,60 m na mesma parede sem cruzar abertura
-      for (var ci = 1; ci < itens.length; ci++) {
-        var prevIt = itens[ci - 1];
-        var curIt = itens[ci];
-        var curCluster = clusters[clusters.length - 1];
-        var mesmoCirc = (prevIt.tag === curIt.tag);
-        var livreParede = trechoParedeLivre(prevIt, curIt);
-        var podeCompart = false;
-        if (livreParede) {
-          if (mesmoCirc) {
-            podeCompart = true;
-          } else {
-            var distPts = Math.hypot(curIt.x - prevIt.x, curIt.y - prevIt.y);
-            if (distPts <= distMaxCompart) {
-              // Verifica limite NBR 5410: ≤40% de ocupação em 1 único eletroduto DN 25 (3/4") e ≤3 circuitos
-              var candList = curCluster.concat([curIt]);
-              var candCond = montarCondutoresLista(candList, false).filter(function (cD) { return cD && passaFiltroVisao(cD.tag); });
-              var candDim = dimensionarEletrodutoTrecho(candCond, mapaCabos, tag);
-              if (candCond.length <= 3 && candDim && candDim.qtdConduites <= 1 && (candDim.ocupPct || 0) <= 40) {
-                podeCompart = true;
-              }
-            }
-          }
-        }
-        if (podeCompart) {
-          curCluster.push(curIt);
-        } else {
-          clusters.push([curIt]);
-        }
-      }
-
-      clusters.forEach(function (cl) {
-        // Escolhe o ponto de entrada do cluster mais próximo da luminária (descida única)
-        var entIdx = 0, bestEntD = Infinity;
-        for (var ei = 0; ei < cl.length; ei++) {
-          var dEnt = Math.abs(cl[ei].x - lumOrig.x) + Math.abs(cl[ei].y - lumOrig.y);
-          if (dEnt < bestEntD) { bestEntD = dEnt; entIdx = ei; }
-        }
-        var pEntrada = cl[entIdx];
-        // 1 única derivação saindo da borda externa da caixa octogonal — cada ramal tem a SUA própria legenda
-        var corrCluster = desenharTrechoDeriv(lumOrig, pEntrada, obstaculosParaDeriv(lumOrig, null, pEntrada), [-4, 4, -8, 8, -11, 11], true, cl, null);
-
-        // Ramifica ao longo da parede: mesma corrida (mesmo circuito, sem repetir legenda)
-        for (var le = entIdx - 1; le >= 0; le--) {
-          var uL = cl[le + 1], vL = cl[le];
-          desenharTrechoDeriv(uL, vL, obstaculosParaDeriv(lumOrig, uL, vL), [-3, 3], false, cl.slice(0, le + 1), corrCluster);
-        }
-        for (var re = entIdx + 1; re < cl.length; re++) {
-          var uR = cl[re - 1], vR = cl[re];
-          desenharTrechoDeriv(uR, vR, obstaculosParaDeriv(lumOrig, uR, vR), [-3, 3], false, cl.slice(re), corrCluster);
-        }
-      });
-    });
-
-    // 3) Posiciona EXATAMENTE UMA legenda unificada (circuito + fios) por corrida, no meio do trecho reto mais longo
-    ordemTags.sort(function (a, b) {
-      var na = parseInt(String(a).replace(/\D+/g, ''), 10) || 999;
-      var nb = parseInt(String(b).replace(/\D+/g, ''), 10) || 999;
-      return na - nb;
-    });
-
-    corridas.sort(function (a, b) {
-      if (a.prio !== b.prio) return a.prio - b.prio;
-      var la = a.segs.reduce(function (m0, s0) { return Math.max(m0, s0.len); }, 0);
-      var lb = b.segs.reduce(function (m0, s0) { return Math.max(m0, s0.len); }, 0);
-      return lb - la;
-    });
-
-    for (var cri = 0; cri < corridas.length; cri++) {
-      var corr = corridas[cri];
-      if (!corr || !corr.info || !corr.info.length || !corr.segs.length) continue;
-      condutoresSvg += desenharSimboloCondutores(null, corr.info, null, {
+    // Renderiza legendas de condutores lendo diretamente rot.corridas (não recalcula condutores)
+    var condutoresSvg = '';
+    for (var cri = 0; cri < rot.corridas.length; cri++) {
+      var corr = rot.corridas[cri];
+      if (!corr || !corr.condutores || !corr.condutores.length || !corr.segs || !corr.segs.length) continue;
+      condutoresSvg += desenharSimboloCondutores(null, corr.condutores, null, {
         segsLista: corr.segs,
         mostrarFios: ctx.mostrarFios !== false,
         corridaId: corr.id
       });
     }
 
+    // Destaque visual de alerta em caixas octogonais estouradas (> 8 eletrodutos)
+    var alertasSvg = '';
+    for (var cxi = 0; cxi < rot.caixas.length; cxi++) {
+      var cxA = rot.caixas[cxi];
+      if (!cxA || !cxA.estourada) continue;
+      alertasSvg += '<g data-alerta-estourada="1" data-alerta-caixa="' + esc(cxA.id) + '">' +
+        '<circle cx="' + r1(cxA.pos.x) + '" cy="' + r1(cxA.pos.y) + '" r="22" fill="rgba(239,68,68,0.16)" stroke="#ef4444" stroke-width="2" stroke-dasharray="4 2"/>' +
+        '<rect x="' + r1(cxA.pos.x + 12) + '" y="' + r1(cxA.pos.y - 26) + '" width="36" height="14" rx="4" fill="#dc2626" stroke="#fecaca" stroke-width="0.9"/>' +
+        '<text x="' + r1(cxA.pos.x + 30) + '" y="' + r1(cxA.pos.y - 16) + '" text-anchor="middle" font-size="8.2" font-weight="800" fill="#ffffff">!' + cxA.totalEletrodutos + '/8</text>' +
+        '</g>';
+    }
+
+    ordemTags.sort(function (a, b) {
+      return (parseInt(String(a).replace(/\D+/g, ''), 10) || 999) - (parseInt(String(b).replace(/\D+/g, ''), 10) || 999);
+    });
+
     var svgOut = '';
-    var porCircuito = [];
     for (var oi2 = 0; oi2 < ordemTags.length; oi2++) {
       var tg = ordemTags[oi2];
-      var mC = +(pxPorCirc[tg] / escala).toFixed(1);
-      porCircuito.push({ tag: tg, cor: corPorCirc[tg], metros: mC });
       svgOut += '<g data-conduite-circ="' + esc(tg) + '">' + svgPorCirc[tg] + '</g>';
     }
     if (condutoresSvg) {
-      svgOut += '<g class="dem-camada-condutores" data-corridas-total="' + corridas.length + '">' + condutoresSvg + '</g>';
+      svgOut += '<g class="dem-camada-condutores" data-corridas-total="' + rot.corridas.length + '">' + condutoresSvg + '</g>';
+    }
+    if (alertasSvg) {
+      svgOut += '<g class="dem-camada-alertas-caixas">' + alertasSvg + '</g>';
     }
 
-    var porBitola = ELETRODUTOS_NBR5410.map(function (el) {
-      return { bitola: el.bitola, pol: el.pol, metros: +((pxPorBitola[el.bitola] || 0) / escala).toFixed(1) };
-    }).filter(function (b) { return b.metros > 0; });
-
-    var metros = +(pxTotal / escala).toFixed(1);
+    var qEl = rot.quantitativo.eletrodutos;
     return {
       svg: svgOut ? ('<g class="dem-camada-conduites" style="pointer-events:none;">' + svgOut + '</g>') : '',
-      metrosTotais: metros,
-      porCircuito: porCircuito,
-      porBitola: porBitola,
-      redeIluminacao: { qdc: nodes[0], luminarias: luminarias, arestas: arestasSalvas }
+      metrosTotais: qEl.totalM,
+      porCircuito: qEl.porCircuito,
+      porBitola: qEl.porBitola,
+      redeIluminacao: rot.redeIluminacao,
+      roteamento: rot
     };
   }
 
@@ -4063,6 +2975,7 @@
         porBitola: resConduites.porBitola,
         redeIluminacao: resConduites.redeIluminacao
       };
+      ultimoRoteamento = resConduites.roteamento || null;
     }
     ultimoResultadoPlanta = r;
     s = s.replace('<!--CONDUITES_SLOT-->', mostrarConduites ? resConduites.svg : '');
@@ -6321,13 +5234,15 @@
     }
 
     var svgPlanta = desenharPlanta(r);
-    var metrosTxt = fmt(ultimoResumoConduites.metrosTotais || 0, 1) + ' m';
+    var metrosTxt = fmt(ultimoResumoConduites.metrosTotais || 0, 2) + ' m';
     var bitolasTip = (ultimoResumoConduites.porBitola && ultimoResumoConduites.porBitola.length)
-      ? (' • NBR 5410 (≤40%): ' + ultimoResumoConduites.porBitola.map(function (b) { return 'DN ' + b.bitola + ' mm (' + b.pol + '): ' + fmt(b.metros, 1) + ' m'; }).join(' | '))
+      ? (' • NBR 5410 (≤40%): ' + ultimoResumoConduites.porBitola.map(function (b) { return 'DN ' + b.bitola + ' mm (' + b.pol + '): ' + fmt(b.metros, 2) + ' m'; }).join(' | '))
       : '';
-    var tipMetros = 'Metragem estimada de eletrodutos em arco na escala 1:50' + bitolasTip +
-      (ultimoResumoConduites.porCircuito && ultimoResumoConduites.porCircuito.length
-        ? (' • ' + ultimoResumoConduites.porCircuito.map(function (c) { return c.tag + ': ' + fmt(c.metros, 1) + ' m'; }).join(' | '))
+    var rateioTipLista = (ultimoRoteamento && ultimoRoteamento.quantitativo && ultimoRoteamento.quantitativo.eletrodutos && ultimoRoteamento.quantitativo.eletrodutos.metrosRateioPorCircuito)
+      || ultimoResumoConduites.porCircuito || [];
+    var tipMetros = 'Eletrodutos na planta (escala 1:50 • soma oficial dos trechos)' + bitolasTip +
+      (rateioTipLista.length
+        ? (' • Rateio por circuito (material): ' + rateioTipLista.map(function (c) { return c.tag + ': ' + fmt(c.metros, 2) + ' m'; }).join(' | '))
         : '');
 
     var temBackup = temBackupPlanta(r);
@@ -6418,6 +5333,12 @@
           '</div>' +
           painelInserirHtml +
           barraSel +
+          (ultimoRoteamento && Array.isArray(ultimoRoteamento.alertas) && ultimoRoteamento.alertas.length
+            ? '<div data-planta-alertas style="margin-top:6px;padding:7px 10px;border-radius:6px;background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.55);color:#fecaca;font-size:11.5px;line-height:1.4;">' +
+              '<strong>⚠️ Alerta de Roteamento:</strong> ' +
+              ultimoRoteamento.alertas.map(function (al) { return esc(al.detalhe); }).join(' • ') +
+              '</div>'
+            : '') +
         '</div>'
       : '';
     var blocoNotas = (temComodos && ultimasNotasPlantaHtml)
@@ -6528,55 +5449,6 @@
       });
     }
     if (temComodos) ligarArrastePlanta(elPlanta, r);
-  }
-
-  function instalarHookResumoTecnico() {
-    if (hookResumoInstalado) return;
-    hookResumoInstalado = true;
-    // Envolve DemandaNBR5410.gerarTextoResumo (se disponível) para incluir quantitativo de eletrodutos NBR 5410 (40%)
-    if (root.DemandaNBR5410 && typeof root.DemandaNBR5410.gerarTextoResumo === 'function' && !root.DemandaNBR5410.gerarTextoResumo.__comEletrodutos) {
-      var origGerar = root.DemandaNBR5410.gerarTextoResumo;
-      var wrapped = function (res) {
-        var base = origGerar(res);
-        var bloco = formatarBlocoEletrodutosResumo(ultimoResumoConduites);
-        return bloco ? (base + '\n' + bloco) : base;
-      };
-      wrapped.__comEletrodutos = true;
-      root.DemandaNBR5410.gerarTextoResumo = wrapped;
-    }
-    // Intercepta o clique em "Copiar Resumo Técnico" (#dem-copiar) em fase de captura para copiar com o quantitativo de eletrodutos
-    if (typeof document !== 'undefined') {
-      var btnCopiar = document.getElementById('dem-copiar');
-      if (btnCopiar && !btnCopiar.__hookEletrodutos) {
-        btnCopiar.__hookEletrodutos = true;
-        btnCopiar.addEventListener('click', function (ev) {
-          if (!ultimoResultadoPlanta || !root.DemandaNBR5410 || typeof root.DemandaNBR5410.gerarTextoResumo !== 'function') return;
-          var txt = root.DemandaNBR5410.gerarTextoResumo(ultimoResultadoPlanta);
-          if (!txt) return;
-          ev.stopImmediatePropagation();
-          var toast = document.getElementById('dem-toast');
-          function avisarCop(msg) {
-            if (!toast) return;
-            toast.textContent = msg;
-            toast.classList.add('vis');
-            clearTimeout(avisarCop._t);
-            avisarCop._t = setTimeout(function () { toast.classList.remove('vis'); }, 2800);
-          }
-          if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(txt).then(function () {
-              avisarCop('📋 Resumo técnico (com eletrodutos) copiado!');
-            }, function () {
-              try {
-                var ta = document.createElement('textarea');
-                ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
-                document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
-                avisarCop('📋 Resumo técnico (com eletrodutos) copiado!');
-              } catch (_) {}
-            });
-          }
-        }, true);
-      }
-    }
   }
 
   /* ============================== API PÚBLICA ============================= */
@@ -6736,7 +5608,6 @@
 
   function renderizarPlantaEUnifilar(r) {
     if (typeof document === 'undefined') return;
-    instalarHookResumoTecnico();
     var elPlanta = document.getElementById('dem-planta');
     var elUnif = document.getElementById('dem-unifilar');
 
@@ -6774,6 +5645,7 @@
     desenharUnifilar: desenharUnifilar,
     desenharMultifilar: desenharMultifilar,
     dimensionarEletrodutoTrecho: dimensionarEletrodutoTrecho,
+    obterRoteamento: function () { return ultimoRoteamento; },
     obterResumoConduites: function () { return ultimoResumoConduites; },
     formatarBlocoEletrodutosResumo: function () { return formatarBlocoEletrodutosResumo(ultimoResumoConduites); }
   };

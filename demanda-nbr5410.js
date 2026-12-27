@@ -582,12 +582,21 @@
     };
   }
 
+  function gerarTextoResumoCompleto(r, roteamentoOpcional) {
+    var base = M.gerarTextoResumo(r);
+    var rot = roteamentoOpcional || (root.__plantaDemanda && typeof root.__plantaDemanda.obterRoteamento === 'function' ? root.__plantaDemanda.obterRoteamento() : null);
+    var bloco = (rot && root.ProjetoEletricoRoteamento && typeof root.ProjetoEletricoRoteamento.formatarBlocoQuantitativo === 'function')
+      ? root.ProjetoEletricoRoteamento.formatarBlocoQuantitativo(rot)
+      : '';
+    return bloco ? (base + '\n' + bloco) : base;
+  }
+
   root.DemandaNBR5410 = {
     calcularComodo: M.calcularComodo,
     calcularProjeto: M.calcularProjeto,
     exemploCasa5945: M.exemploCasa5945,
     migrarProjeto: M.migrarProjeto,
-    gerarTextoResumo: M.gerarTextoResumo
+    gerarTextoResumo: gerarTextoResumoCompleto
   };
 
   if (typeof document !== 'undefined') {
