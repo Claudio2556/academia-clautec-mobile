@@ -58,6 +58,7 @@
   var ultimaValidacao = null; // Fase 5: resultado do motor puro ProjetoEletricoValidacao
   var destaqueLocal = null; // Fase 5: { x, y, severidade } para anel pulsante na planta
   var modoPrancha = false; // Fase 6: gera SVG limpo para Prancha A4 (sem alças/guias/legenda móvel)
+  var modoPranchaCamada = 'tudo'; // Parte 6A: 'tudo' | 'iluminacao' | 'tomadas' para folhas separadas na Prancha A4
   var ultimosIntsPlanta = []; // Fase 6: lista efetiva de interruptores na planta (auto + manuais)
   var ultimasDimensoesCasaM = { larguraM: 0, comprimentoM: 0 }; // Fase 6.1: dimensões reais da casa (m) para escala no carimbo A4
   var PRANCHA_META_KEY = 'clautec_prancha_meta_v1';
@@ -1613,7 +1614,7 @@
         return (!relaxar && bestPen >= 1000) ? null : best;
       }
 
-      function buscarPosLegendaAmpla() {
+      function buscarPosLegendaAmpla(exigirDentro) {
         var dxs = [56, 68, 80, 96, -56, -68, -80, 0];
         var dys = [-48, -32, -16, 0, 16, 32, 48, -64, 64];
         for (var ai1 = 0; ai1 < ancoras.length; ai1++) {
@@ -1626,6 +1627,7 @@
               var bx11 = bx01 + barW;
               var box1 = { x1: bx01 - 2.5, y1: ky1 - hTop - 0.5, x2: bx11 + 2.5, y2: ky1 + hBot + 0.5 };
               if (box1.x1 < 4 || box1.y1 < 4) continue;
+              if (exigirDentro && !caixaDentroDaPlanta(box1)) continue;
               if (boxColideAntiColisao(box1, { checarTrechos: false, relaxarBorda: true })) continue;
               return { mx: anc1.x, my: anc1.y, kx: kx1, ky: ky1, bx0: bx01, bx1: bx11, box: box1 };
             }
@@ -1634,7 +1636,7 @@
         return null;
       }
 
-      var melhorPos = buscarPosLegenda(false) || buscarPosLegenda(true) || buscarPosLegendaAmpla();
+      var melhorPos = buscarPosLegenda(false) || (modoPrancha ? buscarPosLegendaAmpla(true) : null) || buscarPosLegenda(true) || buscarPosLegendaAmpla(false);
       if (!melhorPos) return '';
       // Reserva a área da pílula da legenda com margem de folga (+3 px) no registro anti-colisão compartilhado
       var boxResCond = {
@@ -1737,8 +1739,36 @@
       svgPorCirc[cTag] += frag;
     }
 
+    var prFiltro = (modoPrancha && (modoPranchaCamada === 'iluminacao' || modoPranchaCamada === 'tomadas')) ? modoPranchaCamada : '';
+    var ilumTagsSet = Object.create(null);
+    if (ctx.circsIlumMap) {
+      Object.keys(ctx.circsIlumMap).forEach(function (kIl) { ilumTagsSet[String(kIl).trim().toUpperCase()] = true; });
+    }
+    if (!Object.keys(ilumTagsSet).length) ilumTagsSet['C1'] = true;
+    function ehCondIlum(c) {
+      if (!c) return false;
+      var tpC = String(c.funcao || c.tipo || '').toLowerCase();
+      if (tpC === 'retorno' || tpC === 'paralelo') return true;
+      var tgC = String(c.circuito || c.circ || c.tag || '').trim().toUpperCase();
+      return !!ilumTagsSet[tgC];
+    }
+    function trechoPertenceCamada(tr) {
+      if (!prFiltro) return true;
+      var cList = Array.isArray(tr.circuitos) ? tr.circuitos : [];
+      var temIlum = false, temTom = false;
+      for (var ciT = 0; ciT < cList.length; ciT++) {
+        var tgT = String(cList[ciT] || '').trim().toUpperCase();
+        if (ilumTagsSet[tgT]) temIlum = true;
+        else if (tgT) temTom = true;
+      }
+      if (tr.destino && tr.destino.tipo === 'interruptor') { temIlum = true; temTom = false; }
+      if (tr.ehEntreTomadas || tr.ehTue || (tr.destino && (tr.destino.tipo === 'tug' || tr.destino.tipo === 'tue'))) { temTom = true; temIlum = false; }
+      return prFiltro === 'iluminacao' ? temIlum : temTom;
+    }
+
     for (var tri = 0; tri < rot.trechos.length; tri++) {
       var tr = rot.trechos[tri];
+      if (!trechoPertenceCamada(tr)) continue;
       var pts = tr.caminho;
       if (!pts || pts.length < 2) continue;
       var ehDeriv = tr.origem && tr.origem.tipo !== 'qdc' && (!tr.destino || tr.destino.tipo !== 'octogonal');
@@ -1764,7 +1794,14 @@
     for (var cri = 0; cri < rot.corridas.length; cri++) {
       var corr = rot.corridas[cri];
       if (!corr || !corr.condutores || !corr.condutores.length || !corr.segs || !corr.segs.length) continue;
-      condutoresSvg += desenharSimboloCondutores(null, corr.condutores, null, {
+      var condsExibir = corr.condutores;
+      if (prFiltro) {
+        condsExibir = corr.condutores.filter(function (c) {
+          return prFiltro === 'iluminacao' ? ehCondIlum(c) : !ehCondIlum(c);
+        });
+        if (!condsExibir.length) continue;
+      }
+      condutoresSvg += desenharSimboloCondutores(null, condsExibir, null, {
         segsLista: corr.segs,
         mostrarFios: ctx.mostrarFios !== false,
         corridaId: corr.id
@@ -2366,7 +2403,6 @@
         var ocupTugC = ocupLocalPorComodo[c.origIdx] || [];
         for (var i = 0; i < maxSimb; i++) {
           var vaTug = vaDaTug(c.tipo, i);
-          var tugLbl = circTug || ('T' + (i + 1));
           var defPRaw = posPadraoTug(i, maxSimb, w, h);
           // Fase 5.2: desvia TUG automática de aberturas (margem 16 cm) sem sobrepor interruptor nem outra tomada
           var defP = (motorDesv && typeof motorDesv.desviarPontoDeAberturas === 'function')
@@ -2375,10 +2411,15 @@
           var tp = clonarPos(savedTugs[i]);
           var altTug = normAlturaTom(tp && tp.alt, alturaPadraoTug(c.tipo));
           var altTugInfo = ALTURAS_TOM[altTug];
+          var altCurtaTug = altTug === 'alta' ? '2,20' : (altTug === 'media' ? '1,10' : '0,30');
+          var tugLbl = (modoPrancha && modoPranchaCamada === 'tomadas')
+            ? ((circTug || ('T' + (i + 1))) + ' ' + altCurtaTug)
+            : (circTug || ('T' + (i + 1)));
+          var fsTugUso = (modoPrancha && modoPranchaCamada === 'tomadas') ? Math.max(fsTug, 9.8) : fsTug;
           var tugTip = 'TUG ' + fmt(vaTug, 0) + ' VA' + (circTug ? (' • ' + circTug) : '') + ' • ' + altTugInfo.nome + ' (' + altTugInfo.m + ') — Clique para detalhes/altura • Arraste para mover';
           var rawTx = tp ? (tp.rx * w) : defP.x;
           var rawTy = tp ? (tp.ry * h) : defP.y;
-          var halfLbl = Math.ceil((tugLbl.length * fsTug * 0.68) / 2) + 4;
+          var halfLbl = Math.ceil((tugLbl.length * fsTugUso * 0.68) / 2) + 4;
           var ori = orientacaoParede(rawTx / w, rawTy / h, c.larg, c.comp, w, h, halfLbl);
           var minX = 10;
           var maxX = Math.max(10, w - 10);
@@ -2411,15 +2452,17 @@
               y2: y + ty + ori.ly + 7
             }
           });
-          s += '<g class="dem-pt dem-pt-tug" data-orig-idx="' + c.origIdx + '" data-tug-idx="' + i +
-            '" data-px="' + (+tx.toFixed(2)) + '" data-py="' + (+ty.toFixed(2)) + '" data-def-px="' + (+defP.x.toFixed(2)) + '" data-def-py="' + (+defP.y.toFixed(2)) + '" data-hlx="' + r1(halfLbl) + '" data-alt="' + altTug +
-            '" transform="translate(' + r1(tx) + ',' + r1(ty) + ')" style="cursor:move;touch-action:none;">' +
-            '<title>' + esc(tugTip) + '</title>' +
-            '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
-            '<g data-tug-tri transform="rotate(' + ori.ang + ')">' + simboloTomadaSvg(altTug, corTug, false) + '</g>' +
-            '<text data-tug-txt x="' + r1(ori.lx) + '" y="' + r1(ori.ly) + '" text-anchor="' + ori.anchor +
-            '" font-size="' + fsTug + '" font-weight="700" fill="' + (ehTugSel ? '#ffd700' : corTugCirc) + '">' + esc(tugLbl) + '</text>' +
-            '</g>';
+          if (!(modoPrancha && modoPranchaCamada === 'iluminacao')) {
+            s += '<g class="dem-pt dem-pt-tug" data-orig-idx="' + c.origIdx + '" data-tug-idx="' + i +
+              '" data-px="' + (+tx.toFixed(2)) + '" data-py="' + (+ty.toFixed(2)) + '" data-def-px="' + (+defP.x.toFixed(2)) + '" data-def-py="' + (+defP.y.toFixed(2)) + '" data-hlx="' + r1(halfLbl) + '" data-alt="' + altTug +
+              '" transform="translate(' + r1(tx) + ',' + r1(ty) + ')" style="cursor:move;touch-action:none;">' +
+              '<title>' + esc(tugTip) + '</title>' +
+              '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
+              '<g data-tug-tri transform="rotate(' + ori.ang + ')">' + simboloTomadaSvg(altTug, corTug, false) + '</g>' +
+              '<text data-tug-txt x="' + r1(ori.lx) + '" y="' + r1(ori.ly) + '" text-anchor="' + ori.anchor +
+              '" font-size="' + fsTugUso + '" font-weight="700" fill="' + (ehTugSel ? '#ffd700' : corTugCirc) + '">' + esc(tugLbl) + '</text>' +
+              '</g>';
+          }
         }
         if (c.qtdTugs > maxSimb) {
           s += texto(w - 7, 15, '+' + (c.qtdTugs - maxSimb) + ' TUG', { anchor: 'end', fs: 7.4, b: true, fill: '#38bdf8' });
@@ -2488,14 +2531,20 @@
       });
       var ehTueSel = !!(itemSel && itemSel.tipo === 'tue' && itemSel.idx === tp.tIdx);
       var corTue = ehTueSel ? '#ffd700' : corTueCirc;
-      s += '<g class="dem-tue-pin" data-tue-idx="' + tp.tIdx + '" data-x="' + r1(x) + '" data-y="' + r1(y) +
-        '" data-hlx="' + r1(hlTue) + '" data-alt="' + tp.alt + '" transform="translate(' + r1(x) + ',' + r1(y) + ')" style="cursor:move;touch-action:none;">' +
-        '<title>' + esc(tp.tipTxt) + '</title>' +
-        '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
-        '<g data-tue-tri transform="rotate(' + oriT.ang + ')">' + simboloTomadaSvg(tp.alt, corTue, true) + '</g>' +
-        '<text data-tue-txt x="' + r1(oriT.lx) + '" y="' + r1(oriT.ly) + '" text-anchor="' + oriT.anchor +
-        '" font-size="9.6" font-weight="700" fill="' + (ehTueSel ? '#ffd700' : corTueCirc) + '">' + esc(tp.circTag) + '</text>' +
-        '</g>';
+      if (!(modoPrancha && modoPranchaCamada === 'iluminacao')) {
+        var altCurtaTue = tp.alt === 'alta' ? '2,20' : (tp.alt === 'media' ? '1,10' : '0,30');
+        var tueLblExib = (modoPrancha && modoPranchaCamada === 'tomadas')
+          ? (tp.circTag + ' ' + altCurtaTue)
+          : tp.circTag;
+        s += '<g class="dem-tue-pin" data-tue-idx="' + tp.tIdx + '" data-x="' + r1(x) + '" data-y="' + r1(y) +
+          '" data-hlx="' + r1(hlTue) + '" data-alt="' + tp.alt + '" transform="translate(' + r1(x) + ',' + r1(y) + ')" style="cursor:move;touch-action:none;">' +
+          '<title>' + esc(tp.tipTxt) + '</title>' +
+          '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
+          '<g data-tue-tri transform="rotate(' + oriT.ang + ')">' + simboloTomadaSvg(tp.alt, corTue, true) + '</g>' +
+          '<text data-tue-txt x="' + r1(oriT.lx) + '" y="' + r1(oriT.ly) + '" text-anchor="' + oriT.anchor +
+          '" font-size="' + ((modoPrancha && modoPranchaCamada === 'tomadas') ? '9.8' : '9.6') + '" font-weight="700" fill="' + (ehTueSel ? '#ffd700' : corTueCirc) + '">' + esc(tueLblExib) + '</text>' +
+          '</g>';
+      }
     });
 
     // Caixa visível do QDC (símbolo NBR 5444 na parede + placa legível "QDC 40A" com anti-colisão)
@@ -2710,16 +2759,32 @@
           y2: iy + oriI.ly + 7
         }
       });
+      if (modoPrancha) {
+        if (!cmInt && isFinite(parseInt(it.origIdx, 10))) {
+          for (var ciF = 0; ciF < comodos.length; ciF++) {
+            if (comodos[ciF].origIdx === parseInt(it.origIdx, 10)) { cmInt = comodos[ciF]; break; }
+          }
+        }
+        if (cmInt) {
+          ix = clamp(ix, offX + cmInt.px + 8, offX + cmInt.px + cmInt.pw - 8);
+          iy = clamp(iy, pad + cmInt.py + 8, pad + cmInt.py + cmInt.ph - 8);
+        } else {
+          ix = clamp(ix, offX + 8, offX + plantaW - 8);
+          iy = clamp(iy, pad + 8, pad + plantaH - 8);
+        }
+      }
       var ehIntSel = !!(itemSel && itemSel.tipo === 'int' && itemSel.idx === iIdx);
-      s += '<g class="dem-int" data-int-idx="' + iIdx + '" data-x="' + r1(ix) + '" data-y="' + r1(iy) +
-        '" data-hlx="' + r1(hlInt) + '" transform="translate(' + r1(ix) + ',' + r1(iy) + ')" style="cursor:move;touch-action:none;">' +
-        '<title>' + esc(info.nome + ' (' + fullInt + ' • h≈1,20 m) — Clique para selecionar/trocar letra • Arraste para mover • Botão direito remove') + '</title>' +
-        '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
-        (ehIntSel ? '<circle cx="0" cy="0" r="8.2" fill="none" stroke="#ffd700" stroke-width="1.4" stroke-dasharray="2.5 2"/>' : '') +
-        simboloInterruptorSvg(it.tipo, 0, 0, 5.2) +
-        '<text data-int-txt x="' + r1(oriI.lx) + '" y="' + r1(oriI.ly) + '" text-anchor="' + oriI.anchor +
-        '" font-size="8.2" font-weight="700" fill="' + (ehIntSel ? '#ffd700' : '#c4b5fd') + '">' + esc(lblInt) + '</text>' +
-        '</g>';
+      if (!(modoPrancha && modoPranchaCamada === 'tomadas')) {
+        s += '<g class="dem-int" data-int-idx="' + iIdx + '" data-x="' + r1(ix) + '" data-y="' + r1(iy) +
+          '" data-hlx="' + r1(hlInt) + '" transform="translate(' + r1(ix) + ',' + r1(iy) + ')" style="cursor:move;touch-action:none;">' +
+          '<title>' + esc(info.nome + ' (' + fullInt + ' • h≈1,20 m) — Clique para selecionar/trocar letra • Arraste para mover • Botão direito remove') + '</title>' +
+          '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
+          (ehIntSel ? '<circle cx="0" cy="0" r="8.2" fill="none" stroke="#ffd700" stroke-width="1.4" stroke-dasharray="2.5 2"/>' : '') +
+          simboloInterruptorSvg(it.tipo, 0, 0, 5.2) +
+          '<text data-int-txt x="' + r1(oriI.lx) + '" y="' + r1(oriI.ly) + '" text-anchor="' + oriI.anchor +
+          '" font-size="' + (modoPrancha ? '9.8' : '8.2') + '" font-weight="700" fill="' + (ehIntSel ? '#ffd700' : '#c4b5fd') + '">' + esc(lblInt) + '</text>' +
+          '</g>';
+      }
     });
 
     // Mapa de bitola real de cabo por circuito (a partir do dimensionamento NBR 5410)
@@ -3025,7 +3090,7 @@
     if (circsLeg.length) {
       legS += texto(lx, 17, 'LEGENDA DE CIRCUITOS (COR = CIRCUITO)', { anchor: 'start', fs: 9.2, b: true });
       var colWLeg = (legWReal - lx * 2) / nColsCirc;
-      var maxCharsLeg = Math.max(22, Math.floor((colWLeg - 36) / 5.1));
+      var maxCharsLeg = Math.max(42, Math.floor((colWLeg - 24) / 4.2));
       for (var cli = 0; cli < circsLeg.length; cli++) {
         var cIt = circsLeg[cli];
         var colI = cli % nColsCirc;
@@ -3195,7 +3260,7 @@
       var vbMaxY = Math.max(pMaxY + 20, qdcBadgeCaixaRot.y2 + 14);
       var vbW = Math.max(200, vbMaxX - vbMinX);
       var vbH = Math.max(160, vbMaxY - vbMinY);
-      return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" class="prancha-planta-svg" data-planta-prancha-svg="1" data-camada-ativa="tudo" data-escala="' + r1(escala) +
+      return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" class="prancha-planta-svg" data-planta-prancha-svg="1" data-camada-ativa="' + esc(modoPranchaCamada || 'tudo') + '" data-escala="' + r1(escala) +
         '" viewBox="' + r1(vbMinX) + ' ' + r1(vbMinY) + ' ' + r1(vbW) + ' ' + r1(vbH) +
         '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Planta baixa elétrica limpa para prancha"><title>Planta baixa elétrica — Escala 1:50</title>' + s + '</svg>';
     }
@@ -7717,7 +7782,7 @@
     } catch (_) {}
   }
 
-  function gerarSvgPlantaLimpa(r) {
+  function gerarSvgPlantaLimpa(r, camada) {
     var bakVisao = visaoPlanta;
     var bakCond = mostrarConduites;
     var bakFios = mostrarFios;
@@ -7726,8 +7791,12 @@
     var bakDest = destaqueLocal;
     var bakZoom = zoomPlanta;
     var bakModo = modoPrancha;
+    var bakCamada = modoPranchaCamada;
+    var bakRot = ultimoRoteamento;
+    var bakRes = ultimoResumoConduites;
+    var bakVal = ultimaValidacao;
     try {
-      visaoPlanta = 'tudo';
+      visaoPlanta = camada || 'tudo';
       mostrarConduites = true;
       mostrarFios = true;
       mostrarNomes = true;
@@ -7735,6 +7804,7 @@
       destaqueLocal = null;
       zoomPlanta = 1;
       modoPrancha = true;
+      modoPranchaCamada = camada || 'tudo';
       return desenharPlanta(r);
     } finally {
       visaoPlanta = bakVisao;
@@ -7745,6 +7815,10 @@
       destaqueLocal = bakDest;
       zoomPlanta = bakZoom;
       modoPrancha = bakModo;
+      modoPranchaCamada = bakCamada;
+      if (bakRot) ultimoRoteamento = bakRot;
+      if (bakRes) ultimoResumoConduites = bakRes;
+      if (bakVal) ultimaValidacao = bakVal;
     }
   }
 
@@ -7767,7 +7841,9 @@
       ? nomeInput.value.trim()
       : 'Projeto Elétrico Residencial';
 
-    var svgLimpo = gerarSvgPlantaLimpa(resAtivo);
+    var svgIlum = gerarSvgPlantaLimpa(resAtivo, 'iluminacao');
+    var svgTom = gerarSvgPlantaLimpa(resAtivo, 'tomadas');
+    var svgsPrancha = { iluminacao: svgIlum, tomadas: svgTom };
     var dadosPrancha = root.ProjetoEletricoPrancha.montarDadosPrancha(
       null,
       resAtivo,
@@ -7798,13 +7874,13 @@
       document.body.appendChild(modal);
     }
 
-    var htmlFolhas = root.ProjetoEletricoPrancha.gerarHtmlPrancha(dadosPrancha, svgLimpo);
+    var htmlFolhas = root.ProjetoEletricoPrancha.gerarHtmlPrancha(dadosPrancha, svgsPrancha);
     modal.innerHTML =
       '<div class="prancha-modal-bar no-print">' +
         '<div class="prancha-bar-top">' +
           '<div class="prancha-bar-tit">' +
             '<strong>📐 Prancha A4<span class="dem-lbl-desk"> &amp; Lista de Material</span></strong>' +
-            '<span>2 folhas (A4 paisagem) • Conferida com 0 erros</span>' +
+            '<span>3 folhas (A4 paisagem: Iluminação, Tomadas e Material) • Conferida com 0 erros</span>' +
           '</div>' +
           '<div class="prancha-bar-acoes">' +
             '<button type="button" class="dem-btn primario" data-prancha-imprimir="1">🖨️ Imprimir<span class="dem-lbl-desk"> / PDF</span></button>' +

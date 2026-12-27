@@ -647,6 +647,44 @@
     var dem = dados.resumoDemanda;
     var mat = dados.listaMaterial;
     var conf = mat.conferenciaCruzada;
+    var ehSeparada = !!(svgPlantaLimpa && typeof svgPlantaLimpa === 'object' && (svgPlantaLimpa.iluminacao || svgPlantaLimpa.tomadas));
+    var svgIlum = ehSeparada ? (svgPlantaLimpa.iluminacao || '') : (svgPlantaLimpa || '');
+    var svgTom = ehSeparada ? (svgPlantaLimpa.tomadas || '') : '';
+    var totalFolhas = ehSeparada ? 3 : 2;
+
+    function renderCabecalhoFolha(tituloFolha, numFolha) {
+      return '<header class="prancha-folha-head">' +
+        '<div class="prancha-fh-esq">' +
+          '<strong class="prancha-fh-proj" data-carimbo-campo="nomeProjeto">' + esc(car.nomeProjeto) + '</strong>' +
+          '<span class="prancha-fh-assunto">' + esc(tituloFolha) + '</span>' +
+        '</div>' +
+        '<div class="prancha-fh-meta">' +
+          '<span>Data: <strong>' + esc(car.data) + '</strong></span>' +
+          '<span>Escala: <strong>' + esc(car.escala) + '</strong></span>' +
+          '<span>Rev.: <strong data-carimbo-campo="revisao">' + esc(car.revisao) + '</strong></span>' +
+          '<span>Folha: <strong>' + numFolha + ' / ' + totalFolhas + '</strong></span>' +
+        '</div>' +
+      '</header>';
+    }
+
+    function renderCarimboHtml(numFolha) {
+      return '<div class="prancha-carimbo" data-prancha-carimbo="1">' +
+        '<div class="carimbo-linha carimbo-titulo">' +
+          '<span class="carimbo-lbl">PROJETO</span>' +
+          '<strong data-carimbo-campo="nomeProjeto">' + esc(car.nomeProjeto) + '</strong>' +
+        '</div>' +
+        '<div class="carimbo-linha">' +
+          '<span class="carimbo-lbl">RESPONSÁVEL TÉCNICO</span>' +
+          '<span data-carimbo-campo="responsavel">' + esc(car.responsavel || 'Não informado (editável)') + '</span>' +
+        '</div>' +
+        '<div class="carimbo-grid-4">' +
+          '<div><span class="carimbo-lbl">DATA</span><strong>' + esc(car.data) + '</strong></div>' +
+          '<div><span class="carimbo-lbl">REVISÃO</span><strong data-carimbo-campo="revisao">' + esc(car.revisao) + '</strong></div>' +
+          '<div><span class="carimbo-lbl">ESCALA</span><strong>' + esc(car.escala) + '</strong></div>' +
+          '<div><span class="carimbo-lbl">FOLHA</span><strong>' + numFolha + ' / ' + totalFolhas + '</strong></div>' +
+        '</div>' +
+      '</div>';
+    }
 
     // Página 1: Quadro de Circuitos
     var linhasCirc = dados.quadroCircuitos.map(function (c) {
@@ -673,16 +711,17 @@
     }
 
     var pagina1 =
-      '<section class="prancha-folha prancha-folha-1" data-prancha-pagina="1" aria-label="Folha 1: Prancha Elétrica">' +
+      '<section class="prancha-folha prancha-folha-1" data-prancha-pagina="1" aria-label="Folha 1: Planta de Iluminação">' +
         '<div class="prancha-borda-abnt">' +
+          renderCabecalhoFolha(ehSeparada ? 'PLANTA DE ILUMINAÇÃO — CAIXAS, INTERRUPTORES, COMANDOS E ELETRODUTOS' : 'PLANTA BAIXA ELÉTRICA — DISTRIBUIÇÃO DE ELETRODUTOS, FIOS E PONTOS', 1) +
           '<div class="prancha-p1-topo">' +
             '<div class="prancha-p1-planta-area">' +
               '<div class="prancha-sec-tit">' +
-                '<span>PLANTA BAIXA ELÉTRICA — DISTRIBUIÇÃO DE ELETRODUTOS, FIOS E PONTOS</span>' +
-                '<span class="prancha-tag-med">Eletrodutos: ' + fmtBr(mat.eletrodutos.totalCalculadoM, 2) + ' m • ' + dados.quadroCircuitos.length + ' circuitos</span>' +
+                '<span>' + (ehSeparada ? '1. PLANTA DE ILUMINAÇÃO (CAIXAS DE TETO, LÂMPADAS E INTERRUPTORES)' : 'PLANTA BAIXA ELÉTRICA — DISTRIBUIÇÃO DE ELETRODUTOS, FIOS E PONTOS') + '</span>' +
+                '<span class="prancha-tag-med">Eletrodutos totais: ' + fmtBr(mat.eletrodutos.totalCalculadoM, 2) + ' m • ' + dados.quadroCircuitos.length + ' circuitos</span>' +
               '</div>' +
               '<div class="prancha-planta-svg-box" data-prancha-svg-box="1">' +
-                (svgPlantaLimpa || '<div class="prancha-vazio">Planta indisponível</div>') +
+                (svgIlum || '<div class="prancha-vazio">Planta indisponível</div>') +
               '</div>' +
             '</div>' +
             '<aside class="prancha-p1-lateral">' +
@@ -710,25 +749,66 @@
               '<div class="prancha-sec-tit"><span>LEGENDA DE SÍMBOLOS (CLAUTEC / NBR 5444)</span></div>' +
               renderLegendaSimbolosHtml() +
             '</div>' +
-            '<div class="prancha-carimbo" data-prancha-carimbo="1">' +
-              '<div class="carimbo-linha carimbo-titulo">' +
-                '<span class="carimbo-lbl">PROJETO</span>' +
-                '<strong data-carimbo-campo="nomeProjeto">' + esc(car.nomeProjeto) + '</strong>' +
-              '</div>' +
-              '<div class="carimbo-linha">' +
-                '<span class="carimbo-lbl">RESPONSÁVEL TÉCNICO</span>' +
-                '<span data-carimbo-campo="responsavel">' + esc(car.responsavel || 'Não informado (editável)') + '</span>' +
-              '</div>' +
-              '<div class="carimbo-grid-4">' +
-                '<div><span class="carimbo-lbl">DATA</span><strong>' + esc(car.data) + '</strong></div>' +
-                '<div><span class="carimbo-lbl">REVISÃO</span><strong data-carimbo-campo="revisao">' + esc(car.revisao) + '</strong></div>' +
-                '<div><span class="carimbo-lbl">ESCALA</span><strong>' + esc(car.escala) + '</strong></div>' +
-                '<div><span class="carimbo-lbl">FOLHA</span><strong>1 / 2</strong></div>' +
-              '</div>' +
-            '</div>' +
+            renderCarimboHtml(1) +
           '</footer>' +
         '</div>' +
       '</section>';
+
+    // Folha 2 (quando separada): Planta de Tomadas (TUG / TUE)
+    var linhasCircTom = dados.quadroCircuitos.filter(function (c) {
+      return !/ilumina/i.test(String(c.descricao || ''));
+    }).map(function (c) {
+      return '<tr>' +
+        '<td class="c-tag">' + esc(c.tag) + '</td>' +
+        '<td class="c-desc">' + esc(c.descricao) + '</td>' +
+        '<td class="num">' + fmtBr(c.potenciaVA, 0) + '</td>' +
+        '<td class="num">' + c.disjuntorA + ' A</td>' +
+        '<td class="num">' + fmtBr(c.secaoMm2, 1) + ' mm²</td>' +
+      '</tr>';
+    }).join('');
+    var paginaTomadas = ehSeparada
+      ? '<section class="prancha-folha prancha-folha-tomadas" data-prancha-pagina="2" aria-label="Folha 2: Planta de Tomadas">' +
+          '<div class="prancha-borda-abnt">' +
+            renderCabecalhoFolha('PLANTA DE TOMADAS (TUG / TUE) — CIRCUITOS, ALTURAS E ELETRODUTOS', 2) +
+            '<div class="prancha-p1-topo">' +
+              '<div class="prancha-p1-planta-area">' +
+                '<div class="prancha-sec-tit">' +
+                  '<span>2. PLANTA DE TOMADAS — CADA PONTO COM CIRCUITO E ALTURA (0,30 / 1,10 / 2,20 m)</span>' +
+                  '<span class="prancha-tag-med">' + mat.pontos.tomadasTug + ' TUG • ' + mat.pontos.tomadasTue + ' TUE</span>' +
+                '</div>' +
+                '<div class="prancha-planta-svg-box" data-prancha-svg-box="2">' +
+                  (svgTom || '<div class="prancha-vazio">Planta de tomadas indisponível</div>') +
+                '</div>' +
+              '</div>' +
+              '<aside class="prancha-p1-lateral">' +
+                '<div class="prancha-box">' +
+                  '<div class="prancha-sec-tit"><span>CIRCUITOS DE TOMADAS (TUG / TUE)</span><span>' + dem.tensaoV + ' V</span></div>' +
+                  '<table class="prancha-tab prancha-tab-circ">' +
+                    '<thead><tr><th>Nº</th><th>Descrição</th><th class="num">VA</th><th class="num">Disj.</th><th class="num">Cabo</th></tr></thead>' +
+                    '<tbody>' + (linhasCircTom || linhasCirc) + '</tbody>' +
+                  '</table>' +
+                '</div>' +
+                '<div class="prancha-box prancha-obs-box">' +
+                  '<div class="prancha-sec-tit"><span>ALTURAS DE REFERÊNCIA (PISO ACABADO)</span></div>' +
+                  '<ul class="prancha-obs-lista">' +
+                    '<li><strong>Tomada Baixa (0,30 m):</strong> salas, quartos e uso geral.</li>' +
+                    '<li><strong>Tomada Média (1,10 m):</strong> bancadas de cozinha, banheiros, área de serviço e lavadora.</li>' +
+                    '<li><strong>Tomada Alta (2,20 m):</strong> chuveiro, ar-condicionado e pontos elevados.</li>' +
+                    '<li><strong>Caixas de teto esmaecidas:</strong> referência de descida dos eletrodutos de tomadas.</li>' +
+                  '</ul>' +
+                '</div>' +
+              '</aside>' +
+            '</div>' +
+            '<footer class="prancha-p1-rodape">' +
+              '<div class="prancha-box prancha-legenda-box">' +
+                '<div class="prancha-sec-tit"><span>LEGENDA DE SÍMBOLOS (CLAUTEC / NBR 5444)</span></div>' +
+                renderLegendaSimbolosHtml() +
+              '</div>' +
+              renderCarimboHtml(2) +
+            '</footer>' +
+          '</div>' +
+        '</section>'
+      : '';
 
     // Página 2: Lista de Material
     var linhasEletro = mat.eletrodutos.porBitola.map(function (b) {
@@ -769,19 +849,9 @@
       '<tr><td><strong>Quadro de Distribuição (QDC)</strong></td><td class="num"><strong>' + mat.qdc.vias + ' vias DIN</strong></td><td class="num"><strong>1 un</strong></td></tr>';
 
     var pagina2 =
-      '<section class="prancha-folha prancha-folha-2" data-prancha-pagina="2" aria-label="Folha 2: Lista de Material">' +
+      '<section class="prancha-folha prancha-folha-2" data-prancha-pagina="' + totalFolhas + '" aria-label="Folha ' + totalFolhas + ': Lista de Material">' +
         '<div class="prancha-borda-abnt">' +
-          '<header class="prancha-p2-head">' +
-            '<div>' +
-              '<h3>LISTA DE MATERIAL ELÉTRICO — QUANTITATIVO DE OBRA</h3>' +
-              '<p><strong data-carimbo-campo="nomeProjeto">' + esc(car.nomeProjeto) + '</strong> • ' + esc(dem.sistema) + ' • Margem de compra: +' + mat.margemCompraPct + '% exibida separada do calculado</p>' +
-            '</div>' +
-            '<div class="prancha-p2-meta">' +
-              '<span>Data: <strong>' + esc(car.data) + '</strong></span>' +
-              '<span>Rev.: <strong data-carimbo-campo="revisao">' + esc(car.revisao) + '</strong></span>' +
-              '<span>Folha: <strong>2 / 2</strong></span>' +
-            '</div>' +
-          '</header>' +
+          renderCabecalhoFolha('LISTA DE MATERIAL ELÉTRICO — QUANTITATIVO DE OBRA (' + dem.sistema + ' • Margem +' + mat.margemCompraPct + '% separada)', totalFolhas) +
 
           '<div class="prancha-p2-grid">' +
             '<div class="prancha-p2-col">' +
@@ -864,7 +934,7 @@
         '</div>' +
       '</section>';
 
-    return '<div class="prancha-folhas" data-prancha-folhas="1">' + pagina1 + pagina2 + '</div>';
+    return '<div class="prancha-folhas" data-prancha-folhas="1">' + pagina1 + paginaTomadas + pagina2 + '</div>';
   }
 
   /* ===================== RESUMO PARA COMPARTILHAR (WHATSAPP) ============== */

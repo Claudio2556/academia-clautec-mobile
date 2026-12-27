@@ -2726,9 +2726,69 @@ svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-qdc {
 .prancha-planta-svg polyline[stroke="#f8fafc"] {
   stroke: #0f172a !important;
 }
+.prancha-folha-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 8px;
+  margin-bottom: 6px;
+  background: #f1f5f9;
+  border: 1px solid #334155;
+  color: #0f172a;
+}
+.prancha-fh-esq {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.prancha-fh-proj {
+  font-size: 12px;
+  font-weight: 800;
+  color: #0f172a;
+  line-height: 1.15;
+}
+.prancha-fh-assunto {
+  font-size: 9.8px;
+  font-weight: 700;
+  color: #334155;
+  letter-spacing: 0.02em;
+}
+.prancha-fh-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 10px;
+  color: #1e293b;
+  flex-shrink: 0;
+}
+.prancha-planta-svg .dem-camada-aberturas {
+  opacity: 0.55;
+}
+.prancha-planta-svg .dem-pt-rotulo {
+  opacity: 0.62;
+}
 .prancha-planta-svg .dem-pt-rotulo text {
-  fill: #0f172a !important;
+  fill: #334155 !important;
   opacity: 1 !important;
+}
+svg.prancha-planta-svg[data-camada-ativa="iluminacao"] .dem-camada-conduites,
+svg.prancha-planta-svg[data-camada-ativa="tomadas"] .dem-camada-conduites {
+  opacity: 1 !important;
+}
+svg.prancha-planta-svg[data-camada-ativa="tomadas"] .dem-pt-luz {
+  opacity: 0.30 !important;
+}
+svg.prancha-planta-svg .dem-int text {
+  fill: #6d28d9 !important;
+}
+.prancha-tab td.c-desc {
+  white-space: normal;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .prancha-p1-lateral {
