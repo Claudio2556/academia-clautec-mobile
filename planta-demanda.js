@@ -40,6 +40,7 @@
   var visaoPlanta = 'tudo'; // 'iluminacao' | 'tomadas' | 'eletrodutos' | 'tudo'
   var modoEdicaoPlanta = 'pontos'; // Parte 5C: 'pontos' | 'comodos' | 'aberturas'
   var focoComodoIdx = -1; // Parte 5D: índice do cômodo em Modo Foco (-1 = planta inteira)
+  var camadasFolhaAberta = false; // Parte 5E: folha inferior de Camadas sob demanda no celular
   var aguardandoParParalelo = null; // Parte 5F: { intIdx, cmd, origIdx, circ } aguardando toque na parede do 2º paralelo
   var confirmarSimplesIntIdx = -1;  // Parte 5F: confirmação antes de remover par paralelo ao voltar para Simples
   var convertendoTugParaTue = false; // Parte 5F: formulário inline para converter TUG em Específica (TUE)
@@ -3868,48 +3869,49 @@
       });
     }
 
-    var btnConduites = container.querySelector('[data-planta-conduites]');
-    if (btnConduites) {
-      btnConduites.addEventListener('click', function () {
+    var btnsConduites = container.querySelectorAll('[data-planta-conduites]');
+    for (var bci = 0; bci < btnsConduites.length; bci++) {
+      btnsConduites[bci].addEventListener('click', function () {
         mostrarConduites = !mostrarConduites;
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       });
     }
-
-    var btnFios = container.querySelector('[data-planta-fios]');
-    if (btnFios) {
-      btnFios.addEventListener('click', function () {
+    var btnsFios = container.querySelectorAll('[data-planta-fios]');
+    for (var bfi = 0; bfi < btnsFios.length; bfi++) {
+      btnsFios[bfi].addEventListener('click', function () {
         mostrarFios = !mostrarFios;
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       });
     }
-
-    var btnNomes = container.querySelector('[data-planta-nomes]');
-    if (btnNomes) {
-      btnNomes.addEventListener('click', function () {
+    var btnsNomes = container.querySelectorAll('[data-planta-nomes]');
+    for (var bni = 0; bni < btnsNomes.length; bni++) {
+      btnsNomes[bni].addEventListener('click', function () {
         mostrarNomes = !mostrarNomes;
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       });
     }
-
     var btnsVisao = container.querySelectorAll('[data-planta-visao]');
     for (var vi = 0; vi < btnsVisao.length; vi++) {
       btnsVisao[vi].addEventListener('click', function () {
         var nv = this.getAttribute('data-planta-visao');
-        if ((nv === 'iluminacao' || nv === 'tomadas' || nv === 'eletrodutos' || nv === 'tudo') && nv !== visaoPlanta) {
-          visaoPlanta = nv;
-          // Fase 4A: alterna camada apenas via atributo/CSS sem recalcular o roteamento
-          var svgCam = container.querySelector('svg[data-planta-svg]');
-          if (svgCam) svgCam.setAttribute('data-camada-ativa', visaoPlanta);
-          for (var vj = 0; vj < btnsVisao.length; vj++) {
-            var bv = btnsVisao[vj];
-            var ativaV = bv.getAttribute('data-planta-visao') === visaoPlanta;
-            bv.classList.toggle('ouro', ativaV);
-            bv.setAttribute('aria-pressed', ativaV ? 'true' : 'false');
+        if (nv === 'iluminacao' || nv === 'tomadas' || nv === 'eletrodutos' || nv === 'tudo') {
+          var eraFolha = camadasFolhaAberta;
+          camadasFolhaAberta = false;
+          if (nv !== visaoPlanta) {
+            visaoPlanta = nv;
+            var svgCam = container.querySelector('svg[data-planta-svg]');
+            if (svgCam) svgCam.setAttribute('data-camada-ativa', visaoPlanta);
+            for (var vj = 0; vj < btnsVisao.length; vj++) {
+              var bv = btnsVisao[vj];
+              var ativaV = bv.getAttribute('data-planta-visao') === visaoPlanta;
+              bv.classList.toggle('ouro', ativaV);
+              bv.setAttribute('aria-pressed', ativaV ? 'true' : 'false');
+            }
           }
+          if (eraFolha) renderizarPlantaNoEl(container, r);
         }
       });
     }
@@ -4087,10 +4089,33 @@
         renderizarPlantaNoEl(container, r);
       });
     }
+    var btnCamadas = container.querySelector('[data-planta-camadas-btn]');
+    if (btnCamadas) {
+      btnCamadas.addEventListener('click', function () {
+        camadasFolhaAberta = !camadasFolhaAberta;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnsCamadasFechar = container.querySelectorAll('[data-camadas-fechar]');
+    for (var cfI = 0; cfI < btnsCamadasFechar.length; cfI++) {
+      btnsCamadasFechar[cfI].addEventListener('click', function () {
+        camadasFolhaAberta = false;
+        renderizarPlantaNoEl(container, r);
+      });
+    }
+    var btnVoltarEt = container.querySelector('[data-planta-voltar-etapas]');
+    if (btnVoltarEt) {
+      btnVoltarEt.addEventListener('click', function () {
+        camadasFolhaAberta = false;
+        var btnWizVolt = document.querySelector('#dem-mob-wizard [data-mob-voltar-rev]');
+        if (btnWizVolt) btnWizVolt.click();
+      });
+    }
     // Fase 5: Toggle do painel "Conferir projeto" e clique em item -> leva planta até o local com destaque pulsante
-    var btnConferir = container.querySelector('[data-planta-conferir]');
-    if (btnConferir) {
-      btnConferir.addEventListener('click', function () {
+    var btnsConferir = container.querySelectorAll('[data-planta-conferir]');
+    for (var bcfI = 0; bcfI < btnsConferir.length; bcfI++) {
+      btnsConferir[bcfI].addEventListener('click', function () {
+        camadasFolhaAberta = false;
         conferenciaAberta = !conferenciaAberta;
         if (!conferenciaAberta) destaqueLocal = null;
         renderizarPlantaNoEl(container, r);
@@ -7038,8 +7063,45 @@
           '<button type="button" class="dem-btn primario dem-foco-voltar" data-foco-voltar="1">← Voltar para a planta inteira</button>' +
         '</div>';
     }
+    // Parte 5E: Barra inferior compacta na planta inteira mobile (Etapas | Camadas | Conferir | Prancha) + Folha de Camadas
+    var nomeVisaoAtual = visaoPlanta === 'iluminacao' ? 'Ilum.' : (visaoPlanta === 'tomadas' ? 'Tomadas' : (visaoPlanta === 'eletrodutos' ? 'Eletrod.' : 'Camadas'));
+    var mobPlantaBarHtml = (!emFoco && temComodos)
+      ? '<div class="no-print dem-planta-mob-bar" data-planta-mob-bar="1">' +
+          '<button type="button" class="dem-btn" data-planta-voltar-etapas="1" aria-label="Voltar às etapas">← Etapas</button>' +
+          '<button type="button" class="dem-btn' + (camadasFolhaAberta || visaoPlanta !== 'tudo' ? ' ouro' : '') + '" data-planta-camadas-btn="1" aria-expanded="' + (camadasFolhaAberta ? 'true' : 'false') + '">👁 ' + nomeVisaoAtual + '</button>' +
+          (ultimaValidacao
+            ? '<button type="button" class="dem-btn' + (ultimaValidacao.prontoParaPrancha ? ' verde' : ' perigo') + '" data-planta-conferir="1" aria-expanded="' + (conferenciaAberta ? 'true' : 'false') + '">' +
+                (ultimaValidacao.prontoParaPrancha ? '✓ Conferir' : ('⛔ ' + ultimaValidacao.resumo.erros + ' erro(s)')) +
+              '</button>' +
+              '<button type="button" class="dem-btn' + (ultimaValidacao.prontoParaPrancha ? ' primario' : '') + '" data-planta-prancha="1" data-prancha-bloqueada="' + (ultimaValidacao.prontoParaPrancha ? '0' : '1') + '">' +
+                (ultimaValidacao.prontoParaPrancha ? '📐 Prancha' : '🔒 Prancha') +
+              '</button>'
+            : '') +
+        '</div>' +
+        (camadasFolhaAberta
+          ? '<div class="no-print dem-camadas-backdrop" data-camadas-fechar="1"></div>' +
+            '<div class="no-print dem-camadas-sheet" data-camadas-sheet="1" role="dialog" aria-label="Camadas da planta">' +
+              '<div class="dem-camadas-head">' +
+                '<strong>Camadas da planta</strong>' +
+                '<button type="button" class="dem-btn" data-camadas-fechar="1" aria-label="Fechar camadas">✕</button>' +
+              '</div>' +
+              '<div class="dem-camadas-grid">' +
+                '<button type="button" class="dem-btn' + (visaoPlanta === 'tudo' ? ' primario' : '') + '" data-planta-visao="tudo">👁 Tudo</button>' +
+                '<button type="button" class="dem-btn' + (visaoPlanta === 'iluminacao' ? ' primario' : '') + '" data-planta-visao="iluminacao">💡 Iluminação</button>' +
+                '<button type="button" class="dem-btn' + (visaoPlanta === 'tomadas' ? ' primario' : '') + '" data-planta-visao="tomadas">🔌 Tomadas</button>' +
+                '<button type="button" class="dem-btn' + (visaoPlanta === 'eletrodutos' ? ' primario' : '') + '" data-planta-visao="eletrodutos">〰 Eletrodutos</button>' +
+              '</div>' +
+              '<div class="dem-camadas-extras">' +
+                '<button type="button" class="dem-btn' + (mostrarConduites ? ' ouro' : '') + '" data-planta-conduites>' + (mostrarConduites ? '〰 Conduítes: ON' : '〰 Conduítes: OFF') + '</button>' +
+                '<button type="button" class="dem-btn' + (mostrarFios ? ' ouro' : '') + '" data-planta-fios>' + (mostrarFios ? '⚡ Fios: ON' : '⚡ Fios: OFF') + '</button>' +
+                '<button type="button" class="dem-btn' + (mostrarNomes ? ' ouro' : '') + '" data-planta-nomes>' + (mostrarNomes ? '🏷 Nomes: ON' : '🏷 Nomes: OFF') + '</button>' +
+                '<button type="button" class="dem-btn' + (resetConfirmPendente ? ' perigo' : '') + '" data-planta-reset>' + (resetConfirmPendente ? 'Confirmar Reset?' : '↺ Resetar') + '</button>' +
+              '</div>' +
+            '</div>'
+          : '')
+      : '';
     var wrapPlanta = temComodos
-      ? ('<div class="dem-planta-stage"><div class="dem-planta-scroll" style="' + (emFoco ? 'overflow:hidden;touch-action:none;' : estiloScrollPlanta) + '">' + svgPlanta + '</div>' + (emFoco ? '' : zoomFlutuanteHtml) + '</div>' + (emFoco ? focoBarHtml : ''))
+      ? ('<div class="dem-planta-stage"><div class="dem-planta-scroll" style="' + (emFoco ? 'overflow:hidden;touch-action:none;' : estiloScrollPlanta) + '">' + svgPlanta + '</div>' + (emFoco ? '' : zoomFlutuanteHtml) + '</div>' + (emFoco ? focoBarHtml : mobPlantaBarHtml))
       : svgPlanta;
     elPlanta.innerHTML = (emFoco ? (focoHeadHtml + inspetorHtml) : barra) + wrapPlanta + (emFoco ? '' : blocoNotas);
     var newScrollEl = elPlanta.querySelector('.dem-planta-scroll');
