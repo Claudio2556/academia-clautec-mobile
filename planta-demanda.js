@@ -383,8 +383,8 @@
 
   var ALTURAS_TOM = {
     baixa: { nome: 'Baixa', m: '0,30 m', prox: 'media' },
-    media: { nome: 'Média', m: '1,20 m', prox: 'alta'  },
-    alta:  { nome: 'Alta',  m: '2,00 m', prox: 'baixa' }
+    media: { nome: 'Média', m: '1,10 m', prox: 'alta'  },
+    alta:  { nome: 'Alta',  m: '2,20 m', prox: 'baixa' }
   };
 
   function normAlturaTom(a, def) {
@@ -2777,7 +2777,7 @@
       if (!(modoPrancha && modoPranchaCamada === 'tomadas')) {
         s += '<g class="dem-int" data-int-idx="' + iIdx + '" data-x="' + r1(ix) + '" data-y="' + r1(iy) +
           '" data-hlx="' + r1(hlInt) + '" transform="translate(' + r1(ix) + ',' + r1(iy) + ')" style="cursor:move;touch-action:none;">' +
-          '<title>' + esc(info.nome + ' (' + fullInt + ' • h≈1,20 m) — Clique para selecionar/trocar letra • Arraste para mover • Botão direito remove') + '</title>' +
+          '<title>' + esc(info.nome + ' (' + fullInt + ' • h≈1,10 m) — Clique para selecionar/trocar letra • Arraste para mover • Botão direito remove') + '</title>' +
           '<circle cx="0" cy="0" r="18" fill="transparent"/>' +
           (ehIntSel ? '<circle cx="0" cy="0" r="8.2" fill="none" stroke="#ffd700" stroke-width="1.4" stroke-dasharray="2.5 2"/>' : '') +
           simboloInterruptorSvg(it.tipo, 0, 0, 5.2) +
@@ -3144,8 +3144,8 @@
     legS += texto(lx, tyL, 'Tomadas:', { anchor: 'start', fs: 9.2, b: true });
     var tomLeg = [
       { alt: 'baixa', cor: '#0ea5e9', tue: false, txt: 'Baixa (0,30 m)', off: 64  },
-      { alt: 'media', cor: '#0ea5e9', tue: false, txt: 'Média (1,20 m)', off: 162 },
-      { alt: 'alta',  cor: '#0ea5e9', tue: false, txt: 'Alta (2,00 m)',  off: 262 },
+      { alt: 'media', cor: '#0ea5e9', tue: false, txt: 'Média (1,10 m)', off: 162 },
+      { alt: 'alta',  cor: '#0ea5e9', tue: false, txt: 'Alta (2,20 m)',  off: 262 },
       { alt: 'media', cor: '#fb923c', tue: true,  txt: 'TUE (dedic.)',   off: 356 }
     ];
     tomLeg.forEach(function (tl) {
@@ -3210,7 +3210,7 @@
     // Monta dinamicamente o conteúdo das notas (alturas, eletrodutos NBR 5410 ≤40% e TUEs) para o bloco recolhível
     var notasLinhas = [];
     notasLinhas.push(
-      '<div style="font-weight:700;">Alturas ref. (piso acabado): Interruptores ~1,20 m • TUG baixa ~0,30 m • média ~1,20 m • alta ~2,00–2,20 m • QDC ~1,40–1,60 m</div>'
+      '<div style="font-weight:700;">Alturas ref. (piso acabado): Interruptores 1,10 m • TUG baixa 0,30 m • média 1,10 m • alta 2,20 m • QDC 1,40–1,60 m</div>'
     );
     notasLinhas.push(
       '<div style="color:#94a3b8;font-size:10.5px;margin-top:2px;">Nota: A NBR 5410 não fixa altura única obrigatória; valores usuais de projeto / acessibilidade (NBR 9050: comandos 0,40–1,00 m).</div>'

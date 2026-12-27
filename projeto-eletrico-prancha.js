@@ -28,7 +28,7 @@
   'use strict';
 
   var MARGEM_COMPRA_PCT = 0.10; // 10% de margem de compra, sempre separada do total calculado
-  var AREA_PLANTA_A4_MM = { w: 172, h: 134 }; // Área útil da planta na folha A4 paisagem (297x210 mm, margens 8 mm, borda ABNT, lateral e rodapé)
+  var AREA_PLANTA_A4_MM = { w: 188, h: 142 }; // Área útil ampliada da planta na folha A4 paisagem (margens 6 mm)
   var ESCALAS_NBR = [50, 75, 100, 125, 150, 200, 250, 500];
 
   function calcularEscalaFolhaA4(larguraM, comprimentoM) {
@@ -405,6 +405,50 @@
     var qtd4x2 = 0;
     var qtd4x4 = 0;
     var listaIds4x4 = [];
+    var comodos4x4Map = Object.create(null);
+    var comodos4x4Ordem = [];
+    var nomesComodosPorIdx = Object.create(null);
+    if (Array.isArray(r.comodos)) {
+      r.comodos.forEach(function (cmR, ciR) {
+        var nmR = cmR && (cmR.nome || (cmR.orig && cmR.orig.nome));
+        if (nmR) nomesComodosPorIdx[ciR] = String(nmR).trim();
+      });
+    }
+    if (projeto && projeto.entrada && Array.isArray(projeto.entrada.comodos)) {
+      projeto.entrada.comodos.forEach(function (cmP, ciP) {
+        if (!nomesComodosPorIdx[ciP] && cmP && cmP.nome) {
+          nomesComodosPorIdx[ciP] = String(cmP.nome).trim();
+        }
+      });
+    }
+    var caixaPorId = Object.create(null);
+    caixas.forEach(function (cx) { if (cx && cx.id) caixaPorId[String(cx.id)] = cx; });
+    var comodoPorCaixaId = Object.create(null);
+    caixas.forEach(function (cx) {
+      if (!cx || !cx.id) return;
+      var cid = String(cx.id);
+      var nm = String(cx.comodo || '').trim();
+      if (!nm && typeof cx.origIdx === 'number' && nomesComodosPorIdx[cx.origIdx]) {
+        nm = nomesComodosPorIdx[cx.origIdx];
+      }
+      if (!nm) {
+        var mIdx = cid.match(/^(?:TUG|TUE|LUZ)_(\d+)/);
+        if (mIdx && nomesComodosPorIdx[parseInt(mIdx[1], 10)]) {
+          nm = nomesComodosPorIdx[parseInt(mIdx[1], 10)];
+        }
+      }
+      if (nm) comodoPorCaixaId[cid] = nm;
+    });
+    // Fallback por adjacência de trecho (ex.: INT_21 ligado a LUZ_3)
+    trechos.forEach(function (tr) {
+      if (!tr) return;
+      var a = String(tr.de || tr.origem || '');
+      var b = String(tr.para || tr.destino || '');
+      if (a && b) {
+        if (!comodoPorCaixaId[a] && comodoPorCaixaId[b]) comodoPorCaixaId[a] = comodoPorCaixaId[b];
+        if (!comodoPorCaixaId[b] && comodoPorCaixaId[a]) comodoPorCaixaId[b] = comodoPorCaixaId[a];
+      }
+    });
 
     caixas.forEach(function (cx) {
       if (!cx) return;
@@ -419,10 +463,17 @@
         if (ids4x4[idS]) {
           qtd4x4++;
           listaIds4x4.push(idS);
+          var nmC4 = comodoPorCaixaId[idS] || 'Parede';
+          if (!comodos4x4Map[nmC4]) { comodos4x4Map[nmC4] = 0; comodos4x4Ordem.push(nmC4); }
+          comodos4x4Map[nmC4]++;
         } else {
           qtd4x2++;
         }
       }
+    });
+
+    var listaComodos4x4 = comodos4x4Ordem.map(function (nm) {
+      return comodos4x4Map[nm] > 1 ? (nm + ' (' + comodos4x4Map[nm] + ')') : nm;
     });
 
     var resumoCaixas = {
@@ -431,6 +482,7 @@
       caixas4x2: qtd4x2,
       caixas4x4: qtd4x4,
       ids4x4: listaIds4x4,
+      comodos4x4: listaComodos4x4,
       totalParede: qtd4x2 + qtd4x4,
       totalTeto: qtdOctogonalLuz + qtdAuxiliar
     };
@@ -610,11 +662,11 @@
       },
       {
         svg: '<svg viewBox="0 0 28 22" width="26" height="20"><line x1="6" y1="11" x2="13" y2="11" stroke="#0284c7" stroke-width="1.6"/><polygon points="13,11 22,6 22,16" fill="#fff" stroke="#0284c7" stroke-width="1.5"/><polygon points="13,11 22,6 22,11" fill="#0284c7"/></svg>',
-        txt: 'TUG Média (1,20 m)'
+        txt: 'TUG Média (1,10 m)'
       },
       {
         svg: '<svg viewBox="0 0 28 22" width="26" height="20"><line x1="6" y1="11" x2="13" y2="11" stroke="#ea580c" stroke-width="1.6"/><polygon points="13,11 22,6 22,16" fill="#ea580c" stroke="#ea580c" stroke-width="1.5"/></svg>',
-        txt: 'TUG Alta (2,00 m) / TUE dedicada'
+        txt: 'TUG Alta (2,20 m) / TUE dedicada'
       },
       {
         svg: '<svg viewBox="0 0 28 22" width="26" height="20"><circle cx="14" cy="11" r="5" fill="#fff" stroke="#0f172a" stroke-width="1.6"/></svg>',
@@ -1005,12 +1057,34 @@
       '</tr>';
     }).join('');
 
-    // Página 1: Observações de obra (padrão de entrada + avisos Fase 5)
+    // Página 1: Observações de obra em linguagem de obra (prioritários primeiro, 4x4 agrupados por cômodo, zero código interno)
+    function limparCodigoInterno(txt) {
+      return String(txt || '')
+        .replace(/\s*\((?:TUG|INT|TUE|LUZ|AUX)_[A-Za-z0-9_]+\)/g, '')
+        .replace(/\b(?:TUG|INT|TUE|LUZ|AUX)_[A-Za-z0-9_]+\b/g, 'ponto')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
     var obsItens = '<li class="prancha-obs-entrada"><strong>Padrão de Entrada:</strong> ' + esc(dados.padraoEntrada) + '</li>';
     if (dados.observacoesObra.length) {
-      obsItens += dados.observacoesObra.map(function (o) {
-        return '<li><strong>Aviso:</strong> ' + esc(o.titulo) + ' — ' + esc(o.mensagem) + '</li>';
-      }).join('');
+      var obsPrior = [];
+      var obs4x4Qtd = 0;
+      dados.observacoesObra.forEach(function (o) {
+        if (!o) return;
+        if (o.codigo === 'AVS_CAIXA_PAREDE_4X4') { obs4x4Qtd++; return; }
+        var prio = (o.codigo === 'AVS_COMODO_SEM_PORTA' || o.codigo === 'AVS_CIRCUITO_TUG_MUITOS_PONTOS' || o.codigo === 'AVS_TUG_ABAIXO_MINIMO') ? 1 : 2;
+        obsPrior.push({ prio: prio, titulo: limparCodigoInterno(o.titulo), msg: limparCodigoInterno(o.mensagem) });
+      });
+      obsPrior.sort(function (a, b) { return a.prio - b.prio; });
+      obsPrior.forEach(function (op) {
+        obsItens += '<li><strong>Atenção:</strong> ' + esc(op.titulo) + ' — ' + esc(op.msg) + '</li>';
+      });
+      if (obs4x4Qtd > 0 || (mat.caixas && mat.caixas.caixas4x4 > 0)) {
+        var locais4x4 = (mat.caixas && Array.isArray(mat.caixas.comodos4x4) && mat.caixas.comodos4x4.length)
+          ? mat.caixas.comodos4x4.join(', ')
+          : (obs4x4Qtd + ' ponto(s)');
+        obsItens += '<li><strong>Caixas 4×4 recomendadas (' + (mat.caixas.caixas4x4 || obs4x4Qtd) + ' un):</strong> ' + esc(locais4x4) + ' — usar caixa 4×4 no lugar de 4×2 para acomodar emendas com folga.</li>';
+      }
     } else {
       obsItens += '<li>Conferência de obra sem avisos pendentes (0 erros, 0 avisos).</li>';
     }
@@ -1167,7 +1241,7 @@
     var circsSemIdrTxt = dados.quadroCircuitos.filter(function (c) { return !c.idr; }).map(function (c) { return c.tag; }).join(', ') || 'nenhum';
     var notasExecHtml =
       '<ol class="prancha-notas-exec">' +
-        '<li><strong>Alturas (piso acabado):</strong> Interruptores 1,20 m • TUG baixa 0,30 m • TUG média 1,10 m • TUG alta 2,20 m • QDC 1,40–1,60 m.</li>' +
+        '<li><strong>Alturas (piso acabado):</strong> Interruptores 1,10 m • TUG baixa 0,30 m • TUG média 1,10 m • TUG alta 2,20 m • QDC 1,40–1,60 m.</li>' +
         '<li><strong>Bitola mínima por circuito:</strong> ' + esc(bitolasResumoTxt || '1,5 mm² iluminação / 2,5 mm² tomadas') + '.</li>' +
         '<li><strong>IDR 30 mA (' + esc(mat.qdc.idr) + '):</strong> obrigatório nos circuitos ' + esc(circsIdrTxt) + '; manter Neutro Pós-IDR isolado do Pré-DR (' + esc(circsSemIdrTxt) + ').</li>' +
         '<li><strong>Aterramento (PE):</strong> condutor verde/amarelo contínuo em todos os ' + dados.quadroCircuitos.length + ' circuitos e no DPS (' + esc(mat.qdc.dps) + '), ligado ao barramento PE.</li>' +
@@ -1177,11 +1251,14 @@
 
     var qtdEspelhos4x2 = mat.caixas.caixas4x2;
     var qtdEspelhos4x4 = mat.caixas.caixas4x4;
+    var comodos4x4Txt = (Array.isArray(mat.caixas.comodos4x4) && mat.caixas.comodos4x4.length)
+      ? mat.caixas.comodos4x4.join(', ')
+      : 'pontos carregados';
     var linhasCaixasCompact =
       '<tr><td>Caixa octogonal de teto (luz)</td><td class="num"><strong>' + mat.caixas.octogonais + ' un</strong></td></tr>' +
       (mat.caixas.auxiliares > 0 ? '<tr><td>Caixa octogonal auxiliar (passagem)</td><td class="num"><strong>' + mat.caixas.auxiliares + ' un</strong></td></tr>' : '') +
       '<tr><td>Caixa de embutir 4×2 (parede)</td><td class="num"><strong>' + mat.caixas.caixas4x2 + ' un</strong></td></tr>' +
-      (mat.caixas.caixas4x4 > 0 ? '<tr><td>Caixa de embutir 4×4 (parede — ' + esc(mat.caixas.ids4x4.join(', ')) + ')</td><td class="num"><strong>' + mat.caixas.caixas4x4 + ' un</strong></td></tr>' : '');
+      (mat.caixas.caixas4x4 > 0 ? '<tr><td>Caixa de embutir 4×4 (parede — ' + esc(comodos4x4Txt) + ')</td><td class="num"><strong>' + mat.caixas.caixas4x4 + ' un</strong></td></tr>' : '');
 
     var pagina2 =
       '<section class="prancha-folha prancha-folha-2" data-prancha-pagina="' + totalFolhas + '" aria-label="Folha ' + totalFolhas + ': Lista de Material e Notas de Execução">' +

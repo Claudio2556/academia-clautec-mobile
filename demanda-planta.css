@@ -3286,7 +3286,8 @@ svg.prancha-planta-svg .dem-int text {
     overflow: visible !important;
     background: #ffffff !important;
   }
-  body.imprimindo-prancha-obra .prancha-modal-bar {
+  body.imprimindo-prancha-obra .prancha-modal-bar,
+  body.imprimindo-prancha-obra .prancha-zoom-float {
     display: none !important;
   }
   body.imprimindo-prancha-obra .prancha-modal-scroll {
@@ -3296,25 +3297,128 @@ svg.prancha-planta-svg .dem-int text {
   }
   body.imprimindo-prancha-obra .prancha-folhas {
     gap: 0 !important;
+    display: block !important;
   }
   body.imprimindo-prancha-obra .prancha-folha {
     page: pranchaA4;
     max-width: none !important;
     width: 100% !important;
+    height: 194mm !important;
+    max-height: 194mm !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
     box-shadow: none !important;
     border-radius: 0 !important;
     padding: 0 !important;
     margin: 0 !important;
-    page-break-inside: avoid;
-    break-inside: avoid;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
   }
-  body.imprimindo-prancha-obra .prancha-folha-2 {
-    page-break-before: always;
-    break-before: page;
+  body.imprimindo-prancha-obra .prancha-folha:last-child {
+    page-break-after: auto !important;
+    break-after: auto !important;
+  }
+  body.imprimindo-prancha-obra .prancha-borda-abnt {
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    padding: 5px 7px !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+  }
+  body.imprimindo-prancha-obra .prancha-p1-topo {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.85fr) minmax(245px, 0.90fr) !important;
+    gap: 7px !important;
+    overflow: hidden !important;
+  }
+  body.imprimindo-prancha-obra .prancha-mont-topo {
+    grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.95fr) !important;
+  }
+  body.imprimindo-prancha-obra .prancha-p1-planta-area {
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  body.imprimindo-prancha-obra .prancha-planta-svg-box {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding: 2px !important;
+    overflow: hidden !important;
+  }
+  body.imprimindo-prancha-obra .prancha-planta-svg,
+  body.imprimindo-prancha-obra .prancha-qdc-svg {
+    width: 100% !important;
+    height: 100% !important;
+    max-height: 100% !important;
+  }
+  body.imprimindo-prancha-obra .prancha-p1-rodape {
+    flex-shrink: 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.5fr) minmax(250px, 1fr) !important;
+    gap: 7px !important;
+    margin-top: 5px !important;
+  }
+  body.imprimindo-prancha-obra .prancha-p2-grid {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    display: grid !important;
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr) !important;
+    gap: 7px !important;
+    overflow: hidden !important;
+  }
+  body.imprimindo-prancha-obra .prancha-p2-col {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 5px !important;
+    min-height: 0 !important;
+  }
+  body.imprimindo-prancha-obra .prancha-box {
+    overflow: visible !important;
+  }
+  body.imprimindo-prancha-obra .prancha-tab {
+    min-width: 0 !important;
+    width: 100% !important;
+    font-size: 9.2px !important;
+    line-height: 1.2 !important;
+  }
+  body.imprimindo-prancha-obra .prancha-tab th,
+  body.imprimindo-prancha-obra .prancha-tab td {
+    padding: 2px 5px !important;
+  }
+  body.imprimindo-prancha-obra .prancha-legenda-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 3px 8px !important;
+  }
+  body.imprimindo-prancha-obra .carimbo-grid-4 {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+  body.imprimindo-prancha-obra .prancha-folha-head {
+    flex-shrink: 0 !important;
+    padding: 4px 7px !important;
+    margin-bottom: 5px !important;
+  }
+  body.imprimindo-prancha-obra .prancha-notas-exec {
+    font-size: 9px !important;
+    line-height: 1.25 !important;
+    padding: 4px 8px 4px 20px !important;
+  }
+  body.imprimindo-prancha-obra .prancha-checklist-grid {
+    padding: 4px 8px !important;
+    font-size: 9.2px !important;
+    gap: 3px 8px !important;
+  }
+  body.imprimindo-prancha-obra .prancha-p2-conf {
+    padding: 4px 7px !important;
+    font-size: 9.2px !important;
   }
   @page pranchaA4 {
     size: A4 landscape;
-    margin: 8mm;
+    margin: 6mm;
   }
   /* v73: limpeza final de impressão (sobrescreve regras mobile que vêm após o primeiro @media print) */
   .dem-planta-zoom-float,
