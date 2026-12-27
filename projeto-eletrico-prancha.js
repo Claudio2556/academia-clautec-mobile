@@ -636,7 +636,312 @@
     '</div>';
   }
 
-  /* ===================== HTML DAS DUAS PÁGINAS A4 PAISAGEM ================ */
+  function rotuloCurtoCircuito(c) {
+    var d = String((c && c.descricao) || '').trim();
+    if (/ilumina/i.test(d)) return 'Iluminação';
+    if (/áreas?\s*secas/i.test(d)) return 'Áreas Secas';
+    if (/cozinha/i.test(d)) return 'Cozinha TUG';
+    if (/servi[çc]o/i.test(d)) return 'Á. Serviço';
+    if (/banheiro/i.test(d)) return 'Banheiros';
+    if (/m[aá]quina\s+de\s+lavar/i.test(d)) return 'Máq. Lavar';
+    d = d.replace(/^TUE:\s*/i, '').replace(/^TUGs?\s+/i, '');
+    return d.length > 15 ? d.slice(0, 14) + '…' : d;
+  }
+
+  function ordenarCircuitosQdc(quadro) {
+    var lista = Array.isArray(quadro) ? quadro.slice() : [];
+    var semDr = lista.filter(function (c) { return c && !c.idr; });
+    var comDr = lista.filter(function (c) { return c && c.idr; });
+    return { semDr: semDr, comDr: comDr, todos: semDr.concat(comDr) };
+  }
+
+  function renderUnifilarPranchaSvg(dados) {
+    var dem = dados.resumoDemanda;
+    var mat = dados.listaMaterial;
+    var ord = ordenarCircuitosQdc(dados.quadroCircuitos);
+    var semDr = ord.semDr, comDr = ord.comDr;
+    var nCols = Math.max(4, semDr.length + comDr.length + 1); // +1 reserva
+    var colW = 104;
+    var padX = 28;
+    var gapGrupo = (semDr.length > 0 && comDr.length > 0) ? 26 : 0;
+    var W = Math.max(660, padX * 2 + nCols * colW + gapGrupo);
+    var H = 450;
+    var cx = W * 0.5;
+    var s = '';
+
+    // Fundo limpo
+    s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#ffffff"/>';
+
+    // 1) Padrão de Entrada (topo)
+    var entW = 240, entH = 38, entX = cx - entW * 0.5, entY = 12;
+    s += '<rect x="' + entX + '" y="' + entY + '" width="' + entW + '" height="' + entH + '" rx="4" fill="#fffbeb" stroke="#b45309" stroke-width="1.5" stroke-dasharray="4 2"/>';
+    s += '<text x="' + cx + '" y="' + (entY + 15) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#92400e">PADRÃO DE ENTRADA (kWh)</text>';
+    s += '<text x="' + cx + '" y="' + (entY + 30) + '" text-anchor="middle" font-size="9.5" font-weight="600" fill="#475569">' + esc(dem.sistema) + ' • ' + dem.tensaoV + ' V • Geral ' + mat.qdc.disjuntorGeral.correnteA + ' A</text>';
+
+    // Linha vertical da entrada até Disjuntor Geral
+    var yGeral = 84;
+    s += '<line x1="' + cx + '" y1="' + (entY + entH) + '" x2="' + cx + '" y2="' + (yGeral + 22) + '" stroke="#0f172a" stroke-width="2"/>';
+    // Símbolo Disjuntor Geral
+    s += '<path d="M ' + cx + ' ' + (yGeral - 10) + ' Q ' + (cx + 10) + ' ' + yGeral + ' ' + cx + ' ' + (yGeral + 10) + '" fill="none" stroke="#0f172a" stroke-width="2"/>';
+    s += '<line x1="' + (cx - 4) + '" y1="' + (yGeral - 13) + '" x2="' + (cx + 4) + '" y2="' + (yGeral - 5) + '" stroke="#0f172a" stroke-width="1.6"/>';
+    s += '<text x="' + (cx + 16) + '" y="' + (yGeral - 2) + '" font-size="10.5" font-weight="800" fill="#0f172a">Disjuntor Geral ' + mat.qdc.disjuntorGeral.correnteA + ' A (' + esc(mat.qdc.disjuntorGeral.polos) + ' • Curva ' + esc(mat.qdc.disjuntorGeral.curva) + ')</text>';
+    s += '<text x="' + (cx + 16) + '" y="' + (yGeral + 12) + '" font-size="9.5" fill="#334155">Demanda ' + fmtBr(dem.demandaVA, 0) + ' VA • Ib ' + fmtBr(dem.ibGeralA, 1) + ' A</text>';
+
+    // Derivação para DPS Classe II (esquerda)
+    var yBusGeral = 128;
+    var dpsX = Math.max(46, padX + 24);
+    s += '<line x1="' + cx + '" y1="' + (yGeral + 22) + '" x2="' + cx + '" y2="' + yBusGeral + '" stroke="#0f172a" stroke-width="2"/>';
+    s += '<line x1="' + dpsX + '" y1="' + yBusGeral + '" x2="' + cx + '" y2="' + yBusGeral + '" stroke="#0f172a" stroke-width="1.8"/>';
+    s += '<line x1="' + dpsX + '" y1="' + yBusGeral + '" x2="' + dpsX + '" y2="152" stroke="#dc2626" stroke-width="1.8"/>';
+    s += '<rect x="' + (dpsX - 18) + '" y="152" width="36" height="32" rx="3" fill="#fef2f2" stroke="#dc2626" stroke-width="1.5"/>';
+    s += '<text x="' + dpsX + '" y="166" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b91c1c">DPS</text>';
+    s += '<text x="' + dpsX + '" y="178" text-anchor="middle" font-size="8.2" font-weight="700" fill="#991b1b">20 kA</text>';
+    s += '<text x="' + (dpsX + 24) + '" y="166" font-size="9" font-weight="700" fill="#b91c1c">' + esc(mat.qdc.dps) + '</text>';
+    s += '<text x="' + (dpsX + 24) + '" y="179" font-size="8.5" fill="#475569">275 V • ' + mat.qdc.qtdDps + ' un</text>';
+    // Terra sob DPS
+    s += '<line x1="' + dpsX + '" y1="184" x2="' + dpsX + '" y2="200" stroke="#16a34a" stroke-width="1.8"/>';
+    s += '<line x1="' + (dpsX - 10) + '" y1="200" x2="' + (dpsX + 10) + '" y2="200" stroke="#16a34a" stroke-width="1.8"/>';
+    s += '<line x1="' + (dpsX - 6) + '" y1="204" x2="' + (dpsX + 6) + '" y2="204" stroke="#16a34a" stroke-width="1.5"/>';
+    s += '<line x1="' + (dpsX - 3) + '" y1="208" x2="' + (dpsX + 3) + '" y2="208" stroke="#16a34a" stroke-width="1.3"/>';
+
+    // Posições X das colunas dos circuitos
+    var startX = (W - (nCols * colW + gapGrupo)) * 0.5 + colW * 0.5;
+    var colsSem = [], colsCom = [];
+    var idxCol = 0;
+    for (var iS = 0; iS < semDr.length; iS++) {
+      colsSem.push({ x: startX + idxCol * colW, c: semDr[iS] });
+      idxCol++;
+    }
+    var xShiftDr = semDr.length > 0 ? gapGrupo : 0;
+    for (var iC = 0; iC < comDr.length; iC++) {
+      colsCom.push({ x: startX + idxCol * colW + xShiftDr, c: comDr[iC] });
+      idxCol++;
+    }
+    var xReserva = startX + idxCol * colW + xShiftDr;
+
+    // Barramento SEM DR (esquerda) + IDR (direita)
+    var yBusCirc = 230;
+    if (colsSem.length) {
+      var xSemIni = colsSem[0].x, xSemFim = colsSem[colsSem.length - 1].x;
+      var xSemMid = (xSemIni + xSemFim) * 0.5;
+      s += '<line x1="' + Math.min(cx, xSemMid) + '" y1="' + yBusGeral + '" x2="' + Math.max(cx, xSemMid) + '" y2="' + yBusGeral + '" stroke="#0f172a" stroke-width="2"/>';
+      s += '<line x1="' + xSemMid + '" y1="' + yBusGeral + '" x2="' + xSemMid + '" y2="' + yBusCirc + '" stroke="#0f172a" stroke-width="2"/>';
+      s += '<line x1="' + xSemIni + '" y1="' + yBusCirc + '" x2="' + xSemFim + '" y2="' + yBusCirc + '" stroke="#dc2626" stroke-width="2.6"/>';
+      s += '<text x="' + xSemMid + '" y="' + (yBusCirc - 8) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#b91c1c">SEM DR (PÓS-GERAL)</text>';
+    }
+    if (colsCom.length) {
+      var xComIni = colsCom[0].x, xComFim = xReserva;
+      var xComMid = (xComIni + colsCom[colsCom.length - 1].x) * 0.5;
+      s += '<line x1="' + Math.min(cx, xComMid) + '" y1="' + yBusGeral + '" x2="' + Math.max(cx, xComMid) + '" y2="' + yBusGeral + '" stroke="#0f172a" stroke-width="2"/>';
+      s += '<line x1="' + xComMid + '" y1="' + yBusGeral + '" x2="' + xComMid + '" y2="' + yBusCirc + '" stroke="#0f172a" stroke-width="2"/>';
+      // Símbolo IDR 30 mA
+      var yIdr = 176;
+      s += '<rect x="' + (xComMid - 18) + '" y="' + (yIdr - 14) + '" width="36" height="28" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>';
+      s += '<text x="' + xComMid + '" y="' + (yIdr + 3) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1d4ed8">IDR</text>';
+      s += '<text x="' + (xComMid + 24) + '" y="' + (yIdr - 2) + '" font-size="9.5" font-weight="800" fill="#1d4ed8">' + esc(mat.qdc.idr) + '</text>';
+      s += '<text x="' + (xComMid + 24) + '" y="' + (yIdr + 11) + '" font-size="8.5" fill="#475569">Proteção diferencial 30 mA</text>';
+      s += '<line x1="' + xComIni + '" y1="' + yBusCirc + '" x2="' + xComFim + '" y2="' + yBusCirc + '" stroke="#1d4ed8" stroke-width="2.6"/>';
+      s += '<text x="' + ((xComIni + xComFim) * 0.5) + '" y="' + (yBusCirc - 8) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1d4ed8">PÓS-IDR 30 mA (ÁREAS MOLHADAS)</text>';
+    }
+
+    // Desenha cada circuito terminal
+    function desenharColunaCirc(colObj) {
+      var x = colObj.x, c = colObj.c;
+      var corC = c.idr ? '#1d4ed8' : '#0f172a';
+      s += '<g data-unif-circ="' + esc(c.tag) + '">';
+      s += '<line x1="' + x + '" y1="' + yBusCirc + '" x2="' + x + '" y2="352" stroke="' + corC + '" stroke-width="1.8"/>';
+      // Disjuntor parcial
+      s += '<path d="M ' + x + ' 250 Q ' + (x + 8) + ' 259 ' + x + ' 268" fill="none" stroke="' + corC + '" stroke-width="1.9"/>';
+      s += '<line x1="' + (x - 3.5) + '" y1="248" x2="' + (x + 3.5) + '" y2="254" stroke="' + corC + '" stroke-width="1.5"/>';
+      s += '<text x="' + (x + 11) + '" y="256" font-size="9.8" font-weight="800" fill="#0f172a">' + esc(c.curva) + c.disjuntorA + ' A</text>';
+      s += '<text x="' + (x + 11) + '" y="268" font-size="8.5" font-weight="600" fill="' + (c.idr ? '#1d4ed8' : '#475569') + '">1P' + (c.idr ? ' • IDR' : '') + '</text>';
+      // Traços F / N / PE no ramal
+      s += '<line x1="' + (x - 5) + '" y1="292" x2="' + (x + 5) + '" y2="286" stroke="#dc2626" stroke-width="1.3"/>';
+      s += '<line x1="' + (x - 5) + '" y1="300" x2="' + (x + 5) + '" y2="294" stroke="#2563eb" stroke-width="1.3"/>';
+      s += '<line x1="' + (x - 5) + '" y1="308" x2="' + (x + 5) + '" y2="302" stroke="#16a34a" stroke-width="1.3"/>';
+      // Caixa de identificação do circuito (100% horizontal, legível sem girar cabeça!)
+      var bx = x - 46, bw = 92;
+      s += '<rect x="' + bx + '" y="352" width="' + bw + '" height="78" rx="4" fill="#f8fafc" stroke="' + (c.idr ? '#93c5fd' : '#cbd5e1') + '" stroke-width="1.2"/>';
+      s += '<rect x="' + bx + '" y="352" width="' + bw + '" height="18" rx="4" fill="' + (c.idr ? '#1d4ed8' : '#0f172a') + '"/>';
+      s += '<text x="' + x + '" y="365" text-anchor="middle" font-size="10.2" font-weight="800" fill="#ffffff">' + esc(c.tag) + '</text>';
+      s += '<text x="' + x + '" y="383" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0f172a">' + esc(rotuloCurtoCircuito(c)) + '</text>';
+      s += '<text x="' + x + '" y="397" text-anchor="middle" font-size="9.0" fill="#334155">' + fmtBr(c.potenciaVA, 0) + ' VA • ' + fmtBr(c.ibA, 1) + ' A</text>';
+      s += '<text x="' + x + '" y="411" text-anchor="middle" font-size="9.0" font-weight="700" fill="#0f172a">Cabo ' + fmtBr(c.secaoMm2, 1) + ' mm²</text>';
+      s += '<text x="' + x + '" y="424" text-anchor="middle" font-size="8.4" fill="#475569">ΔV ' + fmtBr(c.quedaTensaoPct, 2) + '%</text>';
+      s += '</g>';
+    }
+    colsSem.forEach(desenharColunaCirc);
+    colsCom.forEach(desenharColunaCirc);
+
+    // Coluna Reserva
+    s += '<line x1="' + xReserva + '" y1="' + yBusCirc + '" x2="' + xReserva + '" y2="352" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>';
+    s += '<text x="' + (xReserva + 10) + '" y="256" font-size="9.2" font-weight="700" fill="#64748b">Reserva</text>';
+    s += '<text x="' + (xReserva + 10) + '" y="268" font-size="8.2" fill="#94a3b8">ABERTO</text>';
+    s += '<rect x="' + (xReserva - 42) + '" y="352" width="84" height="44" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-dasharray="3 2"/>';
+    s += '<text x="' + xReserva + '" y="371" text-anchor="middle" font-size="9.2" font-weight="700" fill="#64748b">RESERVA</text>';
+    s += '<text x="' + xReserva + '" y="385" text-anchor="middle" font-size="8.4" fill="#94a3b8">' + mat.qdc.viasReserva + ' vias livres</text>';
+
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="prancha-qdc-svg" data-prancha-unifilar-svg="1" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Diagrama unifilar do QDC">' + s + '</svg>';
+  }
+
+  function renderMontagemQdcPranchaSvg(dados) {
+    var mat = dados.listaMaterial;
+    var ord = ordenarCircuitosQdc(dados.quadroCircuitos);
+    var semDr = ord.semDr, comDr = ord.comDr;
+    var nModCirc = semDr.length + comDr.length + 2; // +2 reservas visíveis
+    var modW = 68;
+    var gapDr = (semDr.length > 0 && comDr.length > 0) ? 20 : 0;
+    var qdcInnerW = Math.max(540, nModCirc * modW + gapDr + 44);
+    var W = qdcInnerW + 52;
+    var H = 470;
+    var qx = 26, qy = 14, qw = qdcInnerW, qh = H - 28;
+    var s = '';
+
+    // Caixa externa do QDC (moldura metálica/PVC)
+    s += '<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#ffffff"/>';
+    s += '<rect x="' + qx + '" y="' + qy + '" width="' + qw + '" height="' + qh + '" rx="8" fill="#f8fafc" stroke="#334155" stroke-width="2.4"/>';
+    s += '<rect x="' + (qx + 10) + '" y="' + (qy + 10) + '" width="' + (qw - 20) + '" height="' + (qh - 20) + '" rx="5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.2"/>';
+
+    // 1) BARRAMENTOS DE NEUTRO NO TOPO (PRÉ-DR à esquerda, PÓS-DR à direita)
+    var barY = qy + 24, barH = 26;
+    var halfW = (qw - 56) * 0.5;
+    var b1x = qx + 22, b2x = b1x + halfW + 12;
+    s += '<rect x="' + b1x + '" y="' + barY + '" width="' + halfW + '" height="' + barH + '" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="1.4"/>';
+    s += '<text x="' + (b1x + halfW * 0.5) + '" y="' + (barY + 11) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e40af">BARRAMENTO NEUTRO PRÉ-DR (N)</text>';
+    for (var bn1 = 0; bn1 < 6; bn1++) {
+      s += '<circle cx="' + (b1x + 26 + bn1 * ((halfW - 52) / 5)) + '" cy="' + (barY + 19) + '" r="3.2" fill="#f59e0b" stroke="#1e40af" stroke-width="0.9"/>';
+    }
+    s += '<rect x="' + b2x + '" y="' + barY + '" width="' + halfW + '" height="' + barH + '" rx="4" fill="#bfdbfe" stroke="#1d4ed8" stroke-width="1.6"/>';
+    s += '<text x="' + (b2x + halfW * 0.5) + '" y="' + (barY + 11) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#1e3a8a">BARRAMENTO NEUTRO PÓS-IDR (N-DR)</text>';
+    for (var bn2 = 0; bn2 < 6; bn2++) {
+      s += '<circle cx="' + (b2x + 26 + bn2 * ((halfW - 52) / 5)) + '" cy="' + (barY + 19) + '" r="3.2" fill="#f59e0b" stroke="#1e3a8a" stroke-width="0.9"/>';
+    }
+
+    // 2) TRILHO DIN 1 — PROTEÇÃO GERAL (Geral | DPS | IDR 30mA)
+    var din1Y = qy + 112;
+    s += '<rect x="' + (qx + 18) + '" y="' + din1Y + '" width="' + (qw - 36) + '" height="18" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>';
+    s += '<text x="' + (qx + 24) + '" y="' + (din1Y - 46) + '" font-size="9.5" font-weight="800" fill="#334155">TRILHO DIN 1 — PROTEÇÃO GERAL (' + mat.qdc.vias + ' VIAS DIN)</text>';
+
+    var m1W = 86, m1H = 92, m1Top = din1Y - 36;
+    var gX = qx + 36;
+    var dpsMX = gX + m1W + 18;
+    var idrMX = dpsMX + m1W + 18;
+
+    // Módulo Disjuntor Geral
+    s += '<g data-mont-geral="1">';
+    s += '<rect x="' + gX + '" y="' + m1Top + '" width="' + m1W + '" height="' + m1H + '" rx="4" fill="#f1f5f9" stroke="#0f172a" stroke-width="1.6"/>';
+    s += '<rect x="' + (gX + 8) + '" y="' + (m1Top + 8) + '" width="' + (m1W - 16) + '" height="16" rx="2" fill="#0f172a"/>';
+    s += '<text x="' + (gX + m1W * 0.5) + '" y="' + (m1Top + 19) + '" text-anchor="middle" font-size="9.2" font-weight="800" fill="#ffffff">GERAL</text>';
+    s += '<text x="' + (gX + m1W * 0.5) + '" y="' + (m1Top + 39) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">' + esc(mat.qdc.disjuntorGeral.curva) + mat.qdc.disjuntorGeral.correnteA + ' A</text>';
+    s += '<rect x="' + (gX + 20) + '" y="' + (m1Top + 47) + '" width="' + (m1W - 40) + '" height="16" rx="2" fill="#dc2626"/>';
+    s += '<text x="' + (gX + m1W * 0.5) + '" y="' + (m1Top + 58) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">I-ON</text>';
+    s += '<text x="' + (gX + m1W * 0.5) + '" y="' + (m1Top + 79) + '" text-anchor="middle" font-size="8.8" font-weight="700" fill="#334155">' + esc(mat.qdc.disjuntorGeral.polos) + ' Entrada</text>';
+    s += '</g>';
+
+    // Módulo DPS
+    s += '<g data-mont-dps="1">';
+    s += '<rect x="' + dpsMX + '" y="' + m1Top + '" width="' + m1W + '" height="' + m1H + '" rx="4" fill="#fef2f2" stroke="#dc2626" stroke-width="1.6"/>';
+    s += '<rect x="' + (dpsMX + 8) + '" y="' + (m1Top + 8) + '" width="' + (m1W - 16) + '" height="16" rx="2" fill="#dc2626"/>';
+    s += '<text x="' + (dpsMX + m1W * 0.5) + '" y="' + (m1Top + 19) + '" text-anchor="middle" font-size="9.2" font-weight="800" fill="#ffffff">DPS Cl. II</text>';
+    s += '<rect x="' + (dpsMX + 31) + '" y="' + (m1Top + 31) + '" width="24" height="10" rx="2" fill="#16a34a"/>';
+    s += '<text x="' + (dpsMX + m1W * 0.5) + '" y="' + (m1Top + 57) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#991b1b">275 V</text>';
+    s += '<text x="' + (dpsMX + m1W * 0.5) + '" y="' + (m1Top + 71) + '" text-anchor="middle" font-size="9.0" font-weight="700" fill="#b91c1c">20 kA</text>';
+    s += '<text x="' + (dpsMX + m1W * 0.5) + '" y="' + (m1Top + 84) + '" text-anchor="middle" font-size="8.2" fill="#475569">→ Terra PE</text>';
+    s += '</g>';
+
+    // Módulo IDR (2 polos)
+    var idrW = 114;
+    s += '<g data-mont-idr="1">';
+    s += '<rect x="' + idrMX + '" y="' + m1Top + '" width="' + idrW + '" height="' + m1H + '" rx="4" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>';
+    s += '<rect x="' + (idrMX + 8) + '" y="' + (m1Top + 8) + '" width="' + (idrW - 16) + '" height="16" rx="2" fill="#1d4ed8"/>';
+    s += '<text x="' + (idrMX + idrW * 0.5) + '" y="' + (m1Top + 19) + '" text-anchor="middle" font-size="9.2" font-weight="800" fill="#ffffff">IDR 30 mA</text>';
+    s += '<text x="' + (idrMX + idrW * 0.5) + '" y="' + (m1Top + 39) + '" text-anchor="middle" font-size="10.2" font-weight="800" fill="#1e3a8a">' + esc(mat.qdc.idr) + '</text>';
+    s += '<rect x="' + (idrMX + 16) + '" y="' + (m1Top + 47) + '" width="44" height="16" rx="2" fill="#2563eb"/>';
+    s += '<text x="' + (idrMX + 38) + '" y="' + (m1Top + 58) + '" text-anchor="middle" font-size="8.5" font-weight="800" fill="#ffffff">I-ON</text>';
+    s += '<rect x="' + (idrMX + 72) + '" y="' + (m1Top + 47) + '" width="26" height="16" rx="2" fill="#facc15" stroke="#a16207" stroke-width="0.9"/>';
+    s += '<text x="' + (idrMX + 85) + '" y="' + (m1Top + 58) + '" text-anchor="middle" font-size="8.8" font-weight="800" fill="#713f12">T</text>';
+    s += '<text x="' + (idrMX + idrW * 0.5) + '" y="' + (m1Top + 79) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="#1e40af">2P (F+N) Á. Molhadas</text>';
+    s += '</g>';
+
+    // Conexão visual da fase Geral -> DPS -> IDR
+    s += '<path d="M ' + (gX + m1W * 0.5) + ' ' + (m1Top + m1H) + ' V ' + (m1Top + m1H + 16) + ' H ' + (idrMX + 28) + ' V ' + (m1Top + m1H) + '" fill="none" stroke="#dc2626" stroke-width="2.4"/>';
+    s += '<line x1="' + (dpsMX + m1W * 0.5) + '" y1="' + (m1Top + m1H) + '" x2="' + (dpsMX + m1W * 0.5) + '" y2="' + (m1Top + m1H + 16) + '" stroke="#dc2626" stroke-width="2.2"/>';
+    // Neutro Pós-DR saindo do IDR para o Barramento N Pós-DR
+    s += '<path d="M ' + (idrMX + idrW - 24) + ' ' + m1Top + ' V ' + (barY + barH) + '" fill="none" stroke="#2563eb" stroke-width="2.2"/>';
+
+    // 3) TRILHO DIN 2 — CIRCUITOS TERMINAIS (NA ORDEM REAL DE MONTAGEM)
+    var din2Y = qy + 278;
+    var m2H = 96, m2Top = din2Y - 38;
+    s += '<rect x="' + (qx + 18) + '" y="' + din2Y + '" width="' + (qw - 36) + '" height="18" fill="#cbd5e1" stroke="#64748b" stroke-width="1"/>';
+    s += '<text x="' + (qx + 24) + '" y="' + (m2Top - 22) + '" font-size="9.5" font-weight="800" fill="#334155">TRILHO DIN 2 — DISJUNTORES DOS CIRCUITOS (ORDEM REAL DE MONTAGEM)</text>';
+
+    var xCur = qx + 26;
+    function desenharModuloCirc(c, ehDr) {
+      var x = xCur;
+      var wM = modW - 6;
+      var corHead = ehDr ? '#1d4ed8' : '#0f172a';
+      var corBg = ehDr ? '#eff6ff' : '#f8fafc';
+      var corBorda = ehDr ? '#2563eb' : '#334155';
+      s += '<g data-mont-circ="' + esc(c.tag) + '">';
+      s += '<rect x="' + x + '" y="' + m2Top + '" width="' + wM + '" height="' + m2H + '" rx="4" fill="' + corBg + '" stroke="' + corBorda + '" stroke-width="1.5"/>';
+      s += '<rect x="' + (x + 4) + '" y="' + (m2Top + 5) + '" width="' + (wM - 8) + '" height="17" rx="2" fill="' + corHead + '"/>';
+      s += '<text x="' + (x + wM * 0.5) + '" y="' + (m2Top + 17) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#ffffff">' + esc(c.tag) + '</text>';
+      s += '<text x="' + (x + wM * 0.5) + '" y="' + (m2Top + 37) + '" text-anchor="middle" font-size="10.8" font-weight="800" fill="#0f172a">' + esc(c.curva) + c.disjuntorA + '</text>';
+      s += '<rect x="' + (x + 12) + '" y="' + (m2Top + 44) + '" width="' + (wM - 24) + '" height="15" rx="2" fill="#dc2626"/>';
+      s += '<text x="' + (x + wM * 0.5) + '" y="' + (m2Top + 54.5) + '" text-anchor="middle" font-size="8.0" font-weight="800" fill="#ffffff">I-ON</text>';
+      s += '<text x="' + (x + wM * 0.5) + '" y="' + (m2Top + 72) + '" text-anchor="middle" font-size="8.6" font-weight="700" fill="#334155">' + fmtBr(c.secaoMm2, 1) + ' mm²</text>';
+      s += '<text x="' + (x + wM * 0.5) + '" y="' + (m2Top + 86) + '" text-anchor="middle" font-size="8.0" fill="#475569">' + fmtBr(c.ibA, 1) + ' A</text>';
+      // Etiqueta direta abaixo do disjuntor (guia do eletricista)
+      var etY = m2Top + m2H + 6;
+      s += '<rect x="' + (x - 1) + '" y="' + etY + '" width="' + (wM + 2) + '" height="34" rx="3" fill="#fffbeb" stroke="#d97706" stroke-width="1"/>';
+      s += '<text x="' + (x + wM * 0.5) + '" y="' + (etY + 13) + '" text-anchor="middle" font-size="9.0" font-weight="800" fill="#0f172a">' + esc(c.tag) + '</text>';
+      s += '<text x="' + (x + wM * 0.5) + '" y="' + (etY + 26) + '" text-anchor="middle" font-size="8.2" font-weight="700" fill="#78350f">' + esc(rotuloCurtoCircuito(c)) + '</text>';
+      s += '</g>';
+      xCur += modW;
+    }
+
+    if (semDr.length) {
+      var xSemStart = xCur;
+      semDr.forEach(function (c) { desenharModuloCirc(c, false); });
+      var xSemEnd = xCur - 6;
+      // Pente vermelho SEM DR
+      s += '<line x1="' + (xSemStart + 14) + '" y1="' + (m2Top - 8) + '" x2="' + (xSemEnd - 14) + '" y2="' + (m2Top - 8) + '" stroke="#dc2626" stroke-width="3.2"/>';
+      s += '<text x="' + ((xSemStart + xSemEnd) * 0.5) + '" y="' + (m2Top - 12) + '" text-anchor="middle" font-size="8.8" font-weight="800" fill="#b91c1c">SEM DR</text>';
+    }
+    if (gapDr > 0) {
+      var xSep = xCur + gapDr * 0.5 - 3;
+      s += '<line x1="' + xSep + '" y1="' + (m2Top - 14) + '" x2="' + xSep + '" y2="' + (m2Top + m2H + 40) + '" stroke="#94a3b8" stroke-width="1.4" stroke-dasharray="4 3"/>';
+      xCur += gapDr;
+    }
+    if (comDr.length) {
+      var xComStart = xCur;
+      comDr.forEach(function (c) { desenharModuloCirc(c, true); });
+      var xComEnd = xCur - 6;
+      // Pente azul/laranja PÓS-IDR
+      s += '<line x1="' + (xComStart + 14) + '" y1="' + (m2Top - 8) + '" x2="' + (xComEnd - 14) + '" y2="' + (m2Top - 8) + '" stroke="#1d4ed8" stroke-width="3.2"/>';
+      s += '<text x="' + ((xComStart + xComEnd) * 0.5) + '" y="' + (m2Top - 12) + '" text-anchor="middle" font-size="8.8" font-weight="800" fill="#1d4ed8">PÓS-IDR 30 mA</text>';
+    }
+    // 2 módulos Reserva
+    for (var rI = 0; rI < 2; rI++) {
+      var rx = xCur, wR = modW - 6;
+      s += '<rect x="' + rx + '" y="' + m2Top + '" width="' + wR + '" height="' + m2H + '" rx="4" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2" stroke-dasharray="4 2"/>';
+      s += '<text x="' + (rx + wR * 0.5) + '" y="' + (m2Top + 48) + '" text-anchor="middle" font-size="8.5" font-weight="700" fill="#94a3b8">RES.</text>';
+      s += '<text x="' + (rx + wR * 0.5) + '" y="' + (m2Top + 62) + '" text-anchor="middle" font-size="7.8" fill="#94a3b8">LIVRE</text>';
+      xCur += modW;
+    }
+
+    // 4) BARRAMENTO TERRA PE NA BASE
+    var peY = qy + qh - 42;
+    s += '<rect x="' + (qx + 22) + '" y="' + peY + '" width="' + (qw - 44) + '" height="24" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="1.6"/>';
+    s += '<text x="' + (qx + qw * 0.5) + '" y="' + (peY + 11) + '" text-anchor="middle" font-size="9.5" font-weight="800" fill="#166534">BARRAMENTO TERRA DE PROTEÇÃO (PE — VERDE / AMARELO)</text>';
+    for (var bp = 0; bp < 10; bp++) {
+      s += '<circle cx="' + (qx + 48 + bp * ((qw - 96) / 9)) + '" cy="' + (peY + 18) + '" r="3.0" fill="#f59e0b" stroke="#166534" stroke-width="0.9"/>';
+    }
+
+    return '<svg xmlns="http://www.w3.org/2000/svg" class="prancha-qdc-svg" data-prancha-montagem-svg="1" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Montagem física 2D do QDC">' + s + '</svg>';
+  }
+
+  /* ===================== HTML DAS FOLHAS A4 PAISAGEM ====================== */
 
   function gerarHtmlPrancha(dados, svgPlantaLimpa) {
     if (!dados || dados.bloqueado) {
@@ -650,7 +955,7 @@
     var ehSeparada = !!(svgPlantaLimpa && typeof svgPlantaLimpa === 'object' && (svgPlantaLimpa.iluminacao || svgPlantaLimpa.tomadas));
     var svgIlum = ehSeparada ? (svgPlantaLimpa.iluminacao || '') : (svgPlantaLimpa || '');
     var svgTom = ehSeparada ? (svgPlantaLimpa.tomadas || '') : '';
-    var totalFolhas = ehSeparada ? 3 : 2;
+    var totalFolhas = ehSeparada ? 5 : 2;
 
     function renderCabecalhoFolha(tituloFolha, numFolha) {
       return '<header class="prancha-folha-head">' +
@@ -934,7 +1239,124 @@
         '</div>' +
       '</section>';
 
-    return '<div class="prancha-folhas" data-prancha-folhas="1">' + pagina1 + paginaTomadas + pagina2 + '</div>';
+    // Folha 3 (quando separada): Diagrama Unifilar do QDC + Quadro de Cargas
+    var ordQdc = ordenarCircuitosQdc(dados.quadroCircuitos);
+    var linhasCargasQdc = ordQdc.todos.map(function (c) {
+      var alertaDv = c.quedaTensaoPct > 4.0 ? ' class="prancha-dv-alerta"' : '';
+      return '<tr data-qdc-carga="' + esc(c.tag) + '">' +
+        '<td class="c-tag">' + esc(c.tag) + '</td>' +
+        '<td class="c-desc">' + esc(c.descricao) + '</td>' +
+        '<td class="num">' + fmtBr(c.potenciaVA, 0) + '</td>' +
+        '<td class="num">' + fmtBr(c.ibA, 1) + '</td>' +
+        '<td class="num">' + c.disjuntorA + ' A (' + esc(c.curva) + ')</td>' +
+        '<td class="num">' + fmtBr(c.secaoMm2, 1) + ' mm²</td>' +
+        '<td class="num"' + alertaDv + '>' + fmtBr(c.quedaTensaoPct, 2) + '%</td>' +
+      '</tr>';
+    }).join('');
+    var paginaUnifilar = ehSeparada
+      ? '<section class="prancha-folha prancha-folha-unifilar" data-prancha-pagina="3" aria-label="Folha 3: Diagrama Unifilar do QDC">' +
+          '<div class="prancha-borda-abnt">' +
+            renderCabecalhoFolha('DIAGRAMA UNIFILAR DO QDC — ENTRADA, PROTEÇÃO E CIRCUITOS', 3) +
+            '<div class="prancha-p1-topo prancha-qdc-topo">' +
+              '<div class="prancha-p1-planta-area">' +
+                '<div class="prancha-sec-tit">' +
+                  '<span>3. DIAGRAMA UNIFILAR — ' + esc(dem.sistema) + ' ' + dem.tensaoV + ' V</span>' +
+                  '<span class="prancha-tag-med">Geral ' + mat.qdc.disjuntorGeral.correnteA + ' A • IDR ' + esc(mat.qdc.idr) + ' • DPS ' + esc(mat.qdc.dps) + '</span>' +
+                '</div>' +
+                '<div class="prancha-planta-svg-box prancha-qdc-svg-box" data-prancha-svg-box="3">' +
+                  renderUnifilarPranchaSvg(dados) +
+                '</div>' +
+              '</div>' +
+              '<aside class="prancha-p1-lateral">' +
+                '<div class="prancha-box">' +
+                  '<div class="prancha-sec-tit"><span>QUADRO DE CARGAS (' + ordQdc.todos.length + ' CIRCUITOS)</span><span>' + dem.tensaoV + ' V • FD ' + fmtBr(dem.fatorDemanda, 2) + '</span></div>' +
+                  '<table class="prancha-tab prancha-tab-circ">' +
+                    '<thead><tr><th>Nº</th><th>Descrição</th><th class="num">VA</th><th class="num">Ib(A)</th><th class="num">Disj.</th><th class="num">Cabo</th><th class="num">ΔV</th></tr></thead>' +
+                    '<tbody>' + linhasCargasQdc + '</tbody>' +
+                    '<tfoot><tr>' +
+                      '<td colspan="2"><strong>Demanda (' + fmtBr(dem.areaTotalM2, 2) + ' m²)</strong></td>' +
+                      '<td class="num"><strong>' + fmtBr(dem.demandaVA, 0) + '</strong></td>' +
+                      '<td class="num"><strong>' + fmtBr(dem.ibGeralA, 1) + '</strong></td>' +
+                      '<td class="num" colspan="3"><strong>Geral ' + mat.qdc.disjuntorGeral.correnteA + ' A</strong></td>' +
+                    '</tr></tfoot>' +
+                  '</table>' +
+                '</div>' +
+                '<div class="prancha-box prancha-obs-box">' +
+                  '<div class="prancha-sec-tit"><span>PROTEÇÃO E ENTRADA</span></div>' +
+                  '<ul class="prancha-obs-lista">' +
+                    '<li><strong>Entrada:</strong> ' + esc(dados.padraoEntrada) + '</li>' +
+                    '<li><strong>Sem DR (Pós-Geral):</strong> ' + (ordQdc.semDr.map(function (c) { return c.tag; }).join(', ') || '—') + '</li>' +
+                    '<li><strong>Pós-IDR 30 mA:</strong> ' + (ordQdc.comDr.map(function (c) { return c.tag; }).join(', ') || '—') + '</li>' +
+                  '</ul>' +
+                '</div>' +
+              '</aside>' +
+            '</div>' +
+            '<footer class="prancha-p1-rodape">' +
+              '<div class="prancha-box prancha-legenda-box">' +
+                '<div class="prancha-sec-tit"><span>CONVENÇÕES DO UNIFILAR</span></div>' +
+                '<p class="prancha-qdc-nota">Ordem dos circuitos idêntica ao Quadro de Cargas e à Montagem Física do QDC (Folha 4). Condutores nos ramais: Fase (vermelho), Neutro (azul) e Terra PE (verde). Disjuntor curva B para iluminação e curva C para tomadas.</p>' +
+              '</div>' +
+              renderCarimboHtml(3) +
+            '</footer>' +
+          '</div>' +
+        '</section>'
+      : '';
+
+    // Folha 4 (quando separada): Montagem Física 2D do QDC
+    var linhasEtiquetasQdc = ordQdc.todos.map(function (c, idxE) {
+      return '<tr data-qdc-etiq="' + esc(c.tag) + '">' +
+        '<td class="num">' + (idxE + 1) + '</td>' +
+        '<td class="c-tag">' + esc(c.tag) + '</td>' +
+        '<td class="c-desc">' + esc(c.descricao) + '</td>' +
+        '<td class="num">' + esc(c.curva) + c.disjuntorA + ' A</td>' +
+        '<td class="num">' + fmtBr(c.secaoMm2, 1) + ' mm²</td>' +
+        '<td>' + (c.idr ? '<strong>Pós-IDR</strong>' : 'Sem DR') + '</td>' +
+      '</tr>';
+    }).join('');
+    var paginaMontagem = ehSeparada
+      ? '<section class="prancha-folha prancha-folha-montagem" data-prancha-pagina="4" aria-label="Folha 4: Montagem Física do QDC">' +
+          '<div class="prancha-borda-abnt">' +
+            renderCabecalhoFolha('MONTAGEM FÍSICA DO QDC — BARRAMENTOS, TRILHOS DIN E ETIQUETAS DOS DISJUNTORES', 4) +
+            '<div class="prancha-p1-topo prancha-mont-topo">' +
+              '<div class="prancha-p1-planta-area">' +
+                '<div class="prancha-sec-tit">' +
+                  '<span>4. MONTAGEM FÍSICA DO QDC (' + mat.qdc.vias + ' VIAS DIN • ' + mat.qdc.modulosUsados + ' MÓD. + ' + mat.qdc.viasReserva + ' RESERVA)</span>' +
+                  '<span class="prancha-tag-med">Trilho 1: Geral + DPS + IDR • Trilho 2: Circuitos na ordem real</span>' +
+                '</div>' +
+                '<div class="prancha-planta-svg-box prancha-qdc-svg-box" data-prancha-svg-box="4">' +
+                  renderMontagemQdcPranchaSvg(dados) +
+                '</div>' +
+              '</div>' +
+              '<aside class="prancha-p1-lateral">' +
+                '<div class="prancha-box">' +
+                  '<div class="prancha-sec-tit"><span>ETIQUETAS DO PAINEL (ORDEM DE MONTAGEM)</span></div>' +
+                  '<table class="prancha-tab prancha-tab-circ">' +
+                    '<thead><tr><th class="num">#</th><th>Circ.</th><th>Etiqueta / Destino</th><th class="num">Disj.</th><th class="num">Cabo</th><th>Grupo</th></tr></thead>' +
+                    '<tbody>' + linhasEtiquetasQdc + '</tbody>' +
+                  '</table>' +
+                '</div>' +
+                '<div class="prancha-box prancha-obs-box">' +
+                  '<div class="prancha-sec-tit"><span>ROTEIRO DE MONTAGEM EM OBRA</span></div>' +
+                  '<ul class="prancha-obs-lista">' +
+                    '<li><strong>1. Neutros separados:</strong> N Pré-DR apenas nos circuitos Sem DR; N Pós-IDR exclusivo dos circuitos protegidos pelo IDR.</li>' +
+                    '<li><strong>2. Pentes de barramento:</strong> não misturar fase pós-geral com fase pós-IDR.</li>' +
+                    '<li><strong>3. Identificação:</strong> etiquetar cada disjuntor e anilhar os cabos conforme tabela acima.</li>' +
+                  '</ul>' +
+                '</div>' +
+              '</aside>' +
+            '</div>' +
+            '<footer class="prancha-p1-rodape">' +
+              '<div class="prancha-box prancha-legenda-box">' +
+                '<div class="prancha-sec-tit"><span>CONFERÊNCIA DO QUADRO</span></div>' +
+                '<p class="prancha-qdc-nota">Quadro ' + mat.qdc.vias + ' vias DIN • Disjuntor Geral ' + mat.qdc.disjuntorGeral.correnteA + ' A (' + esc(mat.qdc.disjuntorGeral.polos) + ') • DPS ' + esc(mat.qdc.dps) + ' (275 V / 20 kA) • IDR ' + esc(mat.qdc.idr) + ' • ' + ordQdc.todos.length + ' circuitos terminais na mesma ordem do Unifilar (Folha 3) e do Quadro de Cargas.</p>' +
+              '</div>' +
+              renderCarimboHtml(4) +
+            '</footer>' +
+          '</div>' +
+        '</section>'
+      : '';
+
+    return '<div class="prancha-folhas" data-prancha-folhas="1">' + pagina1 + paginaTomadas + paginaUnifilar + paginaMontagem + pagina2 + '</div>';
   }
 
   /* ===================== RESUMO PARA COMPARTILHAR (WHATSAPP) ============== */

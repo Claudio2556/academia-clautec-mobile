@@ -7880,7 +7880,7 @@
         '<div class="prancha-bar-top">' +
           '<div class="prancha-bar-tit">' +
             '<strong>📐 Prancha A4<span class="dem-lbl-desk"> &amp; Lista de Material</span></strong>' +
-            '<span>3 folhas (A4 paisagem: Iluminação, Tomadas e Material) • Conferida com 0 erros</span>' +
+            '<span>5 folhas (A4 paisagem: Iluminação, Tomadas, Unifilar, QDC e Material) • Conferida com 0 erros</span>' +
           '</div>' +
           '<div class="prancha-bar-acoes">' +
             '<button type="button" class="dem-btn primario" data-prancha-imprimir="1">🖨️ Imprimir<span class="dem-lbl-desk"> / PDF</span></button>' +
