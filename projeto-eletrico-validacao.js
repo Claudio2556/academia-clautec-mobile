@@ -522,6 +522,88 @@
       }
     });
 
+    // ------------------------------------------------------------------------
+    // ERRO 6 (Parte 6E): Ponto órfão — sem eletroduto ou sem caminho até o QDC
+    // ------------------------------------------------------------------------
+    if (caixas.length > 1) {
+      var adjVal = Object.create(null);
+      trechos.forEach(function (tr) {
+        if (!tr || !tr.origem || !tr.destino) return;
+        var aId = String(tr.origem.id || '');
+        var bId = String(tr.destino.id || '');
+        if (!aId || !bId) return;
+        if (!adjVal[aId]) adjVal[aId] = [];
+        if (!adjVal[bId]) adjVal[bId] = [];
+        adjVal[aId].push(bId);
+        adjVal[bId].push(aId);
+      });
+      var alcQdc = Object.create(null);
+      var filaBfs = ['QDC'];
+      alcQdc['QDC'] = true;
+      for (var bi = 0; bi < filaBfs.length; bi++) {
+        var uB = filaBfs[bi];
+        var vizB = adjVal[uB] || [];
+        for (var vi = 0; vi < vizB.length; vi++) {
+          var vB = vizB[vi];
+          if (!alcQdc[vB]) {
+            alcQdc[vB] = true;
+            filaBfs.push(vB);
+          }
+        }
+      }
+      var nomeTipoPonto = function (tp) {
+        if (tp === 'interruptor') return 'Interruptor';
+        if (tp === 'tug') return 'Tomada (TUG)';
+        if (tp === 'tue') return 'Tomada específica (TUE)';
+        if (tp === 'octogonal') return 'Caixa de teto';
+        return 'Ponto elétrico';
+      };
+      caixas.forEach(function (cxO) {
+        if (!cxO || cxO.tipo === 'qdc') return;
+        var idO = String(cxO.id || '');
+        if (!idO || alcQdc[idO]) return;
+        var nmComO = String(cxO.comodo || '').trim();
+        if (!nmComO && cxO.origIdx >= 0 && comodosRes[cxO.origIdx] && comodosRes[cxO.origIdx].orig) {
+          nmComO = String(comodosRes[cxO.origIdx].orig.nome || '').trim();
+        }
+        var rotTipo = nomeTipoPonto(cxO.tipo);
+        addItem(
+          'ERR_PONTO_ORFAO',
+          'erro',
+          rotTipo + ' sem eletroduto' + (nmComO ? (' (' + nmComO + ')') : ''),
+          rotTipo + (nmComO ? (' em ' + nmComO) : '') + ' não possui caminho de eletroduto conectado até a caixa de teto ou QDC. Reposicione o ponto ou confira o comando.',
+          { tipo: cxO.tipo === 'octogonal' ? 'caixa' : cxO.tipo, id: idO, origIdx: cxO.origIdx, x: cxO.pos ? cxO.pos.x : null, y: cxO.pos ? cxO.pos.y : null },
+          null
+        );
+      });
+    }
+
+    // ------------------------------------------------------------------------
+    // AVISO 7 (Parte 6E): Motivo da caixa auxiliar mantida ou dispensada
+    // ------------------------------------------------------------------------
+    if (rot && rot.auxAudit) {
+      (rot.auxAudit.mantidas || []).forEach(function (am) {
+        addItem(
+          'AVS_AUX_MOTIVO',
+          'aviso',
+          'Caixa auxiliar necessária (' + (am.comodo || am.paiId) + ')',
+          am.motivo || 'Caixa auxiliar mantida por exceder limite físico de 8 portas da caixa octogonal.',
+          null,
+          null
+        );
+      });
+      (rot.auxAudit.ignoradas || []).forEach(function (ig) {
+        addItem(
+          'AVS_AUX_DESNECESSARIA',
+          'aviso',
+          'Caixa auxiliar dispensada (' + (ig.comodo || ig.paiId) + ')',
+          ig.motivo || 'Caixa de teto tem saídas livres suficientes; auxiliar não foi utilizada no roteamento.',
+          null,
+          null
+        );
+      });
+    }
+
     var erros = itens.filter(function (it) { return it.severidade === 'erro'; });
     var avisos = itens.filter(function (it) { return it.severidade === 'aviso'; });
     var qCx = (rot.quantitativo && rot.quantitativo.caixas) || {};

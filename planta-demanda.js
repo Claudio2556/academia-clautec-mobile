@@ -2549,7 +2549,7 @@
 
     // Caixa visível do QDC (símbolo NBR 5444 na parede + placa legível "QDC 40A" com anti-colisão)
     var salasQdcGeom = comodos.map(function (cm) {
-      return { x: offX + cm.px, y: pad + cm.py, w: cm.pw, h: cm.ph, lm: cm.larg, cm: cm.comp };
+      return { origIdx: cm.origIdx, x: offX + cm.px, y: pad + cm.py, w: cm.pw, h: cm.ph, lm: cm.larg, cm: cm.comp };
     });
     var qdcPosAj = ajustarQdcFaceInterna(offX + qdcPx, pad + qdcPy, salasQdcGeom, escala, false);
     var qx = qdcPosAj.x, qy = qdcPosAj.y;
@@ -2651,10 +2651,42 @@
     var motorRotInt = obterMotorRoteamento();
     var cmdsComIntMap = Object.create(null);
     var origComIntMap = Object.create(null);
+    var comodoPorOrigInt = Object.create(null);
+    comodos.forEach(function (cM) { comodoPorOrigInt[cM.origIdx] = cM; });
     listaInts.forEach(function (itE) {
       if (!itE) return;
-      if (isFinite(parseInt(itE.origIdx, 10)) && parseInt(itE.origIdx, 10) >= 0) {
-        origComIntMap[parseInt(itE.origIdx, 10)] = true;
+      var oiE = isFinite(parseInt(itE.origIdx, 10)) ? parseInt(itE.origIdx, 10) : -1;
+      if (oiE >= 0 && comodoPorOrigInt[oiE]) {
+        var cDono = comodoPorOrigInt[oiE];
+        var ipxE = num(itE.x, -999) * escala;
+        var ipyE = num(itE.y, -999) * escala;
+        var foraDono = (ipxE < cDono.px - 8 || ipxE > cDono.px + cDono.pw + 8 ||
+                        ipyE < cDono.py - 8 || ipyE > cDono.py + cDono.ph + 8);
+        if (foraDono) {
+          if (itE.auto) {
+            var absD = (cDono.orig && Array.isArray(cDono.orig.aberturas)) ? cDono.orig.aberturas : aberturasPadraoComodo(cDono.tipo, cDono.larg, cDono.comp);
+            var pNew = (motorRotInt && typeof motorRotInt.posicionarInterruptorAutomatico === 'function')
+              ? motorRotInt.posicionarInterruptorAutomatico(cDono, absD, qdcPx, qdcPy, escala)
+              : { parede: 'esq', x: +((cDono.px + 8) / escala).toFixed(3), y: +((cDono.py + cDono.ph * 0.5) / escala).toFixed(3) };
+            itE.x = pNew.x;
+            itE.y = pNew.y;
+            itE.parede = pNew.parede;
+          } else {
+            // Interruptor manual (ex.: 2º paralelo) fora do cômodo após redimensionar: projeta na parede do cômodo
+            var parD = itE.parede || 'base';
+            var cxCl = clamp(ipxE, cDono.px + 8, cDono.px + cDono.pw - 8);
+            var cyCl = clamp(ipyE, cDono.py + 8, cDono.py + cDono.ph - 8);
+            if (parD === 'esq') cxCl = cDono.px + 6;
+            else if (parD === 'dir') cxCl = cDono.px + cDono.pw - 6;
+            else if (parD === 'topo') cyCl = cDono.py + 6;
+            else cyCl = cDono.py + cDono.ph - 6;
+            itE.x = Math.max(0, +(cxCl / escala).toFixed(3));
+            itE.y = Math.max(0, +(cyCl / escala).toFixed(3));
+          }
+        }
+      }
+      if (oiE >= 0) {
+        origComIntMap[oiE] = true;
       }
       if (itE.cmd) {
         String(itE.cmd).toLowerCase().split(',').forEach(function (lt) {
@@ -2746,7 +2778,7 @@
         tag: circStr,
         cor: corCircuitoConduite(circStr, 'ilum', 0),
         cmd: lblInt,
-        origIdx: cmInt ? cmInt.origIdx : -1,
+        origIdx: cmInt ? cmInt.origIdx : (isFinite(parseInt(it.origIdx, 10)) ? parseInt(it.origIdx, 10) : -1),
         posManual: !it.auto,
         parede: cmInt ? oriI.parede : '',
         x: ix,
@@ -2858,15 +2890,19 @@
     ultimoResultadoPlanta = r;
     s = s.replace('<!--CONDUITES_SLOT-->', mostrarConduites ? resConduites.svg : '');
 
-    // Fase 4B: desenha caixas octogonais auxiliares (passagem) no teto — móveis por toque
+    // Fase 4B / Parte 6E: desenha apenas caixas octogonais auxiliares ativas no roteamento (nunca AUX desnecessária)
     if (caixasAuxRot.length) {
       var auxMapEst = Object.create(null);
+      var auxAtivasSet = Object.create(null);
       if (ultimoRoteamento && Array.isArray(ultimoRoteamento.caixas)) {
         ultimoRoteamento.caixas.forEach(function (cxA) {
-          if (cxA && cxA.estourada) auxMapEst[cxA.id] = true;
+          if (!cxA) return;
+          if (String(cxA.id || '').indexOf('AUX_') === 0) auxAtivasSet[cxA.id] = true;
+          if (cxA.estourada) auxMapEst[cxA.id] = true;
         });
       }
       caixasAuxRot.forEach(function (axR, axIdx) {
+        if (!auxAtivasSet[axR.id]) return;
         var rAux = 13;
         var rAuxV = rAux / Math.cos(Math.PI / 8);
         var ptsAux = [];

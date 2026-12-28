@@ -338,6 +338,19 @@
     var luminariasIn = (ctx && Array.isArray(ctx.luminarias)) ? ctx.luminarias : [];
     var luminarias = luminariasIn.slice();
     var caixasAuxIn = (ctx && Array.isArray(ctx.caixasAuxiliares)) ? ctx.caixasAuxiliares : [];
+    var salasIn = (ctx && Array.isArray(ctx.salas)) ? ctx.salas : [];
+    var salaBoundsPorOrig = Object.create(null);
+    for (var sbi = 0; sbi < salasIn.length; sbi++) {
+      var sb = salasIn[sbi];
+      if (sb && isFinite(parseInt(sb.origIdx, 10)) && isFinite(sb.x) && isFinite(sb.y) && sb.w > 0 && sb.h > 0) {
+        salaBoundsPorOrig[parseInt(sb.origIdx, 10)] = {
+          x1: sb.x,
+          y1: sb.y,
+          x2: sb.x + sb.w,
+          y2: sb.y + sb.h
+        };
+      }
+    }
     var textosComodos = (ctx && Array.isArray(ctx.textosComodos)) ? ctx.textosComodos : [];
     var aberturas = (ctx && Array.isArray(ctx.aberturas)) ? ctx.aberturas : [];
     var derivacoesIn = (ctx && Array.isArray(ctx.derivacoes)) ? ctx.derivacoes : [];
@@ -460,33 +473,89 @@
       }
     }
 
-    // Fase 4B: anexa caixas auxiliares (overflow > 8 portas) diretamente à caixa-pai sem alterar a MST principal
+    // Parte 6E: só anexa caixa auxiliar se a caixa-pai realmente estourar 8 portas
     var auxNodesMeta = [];
-    for (var ai = 0; ai < caixasAuxIn.length; ai++) {
-      var ax = caixasAuxIn[ai];
-      if (!ax || !ax.paiId || !isFinite(ax.x) || !isFinite(ax.y)) continue;
-      var paiIdx = -1;
-      for (var ni = 1; ni < nodes.length; ni++) {
-        if (nodes[ni].id === ax.paiId) { paiIdx = ni; break; }
+    var auxAudit = { mantidas: [], ignoradas: [] };
+    if (caixasAuxIn.length) {
+      // Estima quantos eletrodutos (MST + clusters de derivações) chegariam em cada caixa sem AUX
+      var grauMstPorNo = Object.create(null);
+      arestas.forEach(function (ar) {
+        grauMstPorNo[ar.idxA] = (grauMstPorNo[ar.idxA] || 0) + 1;
+        grauMstPorNo[ar.idxB] = (grauMstPorNo[ar.idxB] || 0) + 1;
+      });
+      var gruposEstPorLum = Object.create(null);
+      derivacoes.forEach(function (dv, dIdx) {
+        if (!dv) return;
+        var lumAlvo = null;
+        if (dv.origIdx !== undefined && dv.origIdx >= 0) {
+          for (var liE = 0; liE < luminarias.length; liE++) {
+            if (luminarias[liE].origIdx === dv.origIdx) { lumAlvo = luminarias[liE]; break; }
+          }
+        }
+        if (!lumAlvo && luminarias.length) {
+          var bL = luminarias[0], bD = Infinity;
+          for (var li2 = 0; li2 < luminarias.length; li2++) {
+            var d2 = Math.abs(luminarias[li2].x - dv.x) + Math.abs(luminarias[li2].y - dv.y);
+            if (d2 < bD) { bD = d2; bL = luminarias[li2]; }
+          }
+          lumAlvo = bL;
+        }
+        if (!lumAlvo) return;
+        if (!gruposEstPorLum[lumAlvo.id]) gruposEstPorLum[lumAlvo.id] = Object.create(null);
+        var chE = (dv.origIdx === lumAlvo.origIdx && dv.parede) ? ('P|' + dv.parede) : ('S|' + dIdx);
+        gruposEstPorLum[lumAlvo.id][chE] = true;
+      });
+      for (var ai = 0; ai < caixasAuxIn.length; ai++) {
+        var ax = caixasAuxIn[ai];
+        if (!ax || !ax.paiId || !isFinite(ax.x) || !isFinite(ax.y)) continue;
+        var paiIdx = -1;
+        for (var ni = 1; ni < nodes.length; ni++) {
+          if (nodes[ni].id === ax.paiId) { paiIdx = ni; break; }
+        }
+        if (paiIdx < 1) continue;
+        var paiN = nodes[paiIdx];
+        var nDevsEst = gruposEstPorLum[paiN.id] ? Object.keys(gruposEstPorLum[paiN.id]).length : 0;
+        var nDevsBruto = derivacoes.filter(function (dv) {
+          return dv && dv.origIdx === paiN.origIdx;
+        }).length;
+        // Considera também troncos paralelos (cada aresta MST pode gerar até 2 eletrodutos se > 40% ocupação)
+        var estPortasMin = (grauMstPorNo[paiIdx] || 0) + nDevsEst;
+        var estPortasMax = (grauMstPorNo[paiIdx] || 0) * 2 + nDevsBruto;
+        if (estPortasMax <= LIMITE_PORTAS_OCTOGONO) {
+          auxAudit.ignoradas.push({
+            id: ax.id || ('AUX_' + ai),
+            paiId: ax.paiId,
+            comodo: paiN.nome || '',
+            portasEstimadas: estPortasMin,
+            motivo: 'Caixa de teto (' + (paiN.nome || paiN.id) + ') usa até ' + estPortasMax + ' de ' + LIMITE_PORTAS_OCTOGONO + ' portas — auxiliar desnecessária.'
+          });
+          continue;
+        }
+        var auxNode = {
+          id: ax.id || ('AUX_' + ai),
+          origIdx: ax.origIdx !== undefined ? ax.origIdx : paiN.origIdx,
+          nome: ax.nome || ('Auxiliar ' + paiN.nome),
+          cmd: '',
+          circ: paiN.circ || tag,
+          x: ax.x,
+          y: ax.y,
+          raio: ax.raio || 13,
+          ehAuxiliar: true,
+          paiId: ax.paiId
+        };
+        var auxIdx = nodes.length;
+        luminarias.push(auxNode);
+        nodes.push(auxNode);
+        arestas.push({ idxA: paiIdx, idxB: auxIdx, a: paiN, b: auxNode });
+        auxNodesMeta.push({ auxNode: auxNode, auxIdx: auxIdx, paiNode: paiN, paiIdx: paiIdx });
+        auxAudit.mantidas.push({
+          id: auxNode.id,
+          paiId: ax.paiId,
+          comodo: paiN.nome || '',
+          portasEstimadas: estPortasMax,
+          motivo: 'Caixa de teto (' + (paiN.nome || paiN.id) + ') receberia mais de ' + LIMITE_PORTAS_OCTOGONO + ' eletrodutos sem auxiliar.'
+        });
       }
-      if (paiIdx < 1) continue;
-      var auxNode = {
-        id: ax.id || ('AUX_' + ai),
-        origIdx: ax.origIdx !== undefined ? ax.origIdx : nodes[paiIdx].origIdx,
-        nome: ax.nome || ('Auxiliar ' + nodes[paiIdx].nome),
-        cmd: '',
-        circ: nodes[paiIdx].circ || tag,
-        x: ax.x,
-        y: ax.y,
-        raio: ax.raio || 13,
-        ehAuxiliar: true,
-        paiId: ax.paiId
-      };
-      var auxIdx = nodes.length;
-      luminarias.push(auxNode);
-      nodes.push(auxNode);
-      arestas.push({ idxA: paiIdx, idxB: auxIdx, a: nodes[paiIdx], b: auxNode });
-      auxNodesMeta.push({ auxNode: auxNode, auxIdx: auxIdx, paiNode: nodes[paiIdx], paiIdx: paiIdx });
     }
     var m = nodes.length;
 
@@ -519,7 +588,7 @@
       }
     }
 
-    function avaliarCaminho(rawPts, a, b, obsts) {
+    function avaliarCaminho(rawPts, a, b, obsts, boundsComodo) {
       var cheio = simplificarOrtogonal(rawPts);
       var compCheio = medirComprimentoCaminhoPx(cheio);
       var rec = recortarExtremosCirculo(cheio, a, a.raio || 0, b, b.raio || 0);
@@ -528,9 +597,19 @@
       var penSobrep = 0;
       var colineares = 0;
       var cruzamentos = 0;
+      var foraComodo = 0;
+      var mgB = 12;
       for (var si = 1; si < rec.length; si++) {
         var x1 = rec[si - 1].x, y1 = rec[si - 1].y;
         var x2 = rec[si].x, y2 = rec[si].y;
+        if (boundsComodo) {
+          var minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+          var minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+          if (minX < boundsComodo.x1 - mgB || maxX > boundsComodo.x2 + mgB ||
+              minY < boundsComodo.y1 - mgB || maxY > boundsComodo.y2 + mgB) {
+            foraComodo++;
+          }
+        }
         for (var oi = 0; oi < obsts.length; oi++) {
           var ob = obsts[oi];
           if (segInterceptaCaixa(x1, y1, x2, y2, ob.x1, ob.y1, ob.x2, ob.y2)) {
@@ -544,18 +623,18 @@
         colineares += inter.colinear;
         cruzamentos += inter.cruz;
       }
-      var custo = colisoes * 12000 + colineares * 20000 + cruzamentos * 120 + penSobrep * 50 + curvas * 36 + compCheio;
+      var custo = foraComodo * 25000 + colisoes * 12000 + colineares * 20000 + cruzamentos * 120 + penSobrep * 50 + curvas * 36 + compCheio;
       return { pts: rec, comp: compCheio, colisoes: colisoes, colineares: colineares, curvas: curvas, custo: custo };
     }
 
-    function buscarMelhorRotaOrtogonal(a, b, obsts, offsLista, margemLocal) {
+    function buscarMelhorRotaOrtogonal(a, b, obsts, offsLista, margemLocal, boundsComodo) {
       var cands = [
         [a, { x: b.x, y: a.y }, b],
         [a, { x: a.x, y: b.y }, b]
       ];
       var melhor = null;
       for (var c0 = 0; c0 < cands.length; c0++) {
-        var av0 = avaliarCaminho(cands[c0], a, b, obsts);
+        var av0 = avaliarCaminho(cands[c0], a, b, obsts, boundsComodo);
         if (!melhor || av0.custo < melhor.custo) melhor = av0;
       }
       if (melhor && (melhor.colisoes > 0 || melhor.colineares > 0)) {
@@ -567,16 +646,16 @@
           if (Math.abs(df) <= maxOffA) {
             var aOffY = { x: a.x, y: a.y + df };
             var aOffX = { x: a.x + df, y: a.y };
-            var avOy = avaliarCaminho([aOffY, { x: b.x, y: aOffY.y }, b], a, b, obsts);
+            var avOy = avaliarCaminho([aOffY, { x: b.x, y: aOffY.y }, b], a, b, obsts, boundsComodo);
             if (avOy.custo < melhor.custo) melhor = avOy;
-            var avOx = avaliarCaminho([aOffX, { x: aOffX.x, y: b.y }, b], a, b, obsts);
+            var avOx = avaliarCaminho([aOffX, { x: aOffX.x, y: b.y }, b], a, b, obsts, boundsComodo);
             if (avOx.custo < melhor.custo) melhor = avOx;
             var zFrs = [0.35, 0.5, 0.65];
             for (var zf = 0; zf < zFrs.length; zf++) {
               var zX = a.x + (b.x - a.x) * zFrs[zf], zY = a.y + (b.y - a.y) * zFrs[zf];
-              var avZy = avaliarCaminho([aOffY, { x: zX, y: aOffY.y }, { x: zX, y: b.y }, b], a, b, obsts);
+              var avZy = avaliarCaminho([aOffY, { x: zX, y: aOffY.y }, { x: zX, y: b.y }, b], a, b, obsts, boundsComodo);
               if (avZy.custo < melhor.custo) melhor = avZy;
-              var avZx = avaliarCaminho([aOffX, { x: aOffX.x, y: zY }, { x: b.x, y: zY }, b], a, b, obsts);
+              var avZx = avaliarCaminho([aOffX, { x: aOffX.x, y: zY }, { x: b.x, y: zY }, b], a, b, obsts, boundsComodo);
               if (avZx.custo < melhor.custo) melhor = avZx;
             }
           } else {
@@ -589,17 +668,17 @@
             var bInY = { x: b.x, y: b.y + dfBUniq };
             var laneX = a.x + df;
             var laneY = a.y + df;
-            var avLx = avaliarCaminho([aInY, { x: laneX, y: aInY.y }, { x: laneX, y: bInY.y }, bInY], a, b, obsts);
+            var avLx = avaliarCaminho([aInY, { x: laneX, y: aInY.y }, { x: laneX, y: bInY.y }, bInY], a, b, obsts, boundsComodo);
             if (avLx.custo < melhor.custo) melhor = avLx;
-            var avLy = avaliarCaminho([aInX, { x: aInX.x, y: laneY }, { x: bInX.x, y: laneY }, bInX], a, b, obsts);
+            var avLy = avaliarCaminho([aInX, { x: aInX.x, y: laneY }, { x: bInX.x, y: laneY }, bInX], a, b, obsts, boundsComodo);
             if (avLy.custo < melhor.custo) melhor = avLy;
           }
           if (Math.abs(df) <= maxOffB) {
             var bOffY = { x: b.x, y: b.y + df };
             var bOffX = { x: b.x + df, y: b.y };
-            var avBy = avaliarCaminho([a, { x: a.x, y: bOffY.y }, bOffY], a, b, obsts);
+            var avBy = avaliarCaminho([a, { x: a.x, y: bOffY.y }, bOffY], a, b, obsts, boundsComodo);
             if (avBy.custo < melhor.custo) melhor = avBy;
-            var avBx = avaliarCaminho([a, { x: bOffX.x, y: a.y }, bOffX], a, b, obsts);
+            var avBx = avaliarCaminho([a, { x: bOffX.x, y: a.y }, bOffX], a, b, obsts, boundsComodo);
             if (avBx.custo < melhor.custo) melhor = avBx;
           }
         }
@@ -617,12 +696,12 @@
         }
         for (var xi = 0; xi < xs.length; xi++) {
           var mx = xs[xi];
-          var avX = avaliarCaminho([a, { x: mx, y: a.y }, { x: mx, y: b.y }, b], a, b, obsts);
+          var avX = avaliarCaminho([a, { x: mx, y: a.y }, { x: mx, y: b.y }, b], a, b, obsts, boundsComodo);
           if (avX.custo < melhor.custo) melhor = avX;
         }
         for (var yi = 0; yi < ys.length; yi++) {
           var my = ys[yi];
-          var avY = avaliarCaminho([a, { x: a.x, y: my }, { x: b.x, y: my }, b], a, b, obsts);
+          var avY = avaliarCaminho([a, { x: a.x, y: my }, { x: b.x, y: my }, b], a, b, obsts, boundsComodo);
           if (avY.custo < melhor.custo) melhor = avY;
         }
       }
@@ -633,6 +712,17 @@
     function escolherCaixaOrigem(dev) {
       if (dev.tipo === 'int' && dev.cmd) {
         var cmds = String(dev.cmd).toLowerCase().split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+        // Prioridade 1 (Parte 6E): caixa do próprio cômodo com o mesmo comando
+        if (dev.origIdx !== undefined && dev.origIdx >= 0) {
+          for (var iOwn = 0; iOwn < luminarias.length; iOwn++) {
+            var lOwn = luminarias[iOwn];
+            if (lOwn.ehAuxiliar) continue;
+            var lcOwn = String(lOwn.cmd || '').toLowerCase().trim();
+            if (lOwn.origIdx === dev.origIdx && lcOwn && cmds.indexOf(lcOwn) >= 0) {
+              return lOwn;
+            }
+          }
+        }
         var melhorCmd = null, distCmd = Infinity;
         for (var i0 = 0; i0 < luminarias.length; i0++) {
           var l0 = luminarias[i0];
@@ -1128,7 +1218,7 @@
       return { caixaId: node.id, portIdx: bestP, empilhada: empilhada, px: px, py: py, sx: sx, sy: sy, ca: ca, sa: sa, r: r };
     }
 
-    function rotearEntrePortas(a, b, pA, pB, obstsBase, offsLista, margemLocal) {
+    function rotearEntrePortas(a, b, pA, pB, obstsBase, offsLista, margemLocal, boundsComodo) {
       var obstsR = obstsBase.slice();
       if (pA) {
         var rAi = Math.max(4, (a.raio || 16.5) - 2.5);
@@ -1140,7 +1230,7 @@
       }
       var startN = pA ? { x: pA.sx, y: pA.sy, raio: 0 } : a;
       var endN = pB ? { x: pB.sx, y: pB.sy, raio: 0 } : b;
-      var rota = buscarMelhorRotaOrtogonal(startN, endN, obstsR, offsLista, margemLocal);
+      var rota = buscarMelhorRotaOrtogonal(startN, endN, obstsR, offsLista, margemLocal, boundsComodo);
       if (!rota || !rota.pts || rota.pts.length < 2) return null;
       var ptsF = rota.pts.slice();
       if (pA) ptsF.unshift({ x: pA.px, y: pA.py });
@@ -1321,19 +1411,33 @@
 
     function registrarTrechoDeriv(origNode, destDev, obstsDev, mostrarDotOrigem, devsAlimentados, corrAlvo) {
       var tagD = destDev.tag || tag;
-      if (!passaFiltroVisao(tagD)) return null;
+      var listaAlim = Array.isArray(devsAlimentados) && devsAlimentados.length ? devsAlimentados : [destDev];
+      var condInfoD = montarCondutoresLista(listaAlim, false).filter(function (cD) { return cD && passaFiltroVisao(cD.tag); });
+      // Parte 6E: só oculta o trecho se NENHUM circuito alimentado por ele pertence à camada visível
+      // (evita interruptor órfão na camada/folha de Iluminação quando compartilha parede com TUG)
+      if (!condInfoD.length) return null;
       var ehEntreCaixasParede = !mostrarDotOrigem &&
         (origNode && (origNode.tipo === 'tug' || origNode.tipo === 'tue' || origNode.tipo === 'int')) &&
         (destDev && (destDev.tipo === 'tug' || destDev.tipo === 'tue' || destDev.tipo === 'int'));
 
-      var listaAlim = Array.isArray(devsAlimentados) && devsAlimentados.length ? devsAlimentados : [destDev];
-      var condInfoD = montarCondutoresLista(listaAlim, false).filter(function (cD) { return cD && passaFiltroVisao(cD.tag); });
       var dimD = dimensionarEletrodutoTrecho(condInfoD, mapaCabos, tag);
+      var boundsLocal = (origNode && destDev &&
+        origNode.origIdx !== undefined && origNode.origIdx >= 0 &&
+        origNode.origIdx === destDev.origIdx &&
+        salaBoundsPorOrig[origNode.origIdx]) ? salaBoundsPorOrig[origNode.origIdx] : null;
 
       var pADev = alocarPortaOctogono(origNode, destDev);
       var melhorR = pADev
-        ? rotearEntrePortas(origNode, destDev, pADev, null, obstsDev, [-4, 4, -7, 7, -11, 11, -15, 15, -21, 21], ehEntreCaixasParede ? 40 : 52)
-        : buscarMelhorRotaOrtogonal(origNode, destDev, obstsDev, [-4, 4, -7, 7, -11, 11, -15, 15, -21, 21], ehEntreCaixasParede ? 40 : 52);
+        ? rotearEntrePortas(origNode, destDev, pADev, null, obstsDev, [-4, 4, -7, 7, -11, 11, -15, 15, -21, 21], ehEntreCaixasParede ? 40 : 52, boundsLocal)
+        : buscarMelhorRotaOrtogonal(origNode, destDev, obstsDev, [-4, 4, -7, 7, -11, 11, -15, 15, -21, 21], ehEntreCaixasParede ? 40 : 52, boundsLocal);
+
+      // Parte 6E: fallback geométrico garantido — nenhum ponto fica órfão sem eletroduto
+      if (!melhorR || !melhorR.pts || melhorR.pts.length < 2) {
+        var ptO = pADev ? { x: pADev.px, y: pADev.py } : { x: origNode.x, y: origNode.y };
+        var ptD = { x: destDev.x, y: destDev.y };
+        melhorR = { pts: simplificarOrtogonal([ptO, { x: ptD.x, y: ptO.y }, ptD]) };
+        if (melhorR.pts.length < 2) melhorR.pts = [ptO, ptD];
+      }
 
       if (melhorR && melhorR.pts && melhorR.pts.length >= 2) {
         registrarTrechos(melhorR.pts);
@@ -1773,6 +1877,7 @@
       caixas: caixas,
       trechos: trechos,
       corridas: corridas,
+      auxAudit: auxAudit,
       quantitativo: {
         metodoMedicao: METODO_MEDICAO,
         eletrodutos: {
