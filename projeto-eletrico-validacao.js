@@ -121,14 +121,15 @@
       var cx = caixas[ci];
       if (!cx || cx.tipo !== 'octogonal') continue;
       if (cx.estourada || num(cx.totalEletrodutos, 0) > 8) {
+        var nmCxEst = cx.comodo ? String(cx.comodo).trim() : 'Cômodo';
         addItem(
           'ERR_CAIXA_ESTOURADA',
           'erro',
-          'Caixa octogonal sobrecarregada (' + cx.id + ')',
-          'A caixa de teto ' + cx.id + (cx.comodo ? (' (' + cx.comodo + ')') : '') +
+          'Caixa de teto sobrecarregada (' + nmCxEst + ')',
+          'A caixa de teto (' + nmCxEst + ')' +
             ' está recebendo ' + cx.totalEletrodutos + ' eletrodutos (limite físico: 8 portas). Insira uma caixa auxiliar para redistribuir os ramais.',
           { tipo: 'caixa', id: cx.id, origIdx: cx.origIdx, x: cx.pos ? cx.pos.x : null, y: cx.pos ? cx.pos.y : null },
-          { tipo: 'inserir_auxiliar', alvoId: cx.id, rotulo: '+ ⬡ Inserir caixa auxiliar (' + cx.id + ')' }
+          { tipo: 'inserir_auxiliar', alvoId: cx.id, rotulo: '+ ⬡ Inserir caixa auxiliar (' + nmCxEst + ')' }
         );
       }
     }

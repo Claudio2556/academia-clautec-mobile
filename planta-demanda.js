@@ -7417,7 +7417,7 @@
               '<span><strong>⚠️ Alerta de Roteamento:</strong> ' +
               ultimoRoteamento.alertas.map(function (al) { return esc(al.detalhe); }).join(' • ') + '</span>' +
               ultimoRoteamento.alertas.filter(function (al) { return al && String(al.tipo || '').toUpperCase().indexOf('ESTOURADA') >= 0 && al.onde; }).map(function (al) {
-                return '<button type="button" class="dem-btn primario" data-aux-add="' + esc(al.onde) + '">+ ⬡ Inserir caixa auxiliar (' + esc(al.onde) + ')</button>';
+                return '<button type="button" class="dem-btn primario" data-aux-add="' + esc(al.onde) + '">+ ⬡ Inserir caixa auxiliar (' + esc(al.comodo || al.onde) + ')</button>';
               }).join('') +
               '</div>'
             : '') +

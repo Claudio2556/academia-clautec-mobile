@@ -1397,14 +1397,16 @@
       return obstsDev;
     }
 
-    function trechoParedeLivre(p1, p2) {
+    function trechoParedeLivre(p1, p2, ignorarTexto) {
       for (var ai = 0; ai < aberturas.length; ai++) {
         var ab = aberturas[ai];
         if (segInterceptaCaixa(p1.x, p1.y, p2.x, p2.y, ab.x1, ab.y1, ab.x2, ab.y2)) return false;
       }
-      for (var ti = 0; ti < textosComodos.length; ti++) {
-        var tc = textosComodos[ti];
-        if (segInterceptaCaixa(p1.x, p1.y, p2.x, p2.y, tc.x1, tc.y1, tc.x2, tc.y2)) return false;
+      if (!ignorarTexto) {
+        for (var ti = 0; ti < textosComodos.length; ti++) {
+          var tc = textosComodos[ti];
+          if (segInterceptaCaixa(p1.x, p1.y, p2.x, p2.y, tc.x1, tc.y1, tc.x2, tc.y2)) return false;
+        }
       }
       return true;
     }
@@ -1510,29 +1512,30 @@
       gruposParede[chave].itens.push(dev);
     });
 
-    ordemGrupos.forEach(function (chaveG) {
-      var grp = gruposParede[chaveG];
-      var lumOrig = grp.lum;
-      var itens = grp.itens;
-      if (!itens.length) return;
-
-      if (itens.length === 1 || !grp.parede) {
-        var dev0 = itens[0];
-        registrarTrechoDeriv(lumOrig, dev0, obstaculosParaDeriv(lumOrig, null, dev0), true, [dev0], null);
-        return;
+    // Parte 6H: conta portas de tronco já usadas por cada caixa octogonal antes das derivações
+    var portasTroncoPorLum = Object.create(null);
+    trechos.forEach(function (trT) {
+      if (trT.portaSaida && trT.portaSaida.caixaId) {
+        portasTroncoPorLum[trT.portaSaida.caixaId] = (portasTroncoPorLum[trT.portaSaida.caixaId] || 0) + 1;
       }
+      if (trT.portaChegada && trT.portaChegada.caixaId) {
+        portasTroncoPorLum[trT.portaChegada.caixaId] = (portasTroncoPorLum[trT.portaChegada.caixaId] || 0) + 1;
+      }
+    });
 
-      var horizPar = (grp.parede === 'topo' || grp.parede === 'base');
+    function agruparItensParede(itensOrig, parede, ignorarTexto, distMaxM) {
+      var itens = itensOrig.slice();
+      if (itens.length <= 1 || !parede) return itens.map(function (it) { return [it]; });
+      var horizPar = (parede === 'topo' || parede === 'base');
       itens.sort(function (a, b) { return horizPar ? (a.x - b.x) : (a.y - b.y); });
-
       var clusters = [[itens[0]]];
-      var distMaxCompart = escala * 1.6;
+      var distMaxCompart = escala * (distMaxM || 1.6);
       for (var ci = 1; ci < itens.length; ci++) {
         var prevIt = itens[ci - 1];
         var curIt = itens[ci];
         var curCluster = clusters[clusters.length - 1];
         var mesmoCirc = (prevIt.tag === curIt.tag);
-        var livreParede = trechoParedeLivre(prevIt, curIt);
+        var livreParede = trechoParedeLivre(prevIt, curIt, !!ignorarTexto);
         var podeCompart = false;
         if (livreParede) {
           if (mesmoCirc) {
@@ -1552,8 +1555,102 @@
         if (podeCompart) curCluster.push(curIt);
         else clusters.push([curIt]);
       }
+      return clusters;
+    }
+
+    // 1ª passada: calcula clusters padrão por grupo e soma saídas previstas por caixa
+    var clustersPorGrupo = Object.create(null);
+    var gruposPorLum = Object.create(null);
+    var saidasPrevPorLum = Object.create(null);
+    ordemGrupos.forEach(function (chaveG) {
+      var grp = gruposParede[chaveG];
+      var cls = agruparItensParede(grp.itens, grp.parede, false, 1.6);
+      clustersPorGrupo[chaveG] = cls;
+      var lid = grp.lum.id;
+      if (!gruposPorLum[lid]) gruposPorLum[lid] = [];
+      gruposPorLum[lid].push(chaveG);
+      saidasPrevPorLum[lid] = (saidasPrevPorLum[lid] || 0) + cls.length;
+    });
+
+    // Parte 6H: se alguma caixa vai estourar > 8 portas, tenta agrupar melhor na obra ANTES de estourar/pedir AUX:
+    // (a) ignora texto do cômodo como obstáculo na parede e amplia distância na mesma parede para 3,5 m;
+    // (b) se ainda estourar, interliga clusters em paredes adjacentes pelo canto quando couberem em 1 eletroduto <= 40%.
+    Object.keys(gruposPorLum).forEach(function (lid) {
+      var totPrev = (portasTroncoPorLum[lid] || 0) + (saidasPrevPorLum[lid] || 0);
+      if (totPrev <= LIMITE_PORTAS_OCTOGONO) return;
+      var chavesL = gruposPorLum[lid];
+      var novoTotalDeriv = 0;
+      chavesL.forEach(function (ch) {
+        var grp = gruposParede[ch];
+        var clsRelax = agruparItensParede(grp.itens, grp.parede, true, 3.5);
+        clustersPorGrupo[ch] = clsRelax;
+        novoTotalDeriv += clsRelax.length;
+      });
+      if ((portasTroncoPorLum[lid] || 0) + novoTotalDeriv <= LIMITE_PORTAS_OCTOGONO) return;
+
+      // (b) Tenta unir 2 clusters em paredes adjacentes pelo canto (mesmo circuito ou <= 3 circuitos e <= 40% ocupação)
+      var ehAdj = function (p1, p2) {
+        if (!p1 || !p2 || p1 === p2) return false;
+        var h1 = (p1 === 'topo' || p1 === 'base');
+        var h2 = (p2 === 'topo' || p2 === 'base');
+        return h1 !== h2;
+      };
+      var mudouCanto = true;
+      while (mudouCanto && ((portasTroncoPorLum[lid] || 0) + novoTotalDeriv > LIMITE_PORTAS_OCTOGONO)) {
+        mudouCanto = false;
+        var melhorPar = null, melhorDist = escala * 2.2;
+        for (var iA = 0; iA < chavesL.length; iA++) {
+          var gA = gruposParede[chavesL[iA]];
+          if (!gA.parede) continue;
+          var listA = clustersPorGrupo[chavesL[iA]];
+          for (var iB = iA + 1; iB < chavesL.length; iB++) {
+            var gB = gruposParede[chavesL[iB]];
+            if (!ehAdj(gA.parede, gB.parede)) continue;
+            var listB = clustersPorGrupo[chavesL[iB]];
+            for (var ca = 0; ca < listA.length; ca++) {
+              for (var cb = 0; cb < listB.length; cb++) {
+                var clA = listA[ca], clB = listB[cb];
+                if (!clA.length || !clB.length) continue;
+                var endA = clA[clA.length - 1], iniB = clB[0];
+                var dAB = Math.hypot(endA.x - iniB.x, endA.y - iniB.y);
+                var iniA = clA[0], endB = clB[clB.length - 1];
+                var dBA = Math.hypot(iniA.x - endB.x, iniA.y - endB.y);
+                var dMin = Math.min(dAB, dBA);
+                if (dMin < melhorDist) {
+                  var candU = (dAB <= dBA) ? clA.concat(clB) : clB.concat(clA);
+                  var condU = montarCondutoresLista(candU, false).filter(function (cD) { return cD && passaFiltroVisao(cD.tag); });
+                  var dimU = dimensionarEletrodutoTrecho(condU, mapaCabos, tag);
+                  if (condU.length <= 3 && dimU && dimU.qtdConduites <= 1 && (dimU.ocupPct || 0) <= 40) {
+                    melhorDist = dMin;
+                    melhorPar = { chA: chavesL[iA], ca: ca, chB: chavesL[iB], cb: cb, unido: candU };
+                  }
+                }
+              }
+            }
+          }
+        }
+        if (melhorPar) {
+          clustersPorGrupo[melhorPar.chA][melhorPar.ca] = melhorPar.unido;
+          clustersPorGrupo[melhorPar.chB].splice(melhorPar.cb, 1);
+          novoTotalDeriv--;
+          mudouCanto = true;
+        }
+      }
+    });
+
+    ordemGrupos.forEach(function (chaveG) {
+      var grp = gruposParede[chaveG];
+      var lumOrig = grp.lum;
+      var clusters = clustersPorGrupo[chaveG] || [];
+      if (!clusters.length) return;
 
       clusters.forEach(function (cl) {
+        if (!cl || !cl.length) return;
+        if (cl.length === 1) {
+          var dev0 = cl[0];
+          registrarTrechoDeriv(lumOrig, dev0, obstaculosParaDeriv(lumOrig, null, dev0), true, [dev0], null);
+          return;
+        }
         var entIdx = 0, bestEntD = Infinity;
         for (var ei = 0; ei < cl.length; ei++) {
           var dEnt = Math.abs(cl[ei].x - lumOrig.x) + Math.abs(cl[ei].y - lumOrig.y);
@@ -1631,7 +1728,7 @@
           comodo: lm.nome || '',
           totalEletrodutos: totalEl,
           limitePortas: LIMITE_PORTAS_OCTOGONO,
-          detalhe: 'Caixa octogonal ' + lm.id + (lm.nome ? (' (' + lm.nome + ')') : '') +
+          detalhe: (lm.nome ? ('Caixa de teto (' + lm.nome + ')') : 'Caixa de teto') +
             ' recebeu ' + totalEl + ' eletrodutos (limite físico: ' + LIMITE_PORTAS_OCTOGONO + ' portas).'
         });
       }
