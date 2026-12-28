@@ -510,8 +510,8 @@
       '" transform="translate(' + r1(ax) + ',' + r1(ay) + ') rotate(' + g.ang + ')" style="cursor:move;touch-action:none;">' +
       '<title>' + esc(titulo) + '</title>' +
       '<rect x="' + r1(-half - 10) + '" y="' + r1(hitYTop) + '" width="' + r1(L + 20) + '" height="' + r1(hitYBot - hitYTop) + '" fill="transparent" pointer-events="all"/>' +
-      // Recorte amplo (6,8 px) para abrir limpo tanto paredes simples quanto divisas encostadas/sobrepostas entre 2 cômodos
-      '<line x1="' + r1(-half) + '" y1="0" x2="' + r1(half) + '" y2="0" stroke="#0f172a" stroke-width="6.8"/>';
+      // Parte 6G: recorte amplo (8,4 px) acima de todas as paredes — branco na prancha A4, escuro na tela
+      '<line class="dem-ab-recorte" x1="' + r1(-half) + '" y1="0" x2="' + r1(half) + '" y2="0" stroke="' + (modoPrancha ? '#ffffff' : '#0f172a') + '" stroke-width="8.4" stroke-linecap="butt"/>';
     if (ab.tipo === 'porta') {
       var sent = ab.sentido === -1 ? -1 : 1;
       var giro = ab.giro === -1 ? -1 : 1;
@@ -519,21 +519,21 @@
       var ox = sent === 1 ? half : -half;
       var leafY = giro * L;
       var sweep = (sent * giro === 1) ? 0 : 1;
-      var corFolha = ehSel ? '#ffd700' : '#f8fafc';
-      var corArco = ehSel ? '#facc15' : '#94a3b8';
-      var corBat = ehSel ? '#ffd700' : '#e2e8f0';
-      out += '<line x1="' + r1(-half) + '" y1="-3.2" x2="' + r1(-half) + '" y2="3.2" stroke="' + corBat + '" stroke-width="1.6"/>' +
-        '<line x1="' + r1(half) + '" y1="-3.2" x2="' + r1(half) + '" y2="3.2" stroke="' + corBat + '" stroke-width="1.6"/>' +
+      var corFolha = ehSel ? '#ffd700' : (modoPrancha ? '#0f172a' : '#f8fafc');
+      var corArco = ehSel ? '#facc15' : (modoPrancha ? '#475569' : '#94a3b8');
+      var corBat = ehSel ? '#ffd700' : (modoPrancha ? '#0f172a' : '#e2e8f0');
+      out += '<line x1="' + r1(-half) + '" y1="-3.4" x2="' + r1(-half) + '" y2="3.4" stroke="' + corBat + '" stroke-width="1.8"/>' +
+        '<line x1="' + r1(half) + '" y1="-3.4" x2="' + r1(half) + '" y2="3.4" stroke="' + corBat + '" stroke-width="1.8"/>' +
         '<line x1="' + r1(hx) + '" y1="0" x2="' + r1(hx) + '" y2="' + r1(leafY) + '" stroke="' + corFolha + '" stroke-width="' + (ehSel ? '2.4' : '2') + '"/>' +
         '<path d="M ' + r1(hx) + ' ' + r1(leafY) + ' A ' + r1(L) + ' ' + r1(L) + ' 0 0 ' + sweep + ' ' + r1(ox) + ' 0" ' +
         'fill="none" stroke="' + corArco + '" stroke-width="' + (ehSel ? '1.4' : '1.15') + '" stroke-dasharray="3 2"/>';
     } else if (ab.tipo === 'portao') {
       var dirP = ab.sentido === -1 ? -1 : 1;
       var giroP = ab.giro === -1 ? -1 : 1;
-      var corPortao = ehSel ? '#ffd700' : '#f59e0b';
-      var corPilar = ehSel ? '#ffd700' : '#e2e8f0';
-      var corSocFolha = ehSel ? '#ffd700' : '#f8fafc';
-      var corSocArco = ehSel ? '#facc15' : '#94a3b8';
+      var corPortao = ehSel ? '#ffd700' : (modoPrancha ? '#d97706' : '#f59e0b');
+      var corPilar = ehSel ? '#ffd700' : (modoPrancha ? '#0f172a' : '#e2e8f0');
+      var corSocFolha = ehSel ? '#ffd700' : (modoPrancha ? '#0f172a' : '#f8fafc');
+      var corSocArco = ehSel ? '#facc15' : (modoPrancha ? '#475569' : '#94a3b8');
       // Portinha social embutida de 0,80 m (no lado oposto ao sentido de deslizamento)
       var lSoc = Math.max(10, Math.min(0.8 * escala, L * 0.45));
       var hxSoc = dirP === 1 ? (-half + 2) : (half - 2);
@@ -577,25 +577,26 @@
         pts.push(r1(midX) + ',' + r1(peakY));
       }
       pts.push(r1(tipX) + ',0');
-      var corSanf = ehSel ? '#ffd700' : '#f8fafc';
-      var corBatS = ehSel ? '#ffd700' : '#e2e8f0';
-      var corTrilho = ehSel ? '#facc15' : '#94a3b8';
+      var corSanf = ehSel ? '#ffd700' : (modoPrancha ? '#0f172a' : '#f8fafc');
+      var corBatS = ehSel ? '#ffd700' : (modoPrancha ? '#0f172a' : '#e2e8f0');
+      var corTrilho = ehSel ? '#facc15' : (modoPrancha ? '#475569' : '#94a3b8');
       out += '<line x1="' + r1(startX) + '" y1="-3.6" x2="' + r1(startX) + '" y2="3.6" stroke="' + corBatS + '" stroke-width="2.4"/>' +
         '<line x1="' + r1(endX) + '" y1="-3.4" x2="' + r1(endX) + '" y2="3.4" stroke="' + corBatS + '" stroke-width="1.6"/>' +
         '<line x1="' + r1(tipX) + '" y1="0" x2="' + r1(endX) + '" y2="0" stroke="' + corTrilho + '" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
         '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + corSanf + '" stroke-width="' + (ehSel ? '2.1' : '1.7') + '" stroke-linejoin="miter" stroke-linecap="round"/>' +
         '<line x1="' + r1(tipX) + '" y1="-2.8" x2="' + r1(tipX) + '" y2="2.8" stroke="' + corSanf + '" stroke-width="1.5"/>';
     } else if (ab.tipo === 'vao') {
-      var corVao = ehSel ? '#ffd700' : 'currentColor';
-      out += '<line x1="' + r1(-half) + '" y1="-3.4" x2="' + r1(-half) + '" y2="3.4" stroke="' + corVao + '" stroke-width="1.8"/>' +
-        '<line x1="' + r1(half) + '" y1="-3.4" x2="' + r1(half) + '" y2="3.4" stroke="' + corVao + '" stroke-width="1.8"/>' +
-        '<line x1="' + r1(-half + 1.5) + '" y1="-2.2" x2="' + r1(half - 1.5) + '" y2="-2.2" stroke="' + corVao + '" stroke-opacity="' + (ehSel ? '0.85' : '0.35') + '" stroke-width="1" stroke-dasharray="3 3"/>' +
-        '<line x1="' + r1(-half + 1.5) + '" y1="2.2" x2="' + r1(half - 1.5) + '" y2="2.2" stroke="' + corVao + '" stroke-opacity="' + (ehSel ? '0.85' : '0.35') + '" stroke-width="1" stroke-dasharray="3 3"/>';
+      var corVao = ehSel ? '#ffd700' : (modoPrancha ? '#0f172a' : '#e2e8f0');
+      out += '<line x1="' + r1(-half) + '" y1="-3.8" x2="' + r1(-half) + '" y2="3.8" stroke="' + corVao + '" stroke-width="2"/>' +
+        '<line x1="' + r1(half) + '" y1="-3.8" x2="' + r1(half) + '" y2="3.8" stroke="' + corVao + '" stroke-width="2"/>' +
+        '<line x1="' + r1(-half + 1.5) + '" y1="-2.4" x2="' + r1(half - 1.5) + '" y2="-2.4" stroke="' + corVao + '" stroke-opacity="' + (ehSel ? '0.9' : '0.68') + '" stroke-width="1.1" stroke-dasharray="3 2.5"/>' +
+        '<line x1="' + r1(-half + 1.5) + '" y1="2.4" x2="' + r1(half - 1.5) + '" y2="2.4" stroke="' + corVao + '" stroke-opacity="' + (ehSel ? '0.9' : '0.68') + '" stroke-width="1.1" stroke-dasharray="3 2.5"/>';
     } else {
-      var corJan = ehSel ? '#ffd700' : '#38bdf8';
+      var corJan = ehSel ? '#ffd700' : (modoPrancha ? '#0284c7' : '#38bdf8');
+      var corVidro = modoPrancha ? '#0369a1' : '#e0f2fe';
       out += '<line x1="' + r1(-half) + '" y1="-2.1" x2="' + r1(half) + '" y2="-2.1" stroke="' + corJan + '" stroke-width="' + (ehSel ? '1.6' : '1.2') + '"/>' +
         '<line x1="' + r1(-half) + '" y1="2.1" x2="' + r1(half) + '" y2="2.1" stroke="' + corJan + '" stroke-width="' + (ehSel ? '1.6' : '1.2') + '"/>' +
-        '<line x1="' + r1(-half) + '" y1="0" x2="' + r1(half) + '" y2="0" stroke="#e0f2fe" stroke-width="1.2"/>' +
+        '<line x1="' + r1(-half) + '" y1="0" x2="' + r1(half) + '" y2="0" stroke="' + corVidro + '" stroke-width="1.2"/>' +
         '<line x1="' + r1(-half) + '" y1="-2.8" x2="' + r1(-half) + '" y2="2.8" stroke="' + corJan + '" stroke-width="1.5"/>' +
         '<line x1="' + r1(half) + '" y1="-2.8" x2="' + r1(half) + '" y2="2.8" stroke="' + corJan + '" stroke-width="1.5"/>';
     }
@@ -2256,7 +2257,7 @@
     }
 
     var defs = '<defs><style>@media print{.dem-camada-condutores line{stroke:#111827!important;stroke-opacity:1!important}.dem-camada-condutores text{fill:#111827!important}}</style>', s = '', aberturasSvg = '', idxSala = 0, pontosOcupados = [];
-    var luminariasRot = [], textosComodosRot = [], aberturasRot = [], derivacoesRot = [];
+    var luminariasRot = [], textosComodosRot = [], aberturasRot = [], derivacoesRot = [], aberturasItens = [];
     comodos.forEach(function (c) {
       idxSala++;
       var x = offX + c.px, y = pad + c.py;
@@ -2297,9 +2298,11 @@
       for (var abi = 0; abi < abList.length; abi++) {
         var abNorm = normalizarAbertura(abList[abi]);
         if (abNorm) {
-          aberturasSvg += desenharAberturaSvg(abNorm, w, h, escala, c.origIdx, abi, x, y);
+          var fragAb = desenharAberturaSvg(abNorm, w, h, escala, c.origIdx, abi, x, y);
+          aberturasSvg += fragAb;
           var gAb = geomAbertura(abNorm, w, h, escala);
           var axAb = x + gAb.cx, ayAb = y + gAb.cy;
+          aberturasItens.push({ html: fragAb, origIdx: c.origIdx, ax: axAb, ay: ayAb });
           if (abNorm.parede === 'topo' || abNorm.parede === 'base') {
             aberturasRot.push({ x1: axAb - gAb.half - 4, y1: ayAb - 7, x2: axAb + gAb.half + 4, y2: ayAb + 7 });
           } else {
@@ -2542,9 +2545,8 @@
       s += '</g></g>';
     });
 
-    // Camada de aberturas (portas, janelas e vãos livres) desenhada acima de TODAS as paredes para recortar limpo nas divisas
+    // Parte 6G: aberturas serão emitidas POR ÚLTIMO no SVG (acima das paredes dos dois cômodos e da máscara de foco)
     s += '<!--CONDUITES_SLOT-->';
-    if (aberturasSvg) s += '<g class="dem-camada-aberturas">' + aberturasSvg + '</g>';
 
     function temColisaoRotulo(ax, ay) {
       for (var p = 0; p < pontosOcupados.length; p++) {
@@ -3366,6 +3368,7 @@
       var vbMaxY = Math.max(pMaxY + 20, qdcBadgeCaixaRot.y2 + 14);
       var vbW = Math.max(200, vbMaxX - vbMinX);
       var vbH = Math.max(160, vbMaxY - vbMinY);
+      if (aberturasSvg) s += '<g class="dem-camada-aberturas">' + aberturasSvg + '</g>';
       return '<svg xmlns="http://www.w3.org/2000/svg" shape-rendering="geometricPrecision" class="prancha-planta-svg" data-planta-prancha-svg="1" data-camada-ativa="' + esc(modoPranchaCamada || 'tudo') + '" data-escala="' + r1(escala) +
         '" viewBox="' + r1(vbMinX) + ' ' + r1(vbMinY) + ' ' + r1(vbW) + ' ' + r1(vbH) +
         '" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Planta baixa elétrica limpa para prancha"><title>Planta baixa elétrica — Escala 1:50</title>' + s + '</svg>';
@@ -3395,9 +3398,25 @@
           ' H ' + r1(vbXOut + vbWOut + 10) + ' V ' + r1(vbYOut + vbHOut + 10) + ' H ' + r1(vbXOut - 10) + ' Z' +
           ' M ' + r1(fx0 - 2) + ' ' + r1(fy0 - 2) + ' h ' + r1(fw0 + 4) + ' v ' + r1(fh0 + 4) + ' h ' + r1(-(fw0 + 4)) + ' Z"' +
           ' fill="rgba(15,23,42,0.80)" style="pointer-events:none;"/>';
+        // Parte 6G: aberturas do cômodo em foco E de paredes compartilhadas com vizinhos desenhadas ACIMA da máscara
+        if (aberturasItens.length) {
+          var abFocoSvg = '';
+          for (var afi = 0; afi < aberturasItens.length; afi++) {
+            var itAf = aberturasItens[afi];
+            var ehDoFoco = (itAf.origIdx === focoComodoIdx);
+            var naParedeFoco = (itAf.ax >= fx0 - 8 && itAf.ax <= fx0 + fw0 + 8 && itAf.ay >= fy0 - 8 && itAf.ay <= fy0 + fh0 + 8);
+            if (ehDoFoco || naParedeFoco) {
+              abFocoSvg += itAf.html.replace('class="dem-abertura"', 'class="dem-abertura" data-foco-visivel="1"');
+            }
+          }
+          if (abFocoSvg) s += '<g class="dem-camada-aberturas">' + abFocoSvg + '</g>';
+        }
       } else {
         focoComodoIdx = -1;
+        if (aberturasSvg) s += '<g class="dem-camada-aberturas">' + aberturasSvg + '</g>';
       }
+    } else if (aberturasSvg) {
+      s += '<g class="dem-camada-aberturas">' + aberturasSvg + '</g>';
     }
     var taSvg = (zoomPlanta > 1 && modoNavegarPlanta) ? 'pan-x pan-y' : 'none';
     var estiloZoomSvg = (zoomPlanta > 1 && focoComodoIdx < 0)
@@ -5724,7 +5743,7 @@
     }
     function encontrarAberturaProxima(cx, cy, raioMax, origIdxFiltro) {
       var selAb = (isFinite(origIdxFiltro) && origIdxFiltro >= 0)
-        ? ('.dem-abertura[data-orig-idx="' + origIdxFiltro + '"]')
+        ? ('.dem-abertura[data-orig-idx="' + origIdxFiltro + '"], .dem-abertura[data-foco-visivel="1"]')
         : '.dem-abertura';
       var els = svg.querySelectorAll(selAb);
       var bestEl = null, bestD = raioMax + 0.001;
@@ -5773,7 +5792,7 @@
           if (elPtF.classList.contains('dem-int')) return { intEl: elPtF };
           if (elPtF.classList.contains('dem-tue-pin')) return { tuePin: elPtF };
         }
-        var dirAbF = tgt.closest('.dem-abertura[data-orig-idx="' + focoComodoIdx + '"]');
+        var dirAbF = tgt.closest('.dem-abertura[data-orig-idx="' + focoComodoIdx + '"], .dem-abertura[data-foco-visivel="1"]');
         var nearAbF = encontrarAberturaProxima(cx, cy, 14, focoComodoIdx);
         var elAbF = dirAbF || (nearAbF ? nearAbF.el : null);
         if (elAbF) return { ptAb: elAbF };

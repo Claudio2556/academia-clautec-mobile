@@ -2791,7 +2791,10 @@ svg[data-planta-svg][data-camada-ativa="eletrodutos"] .dem-qdc {
   flex-shrink: 0;
 }
 .prancha-planta-svg .dem-camada-aberturas {
-  opacity: 0.55;
+  opacity: 1;
+}
+.prancha-planta-svg .dem-ab-recorte {
+  stroke: #ffffff !important;
 }
 .prancha-planta-svg .dem-pt-rotulo {
   opacity: 0.62;
