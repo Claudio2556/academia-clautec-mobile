@@ -796,6 +796,43 @@
     }
   }
 
+  /** Fase 6.4.2: Altera o tamanho físico do quadro (12, 16, 24 ou 36 módulos DIN) sem apagar circuitos. */
+  function aplicarTamanhoQuadro(capMod, silencioso, notificarPai) {
+    if (!window.QDGModel || typeof window.QDGModel.obterConfigQuadro !== 'function') return;
+    var cfg = window.QDGModel.obterConfigQuadro(capMod);
+    projeto.quadro.capacidadeModulos = cfg.capacidadeModulos;
+    projeto.quadro.trilhos = cfg.trilhos;
+    projeto.quadro.modulosPorTrilho = cfg.modulosPorTrilho;
+    projeto.quadro.modelo = cfg.modelo;
+    var selT = document.getElementById('selTamQuadro');
+    if (selT) selT.value = String(cfg.capacidadeModulos);
+    // Realinha posições horizontais para o novo trilho sem apagar nenhum circuito
+    projeto.protecoes.forEach(function (p) { delete p.xRel; });
+    projeto.circuitos.forEach(function (c) { delete c.xRel; delete c.railAtual; });
+    if (notificarPai && window.parent && window.parent !== window) {
+      try {
+        window.parent.postMessage({ type: 'QDG_TAMANHO_QUADRO', capacidadeModulos: cfg.capacidadeModulos }, '*');
+      } catch (_) {}
+    }
+    if (!silencioso) {
+      var capNow = window.QDGModel.calcularCapacidadeModulos(projeto);
+      if (capNow.lotado) {
+        toast('⚠️ Quadro alterado para ' + cfg.capacidadeModulos + ' módulos: faltam ' + capNow.faltamModulos + ' módulo(s). Nenhum circuito foi apagado.');
+      } else {
+        toast('⊞ Quadro alterado para ' + cfg.capacidadeModulos + ' módulos DIN (' + capNow.usadosTotal + ' usados).');
+      }
+      atualizarTudo();
+    }
+  }
+
+  var selTamQuadroEl = document.getElementById('selTamQuadro');
+  if (selTamQuadroEl) {
+    selTamQuadroEl.addEventListener('change', function () {
+      salvarUndo();
+      aplicarTamanhoQuadro(Number(this.value) || 16, false, true);
+    });
+  }
+
   var selSistema = document.getElementById('selSistemaQdg');
   if (selSistema) {
     selSistema.addEventListener('change', function () {
@@ -852,6 +889,11 @@
     if (resDem.tensao) projeto.quadro.tensaoV = Number(resDem.tensao) || 220;
     var modoSist = (resDem.sistema === 'F+F') ? 'bi' : 'mono';
     aplicarSistemaEletrico(modoSist, true);
+    if (resDem.quadroModulos !== undefined && resDem.quadroModulos !== null) {
+      aplicarTamanhoQuadro(Number(resDem.quadroModulos) || 16, true, false);
+    } else {
+      aplicarTamanhoQuadro(16, true, false);
+    }
 
     var gPr = projeto.protecoes.find(function (x) { return x.id === projeto.quadro.djGeralId; });
     if (gPr) gPr.In = inGeral;

@@ -73,6 +73,13 @@
     return Math.max(0.1, Math.min(1.5, v));
   }
 
+  var QUADRO_MODULOS_OPCOES = [12, 16, 24, 36];
+
+  function normalizarQuadroModulos(raw) {
+    var n = parseInt(raw, 10);
+    return QUADRO_MODULOS_OPCOES.indexOf(n) >= 0 ? n : 16;
+  }
+
   function eraSistemaNaoMonofasico(rawSistema) {
     var s = String(rawSistema || '').trim().toLowerCase();
     return s === 'bifasico' || s === 'bifásico' || s === 'f+f' || s === '2f+n' || s === '2f' ||
@@ -120,6 +127,7 @@
     var par = ent.parametros || {};
     var fatorDemanda = normalizarFd(par.fatorDemanda !== undefined ? par.fatorDemanda : ent.fatorDemanda);
     var nomeProj = par.nome !== undefined && par.nome !== null ? String(par.nome) : (ent.nome !== undefined && ent.nome !== null ? String(ent.nome) : '');
+    var quadroModulos = normalizarQuadroModulos(par.quadroModulos !== undefined ? par.quadroModulos : ent.quadroModulos);
     var proj = {
       schemaVersion: SCHEMA_VERSION,
       salvoEm: salvoEm || null,
@@ -128,7 +136,8 @@
           nome: nomeProj,
           sistema: SISTEMA_FIXO.id,
           tensao: TENSAO_PADRAO,
-          fatorDemanda: fatorDemanda
+          fatorDemanda: fatorDemanda,
+          quadroModulos: quadroModulos
         },
         comodos: clonarComodos(ent.comodos),
         tues: clonarTues(ent.tues)
@@ -151,7 +160,7 @@
     }
     if (!obj || typeof obj !== 'object') return null;
 
-    var rawSistema, rawTensao, rawFd, rawNome, rawComodos, rawTues, rawLayout, rawSalvoEm;
+    var rawSistema, rawTensao, rawFd, rawNome, rawQuadroModulos, rawComodos, rawTues, rawLayout, rawSalvoEm;
     if (obj.schemaVersion >= 2 && obj.entrada && typeof obj.entrada === 'object') {
       if (!Array.isArray(obj.entrada.comodos) || !Array.isArray(obj.entrada.tues)) return null;
       var par = obj.entrada.parametros || {};
@@ -159,6 +168,7 @@
       rawTensao = par.tensao;
       rawFd = par.fatorDemanda;
       rawNome = par.nome || '';
+      rawQuadroModulos = par.quadroModulos;
       rawComodos = obj.entrada.comodos;
       rawTues = obj.entrada.tues;
       rawLayout = obj.layout || null;
@@ -168,6 +178,7 @@
       rawTensao = obj.tensao;
       rawFd = obj.fatorDemanda;
       rawNome = obj.nome || '';
+      rawQuadroModulos = obj.quadroModulos;
       rawComodos = obj.comodos;
       rawTues = obj.tues;
       rawLayout = obj.layout || null;
@@ -185,7 +196,7 @@
     }
 
     return criarProjeto({
-      parametros: { nome: rawNome, fatorDemanda: rawFd },
+      parametros: { nome: rawNome, fatorDemanda: rawFd, quadroModulos: normalizarQuadroModulos(rawQuadroModulos) },
       comodos: rawComodos,
       tues: rawTues
     }, rawLayout, rawSalvoEm, aviso);
@@ -592,6 +603,7 @@
       sistemaNome: SISTEMA_FIXO.nome,
       polosEntrada: 1,
       fatorDemanda: fd,
+      quadroModulos: normalizarQuadroModulos(proj.entrada.parametros.quadroModulos),
       areaTotal: +areaTotal.toFixed(2),
       totalIlum: totalIlum,
       totalTugQtd: totalTugQtd,

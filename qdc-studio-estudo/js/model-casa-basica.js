@@ -84,9 +84,26 @@
   }
 
   /**
-   * Calcula ocupação real em módulos DIN do quadro (largura fixa por aparelho, nunca afina).
-   * Steck Ouro Box 271 × 325 mm = 16 módulos DIN (2 trilhos × 8 módulos).
+   * Fase 6.4.2: Tamanhos de quadro disponíveis (módulos DIN).
+   * - 16 módulos: Steck Ouro Box · 271 × 325 mm (modelo real já presente no projeto)
+   * - 12, 24 e 36 módulos: tamanhos genéricos em módulos DIN (sem inventar marca)
    */
+  var QUADRO_TAMANHOS = {
+    12: { capacidadeModulos: 12, trilhos: 2, modulosPorTrilho: 6,  qW: 216, qH: 342, modelo: 'Quadro de Distribuição · 12 módulos DIN (2×6)' },
+    16: { capacidadeModulos: 16, trilhos: 2, modulosPorTrilho: 8,  qW: 264, qH: 342, modelo: 'Steck Ouro Box · 271 × 325 mm (16 mód. DIN)' },
+    24: { capacidadeModulos: 24, trilhos: 2, modulosPorTrilho: 12, qW: 376, qH: 342, modelo: 'Quadro de Distribuição · 24 módulos DIN (2×12)' },
+    36: { capacidadeModulos: 36, trilhos: 3, modulosPorTrilho: 12, qW: 376, qH: 468, modelo: 'Quadro de Distribuição · 36 módulos DIN (3×12)' }
+  };
+
+  function normalizarTamanhoQuadro(cap) {
+    var n = Number(cap);
+    return QUADRO_TAMANHOS[n] ? n : 16;
+  }
+
+  function obterConfigQuadro(cap) {
+    return QUADRO_TAMANHOS[normalizarTamanhoQuadro(cap)];
+  }
+
   function modulosDoAparelho(item) {
     if (!item) return 1;
     if (item.tipo === 'barramento') return 0;
@@ -98,9 +115,10 @@
 
   function calcularCapacidadeModulos(projeto) {
     var q = (projeto && projeto.quadro) || {};
-    var capTotal = Number(q.capacidadeModulos) || 16;
-    var trilhos = Number(q.trilhos) || 2;
-    var capTrilho = Number(q.modulosPorTrilho) || Math.floor(capTotal / trilhos);
+    var cfg = obterConfigQuadro(q.capacidadeModulos || 16);
+    var capTotal = cfg.capacidadeModulos;
+    var trilhos = cfg.trilhos;
+    var capTrilho = cfg.modulosPorTrilho;
     var usadosTop = 0;
     var usadosBot = 0;
     var prots = (projeto && Array.isArray(projeto.protecoes)) ? projeto.protecoes : [];
@@ -113,6 +131,9 @@
       capacidadeTotal: capTotal,
       capacidadePorTrilho: capTrilho,
       trilhos: trilhos,
+      qW: cfg.qW,
+      qH: cfg.qH,
+      modelo: cfg.modelo,
       usadosTop: usadosTop,
       usadosBot: usadosBot,
       usadosTotal: usadosTotal,
@@ -123,8 +144,11 @@
 
   root.QDGModel = {
     COMPONENT_LIBRARY: COMPONENT_LIBRARY,
+    QUADRO_TAMANHOS: QUADRO_TAMANHOS,
     MODULO_DIN_PX: 26,
     MODULO_DIN_GAP: 2,
+    normalizarTamanhoQuadro: normalizarTamanhoQuadro,
+    obterConfigQuadro: obterConfigQuadro,
     modulosDoAparelho: modulosDoAparelho,
     calcularCapacidadeModulos: calcularCapacidadeModulos,
     criarModeloCasaBasica: criarModeloCasaBasica,

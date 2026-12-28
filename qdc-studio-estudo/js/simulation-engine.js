@@ -28,20 +28,27 @@
     var correnteF2 = 0;
     var cargasAtivas = 0;
 
-    var capTotal = Number(q.capacidadeModulos) || 16;
-    var capTrilho = Number(q.modulosPorTrilho) || Math.floor(capTotal / (Number(q.trilhos) || 2));
+    var cfgQ = (root.QDGModel && typeof root.QDGModel.obterConfigQuadro === 'function')
+      ? root.QDGModel.obterConfigQuadro(q.capacidadeModulos || 16)
+      : { capacidadeModulos: 16, trilhos: 2, modulosPorTrilho: 8 };
+    var capTotal = cfgQ.capacidadeModulos;
+    var trilhosQ = cfgQ.trilhos;
+    var capTrilho = cfgQ.modulosPorTrilho;
     var modFn = (root.QDGModel && typeof root.QDGModel.modulosDoAparelho === 'function')
       ? root.QDGModel.modulosDoAparelho
       : function (x) { return (x && x.polos) ? x.polos : 1; };
     var accTopSim = 0;
     projeto.protecoes.forEach(function (pr) { accTopSim += modFn(pr); });
     var accBotSim = 0;
+    var accMidSim = 0;
 
     var circuitosCalc = projeto.circuitos.map(function (c) {
       var nModC = modFn(c);
       var foraDoQuadro = false;
       if (accBotSim + nModC <= capTrilho) {
         accBotSim += nModC;
+      } else if (trilhosQ >= 3 && accMidSim + nModC <= capTrilho) {
+        accMidSim += nModC;
       } else if (accTopSim + nModC <= capTrilho) {
         accTopSim += nModC;
       } else {

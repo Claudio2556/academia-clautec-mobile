@@ -565,12 +565,13 @@
     var modulosDps = num(r.qtdDps, 1);
     var modulosIdr = 2; // IDR bipolar (F+N)
     var modulosUsados = modulosGeral + modulosDps + modulosIdr + modulosParciais;
-    var viasQuadro = escolherViasQdc(modulosUsados);
+    var qdcEscolhido = Number(r.quadroModulos);
+    var viasQuadro = ([12, 16, 24, 36].indexOf(qdcEscolhido) >= 0) ? qdcEscolhido : escolherViasQdc(modulosUsados);
 
     var resumoQdc = {
       vias: viasQuadro,
       modulosUsados: modulosUsados,
-      viasReserva: viasQuadro - modulosUsados,
+      viasReserva: Math.max(0, viasQuadro - modulosUsados),
       disjuntorGeral: { correnteA: disjGeralA, polos: '1P', curva: 'C' },
       idr: String(r.idr || '40 A / 30 mA'),
       dps: String(r.dps || 'Classe II (275 V / 20 kA)'),

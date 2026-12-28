@@ -215,7 +215,10 @@
     // ---- 2. ELETRODUTOS RÍGIDOS ELÁSTICOS (crescem/diminuem ao arrastar!) ----
     var cp = est.passagem;
     var q = est.qdg;
-    var qW = 264, qH = 342;
+    var cfgQdgR = (root.QDGModel && typeof root.QDGModel.obterConfigQuadro === 'function')
+      ? root.QDGModel.obterConfigQuadro(projeto.quadro && projeto.quadro.capacidadeModulos)
+      : { capacidadeModulos: 16, trilhos: 2, modulosPorTrilho: 8, qW: 264, qH: 342 };
+    var qW = cfgQdgR.qW, qH = cfgQdgR.qH;
 
     // Eletroduto 1: Padrão (saída direita) → Caixa de Passagem (entrada esquerda)
     var p1x = pd.x + pd.w, p1y = pd.y + 162;
@@ -301,10 +304,12 @@
       defTopX += mw + MOD_GAP;
     });
 
-    // ---- Calcula posições X atuais no Trilho Inferior e, quando encher, usa os módulos livres do Trilho Superior ----
+    // ---- Calcula posições X atuais no Trilho Inferior, 3º Trilho (se 36 mód.) e espaço livre do Trilho Superior ----
     var botLayout = [];
     var defBotX = 20;
     var accBotMod = 0;
+    var defBot2X = 20;
+    var accBot2Mod = 0;
     var defOverflowX = 20 + capInfo.capacidadePorTrilho * (MOD_W + MOD_GAP);
     sim.circuitos.forEach(function (c, idx) {
       var rawC = projeto.circuitos[idx];
@@ -326,15 +331,19 @@
         }
         accBotMod += nMod;
         defBotX += dw + MOD_GAP;
+      } else if (capInfo.trilhos >= 3 && accBot2Mod + nMod <= capInfo.capacidadePorTrilho) {
+        railDest = 'bot2';
+        yDest = 326;
+        rx = defBot2X;
+        accBot2Mod += nMod;
+        defBot2X += dw + MOD_GAP;
       } else if (accTopMod + nMod <= capInfo.capacidadePorTrilho) {
-        // Espaço livre no trilho superior (ao lado de Geral, DPS e IDR)
         railDest = 'top';
         yDest = 52;
         rx = defTopX;
         accTopMod += nMod;
         defTopX += dw + MOD_GAP;
       } else {
-        // Total ultrapassou a capacidade real do quadro (16 módulos)
         railDest = 'bot';
         yDest = 194;
         rx = defOverflowX;
@@ -367,9 +376,12 @@
     }
     gQdg.appendChild(renderBarramento(42, qH - 29, 108, '#16a34a', '#14532d', 8));
 
-    // Dois Trilhos DIN 35mm metálicos perfurados
+    // Trilhos DIN 35mm metálicos perfurados (2 trilhos em 12/16/24 mód.; 3 trilhos em 36 mód.)
     gQdg.appendChild(renderTrilhoDin(16, 82, qW - 32));
     gQdg.appendChild(renderTrilhoDin(16, 224, qW - 32));
+    if (capInfo.trilhos >= 3) {
+      gQdg.appendChild(renderTrilhoDin(16, 356, qW - 32));
+    }
 
     // ---- Fiação Interna DINÂMICA (ajusta-se em tempo real ao arrastar qualquer disjuntor!) ----
     // Entrada pelo eletroduto (x=24) → Terra PE (base) + Neutro (Pré-DR ou direto ao IDR)
@@ -439,9 +451,9 @@
 
     // Saída Neutro (azul) indo do barramento correto (Pré-DR ou Pós-DR) para os 3 corrugados (E01, E02, E03)
     var condGrupos = [
-      { targetY: 98,  chX: 252, circs: botLayout.slice(0, 2) },
-      { targetY: 174, chX: 246, circs: botLayout.slice(2, 4) },
-      { targetY: 272, chX: 240, circs: botLayout.slice(4) }
+      { targetY: 98,  chX: qW - 12, circs: botLayout.slice(0, 2) },
+      { targetY: 174, chX: qW - 18, circs: botLayout.slice(2, 4) },
+      { targetY: 272, chX: qW - 24, circs: botLayout.slice(4) }
     ];
     condGrupos.forEach(function (cg, gi) {
       var temSem = cg.circs.some(function (b) { return !b.raw.drProtegido; });
@@ -465,9 +477,9 @@
     });
 
     // Saída Terra PE (verde) indo do Barramento Terra inferior para TODOS os 3 corrugados da direita (E01, E02, E03)
-    gQdg.appendChild(el('path', { 'class': wCls, d: 'M 122 ' + (qH - 22) + ' L 256 ' + (qH - 22) + ' L 256 102 L ' + (qW + 14) + ' 102', fill: 'none', stroke: '#16a34a', 'stroke-width': 2.1, 'stroke-linejoin': 'round' }));
-    gQdg.appendChild(el('path', { 'class': wCls, d: 'M 134 ' + (qH - 22) + ' L 250 ' + (qH - 22) + ' L 250 178 L ' + (qW + 14) + ' 178', fill: 'none', stroke: '#16a34a', 'stroke-width': 2.1, 'stroke-linejoin': 'round' }));
-    gQdg.appendChild(el('path', { 'class': wCls, d: 'M 144 ' + (qH - 22) + ' L 244 ' + (qH - 22) + ' L 244 276 L ' + (qW + 14) + ' 276', fill: 'none', stroke: '#16a34a', 'stroke-width': 2.1, 'stroke-linejoin': 'round' }));
+    gQdg.appendChild(el('path', { 'class': wCls, d: 'M 122 ' + (qH - 22) + ' L ' + (qW - 8) + ' ' + (qH - 22) + ' L ' + (qW - 8) + ' 102 L ' + (qW + 14) + ' 102', fill: 'none', stroke: '#16a34a', 'stroke-width': 2.1, 'stroke-linejoin': 'round' }));
+    gQdg.appendChild(el('path', { 'class': wCls, d: 'M 134 ' + (qH - 22) + ' L ' + (qW - 14) + ' ' + (qH - 22) + ' L ' + (qW - 14) + ' 178 L ' + (qW + 14) + ' 178', fill: 'none', stroke: '#16a34a', 'stroke-width': 2.1, 'stroke-linejoin': 'round' }));
+    gQdg.appendChild(el('path', { 'class': wCls, d: 'M 144 ' + (qH - 22) + ' L ' + (qW - 20) + ' ' + (qH - 22) + ' L ' + (qW - 20) + ' 276 L ' + (qW + 14) + ' 276', fill: 'none', stroke: '#16a34a', 'stroke-width': 2.1, 'stroke-linejoin': 'round' }));
 
     // ---- Barramento Pente dinâmico SEPARADO: Grupo Sem DR (pós-Geral) + Grupo Com DR (Áreas Molhadas) ----
     if (botLayout.length > 0) {
@@ -510,7 +522,7 @@
       }
     }
 
-    // ---- Fios de saída de cada disjuntor (trilho inferior e circuitos no espaço livre do trilho superior) ----
+    // ---- Fios de saída de cada disjuntor (trilho inferior, 3º trilho e espaço livre do trilho superior) ----
     botLayout.forEach(function (b, idx) {
       var corOut = b.c.alimentado ? (b.c.fase === 'F2' ? '#ea580c' : '#dc2626') : '#94a3b8';
       var targetY = idx < 2 ? 93 : (idx < 4 ? 169 : 267);
@@ -527,11 +539,24 @@
           d: 'M ' + b.cx + ' 130 L ' + b.cx + ' ' + outTopY + ' L ' + (qW - 14 - (idx % 4) * 2) + ' ' + outTopY + ' L ' + (qW - 14 - (idx % 4) * 2) + ' ' + targetY + ' L ' + (qW + 10) + ' ' + targetY,
           fill: 'none', stroke: corOut, 'stroke-width': 1.9, 'stroke-linejoin': 'round'
         }));
+      } else if (b.rail === 'bot2') {
+        var b2FeedSrc = (b.raw.drProtegido && lDr) ? (lDr.x + 12) : (lGeral ? (lGeral.pr.polos === 2 ? (lGeral.x + 12) : lGeral.cx) : 40);
+        gQdg.appendChild(el('path', {
+          'class': wCls,
+          d: 'M ' + b2FeedSrc + ' 130 L ' + b2FeedSrc + ' 312 L ' + b.cx + ' 312 L ' + b.cx + ' 326',
+          fill: 'none', stroke: b.raw.drProtegido ? '#ea580c' : '#dc2626', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
+        }));
+        var outB2Y = 412 + (idx % 3) * 4;
+        gQdg.appendChild(el('path', {
+          'class': wCls,
+          d: 'M ' + b.cx + ' 404 L ' + b.cx + ' ' + outB2Y + ' L ' + (qW - 14 - (idx % 5) * 2) + ' ' + outB2Y + ' L ' + (qW - 14 - (idx % 5) * 2) + ' ' + targetY + ' L ' + (qW + 10) + ' ' + targetY,
+          fill: 'none', stroke: corOut, 'stroke-width': 1.9, 'stroke-linejoin': 'round'
+        }));
       } else {
         var outY = 282 + (idx % 3) * 5;
         gQdg.appendChild(el('path', {
           'class': wCls,
-          d: 'M ' + b.cx + ' 272 L ' + b.cx + ' ' + outY + ' L ' + (qW - 14 - idx * 2) + ' ' + outY + ' L ' + (qW - 14 - idx * 2) + ' ' + targetY + ' L ' + (qW + 10) + ' ' + targetY,
+          d: 'M ' + b.cx + ' 272 L ' + b.cx + ' ' + outY + ' L ' + (qW - 14 - (idx % 6) * 2) + ' ' + outY + ' L ' + (qW - 14 - (idx % 6) * 2) + ' ' + targetY + ' L ' + (qW + 10) + ' ' + targetY,
           fill: 'none', stroke: corOut, 'stroke-width': 2.0, 'stroke-linejoin': 'round'
         }));
       }
@@ -595,7 +620,7 @@
     rootG.appendChild(gQdg);
 
     // ---- 5. PAINEL DE TELEMETRIA AO VIVO + CARTÕES DE CIRCUITOS À DIREITA ----
-    var panelX = 620;
+    var panelX = Math.max(620, q.x + qW + 82);
     var gTel = el('g', { transform: 'translate(' + panelX + ', 286)', filter: 'url(#qdgShadow)' });
     gTel.appendChild(el('rect', { x: 0, y: 0, width: 210, height: 68, rx: 8, fill: '#0f172a', stroke: '#334155', 'stroke-width': 1.4 }));
     gTel.appendChild(el('text', { x: 12, y: 17, fill: '#94a3b8', 'font-size': 8, 'font-weight': 700 }, 'CIRCUITOS · POTÊNCIA AGORA'));

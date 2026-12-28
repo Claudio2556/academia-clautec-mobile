@@ -363,7 +363,7 @@
 
       // qdc-studio-estudo segue com cálculo antigo até a Fase 7
       var qdgFrame = document.getElementById('dem-qdg-studio-frame');
-      if (qdgFrame && qdgFrame.contentWindow) {
+      if (qdgFrame && qdgFrame.contentWindow && !initUI._silenciarPostQdg) {
         try {
           qdgFrame.contentWindow.postMessage({ type: 'QDG_APLICAR_DEMANDA', dados: r }, '*');
         } catch (_) {}
@@ -377,6 +377,20 @@
               try {
                 frP.contentWindow.postMessage({ type: 'QDG_APLICAR_DEMANDA', dados: ultimoResultado }, '*');
               } catch (_) {}
+            }
+          } else if (ev && ev.data && ev.data.type === 'QDG_TAMANHO_QUADRO') {
+            var capNovo = parseInt(ev.data.capacidadeModulos, 10);
+            if ([12, 16, 24, 36].indexOf(capNovo) >= 0 && projeto && projeto.entrada && projeto.entrada.parametros) {
+              if (projeto.entrada.parametros.quadroModulos !== capNovo) {
+                projeto.entrada.parametros.quadroModulos = capNovo;
+                salvarEstadoSalvo(projeto);
+                initUI._silenciarPostQdg = true;
+                try {
+                  atualizarResultados();
+                } finally {
+                  initUI._silenciarPostQdg = false;
+                }
+              }
             }
           }
         });

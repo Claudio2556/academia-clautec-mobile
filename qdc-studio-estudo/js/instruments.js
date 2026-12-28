@@ -49,7 +49,10 @@
     var fios = [];
     var cp = projeto.estruturas.passagem;
     var q = projeto.estruturas.qdg;
-    var qW = 264, qH = 342;
+    var cfgQdgI = (root.QDGModel && typeof root.QDGModel.obterConfigQuadro === 'function')
+      ? root.QDGModel.obterConfigQuadro(projeto.quadro && projeto.quadro.capacidadeModulos)
+      : { qW: 264, qH: 342 };
+    var qW = cfgQdgI.qW, qH = cfgQdgI.qH;
     var ehBif = String((projeto.quadro && projeto.quadro.sistema) || '2F').indexOf('2F') >= 0;
 
     var enerRede = !!(projeto.quadro.energizado && projeto.quadro.djPadraoOn);
@@ -127,8 +130,8 @@
 
       var inPhase = (c.drProtegido ? drOn : geralOn) ? (c.fase === 'F2' ? 'F2' : 'F1') : null;
       var outPhase = c.alimentado ? (c.fase === 'F2' ? 'F2' : 'F1') : null;
-      var yInC = (rawC.railAtual === 'top') ? 56 : 198;
-      var yOutC = (rawC.railAtual === 'top') ? 128 : 270;
+      var yInC = (rawC.railAtual === 'top') ? 56 : (rawC.railAtual === 'bot2' ? 330 : 198);
+      var yOutC = (rawC.railAtual === 'top') ? 128 : (rawC.railAtual === 'bot2' ? 402 : 270);
       bornes.push({ id: c.id + '-in',  label: c.id + ' (' + c.nome + ') · Entrada', x: q.x + cx, y: q.y + yInC, phase: inPhase });
       bornes.push({ id: c.id + '-out', label: c.id + ' (' + c.nome + ') · Saída',   x: q.x + cx, y: q.y + yOutC, phase: outPhase });
     });
