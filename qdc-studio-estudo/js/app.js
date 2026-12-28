@@ -198,6 +198,20 @@
   }
 
   function adicionarCircuito(libItem) {
+    if (window.QDGModel && typeof window.QDGModel.calcularCapacidadeModulos === 'function') {
+      var capAtual = window.QDGModel.calcularCapacidadeModulos(projeto);
+      var modNovo = window.QDGModel.modulosDoAparelho(libItem || { polos: 1 });
+      if (capAtual.usadosTotal + modNovo > capAtual.capacidadeTotal) {
+        var msgLot = 'Quadro lotado, ' + capAtual.usadosTotal + ' de ' + capAtual.capacidadeTotal + ' módulos, use um quadro maior na obra.';
+        var alertaEl = document.getElementById('alertaCapacidadeQdg');
+        if (alertaEl) {
+          alertaEl.textContent = '⚠️ ' + msgLot;
+          alertaEl.style.display = 'block';
+        }
+        toast('⚠️ ' + msgLot);
+        return;
+      }
+    }
     salvarUndo();
     var proxNum = projeto.circuitos.length + 1;
     var novoId = 'C' + (proxNum < 10 ? '0' : '') + proxNum;
@@ -206,6 +220,7 @@
       id: novoId,
       nome: (libItem && libItem.nome) ? ('Novo (' + libItem.nome + ')') : ('Circuito ' + novoId),
       fase: (String((projeto.quadro && projeto.quadro.sistema) || '').indexOf('2F') >= 0 && proxNum % 2 === 0) ? 'F2' : 'F1',
+      polos: (libItem && libItem.polos) ? libItem.polos : 1,
       In: amp,
       curva: 'C',
       caboMm2: amp >= 32 ? 6.0 : (amp >= 16 ? 2.5 : 1.5),

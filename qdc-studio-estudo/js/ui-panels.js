@@ -57,6 +57,29 @@
     document.getElementById('badgeCircuitos').textContent = projeto.circuitos.length + ' circuitos';
     document.getElementById('badgeFios').textContent = sim.totalFios + ' fios';
 
+    // Fase 6.4: Contador de módulos DIN usados e aviso de quadro lotado
+    var cap = (root.QDGModel && typeof root.QDGModel.calcularCapacidadeModulos === 'function')
+      ? root.QDGModel.calcularCapacidadeModulos(projeto)
+      : null;
+    var badgeMod = document.getElementById('badgeModulos');
+    var alertaCap = document.getElementById('alertaCapacidadeQdg');
+    if (cap && badgeMod) {
+      badgeMod.textContent = cap.usadosTotal + ' de ' + cap.capacidadeTotal + ' módulos usados';
+      badgeMod.style.background = cap.lotado ? '#fee2e2' : '#e0f2fe';
+      badgeMod.style.color = cap.lotado ? '#b91c1c' : '#0369a1';
+      badgeMod.style.borderColor = cap.lotado ? '#f87171' : '#7dd3fc';
+      badgeMod.style.fontWeight = '800';
+    }
+    if (cap && alertaCap) {
+      if (cap.lotado) {
+        var fTxt = cap.faltamModulos === 1 ? 'falta 1 módulo' : ('faltam ' + cap.faltamModulos + ' módulos');
+        alertaCap.textContent = '⚠️ Quadro lotado, ' + cap.usadosTotal + ' de ' + cap.capacidadeTotal + ' módulos (' + fTxt + ') — excedentes FORA não energizam. Use um quadro maior na obra.';
+        alertaCap.style.display = 'block';
+      } else if (cap.usadosTotal < cap.capacidadeTotal) {
+        alertaCap.style.display = 'none';
+      }
+    }
+
     var stPill = document.getElementById('simStatusPill');
     stPill.textContent = sim.energizado ? 'Energizado' : 'Desligado';
     stPill.className = 'status-pill ' + (sim.energizado ? 'on' : 'off');
@@ -92,7 +115,7 @@
         (c.sobrecarga ? ' overload' : '');
       var dotCls = c.sobrecarga ? 'trip' : (c.alimentado ? 'on' : 'off');
       var barCls = c.pctDisjuntor > 95 ? 'danger' : (c.pctDisjuntor > 70 ? 'warn' : '');
-      var stTxt = c.sobrecarga ? 'Sobrecarga!' : (c.alimentado ? 'Funcionando' : 'Desligado');
+      var stTxt = c.foraDoQuadro ? 'FORA (não energizado)' : (c.sobrecarga ? 'Sobrecarga!' : (c.alimentado ? 'Funcionando' : 'Desligado'));
       row.innerHTML =
         '<div class="c-top">' +
           '<span class="c-name"><span class="dot ' + dotCls + '"></span>' + c.id + ' ' + c.nome + '</span>' +

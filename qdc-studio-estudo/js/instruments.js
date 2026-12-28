@@ -74,14 +74,20 @@
     bornes.push({ id: 'qdg-pe-2', label: 'Barramento Terra (PE)', x: q.x + 96, y: q.y + qH - 22, phase: 'PE' });
     bornes.push({ id: 'qdg-pe-3', label: 'Barramento Terra (PE)', x: q.x + 132, y: q.y + qH - 22, phase: 'PE' });
 
-    // ---- 3. MÓDULOS DO TRILHO SUPERIOR (GERAL, DPS, IDR) ----
+    // ---- 3. MÓDULOS DO TRILHO SUPERIOR (GERAL, DPS, IDR — largura DIN fixa) ----
+    var MOD_W_I = (root.QDGModel && root.QDGModel.MODULO_DIN_PX) || 26;
+    var MOD_GAP_I = (root.QDGModel && root.QDGModel.MODULO_DIN_GAP) || 2;
+    var modFnI = (root.QDGModel && typeof root.QDGModel.modulosDoAparelho === 'function')
+      ? root.QDGModel.modulosDoAparelho
+      : function (x) { return (x && x.polos) ? x.polos : 1; };
     var topLayout = [];
-    var defTopX = 22;
+    var defTopX = 20;
     projeto.protecoes.forEach(function (pr) {
-      var mw = pr.polos === 2 ? 48 : 28;
+      var nMod = modFnI(pr);
+      var mw = nMod * MOD_W_I + Math.max(0, nMod - 1) * MOD_GAP_I;
       var rx = typeof pr.xRel === 'number' ? pr.xRel : defTopX;
       topLayout.push({ pr: pr, x: rx, w: mw, cx: rx + mw / 2 });
-      defTopX += mw + 5;
+      defTopX += mw + MOD_GAP_I;
     });
 
     topLayout.forEach(function (t, iTop) {
@@ -107,23 +113,24 @@
       }
     });
 
-    // ---- 4. DISJUNTORES DE CIRCUITO (TRILHO INFERIOR) ----
-    var cCount = Math.max(1, projeto.circuitos.length);
-    var slotW = Math.min(34, Math.floor((qW - 56) / cCount) - 3);
-    var defBotX = 22;
+    // ---- 4. DISJUNTORES DE CIRCUITO (TRILHO INFERIOR — largura DIN fixa) ----
+    var defBotX = 20;
     var botLayout = [];
     sim.circuitos.forEach(function (c, idx) {
       var rawC = projeto.circuitos[idx];
-      var dw = c.In >= 32 ? Math.min(46, slotW + 12) : slotW;
+      var nMod = modFnI(rawC);
+      var dw = nMod * MOD_W_I + Math.max(0, nMod - 1) * MOD_GAP_I;
       var rx = typeof rawC.xRel === 'number' ? rawC.xRel : defBotX;
       var cx = rx + dw / 2;
       botLayout.push({ c: c, x: rx, w: dw, cx: cx });
-      defBotX += dw + 3;
+      defBotX += dw + MOD_GAP_I;
 
       var inPhase = (c.drProtegido ? drOn : geralOn) ? (c.fase === 'F2' ? 'F2' : 'F1') : null;
       var outPhase = c.alimentado ? (c.fase === 'F2' ? 'F2' : 'F1') : null;
-      bornes.push({ id: c.id + '-in',  label: c.id + ' (' + c.nome + ') · Entrada', x: q.x + cx, y: q.y + 198, phase: inPhase });
-      bornes.push({ id: c.id + '-out', label: c.id + ' (' + c.nome + ') · Saída',   x: q.x + cx, y: q.y + 270, phase: outPhase });
+      var yInC = (rawC.railAtual === 'top') ? 56 : 198;
+      var yOutC = (rawC.railAtual === 'top') ? 128 : 270;
+      bornes.push({ id: c.id + '-in',  label: c.id + ' (' + c.nome + ') · Entrada', x: q.x + cx, y: q.y + yInC, phase: inPhase });
+      bornes.push({ id: c.id + '-out', label: c.id + ' (' + c.nome + ') · Saída',   x: q.x + cx, y: q.y + yOutC, phase: outPhase });
     });
 
     // ---- 5. CONDUTORES MENSURÁVEIS PARA O ALICATE AMPERÍMETRO ----

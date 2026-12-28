@@ -276,40 +276,82 @@
     gQdg.appendChild(el('rect', { x: 9, y: 9, width: qW - 18, height: qH - 18, rx: 4, fill: '#f8fafc', stroke: '#cbd5e1', 'stroke-width': 1.2, 'data-drag-struct': 'qdg', style: 'cursor: grab;' }));
     gQdg.appendChild(el('text', { 'class': 'no-print-svg', x: qW - 14, y: 23, 'text-anchor': 'end', fill: '#94a3b8', 'font-size': 7.2, 'font-weight': 700, 'pointer-events': 'none' }, '✥ ARRASTAR QDG / DISJUNTORES'));
 
-    // ---- Calcula posições X atuais de cada módulo no Trilho Superior (respeitando arrasto!) ----
+    // ---- Calcula posições X atuais com LARGURA DIN FIXA (1 módulo = 26 px, passo 28 px; NUNCA afina!) ----
+    var MOD_W = (root.QDGModel && root.QDGModel.MODULO_DIN_PX) || 26;
+    var MOD_GAP = (root.QDGModel && root.QDGModel.MODULO_DIN_GAP) || 2;
+    var capInfo = (root.QDGModel && typeof root.QDGModel.calcularCapacidadeModulos === 'function')
+      ? root.QDGModel.calcularCapacidadeModulos(projeto)
+      : { capacidadeTotal: 16, capacidadePorTrilho: 8, usadosTop: 0, usadosBot: 0, usadosTotal: 0, faltamModulos: 0, lotado: false };
+    var modFn = (root.QDGModel && typeof root.QDGModel.modulosDoAparelho === 'function')
+      ? root.QDGModel.modulosDoAparelho
+      : function (x) { return (x && x.polos) ? x.polos : 1; };
+
     var topLayout = [];
-    var defTopX = 22;
+    var defTopX = 20;
+    var accTopMod = 0;
     projeto.protecoes.forEach(function (pr) {
-      var mw = pr.polos === 2 ? 48 : 28;
-      if (typeof pr.xRel !== 'number') pr.xRel = defTopX;
-      var rx = Math.max(16, Math.min(qW - 16 - mw, pr.xRel));
+      var nMod = modFn(pr);
+      var mw = nMod * MOD_W + Math.max(0, nMod - 1) * MOD_GAP;
+      accTopMod += nMod;
+      var excedeTop = accTopMod > capInfo.capacidadePorTrilho;
+      if (typeof pr.xRel !== 'number' || excedeTop) pr.xRel = defTopX;
+      var rx = excedeTop ? defTopX : Math.max(16, Math.min(qW - 16 - mw, pr.xRel));
       pr.xRel = rx;
-      topLayout.push({ pr: pr, x: rx, w: mw, cx: rx + mw / 2 });
-      defTopX += mw + 5;
+      topLayout.push({ pr: pr, x: rx, w: mw, cx: rx + mw / 2, nMod: nMod, excedente: excedeTop });
+      defTopX += mw + MOD_GAP;
     });
 
-    // ---- Calcula posições X atuais de cada disjuntor no Trilho Inferior (respeitando arrasto!) ----
+    // ---- Calcula posições X atuais no Trilho Inferior e, quando encher, usa os módulos livres do Trilho Superior ----
     var botLayout = [];
-    var cCount = Math.max(1, projeto.circuitos.length);
-    var slotW = Math.min(34, Math.floor((qW - 56) / cCount) - 3);
-    var defBotX = 22;
+    var defBotX = 20;
+    var accBotMod = 0;
+    var defOverflowX = 20 + capInfo.capacidadePorTrilho * (MOD_W + MOD_GAP);
     sim.circuitos.forEach(function (c, idx) {
       var rawC = projeto.circuitos[idx];
-      var isBip = c.In >= 32;
-      var dw = isBip ? Math.min(46, slotW + 12) : slotW;
-      if (typeof rawC.xRel !== 'number') rawC.xRel = defBotX;
-      var rx = Math.max(16, Math.min(qW - 16 - dw, rawC.xRel));
+      var nMod = modFn(rawC);
+      var isBip = nMod >= 2;
+      var dw = nMod * MOD_W + Math.max(0, nMod - 1) * MOD_GAP;
+      var railDest = 'bot';
+      var yDest = 194;
+      var rx = defBotX;
+      var excede = false;
+
+      if (accBotMod + nMod <= capInfo.capacidadePorTrilho) {
+        railDest = 'bot';
+        yDest = 194;
+        if (typeof rawC.xRel === 'number' && rawC.railAtual === 'bot' && rawC.xRel >= 16 && rawC.xRel + dw <= qW - 14) {
+          rx = rawC.xRel;
+        } else {
+          rx = defBotX;
+        }
+        accBotMod += nMod;
+        defBotX += dw + MOD_GAP;
+      } else if (accTopMod + nMod <= capInfo.capacidadePorTrilho) {
+        // Espaço livre no trilho superior (ao lado de Geral, DPS e IDR)
+        railDest = 'top';
+        yDest = 52;
+        rx = defTopX;
+        accTopMod += nMod;
+        defTopX += dw + MOD_GAP;
+      } else {
+        // Total ultrapassou a capacidade real do quadro (16 módulos)
+        railDest = 'bot';
+        yDest = 194;
+        rx = defOverflowX;
+        defOverflowX += dw + MOD_GAP;
+        excede = true;
+      }
       rawC.xRel = rx;
-      botLayout.push({ c: c, raw: rawC, x: rx, w: dw, cx: rx + dw / 2, isBip: isBip });
-      defBotX += dw + 3;
+      rawC.railAtual = railDest;
+      botLayout.push({ c: c, raw: rawC, x: rx, y: yDest, w: dw, cx: rx + dw / 2, isBip: isBip, nMod: nMod, rail: railDest, excedente: excede });
     });
 
     var lGeral = topLayout.find(function (t) { return t.pr.id === projeto.quadro.djGeralId; }) || topLayout[0];
     var lDr = topLayout.find(function (t) { return t.pr.tipo === 'dr'; });
     var lDps = topLayout.filter(function (t) { return t.pr.tipo === 'dps'; });
-    var semDr = botLayout.filter(function (b) { return !b.raw.drProtegido; });
-    var comDr = botLayout.filter(function (b) { return !!b.raw.drProtegido; });
-    var temSplitDr = !!(lDr && semDr.length > 0 && comDr.length > 0);
+    var semDr = botLayout.filter(function (b) { return !b.raw.drProtegido && b.rail === 'bot'; });
+    var comDr = botLayout.filter(function (b) { return !!b.raw.drProtegido && b.rail === 'bot'; });
+    var temSplitDr = !!(lDr && botLayout.some(function (b) { return !b.raw.drProtegido; }) && botLayout.some(function (b) { return !!b.raw.drProtegido; }));
 
     // Barramentos de Neutro (separados Pré-DR e Pós-DR conforme NBR 5410) e Terra Verde (base)
     if (temSplitDr) {
@@ -468,16 +510,31 @@
       }
     }
 
-    // ---- Fios de saída de cada disjuntor do trilho inferior (acompanham o arrasto!) ----
+    // ---- Fios de saída de cada disjuntor (trilho inferior e circuitos no espaço livre do trilho superior) ----
     botLayout.forEach(function (b, idx) {
       var corOut = b.c.alimentado ? (b.c.fase === 'F2' ? '#ea580c' : '#dc2626') : '#94a3b8';
-      var outY = 282 + (idx % 3) * 5;
       var targetY = idx < 2 ? 93 : (idx < 4 ? 169 : 267);
-      gQdg.appendChild(el('path', {
-        'class': wCls,
-        d: 'M ' + b.cx + ' 272 L ' + b.cx + ' ' + outY + ' L ' + (qW - 14 - idx * 2) + ' ' + outY + ' L ' + (qW - 14 - idx * 2) + ' ' + targetY + ' L ' + (qW + 10) + ' ' + targetY,
-        fill: 'none', stroke: corOut, 'stroke-width': 2.0, 'stroke-linejoin': 'round'
-      }));
+      if (b.rail === 'top') {
+        var topFeedSrc = (b.raw.drProtegido && lDr) ? (lDr.x + 12) : (lGeral ? (lGeral.pr.polos === 2 ? (lGeral.x + 12) : lGeral.cx) : 40);
+        gQdg.appendChild(el('path', {
+          'class': wCls,
+          d: 'M ' + topFeedSrc + ' 130 L ' + topFeedSrc + ' 146 L ' + b.cx + ' 146 L ' + b.cx + ' 46 L ' + b.cx + ' 54',
+          fill: 'none', stroke: b.raw.drProtegido ? '#ea580c' : '#dc2626', 'stroke-width': 1.8, 'stroke-linejoin': 'round'
+        }));
+        var outTopY = 136 + (idx % 3) * 4;
+        gQdg.appendChild(el('path', {
+          'class': wCls,
+          d: 'M ' + b.cx + ' 130 L ' + b.cx + ' ' + outTopY + ' L ' + (qW - 14 - (idx % 4) * 2) + ' ' + outTopY + ' L ' + (qW - 14 - (idx % 4) * 2) + ' ' + targetY + ' L ' + (qW + 10) + ' ' + targetY,
+          fill: 'none', stroke: corOut, 'stroke-width': 1.9, 'stroke-linejoin': 'round'
+        }));
+      } else {
+        var outY = 282 + (idx % 3) * 5;
+        gQdg.appendChild(el('path', {
+          'class': wCls,
+          d: 'M ' + b.cx + ' 272 L ' + b.cx + ' ' + outY + ' L ' + (qW - 14 - idx * 2) + ' ' + outY + ' L ' + (qW - 14 - idx * 2) + ' ' + targetY + ' L ' + (qW + 10) + ' ' + targetY,
+          fill: 'none', stroke: corOut, 'stroke-width': 2.0, 'stroke-linejoin': 'round'
+        }));
+      }
     });
 
     // ---- Desenha módulos do Trilho Superior (com arrasto horizontal no trilho!) ----
@@ -495,19 +552,28 @@
       gQdg.appendChild(modP);
     });
 
-    // ---- Desenha disjuntores do Trilho Inferior (com arrasto horizontal no trilho!) ----
+    // ---- Desenha disjuntores de circuitos (trilho inferior + espaço livre no superior; excedente >16 em vermelho!) ----
     botLayout.forEach(function (b) {
+      var fora = !!(b.excedente || (b.c && b.c.foraDoQuadro));
       var modC = renderModuloDin({
-        id: b.c.id, itemType: 'circuito', tipo: 'disjuntor', polos: b.isBip ? 2 : 1,
-        x: b.x, y: 194, w: b.w, h: 78,
-        inAmp: b.c.In, curva: b.c.curva || 'C', on: b.c.ligado && !b.c.desarmado,
+        id: b.c.id, itemType: 'circuito', tipo: 'disjuntor', polos: b.nMod || 1,
+        x: b.x, y: b.y, w: b.w, h: 78,
+        inAmp: b.c.In, curva: b.c.curva || 'C', on: !fora && b.c.ligado && !b.c.desarmado,
         bottomTag: b.c.id + '·' + b.c.fase,
-        bottomFontSize: botLayout.length >= 5 ? 5.6 : 6.6,
+        bottomFontSize: 5.6,
         selected: uiState.selectedId === b.c.id
       });
       modC.setAttribute('data-drag-din-type', 'circuito');
       modC.setAttribute('data-drag-din-id', b.c.id);
+      modC.setAttribute('data-din-w', String(b.w));
+      modC.setAttribute('data-din-rail', b.rail);
+      modC.setAttribute('data-mod-excedente', b.excedente ? '1' : '0');
       modC.style.cursor = 'ew-resize';
+      if (b.excedente) {
+        modC.appendChild(el('rect', { x: -1.5, y: -1.5, width: b.w + 3, height: 81, rx: 4, fill: 'rgba(220,38,38,0.18)', stroke: '#dc2626', 'stroke-width': 2.2, 'stroke-dasharray': '4 2', 'pointer-events': 'none' }));
+        modC.appendChild(el('rect', { x: 0, y: -13, width: b.w, height: 11, rx: 2, fill: '#dc2626', 'pointer-events': 'none' }));
+        modC.appendChild(el('text', { x: b.w / 2, y: -5, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 5.6, 'font-weight': 900, 'pointer-events': 'none' }, 'FORA'));
+      }
       gQdg.appendChild(modC);
     });
 

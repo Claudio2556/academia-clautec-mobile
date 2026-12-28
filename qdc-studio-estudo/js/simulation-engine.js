@@ -28,8 +28,26 @@
     var correnteF2 = 0;
     var cargasAtivas = 0;
 
+    var capTotal = Number(q.capacidadeModulos) || 16;
+    var capTrilho = Number(q.modulosPorTrilho) || Math.floor(capTotal / (Number(q.trilhos) || 2));
+    var modFn = (root.QDGModel && typeof root.QDGModel.modulosDoAparelho === 'function')
+      ? root.QDGModel.modulosDoAparelho
+      : function (x) { return (x && x.polos) ? x.polos : 1; };
+    var accTopSim = 0;
+    projeto.protecoes.forEach(function (pr) { accTopSim += modFn(pr); });
+    var accBotSim = 0;
+
     var circuitosCalc = projeto.circuitos.map(function (c) {
-      var alimentado = temEnergiaQdg && (!c.drProtegido || temDrOk) && c.ligado && !c.desarmado;
+      var nModC = modFn(c);
+      var foraDoQuadro = false;
+      if (accBotSim + nModC <= capTrilho) {
+        accBotSim += nModC;
+      } else if (accTopSim + nModC <= capTrilho) {
+        accTopSim += nModC;
+      } else {
+        foraDoQuadro = true;
+      }
+      var alimentado = !foraDoQuadro && temEnergiaQdg && (!c.drProtegido || temDrOk) && c.ligado && !c.desarmado;
       var fp = Math.max(0.5, Math.min(1, c.fp || 0.85));
       var pW = alimentado ? Math.max(0, Number(c.potenciaW) || 0) : 0;
       var sVA = pW > 0 ? (pW / fp) : 0;
@@ -58,6 +76,7 @@
         correnteA: iA,
         pctDisjuntor: pct,
         alimentado: alimentado,
+        foraDoQuadro: foraDoQuadro,
         sobrecarga: sobrecarga,
         ligado: c.ligado,
         desarmado: c.desarmado,

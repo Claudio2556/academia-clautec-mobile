@@ -36,7 +36,10 @@
       titulo: 'Casa básica · 1 quarto',
       quadro: {
         nome: 'QDG · Casa básica',
-        modelo: 'Steck Ouro Box · 271 × 325 mm',
+        modelo: 'Steck Ouro Box · 271 × 325 mm (16 mód. DIN)',
+        capacidadeModulos: 16,
+        trilhos: 2,
+        modulosPorTrilho: 8,
         tensaoV: 220,
         fases: 2,
         energizado: true,
@@ -80,8 +83,50 @@
     return m;
   }
 
+  /**
+   * Calcula ocupação real em módulos DIN do quadro (largura fixa por aparelho, nunca afina).
+   * Steck Ouro Box 271 × 325 mm = 16 módulos DIN (2 trilhos × 8 módulos).
+   */
+  function modulosDoAparelho(item) {
+    if (!item) return 1;
+    if (item.tipo === 'barramento') return 0;
+    if (item.tipo === 'dr') return Math.max(2, Number(item.polos) || 2);
+    if (item.tipo === 'dps') return Math.max(1, Number(item.polos) || 1);
+    if (typeof item.polos === 'number' && item.polos >= 1) return Math.round(item.polos);
+    return 1;
+  }
+
+  function calcularCapacidadeModulos(projeto) {
+    var q = (projeto && projeto.quadro) || {};
+    var capTotal = Number(q.capacidadeModulos) || 16;
+    var trilhos = Number(q.trilhos) || 2;
+    var capTrilho = Number(q.modulosPorTrilho) || Math.floor(capTotal / trilhos);
+    var usadosTop = 0;
+    var usadosBot = 0;
+    var prots = (projeto && Array.isArray(projeto.protecoes)) ? projeto.protecoes : [];
+    var circs = (projeto && Array.isArray(projeto.circuitos)) ? projeto.circuitos : [];
+    prots.forEach(function (pr) { usadosTop += modulosDoAparelho(pr); });
+    circs.forEach(function (c) { usadosBot += modulosDoAparelho(c); });
+    var usadosTotal = usadosTop + usadosBot;
+    var faltam = Math.max(0, usadosTotal - capTotal);
+    return {
+      capacidadeTotal: capTotal,
+      capacidadePorTrilho: capTrilho,
+      trilhos: trilhos,
+      usadosTop: usadosTop,
+      usadosBot: usadosBot,
+      usadosTotal: usadosTotal,
+      faltamModulos: faltam,
+      lotado: faltam > 0
+    };
+  }
+
   root.QDGModel = {
     COMPONENT_LIBRARY: COMPONENT_LIBRARY,
+    MODULO_DIN_PX: 26,
+    MODULO_DIN_GAP: 2,
+    modulosDoAparelho: modulosDoAparelho,
+    calcularCapacidadeModulos: calcularCapacidadeModulos,
     criarModeloCasaBasica: criarModeloCasaBasica,
     carregarModeloPorUrl: carregarModeloPorUrl
   };
