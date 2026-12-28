@@ -205,7 +205,7 @@
     projeto.circuitos.push({
       id: novoId,
       nome: (libItem && libItem.nome) ? ('Novo (' + libItem.nome + ')') : ('Circuito ' + novoId),
-      fase: proxNum % 2 === 0 ? 'F2' : 'F1',
+      fase: (String((projeto.quadro && projeto.quadro.sistema) || '').indexOf('2F') >= 0 && proxNum % 2 === 0) ? 'F2' : 'F1',
       In: amp,
       curva: 'C',
       caboMm2: amp >= 32 ? 6.0 : (amp >= 16 ? 2.5 : 1.5),

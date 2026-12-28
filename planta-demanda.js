@@ -1574,7 +1574,7 @@
             var pen = (distAlc > 26 ? Math.round((distAlc - 24) * 0.22) : 0) + anc.penAnc;
 
             if (box.x1 < 4 || box.y1 < 4) continue;
-            if (!relaxar && !caixaDentroDaPlanta(box)) pen += 1000;
+            if (!caixaDentroDaPlanta(box)) continue;
             if (pen >= bestPen) continue;
 
             // Reutiliza anti-colisão compartilhada (nunca sobrepor outro rótulo, caixa, nome, tomada ou cruzamento)
@@ -1644,7 +1644,29 @@
         return null;
       }
 
-      var melhorPos = buscarPosLegenda(false) || (modoPrancha ? buscarPosLegendaAmpla(true) : null) || buscarPosLegenda(true) || buscarPosLegendaAmpla(false);
+      var melhorPos = buscarPosLegenda(false) || buscarPosLegendaAmpla(true) || buscarPosLegenda(true);
+      if (!melhorPos && ancoras.length) {
+        var ancFb = ancoras[0];
+        var salaFb = null;
+        for (var sfi = 0; sfi < salas.length; sfi++) {
+          var sf = salas[sfi];
+          if (ancFb.x >= sf.x - 4 && ancFb.x <= sf.x + sf.w + 4 && ancFb.y >= sf.y - 4 && ancFb.y <= sf.y + sf.h + 4) {
+            salaFb = sf; break;
+          }
+        }
+        var minBx = salaFb ? (salaFb.x + 4) : 6;
+        var maxBx = salaFb ? Math.max(minBx, salaFb.x + salaFb.w - barW - 4) : Math.max(6, ancFb.x - barW * 0.5);
+        var minKy = salaFb ? (salaFb.y + hTop + 4) : (hTop + 6);
+        var maxKy = salaFb ? Math.max(minKy, salaFb.y + salaFb.h - hBot - 4) : Math.max(minKy, ancFb.y);
+        var bx0Fb = clamp(ancFb.x - barW * 0.5, minBx, maxBx);
+        var kyFb = clamp(ancFb.y, minKy, maxKy);
+        melhorPos = {
+          mx: ancFb.x, my: ancFb.y,
+          kx: bx0Fb + barW * 0.5, ky: kyFb,
+          bx0: bx0Fb, bx1: bx0Fb + barW,
+          box: { x1: bx0Fb - 2.5, y1: kyFb - hTop - 0.5, x2: bx0Fb + barW + 2.5, y2: kyFb + hBot + 0.5 }
+        };
+      }
       if (!melhorPos) return '';
       // Reserva a área da pílula da legenda com margem de folga (+3 px) no registro anti-colisão compartilhado
       var boxResCond = {
@@ -2705,7 +2727,7 @@
     var distQdcBadge = Math.hypot(qdcBadgePos.cx, qdcBadgePos.cy);
     var bxEdge = clamp(0, qdcBadgePos.cx - qdcBadgeW * 0.5, qdcBadgePos.cx + qdcBadgeW * 0.5);
     var byEdge = clamp(0, qdcBadgePos.cy - qdcBadgeH * 0.5, qdcBadgePos.cy + qdcBadgeH * 0.5);
-    s += '<g class="dem-qdc" data-x="' + r1(qx) + '" data-y="' + r1(qy) +
+    var qdcSvgHtml = '<g class="dem-qdc" data-x="' + r1(qx) + '" data-y="' + r1(qy) +
       '" data-w="' + qdcW + '" data-h="' + qdcH + '" data-hlx="' + r1(hlQdc) +
       '" transform="translate(' + r1(qx) + ',' + r1(qy) + ')" style="cursor:move;touch-action:none;">' +
       '<title>' + esc(qdcLbl + ' (h≈1,40–1,60 m) — Arraste para encaixar em qualquer parede') + '</title>' +
@@ -2719,7 +2741,7 @@
       '</g>' +
       '<g data-qdc-badge transform="translate(' + r1(qdcBadgePos.cx) + ',' + r1(qdcBadgePos.cy) + ')">' +
       '<rect x="' + r1(-qdcBadgeW * 0.5) + '" y="' + r1(-qdcBadgeH * 0.5) + '" width="' + r1(qdcBadgeW) + '" height="' + r1(qdcBadgeH) +
-      '" rx="4" fill="#0f172a" fill-opacity="0.96" stroke="#ffd700" stroke-width="1.4"/>' +
+      '" rx="4" fill="#0f172a" fill-opacity="0.98" stroke="#ffd700" stroke-width="1.5"/>' +
       '<text data-qdc-txt x="0" y="0" text-anchor="middle" dy="0.35em" font-size="10.0" font-weight="700" fill="#ffd700">' + esc(qdcLbl) + '</text>' +
       '</g>' +
       '</g>';
@@ -2968,6 +2990,7 @@
     ultimoRoteamento = resConduites.roteamento || null;
     ultimoResultadoPlanta = r;
     s = s.replace('<!--CONDUITES_SLOT-->', mostrarConduites ? resConduites.svg : '');
+    if (qdcSvgHtml) s += qdcSvgHtml;
 
     // Fase 4B / Parte 6E: desenha apenas caixas octogonais auxiliares ativas no roteamento (nunca AUX desnecessária)
     if (caixasAuxRot.length) {

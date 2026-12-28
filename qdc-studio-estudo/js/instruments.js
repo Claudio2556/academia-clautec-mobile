@@ -86,10 +86,15 @@
 
     topLayout.forEach(function (t, iTop) {
       if (t.pr.id === projeto.quadro.djGeralId) {
-        bornes.push({ id: 'geral-in-f1',  label: 'Disj. Geral · Entrada F1', x: q.x + t.x + 12, y: q.y + 56, phase: enerRede ? 'F1' : null });
-        bornes.push({ id: 'geral-in-f2',  label: 'Disj. Geral · Entrada F2', x: q.x + t.x + t.w - 12, y: q.y + 56, phase: enerRede ? 'F2' : null });
-        bornes.push({ id: 'geral-out-f1', label: 'Disj. Geral · Saída F1',   x: q.x + t.x + 12, y: q.y + 128, phase: geralOn ? 'F1' : null });
-        bornes.push({ id: 'geral-out-f2', label: 'Disj. Geral · Saída F2',   x: q.x + t.x + t.w - 12, y: q.y + 128, phase: geralOn ? 'F2' : null });
+        if (ehBif) {
+          bornes.push({ id: 'geral-in-f1',  label: 'Disj. Geral · Entrada F1', x: q.x + t.x + 12, y: q.y + 56, phase: enerRede ? 'F1' : null });
+          bornes.push({ id: 'geral-in-f2',  label: 'Disj. Geral · Entrada F2', x: q.x + t.x + t.w - 12, y: q.y + 56, phase: enerRede ? 'F2' : null });
+          bornes.push({ id: 'geral-out-f1', label: 'Disj. Geral · Saída F1',   x: q.x + t.x + 12, y: q.y + 128, phase: geralOn ? 'F1' : null });
+          bornes.push({ id: 'geral-out-f2', label: 'Disj. Geral · Saída F2',   x: q.x + t.x + t.w - 12, y: q.y + 128, phase: geralOn ? 'F2' : null });
+        } else {
+          bornes.push({ id: 'geral-in-f1',  label: 'Disj. Geral · Entrada F1', x: q.x + t.cx, y: q.y + 56, phase: enerRede ? 'F1' : null });
+          bornes.push({ id: 'geral-out-f1', label: 'Disj. Geral · Saída F1',   x: q.x + t.cx, y: q.y + 128, phase: geralOn ? 'F1' : null });
+        }
       } else if (t.pr.tipo === 'dps') {
         var phDps = (!ehBif || iTop % 2 === 1) ? 'F1' : 'F2';
         bornes.push({ id: t.pr.id + '-in',  label: t.pr.nome + ' · Entrada ' + phDps, x: q.x + t.cx, y: q.y + 56, phase: geralOn ? phDps : null });
@@ -131,11 +136,13 @@
       currentA: sim.correnteF1 || 0,
       pts: [[cp.x, cp.y + 40], [cp.x + 42, cp.y + 40], [cp.x + 42, cp.y + 92]]
     });
-    fios.push({
-      id: 'cp-wire-f2', label: 'Condutor F2 (Alimentação)', bitola: '10 mm²', cor: '#1e293b',
-      currentA: sim.correnteF2 || 0,
-      pts: [[cp.x, cp.y + 46], [cp.x + 48, cp.y + 46], [cp.x + 48, cp.y + 92]]
-    });
+    if (ehBif) {
+      fios.push({
+        id: 'cp-wire-f2', label: 'Condutor F2 (Alimentação)', bitola: '10 mm²', cor: '#1e293b',
+        currentA: sim.correnteF2 || 0,
+        pts: [[cp.x, cp.y + 46], [cp.x + 48, cp.y + 46], [cp.x + 48, cp.y + 92]]
+      });
+    }
     fios.push({
       id: 'cp-wire-n', label: 'Condutor N (Alimentação)', bitola: '10 mm²', cor: '#2563eb',
       currentA: correnteNeutro,
@@ -155,11 +162,13 @@
         currentA: sim.correnteF1 || 0,
         pts: [[q.x + 20, q.y], [q.x + 20, q.y + 34], [q.x + gF1, q.y + 34], [q.x + gF1, q.y + 54]]
       });
-      fios.push({
-        id: 'qdg-wire-f2', label: 'Entrada Geral F2', bitola: '10 mm²', cor: '#1e293b',
-        currentA: sim.correnteF2 || 0,
-        pts: [[q.x + 24, q.y], [q.x + 24, q.y + 40], [q.x + gF2, q.y + 40], [q.x + gF2, q.y + 54]]
-      });
+      if (ehBif) {
+        fios.push({
+          id: 'qdg-wire-f2', label: 'Entrada Geral F2', bitola: '10 mm²', cor: '#1e293b',
+          currentA: sim.correnteF2 || 0,
+          pts: [[q.x + 24, q.y], [q.x + 24, q.y + 40], [q.x + gF2, q.y + 40], [q.x + gF2, q.y + 54]]
+        });
+      }
     }
     fios.push({
       id: 'qdg-wire-n-in', label: 'Condutor N · QDG', bitola: '10 mm²', cor: '#2563eb',

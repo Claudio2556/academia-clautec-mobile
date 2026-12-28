@@ -66,10 +66,17 @@
     document.getElementById('kpiFp').textContent = fmt(sim.fpEstimado, 2);
     document.getElementById('lblDjGeral').textContent = 'disjuntor geral ' + sim.inGeral + ' A';
 
+    var ehBif = String((projeto && projeto.quadro && projeto.quadro.sistema) || '').indexOf('2F') >= 0;
     document.getElementById('barF1').style.width = Math.min(100, sim.pctF1) + '%';
     document.getElementById('txtF1').textContent = sim.pctF1 + '% · ' + fmt(sim.correnteF1, 1) + ' A';
-    document.getElementById('barF2').style.width = Math.min(100, sim.pctF2) + '%';
-    document.getElementById('txtF2').textContent = sim.pctF2 + '% · ' + fmt(sim.correnteF2, 1) + ' A';
+    var barF2El = document.getElementById('barF2');
+    var txtF2El = document.getElementById('txtF2');
+    var rowF2El = barF2El && barF2El.closest ? barF2El.closest('.phase-row') : (barF2El ? barF2El.parentNode.parentNode : null);
+    if (rowF2El) rowF2El.style.display = ehBif ? '' : 'none';
+    if (ehBif && barF2El && txtF2El) {
+      barF2El.style.width = Math.min(100, sim.pctF2) + '%';
+      txtF2El.textContent = sim.pctF2 + '% · ' + fmt(sim.correnteF2, 1) + ' A';
+    }
 
     document.getElementById('lblCircCount').textContent = 'Circuitos (' + sim.circuitos.length + ')';
     document.getElementById('canvasStatus').textContent =
@@ -115,6 +122,7 @@
     var prot = projeto.protecoes.find(function (x) { return x.id === uiState.selectedId; });
 
     if (circ) {
+      var ehBif = String((projeto && projeto.quadro && projeto.quadro.sistema) || '').indexOf('2F') >= 0;
       box.style.display = 'flex';
       title.textContent = 'Editar ' + circ.id + ' · ' + circ.nome;
       body.innerHTML =
@@ -122,7 +130,7 @@
         '<div class="prop-row"><label>Disjuntor (A) / Fase</label>' +
           '<div style="display:flex;gap:6px">' +
             '<select id="edIn">' + [10, 16, 20, 25, 32, 40].map(function (v) { return '<option value="' + v + '"' + (circ.In === v ? ' selected' : '') + '>' + v + ' A</option>'; }).join('') + '</select>' +
-            '<select id="edFase"><option value="F1"' + (circ.fase === 'F1' ? ' selected' : '') + '>Fase F1</option><option value="F2"' + (circ.fase === 'F2' ? ' selected' : '') + '>Fase F2</option></select>' +
+            '<select id="edFase"><option value="F1"' + (circ.fase === 'F1' || !ehBif ? ' selected' : '') + '>Fase F1</option>' + (ehBif ? ('<option value="F2"' + (circ.fase === 'F2' ? ' selected' : '') + '>Fase F2</option>') : '') + '</select>' +
           '</div></div>' +
         '<div class="prop-row"><label>Potência da Carga (W)</label><input id="edPot" type="number" min="0" max="9000" step="50" value="' + circ.potenciaW + '" /></div>' +
         '<div class="prop-row" style="margin-top:2px">' +
