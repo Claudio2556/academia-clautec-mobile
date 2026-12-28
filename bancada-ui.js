@@ -3012,7 +3012,7 @@
 
     var corpos = svg.querySelectorAll('.comp');
     for (var i = 0; i < corpos.length; i++) (function (n) {
-      n.addEventListener('click', function () { cliqueComp(n.getAttribute('data-comp')); });
+      n.addEventListener('click', function (ev) { cliqueComp(n.getAttribute('data-comp'), false, ev); });
       n.addEventListener('contextmenu', function (e) {
         e.preventDefault();
         var c = obter(n.getAttribute('data-comp'));
@@ -4880,8 +4880,15 @@
     passoAgora(0.001);
   }
 
-  function cliqueComp(id, ignorarArrasto) {
+  function cliqueComp(id, ignorarArrasto, ev) {
     if (!ignorarArrasto && Date.now() - ultimoArrasto < 300) return;
+    if (ferramenta === 'fio' && ehMobileLivre() && ev) {
+      var alvoC = borneProximo(ptSvg(ev), fioPend || null, 38);
+      if (alvoC) {
+        cliqueBorne(alvoC, true);
+        return;
+      }
+    }
     var c = obter(id);
     if (!c) return;
     selecaoMesa = { tipo: 'comp', id: id };
@@ -5074,16 +5081,25 @@
   function cliqueMesa(e) {
     if (Date.now() - ultimoArrasto < 250) return;
     if (ferramenta !== 'fio' || !fioPend) return;
+    var ptM = ptSvg(e);
+    if (ehMobileLivre()) {
+      var alvoM = borneProximo(ptM, fioPend, 38);
+      if (alvoM && alvoM !== fioPend) {
+        cliqueBorne(alvoM, true);
+        return;
+      }
+    }
     var prev = fioPontos.length ? fioPontos[fioPontos.length - 1] : bornePos(fioPend);
-    var p = pontoOrtogonal(prev, ptSvg(e));
+    var p = pontoOrtogonal(prev, ptM);
     if (Math.hypot(p.x - prev.x, p.y - prev.y) < 8) return;
     fioPontos.push(p); fioCursor = { x: p.x, y: p.y }; fioAlvoBorne = null; fioMoveu = true;
     atualizarPreviaFio(null);
     toast('Curva 90° marcada (Voltar desfaz)', 'info', 1600);
   }
 
+  var ultimoFioFechado = 0;
   function cliqueBorne(bid, ignorarDebounce) {
-    if (!ignorarDebounce && Date.now() - ultimoArrasto < 250) return;
+    if (!ignorarDebounce && Date.now() - ultimoFioFechado < 220) return;
     if (ferramenta === 'fio') {
       if (!fioPend) {
         var orig = bornePos(bid);
@@ -5801,7 +5817,7 @@
       if (ehMobileLivre()) {
         var cx = clamp(pt.x, 10, VB_W - 10), cy = clamp(pt.y, 10, VB_H - 10);
         fioCursor = { x: cx, y: cy };
-        fioAlvoBorne = borneProximo(fioCursor, fioPend, 32);
+        fioAlvoBorne = borneProximo(fioCursor, fioPend, 42);
         atualizarPreviaFio(fioCursor, 'dedo');
       } else {
         atualizarPreviaFio(pt);
@@ -5834,6 +5850,22 @@
       }
     }
 
+    function encontrarBorneAlvoSoltar(e, origem) {
+      if (e && typeof document.elementFromPoint === 'function') {
+        var elPt = document.elementFromPoint(e.clientX, e.clientY);
+        var bDirect = elPt && elPt.closest ? elPt.closest('g.borne[data-borne]') : null;
+        if (bDirect) {
+          var bidDirect = bDirect.getAttribute('data-borne');
+          if (bidDirect && bidDirect !== origem) return bidDirect;
+        }
+      }
+      var pt = e ? ptSvg(e) : fioCursor;
+      var perto = pt ? borneProximo(pt, origem, 42) : null;
+      if (perto && perto !== origem) return perto;
+      if (fioAlvoBorne && fioAlvoBorne !== origem) return fioAlvoBorne;
+      return null;
+    }
+
     function encerrarArrasteFio(e, cancelado) {
       if (!fioDrag) return;
       if (fioRafId) { cancelAnimationFrame(fioRafId); fioRafId = 0; }
@@ -5846,18 +5878,20 @@
         try { svg.releasePointerCapture(pid); } catch (_) {}
       }
       if (!eraAtivo) return;
-      ultimoArrasto = Date.now();
       if (cancelado) {
+        ultimoFioFechado = Date.now();
         cancelarFio();
         atualizarDinamico();
         return;
       }
-      var pt = e ? ptSvg(e) : fioCursor;
-      var alvo = pt ? borneProximo(pt, origem, 32) : fioAlvoBorne;
+      var alvo = encontrarBorneAlvoSoltar(e, origem);
       if (alvo && alvo !== origem) {
+        ultimoArrasto = Date.now();
+        ultimoFioFechado = Date.now();
         cliqueBorne(alvo, true);
-      } else if (pt) {
-        atualizarPreviaFio(pt, ehMobileLivre() ? 'dedo' : false);
+      } else {
+        var pt = e ? ptSvg(e) : fioCursor;
+        if (pt) atualizarPreviaFio(pt, ehMobileLivre() ? 'dedo' : false);
       }
     }
 
@@ -5877,16 +5911,22 @@
         try { svg.setPointerCapture(e.pointerId); } catch (_) {}
         return;
       }
-      if (ferramenta === 'fio' && !fioPend && ehMobileLivre()) {
-        var bEl = e.target.closest('g.borne[data-borne]');
-        if (bEl) {
-          var bid = bEl.getAttribute('data-borne');
+      if (ferramenta === 'fio' && ehMobileLivre()) {
+        if (!fioPend) {
+          var bEl = e.target.closest('g.borne[data-borne]');
+          var bid = bEl ? bEl.getAttribute('data-borne') : borneProximo(ptSvg(e), null, 38);
           if (bid) {
             fioDrag = {
-              origem: bid, pointerId: e.pointerId, ativo: false,
+              origem: bid, continuacao: false, pointerId: e.pointerId, ativo: false,
               startX: e.clientX, startY: e.clientY
             };
           }
+        } else {
+          // Fio já aberto (toque no 1º borne): permite arrastar o dedo até o 2º borne e soltar para colar
+          fioDrag = {
+            origem: fioPend, continuacao: true, pointerId: e.pointerId, ativo: false,
+            startX: e.clientX, startY: e.clientY
+          };
         }
       }
     });
@@ -5900,16 +5940,18 @@
       }
       if (fioDrag) {
         if (!fioDrag.ativo) {
-          if (Math.hypot(e.clientX - fioDrag.startX, e.clientY - fioDrag.startY) < 5) return;
+          if (Math.hypot(e.clientX - fioDrag.startX, e.clientY - fioDrag.startY) < 10) return;
           fioDrag.ativo = true;
-          var orig = bornePos(fioDrag.origem);
-          fioPend = fioDrag.origem;
-          fioPontos = [];
-          fioCursor = { x: orig.x, y: orig.y };
-          fioAlvoBorne = null;
-          fioMoveu = true;
-          if (borneDyn[fioPend] && borneDyn[fioPend].pend) {
-            borneDyn[fioPend].pend.setAttribute('display', 'inline');
+          if (!fioDrag.continuacao) {
+            var orig = bornePos(fioDrag.origem);
+            fioPend = fioDrag.origem;
+            fioPontos = [];
+            fioCursor = { x: orig.x, y: orig.y };
+            fioAlvoBorne = null;
+            fioMoveu = true;
+            if (borneDyn[fioPend] && borneDyn[fioPend].pend) {
+              borneDyn[fioPend].pend.setAttribute('display', 'inline');
+            }
           }
           try { svg.setPointerCapture(fioDrag.pointerId); } catch (_) {}
         }
