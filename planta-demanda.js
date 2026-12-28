@@ -605,7 +605,14 @@
   }
 
   function exportarLayout(r) {
-    var comodos = (r && Array.isArray(r.comodos)) ? r.comodos.map(function (c, origIdx) {
+    var ref = r || ultimoResultadoPlanta;
+    if (!ref || !Array.isArray(ref.comodos) || !ref.comodos.length) {
+      var salvoLay = lerStorage(ref);
+      if (salvoLay && Array.isArray(salvoLay.comodos) && salvoLay.comodos.length) {
+        return salvoLay;
+      }
+    }
+    var comodos = (ref && Array.isArray(ref.comodos)) ? ref.comodos.map(function (c, origIdx) {
       var o = (c && c.orig) || {};
       var cid = garantirIdComodo(o);
       return {
@@ -634,7 +641,7 @@
         aberturas: Array.isArray(o.aberturas) ? o.aberturas.map(normalizarAbertura).filter(Boolean) : null
       };
     }) : [];
-    var tues = (r && Array.isArray(r.tues)) ? r.tues.map(function (t) {
+    var tues = (ref && Array.isArray(ref.tues)) ? ref.tues.map(function (t) {
       var o = (t && t.orig) || {};
       return {
         nome: o.nome || '',
@@ -643,13 +650,13 @@
         alt: ALTURAS_TOM[o.alt] ? o.alt : null
       };
     }) : [];
-    var qdc = (r && r.qdcPos && isFinite(parseFloat(r.qdcPos.x)) && isFinite(parseFloat(r.qdcPos.y)))
-      ? { x: +parseFloat(r.qdcPos.x).toFixed(2), y: +parseFloat(r.qdcPos.y).toFixed(2) }
+    var qdc = (ref && ref.qdcPos && isFinite(parseFloat(ref.qdcPos.x)) && isFinite(parseFloat(ref.qdcPos.y)))
+      ? { x: +parseFloat(ref.qdcPos.x).toFixed(2), y: +parseFloat(ref.qdcPos.y).toFixed(2) }
       : (qdcPosMem ? { x: +qdcPosMem.x.toFixed(2), y: +qdcPosMem.y.toFixed(2) } : null);
-    var legenda = (r && r.legendaPos && isFinite(parseFloat(r.legendaPos.x)) && isFinite(parseFloat(r.legendaPos.y)))
-      ? { x: +parseFloat(r.legendaPos.x).toFixed(2), y: +parseFloat(r.legendaPos.y).toFixed(2) }
+    var legenda = (ref && ref.legendaPos && isFinite(parseFloat(ref.legendaPos.x)) && isFinite(parseFloat(ref.legendaPos.y)))
+      ? { x: +parseFloat(ref.legendaPos.x).toFixed(2), y: +parseFloat(ref.legendaPos.y).toFixed(2) }
       : (legendaPosMem ? { x: +legendaPosMem.x.toFixed(2), y: +legendaPosMem.y.toFixed(2) } : null);
-    var intsSrc = (r && Array.isArray(r.interruptores)) ? r.interruptores : interruptoresMem;
+    var intsSrc = (ref && Array.isArray(ref.interruptores)) ? ref.interruptores : interruptoresMem;
     var interruptores = Array.isArray(intsSrc) ? intsSrc.filter(Boolean).map(function (it) {
       return {
         id: it.id || null,
@@ -663,7 +670,7 @@
         y: isFinite(parseFloat(it.y)) ? +parseFloat(it.y).toFixed(3) : 0
       };
     }) : [];
-    var auxSrc = (r && Array.isArray(r.caixasAuxiliares)) ? r.caixasAuxiliares : caixasAuxMem;
+    var auxSrc = (ref && Array.isArray(ref.caixasAuxiliares)) ? ref.caixasAuxiliares : caixasAuxMem;
     var caixasAuxiliares = Array.isArray(auxSrc) ? auxSrc.filter(Boolean).map(function (ax) {
       return {
         id: String(ax.id || 'AUX_0'),

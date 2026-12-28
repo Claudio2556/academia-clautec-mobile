@@ -88,10 +88,10 @@
     return carregarUltimoProjeto() || carregarEstadoSalvo() || carregarBackupMigracao() || M.exemploCasa5945();
   }
 
-  function obterLayoutAtualPlanta() {
+  function obterLayoutAtualPlanta(rOpcional) {
     try {
       if (root.PlantaDemandaLayout && typeof root.PlantaDemandaLayout.exportar === 'function') {
-        return root.PlantaDemandaLayout.exportar();
+        return root.PlantaDemandaLayout.exportar(rOpcional);
       }
     } catch (_) {}
     return null;
@@ -547,7 +547,10 @@
       }
     });
 
+    var ultimoAvisoImportacaoLayoutVazio = false;
+
     function importarProjetoExterno(dadosBrutos) {
+      ultimoAvisoImportacaoLayoutVazio = false;
       var parsed = dadosBrutos;
       if (typeof parsed === 'string') {
         try { parsed = JSON.parse(parsed); } catch (_) { return false; }
@@ -555,10 +558,14 @@
       if (!parsed || typeof parsed !== 'object') return false;
       var norm = M.migrarProjeto(parsed);
       if (!norm || !norm.entrada || !Array.isArray(norm.entrada.comodos)) return false;
+      var layBruto = norm.layout || parsed.layout || null;
+      if (norm.entrada.comodos.length > 0 && (!layBruto || !Array.isArray(layBruto.comodos) || layBruto.comodos.length === 0)) {
+        ultimoAvisoImportacaoLayoutVazio = true;
+      }
       // Backup do estado anterior antes de importar
       var antRaw = lerChaveStorage(ULTIMO_PROJETO_KEY) || lerChaveStorage(ESTADO_STORAGE_KEY);
       if (antRaw) salvarBackupPreMigracao(antRaw);
-      projeto = M.criarProjeto(norm.entrada, norm.layout || parsed.layout || null, formatarIsoLocal(new Date()));
+      projeto = M.criarProjeto(norm.entrada, layBruto, formatarIsoLocal(new Date()));
       avisoMigracaoPendente = null;
       if (parsed.pranchaMeta && typeof localStorage !== 'undefined') {
         try { localStorage.setItem('clautec_prancha_meta_v1', JSON.stringify(parsed.pranchaMeta)); } catch (_) {}
@@ -579,7 +586,20 @@
     }
 
     if (btnExportar) btnExportar.addEventListener('click', function () {
-      var layExp = obterLayoutAtualPlanta() || projeto.layout || null;
+      // Força sincronização do cálculo e da planta antes de montar o JSON (mesmo sem abrir a aba da planta)
+      atualizarResultados();
+      var qtdComodosEntrada = (projeto && projeto.entrada && Array.isArray(projeto.entrada.comodos)) ? projeto.entrada.comodos.length : 0;
+      var layExp = obterLayoutAtualPlanta(ultimoResultado);
+      if (qtdComodosEntrada > 0 && (!layExp || !Array.isArray(layExp.comodos) || layExp.comodos.length === 0)) {
+        if (projeto && projeto.layout && Array.isArray(projeto.layout.comodos) && projeto.layout.comodos.length > 0) {
+          layExp = projeto.layout;
+        }
+      }
+      // Trava de segurança: nunca gera arquivo incompleto calado se houver cômodos na entrada
+      if (qtdComodosEntrada > 0 && (!layExp || !Array.isArray(layExp.comodos) || layExp.comodos.length === 0)) {
+        avisar('⚠️ Exportação bloqueada: a planta dos cômodos não foi sincronizada. Abra a planta, confira o desenho e tente exportar de novo.');
+        return;
+      }
       var pranchaMeta = null;
       try {
         var rawPm = typeof localStorage !== 'undefined' ? localStorage.getItem('clautec_prancha_meta_v1') : null;
@@ -619,7 +639,11 @@
         reader.onload = function () {
           var okImp = importarProjetoExterno(String(reader.result || ''));
           if (okImp) {
-            avisar('✅ Projeto importado e salvo com sucesso (' + projeto.entrada.comodos.length + ' cômodos)!');
+            if (ultimoAvisoImportacaoLayoutVazio) {
+              avisar('⚠️ Projeto importado (' + projeto.entrada.comodos.length + ' cômodos), mas o arquivo veio sem o desenho salvo dos cômodos (layout vazio). A planta foi remontada no padrão — confira portas, interruptores e medidas antes de gerar a prancha.');
+            } else {
+              avisar('✅ Projeto importado e salvo com sucesso (' + projeto.entrada.comodos.length + ' cômodos)!');
+            }
           } else {
             avisar('⚠️ Arquivo inválido. Selecione um arquivo .json exportado do Projeto Elétrico Clautec.');
           }
