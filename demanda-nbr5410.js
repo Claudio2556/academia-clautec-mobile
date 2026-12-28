@@ -24,6 +24,7 @@
   /* ========================== PERSISTÊNCIA (v2 com migração) ============== */
   var ESTADO_STORAGE_KEY = 'clautec_demanda_estado_v1';
   var ULTIMO_PROJETO_KEY = 'clautec_demanda_ultimo_projeto_v1';
+  var BACKUP_MIGRACAO_KEY = 'clautec_demanda_backup_migracao_v1';
 
   function pad2(n) { return n < 10 ? ('0' + n) : String(n); }
 
@@ -60,22 +61,47 @@
     return ok;
   }
 
+  function salvarBackupPreMigracao(raw) {
+    if (!raw || typeof raw !== 'string') return;
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.setItem(BACKUP_MIGRACAO_KEY, raw);
+    } catch (_) {}
+  }
+
   function carregarEstadoSalvo() {
-    return M.migrarProjeto(lerChaveStorage(ESTADO_STORAGE_KEY));
+    var raw = lerChaveStorage(ESTADO_STORAGE_KEY);
+    if (raw) salvarBackupPreMigracao(raw);
+    return M.migrarProjeto(raw);
   }
 
   function carregarUltimoProjeto() {
-    return M.migrarProjeto(lerChaveStorage(ULTIMO_PROJETO_KEY));
+    var raw = lerChaveStorage(ULTIMO_PROJETO_KEY);
+    if (raw) salvarBackupPreMigracao(raw);
+    return M.migrarProjeto(raw);
+  }
+
+  function carregarBackupMigracao() {
+    return M.migrarProjeto(lerChaveStorage(BACKUP_MIGRACAO_KEY));
   }
 
   function carregarEstadoInicial() {
-    return carregarUltimoProjeto() || carregarEstadoSalvo() || M.exemploCasa5945();
+    return carregarUltimoProjeto() || carregarEstadoSalvo() || carregarBackupMigracao() || M.exemploCasa5945();
+  }
+
+  function obterLayoutAtualPlanta() {
+    try {
+      if (root.PlantaDemandaLayout && typeof root.PlantaDemandaLayout.exportar === 'function') {
+        return root.PlantaDemandaLayout.exportar();
+      }
+    } catch (_) {}
+    return null;
   }
 
   function salvarEstadoSalvo(projeto) {
     var norm = M.migrarProjeto(projeto);
     if (!norm) return false;
-    var limpo = M.criarProjeto(norm.entrada, norm.layout, norm.salvoEm);
+    var lay = norm.layout || obterLayoutAtualPlanta();
+    var limpo = M.criarProjeto(norm.entrada, lay, norm.salvoEm);
     var raw;
     try { raw = JSON.stringify(limpo); } catch (_) { return false; }
     return gravarChaveStorage(ESTADO_STORAGE_KEY, raw);
@@ -84,11 +110,13 @@
   function salvarUltimoProjeto(projeto) {
     var norm = M.migrarProjeto(projeto);
     if (!norm) return null;
-    var payload = M.criarProjeto(norm.entrada, norm.layout, formatarIsoLocal(new Date()));
+    var lay = obterLayoutAtualPlanta() || norm.layout || null;
+    var payload = M.criarProjeto(norm.entrada, lay, formatarIsoLocal(new Date()));
     var raw;
     try { raw = JSON.stringify(payload); } catch (_) { return null; }
     gravarChaveStorage(ULTIMO_PROJETO_KEY, raw);
     gravarChaveStorage(ESTADO_STORAGE_KEY, raw);
+    salvarBackupPreMigracao(raw);
     return payload;
   }
 
@@ -129,6 +157,9 @@
     var btnMaisAcoes = document.getElementById('dem-mais-acoes');
     var maisMenu = document.getElementById('dem-mais-menu');
     var btnExemplo = document.getElementById('dem-exemplo');
+    var btnExportar = document.getElementById('dem-exportar');
+    var btnImportar = document.getElementById('dem-importar');
+    var inputImportarArq = document.getElementById('dem-importar-arquivo');
     var btnLimpar = document.getElementById('dem-limpar');
     var btnAddCom = document.getElementById('dem-add-comodo');
     var btnAddTue = document.getElementById('dem-add-tue');
@@ -516,6 +547,87 @@
       }
     });
 
+    function importarProjetoExterno(dadosBrutos) {
+      var parsed = dadosBrutos;
+      if (typeof parsed === 'string') {
+        try { parsed = JSON.parse(parsed); } catch (_) { return false; }
+      }
+      if (!parsed || typeof parsed !== 'object') return false;
+      var norm = M.migrarProjeto(parsed);
+      if (!norm || !norm.entrada || !Array.isArray(norm.entrada.comodos)) return false;
+      // Backup do estado anterior antes de importar
+      var antRaw = lerChaveStorage(ULTIMO_PROJETO_KEY) || lerChaveStorage(ESTADO_STORAGE_KEY);
+      if (antRaw) salvarBackupPreMigracao(antRaw);
+      projeto = M.criarProjeto(norm.entrada, norm.layout || parsed.layout || null, formatarIsoLocal(new Date()));
+      avisoMigracaoPendente = null;
+      if (parsed.pranchaMeta && typeof localStorage !== 'undefined') {
+        try { localStorage.setItem('clautec_prancha_meta_v1', JSON.stringify(parsed.pranchaMeta)); } catch (_) {}
+      }
+      renderTudo();
+      if (projeto.layout && root.PlantaDemandaLayout && typeof root.PlantaDemandaLayout.aplicar === 'function') {
+        try {
+          root.PlantaDemandaLayout.aplicar(ultimoResultado, projeto.layout);
+          if (typeof root.PlantaDemandaLayout.salvar === 'function') {
+            root.PlantaDemandaLayout.salvar(ultimoResultado);
+          }
+          atualizarResultados();
+        } catch (_) {}
+      }
+      salvarUltimoProjeto(projeto);
+      atualizarBarraUltimoProjeto();
+      return true;
+    }
+
+    if (btnExportar) btnExportar.addEventListener('click', function () {
+      var layExp = obterLayoutAtualPlanta() || projeto.layout || null;
+      var pranchaMeta = null;
+      try {
+        var rawPm = typeof localStorage !== 'undefined' ? localStorage.getItem('clautec_prancha_meta_v1') : null;
+        if (rawPm) pranchaMeta = JSON.parse(rawPm);
+      } catch (_) {}
+      var pacote = {
+        schemaVersion: 2,
+        tipo: 'clautec-projeto-eletrico',
+        exportadoEm: formatarIsoLocal(new Date()),
+        entrada: projeto.entrada,
+        layout: layExp,
+        pranchaMeta: pranchaMeta
+      };
+      var jsonTxt = JSON.stringify(pacote, null, 2);
+      var blob = new Blob([jsonTxt], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      var dtStr = formatarIsoLocal(new Date()).slice(0, 10);
+      a.href = url;
+      a.download = 'projeto-eletrico-clautec-' + dtStr + '.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { try { URL.revokeObjectURL(url); } catch (_) {} }, 1500);
+      avisar('⬇ Projeto exportado em arquivo (.json) com planta e medidas!');
+    });
+
+    if (btnImportar && inputImportarArq) {
+      btnImportar.addEventListener('click', function () {
+        inputImportarArq.value = '';
+        inputImportarArq.click();
+      });
+      inputImportarArq.addEventListener('change', function () {
+        var arq = inputImportarArq.files && inputImportarArq.files[0];
+        if (!arq) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var okImp = importarProjetoExterno(String(reader.result || ''));
+          if (okImp) {
+            avisar('✅ Projeto importado e salvo com sucesso (' + projeto.entrada.comodos.length + ' cômodos)!');
+          } else {
+            avisar('⚠️ Arquivo inválido. Selecione um arquivo .json exportado do Projeto Elétrico Clautec.');
+          }
+        };
+        reader.readAsText(arq, 'utf-8');
+      });
+    }
+
     if (btnExemplo) btnExemplo.addEventListener('click', function () {
       var msgConf = 'Carregar o exemplo da Casa 59,45 m²? Seu último projeto salvo será mantido e você pode voltar para ele depois.';
       if (typeof window !== 'undefined' && typeof window.confirm === 'function' && !window.confirm(msgConf)) {
@@ -679,6 +791,9 @@
       atualizarResultados();
       if (mobWizard) mobWizard.render();
       return true;
+    };
+    root.DemandaNBR5410.importarProjetoJson = function (dados) {
+      return importarProjetoExterno(dados);
     };
   }
 
