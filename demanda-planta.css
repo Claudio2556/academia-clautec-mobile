@@ -2312,11 +2312,24 @@
 .dem-camadas-sheet,
 .dem-camadas-backdrop,
 [data-sala-foco="1"] { display: none; }
+.dem-descida-anel { display: none; }
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-pt-tug,
-svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-tue-pin,
-svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-camada-conduites {
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-tue-pin {
   opacity: 0.14;
   transition: opacity 0.18s ease;
+}
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-camada-conduites {
+  opacity: 1;
+}
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-camada-conduites polyline[data-trecho-ilum="0"] {
+  opacity: 0.10 !important;
+}
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-camada-conduites polyline[data-trecho-ilum="1"] {
+  opacity: 0.96 !important;
+}
+svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-descida-anel.dem-descida-ilum {
+  display: inline;
+  opacity: 0.82;
 }
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-pt-luz,
 svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-int {
@@ -2324,10 +2337,22 @@ svg[data-planta-svg][data-camada-ativa="iluminacao"] .dem-int {
 }
 
 svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-pt-luz,
-svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-int,
-svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-camada-conduites {
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-int {
   opacity: 0.14;
   transition: opacity 0.18s ease;
+}
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-camada-conduites {
+  opacity: 1;
+}
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-camada-conduites polyline[data-trecho-tom="0"] {
+  opacity: 0.10 !important;
+}
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-camada-conduites polyline[data-trecho-tom="1"] {
+  opacity: 0.96 !important;
+}
+svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-descida-anel.dem-descida-tom {
+  display: inline;
+  opacity: 0.82;
 }
 svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-pt-tug,
 svg[data-planta-svg][data-camada-ativa="tomadas"] .dem-tue-pin {

@@ -1752,8 +1752,7 @@
       var tgC = String(c.circuito || c.circ || c.tag || '').trim().toUpperCase();
       return !!ilumTagsSet[tgC];
     }
-    function trechoPertenceCamada(tr) {
-      if (!prFiltro) return true;
+    function classificarCamadasTrecho(tr) {
       var cList = Array.isArray(tr.circuitos) ? tr.circuitos : [];
       var temIlum = false, temTom = false;
       for (var ciT = 0; ciT < cList.length; ciT++) {
@@ -1761,20 +1760,88 @@
         if (ilumTagsSet[tgT]) temIlum = true;
         else if (tgT) temTom = true;
       }
-      if (tr.destino && tr.destino.tipo === 'interruptor') { temIlum = true; temTom = false; }
-      if (tr.ehEntreTomadas || tr.ehTue || (tr.destino && (tr.destino.tipo === 'tug' || tr.destino.tipo === 'tue'))) { temTom = true; temIlum = false; }
-      return prFiltro === 'iluminacao' ? temIlum : temTom;
+      if (!temIlum && !temTom) {
+        if (tr.destino && tr.destino.tipo === 'interruptor') temIlum = true;
+        else if (tr.ehEntreTomadas || tr.ehTue || (tr.destino && (tr.destino.tipo === 'tug' || tr.destino.tipo === 'tue'))) temTom = true;
+      }
+      return { temIlum: temIlum, temTom: temTom };
     }
+    function trechoPertenceCamada(tr) {
+      if (!prFiltro) return true;
+      var fl = classificarCamadasTrecho(tr);
+      return prFiltro === 'iluminacao' ? fl.temIlum : fl.temTom;
+    }
+
+    // Parte 6F: identifica pontos que servem de descida cruzada (tomada alimentando interruptor ou interruptor alimentando tomada)
+    var caixasPorIdRot = Object.create(null);
+    for (var cbi = 0; cbi < rot.caixas.length; cbi++) {
+      if (rot.caixas[cbi] && rot.caixas[cbi].id) caixasPorIdRot[rot.caixas[cbi].id] = rot.caixas[cbi];
+    }
+    var descidaTomIlumMap = Object.create(null);
+    var descidaIntTomMap = Object.create(null);
+    for (var triD = 0; triD < rot.trechos.length; triD++) {
+      var trD = rot.trechos[triD];
+      var flD = classificarCamadasTrecho(trD);
+      var idsP = [trD.origem && trD.origem.id, trD.destino && trD.destino.id];
+      for (var ipD = 0; ipD < idsP.length; ipD++) {
+        var cxD = idsP[ipD] ? caixasPorIdRot[idsP[ipD]] : null;
+        if (!cxD) continue;
+        if (flD.temIlum && (cxD.tipo === 'tug' || cxD.tipo === 'tue')) {
+          descidaTomIlumMap[cxD.id] = cxD;
+        }
+        if (flD.temTom && cxD.tipo === 'interruptor') {
+          descidaIntTomMap[cxD.id] = cxD;
+        }
+      }
+    }
+
+    var descidasSvg = '';
+    Object.keys(descidaTomIlumMap).forEach(function (kId) {
+      var cxI = descidaTomIlumMap[kId];
+      if (!cxI || !cxI.pos) return;
+      var dx = r1(cxI.pos.x), dy = r1(cxI.pos.y);
+      if (prFiltro === 'iluminacao') {
+        descidasSvg += '<g class="dem-pt-descida-ref dem-descida-tom-em-ilum" data-descida-ilum="1" data-descida-id="' + esc(cxI.id) + '" transform="translate(' + dx + ',' + dy + ')" opacity="0.52">' +
+          '<circle cx="0" cy="0" r="8.5" fill="#f8fafc" fill-opacity="0.72" stroke="#0284c7" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
+          '<polygon points="-5,0 4,-4.5 4,4.5" fill="none" stroke="#0284c7" stroke-width="1.3"/>' +
+          '<text x="0" y="-10" text-anchor="middle" font-size="6.8" font-weight="700" fill="#0369a1">↓TUG</text>' +
+          '</g>';
+      } else if (!prFiltro) {
+        descidasSvg += '<g class="dem-descida-anel dem-descida-ilum" data-descida-ilum="1" transform="translate(' + dx + ',' + dy + ')">' +
+          '<circle cx="0" cy="0" r="9.5" fill="none" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="2.5 2"/>' +
+          '<text x="0" y="-11" text-anchor="middle" font-size="7" font-weight="700" fill="#38bdf8">↓</text>' +
+          '</g>';
+      }
+    });
+    Object.keys(descidaIntTomMap).forEach(function (kId) {
+      var cxT = descidaIntTomMap[kId];
+      if (!cxT || !cxT.pos) return;
+      var dx = r1(cxT.pos.x), dy = r1(cxT.pos.y);
+      if (prFiltro === 'tomadas') {
+        descidasSvg += '<g class="dem-pt-descida-ref dem-descida-int-em-tom" data-descida-tom="1" data-descida-id="' + esc(cxT.id) + '" transform="translate(' + dx + ',' + dy + ')" opacity="0.52">' +
+          '<circle cx="0" cy="0" r="8.5" fill="#f8fafc" fill-opacity="0.72" stroke="#7c3aed" stroke-width="1.1" stroke-dasharray="2.5 2"/>' +
+          '<circle cx="0" cy="0" r="4.2" fill="none" stroke="#7c3aed" stroke-width="1.3"/>' +
+          '<text x="0" y="-10" text-anchor="middle" font-size="6.8" font-weight="700" fill="#6d28d9">↓INT</text>' +
+          '</g>';
+      } else if (!prFiltro) {
+        descidasSvg += '<g class="dem-descida-anel dem-descida-tom" data-descida-tom="1" transform="translate(' + dx + ',' + dy + ')">' +
+          '<circle cx="0" cy="0" r="9.5" fill="none" stroke="#a78bfa" stroke-width="1.2" stroke-dasharray="2.5 2"/>' +
+          '<text x="0" y="-11" text-anchor="middle" font-size="7" font-weight="700" fill="#a78bfa">↓</text>' +
+          '</g>';
+      }
+    });
 
     for (var tri = 0; tri < rot.trechos.length; tri++) {
       var tr = rot.trechos[tri];
       if (!trechoPertenceCamada(tr)) continue;
+      var flTr = classificarCamadasTrecho(tr);
       var pts = tr.caminho;
       if (!pts || pts.length < 2) continue;
       var ehDeriv = tr.origem && tr.origem.tipo !== 'qdc' && (!tr.destino || tr.destino.tipo !== 'octogonal');
       var sw = ehDeriv ? (tr.ehTue ? '1.4' : '1.25') : '1.5';
       var op = ehDeriv ? '0.86' : '0.88';
       var extraAttrs = ' data-trecho-id="' + esc(tr.id || ('TR_' + tri)) + '" data-fios-qtd="' + (tr.qtdFios || 0) + '" data-ocup-pct="' + (tr.ocupPct || 0) + '"' +
+        ' data-trecho-ilum="' + (flTr.temIlum ? '1' : '0') + '" data-trecho-tom="' + (flTr.temTom ? '1' : '0') + '" data-trecho-parede="' + (tr.ehEntreTomadas ? '1' : '0') + '"' +
         (tr.portaSaida ? (' data-porta-a="' + tr.portaSaida.caixaId + ':' + tr.portaSaida.porta + '"') : '') +
         (tr.portaChegada ? (' data-porta-b="' + tr.portaChegada.caixaId + ':' + tr.portaChegada.porta + '"') : '') +
         ' style="pointer-events:stroke;cursor:pointer;"';
@@ -1825,6 +1892,9 @@
     });
 
     var svgOut = '';
+    if (descidasSvg) {
+      svgOut += '<g class="dem-camada-descidas">' + descidasSvg + '</g>';
+    }
     for (var oi2 = 0; oi2 < ordemTags.length; oi2++) {
       var tg = ordemTags[oi2];
       svgOut += '<g data-conduite-circ="' + esc(tg) + '">' + svgPorCirc[tg] + '</g>';
