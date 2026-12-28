@@ -2705,8 +2705,8 @@
     return caminhoPolilinha([pa, { x: mx, y: pa.y }, { x: mx, y: pb.y }, pb]);
   }
 
-  function borneProximo(pt, ignorarBid) {
-    var melhor = null, bestD = 26;
+  function borneProximo(pt, ignorarBid, raioMax) {
+    var melhor = null, bestD = raioMax || 26;
     circ.componentes.forEach(function (c) {
       M.TIPOS[c.tipo].bornes.forEach(function (b) {
         var bid = c.id + '.' + b;
@@ -2729,7 +2729,11 @@
     var ponta = null;
     if (cursor) {
       var prev = pts[pts.length - 1];
-      if (livre) {
+      if (livre === 'dedo') {
+        var alvoP = fioAlvoBorne ? bornePos(fioAlvoBorne) : cursor;
+        pts.push({ x: alvoP.x, y: alvoP.y });
+        ponta = alvoP;
+      } else if (livre) {
         if (Math.abs(cursor.x - prev.x) >= 2 && Math.abs(cursor.y - prev.y) >= 2) {
           var ant = pts.length > 1 ? pts[pts.length - 2] : null;
           var ultHoriz = ant ? Math.abs(prev.y - ant.y) < 2 : false;
@@ -2982,7 +2986,7 @@
         if (rotulo) {
           var rv = rotVec(geo.dx, geo.dy, c.rot);
           var anc = rv.dx > 4 ? 'start' : (rv.dx < -4 ? 'end' : 'middle');
-          svg.appendChild(el('text', { x: p.x + rv.dx, y: p.y + rv.dy, 'text-anchor': anc, fill: '#e2e8f0', 'font-size': 11, 'font-weight': 800 }, rotulo));
+          svg.appendChild(el('text', { x: p.x + rv.dx, y: p.y + rv.dy, 'text-anchor': anc, fill: '#e2e8f0', 'font-size': 11, 'font-weight': 800, 'data-borne-comp': c.id }, rotulo));
         }
         var anelCor = '#d6b25e';
         if (c.tipo === 'fonte' || c.tipo === 'tomada') anelCor = (b === 'F') ? '#ef4444' : (b === 'N' ? (circ.rede === 'DC' && c.tipo === 'fonte' ? '#9ca3af' : '#38bdf8') : '#22c55e');
@@ -5068,6 +5072,7 @@
   }
 
   function cliqueMesa(e) {
+    if (Date.now() - ultimoArrasto < 250) return;
     if (ferramenta !== 'fio' || !fioPend) return;
     var prev = fioPontos.length ? fioPontos[fioPontos.length - 1] : bornePos(fioPend);
     var p = pontoOrtogonal(prev, ptSvg(e));
@@ -5077,7 +5082,8 @@
     toast('Curva 90° marcada (Voltar desfaz)', 'info', 1600);
   }
 
-  function cliqueBorne(bid) {
+  function cliqueBorne(bid, ignorarDebounce) {
+    if (!ignorarDebounce && Date.now() - ultimoArrasto < 250) return;
     if (ferramenta === 'fio') {
       if (!fioPend) {
         var orig = bornePos(bid);
@@ -5702,53 +5708,228 @@
     pt.x = e.clientX; pt.y = e.clientY;
     return pt.matrixTransform(svg.getScreenCTM().inverse());
   }
+  function ehMobileLivre() {
+    return !!(window.CLAUTEC_MOBILE || window.innerWidth <= 1024);
+  }
   function ligarMouse() {
     var svg = $('mesa');
-    svg.addEventListener('pointerdown', function (e) {
-      if (ferramenta !== 'mover' || !e.target.closest) return;
-      var g = e.target.closest('.comp'); if (!g) return;
-      var c = obter(g.getAttribute('data-comp')), p = ptSvg(e);
+    var dragRafId = 0;
+    var fioDrag = null;
+    var fioRafId = 0;
+    var fioPendingPt = null;
+
+    function coletarElementosArraste(c, compEl) {
+      var prefixo = c.id + '.';
+      var borneEls = [];
+      var allB = svg.querySelectorAll('g.borne[data-borne]');
+      for (var i = 0; i < allB.length; i++) {
+        if (String(allB[i].getAttribute('data-borne') || '').indexOf(prefixo) === 0) {
+          borneEls.push(allB[i]);
+        }
+      }
+      var labEls = Array.prototype.slice.call(svg.querySelectorAll('text[data-borne-comp="' + c.id + '"]'));
+      var fioLinks = [];
+      for (var j = 0; j < circ.fios.length; j++) {
+        var f = circ.fios[j];
+        if (String(f.a || '').indexOf(prefixo) === 0 || String(f.b || '').indexOf(prefixo) === 0) {
+          var fg = svg.querySelector('g.fiog[data-fio="' + f.id + '"]');
+          if (fg) {
+            var paths = [];
+            for (var k = 0; k < fg.children.length; k++) {
+              if (fg.children[k].tagName && fg.children[k].tagName.toLowerCase() === 'path') {
+                paths.push(fg.children[k]);
+              }
+            }
+            fioLinks.push({ f: f, paths: paths });
+          }
+        }
+      }
+      var geo = GEO[c.tipo];
+      var rot = ((c.rot || 0) % 360 + 360) % 360;
+      var rotStr = rot ? (' rotate(' + rot + ',' + (geo.w / 2) + ',' + (geo.h / 2) + ')') : '';
+      return { compEl: compEl, borneEls: borneEls, labEls: labEls, fioLinks: fioLinks, rotStr: rotStr };
+    }
+
+    function aplicarFrameArraste() {
+      dragRafId = 0;
+      if (!drag || !drag.pendingPt) return;
+      var c = obter(drag.id);
       if (!c) return;
-      selecaoMesa = { tipo: 'comp', id: c.id };
-      atualizarContextuais();
-      drag = { id: c.id, dx: p.x - c.x, dy: p.y - c.y, moveu: false };
-      try { svg.setPointerCapture(e.pointerId); } catch (_) {}
-    });
-    svg.addEventListener('pointermove', function (e) {
-      if (drag) {
-        var c = obter(drag.id), g = GEO[c.tipo], p = ptSvg(e);
-        var nx = clamp(snap(p.x - drag.dx), 10, VB_W - g.w - 10), ny = clamp(snap(p.y - drag.dy), 10, VB_H - g.h - 10);
+      var g = GEO[c.tipo];
+      var p = drag.pendingPt;
+      drag.pendingPt = null;
+      var rawX = p.x - drag.dx;
+      var rawY = p.y - drag.dy;
+      var nx, ny;
+      if (ehMobileLivre()) {
+        nx = clamp(rawX, 10, VB_W - g.w - 10);
+        ny = clamp(rawY, 10, VB_H - g.h - 10);
+      } else {
+        nx = clamp(snap(rawX), 10, VB_W - g.w - 10);
+        ny = clamp(snap(rawY), 10, VB_H - g.h - 10);
         if (window.BancadaAvancada && typeof window.BancadaAvancada.aplicarImaComponente === 'function') {
-          var im = window.BancadaAvancada.aplicarImaComponente(c, p.x - drag.dx, p.y - drag.dy, circ.componentes, GEO, VB_W, VB_H, e.shiftKey);
+          var im = window.BancadaAvancada.aplicarImaComponente(c, rawX, rawY, circ.componentes, GEO, VB_W, VB_H, drag.shiftKey);
           if (im) { nx = im.x; ny = im.y; }
         }
-        if (nx !== c.x || ny !== c.y) {
-          var dxMove = nx - c.x, dyMove = ny - c.y;
-          c.x = nx; c.y = ny; drag.moveu = true;
-          if (window.BancadaAvancada && typeof window.BancadaAvancada.adaptarFiosAoMover === 'function') {
-            window.BancadaAvancada.adaptarFiosAoMover(c.id, dxMove, dyMove, circ, bornePos);
-          }
-          renderMesa();
+      }
+      if (Math.abs(nx - c.x) < 0.05 && Math.abs(ny - c.y) < 0.05) return;
+      var dxMove = nx - c.x, dyMove = ny - c.y;
+      c.x = nx; c.y = ny; drag.moveu = true;
+      if (window.BancadaAvancada && typeof window.BancadaAvancada.adaptarFiosAoMover === 'function') {
+        window.BancadaAvancada.adaptarFiosAoMover(c.id, dxMove, dyMove, circ, bornePos);
+      }
+      // Durante o arraste, move apenas o componente, seus bornes e os paths dos fios conectados (ZERO renderMesa)
+      var vis = drag.vis;
+      if (vis && vis.compEl) {
+        vis.compEl.setAttribute('transform', 'translate(' + nx.toFixed(1) + ',' + ny.toFixed(1) + ')' + vis.rotStr);
+        var relTr = 'translate(' + (nx - drag.x0).toFixed(1) + ',' + (ny - drag.y0).toFixed(1) + ')';
+        for (var i = 0; i < vis.borneEls.length; i++) vis.borneEls[i].setAttribute('transform', relTr);
+        for (var l = 0; l < vis.labEls.length; l++) vis.labEls[l].setAttribute('transform', relTr);
+        for (var j = 0; j < vis.fioLinks.length; j++) {
+          var lk = vis.fioLinks[j];
+          var d = caminhoFio(bornePos(lk.f.a), bornePos(lk.f.b), lk.f.pontos);
+          for (var k = 0; k < lk.paths.length; k++) lk.paths[k].setAttribute('d', d);
         }
-      } else if (fioPend) {
-        atualizarPreviaFio(ptSvg(e));
+      }
+    }
+
+    function aplicarFrameFio() {
+      fioRafId = 0;
+      if (!fioPend || !fioPendingPt) return;
+      var pt = fioPendingPt;
+      fioPendingPt = null;
+      if (ehMobileLivre()) {
+        var cx = clamp(pt.x, 10, VB_W - 10), cy = clamp(pt.y, 10, VB_H - 10);
+        fioCursor = { x: cx, y: cy };
+        fioAlvoBorne = borneProximo(fioCursor, fioPend, 32);
+        atualizarPreviaFio(fioCursor, 'dedo');
+      } else {
+        atualizarPreviaFio(pt);
+      }
+    }
+
+    function encerrarArrasteComp(e) {
+      if (!drag) return;
+      if (dragRafId) { cancelAnimationFrame(dragRafId); dragRafId = 0; }
+      if (drag.pendingPt) aplicarFrameArraste();
+      var arrastou = drag.moveu;
+      var arrastadoId = drag.id;
+      var c = obter(arrastadoId);
+      if (c && arrastou) {
+        c.x = Math.round(c.x);
+        c.y = Math.round(c.y);
+      }
+      if (e && e.pointerId != null) {
+        try { svg.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      drag = null;
+      if (window.BancadaAvancada && typeof window.BancadaAvancada.limparGuiaIma === 'function') {
+        window.BancadaAvancada.limparGuiaIma();
+      }
+      if (arrastou) {
+        ultimoArrasto = Date.now();
+        selecaoMesa = { tipo: 'comp', id: arrastadoId };
+        atualizarContextuais();
+        renderMesa();
+      }
+    }
+
+    function encerrarArrasteFio(e, cancelado) {
+      if (!fioDrag) return;
+      if (fioRafId) { cancelAnimationFrame(fioRafId); fioRafId = 0; }
+      var eraAtivo = fioDrag.ativo;
+      var origem = fioDrag.origem;
+      var pid = fioDrag.pointerId;
+      fioDrag = null;
+      fioPendingPt = null;
+      if (pid != null) {
+        try { svg.releasePointerCapture(pid); } catch (_) {}
+      }
+      if (!eraAtivo) return;
+      ultimoArrasto = Date.now();
+      if (cancelado) {
+        cancelarFio();
+        atualizarDinamico();
+        return;
+      }
+      var pt = e ? ptSvg(e) : fioCursor;
+      var alvo = pt ? borneProximo(pt, origem, 32) : fioAlvoBorne;
+      if (alvo && alvo !== origem) {
+        cliqueBorne(alvo, true);
+      } else if (pt) {
+        atualizarPreviaFio(pt, ehMobileLivre() ? 'dedo' : false);
+      }
+    }
+
+    svg.addEventListener('pointerdown', function (e) {
+      if (!e.target || !e.target.closest) return;
+      if (ferramenta === 'mover') {
+        var g = e.target.closest('.comp'); if (!g) return;
+        var c = obter(g.getAttribute('data-comp')), p = ptSvg(e);
+        if (!c) return;
+        selecaoMesa = { tipo: 'comp', id: c.id };
+        atualizarContextuais();
+        drag = {
+          id: c.id, x0: c.x, y0: c.y, dx: p.x - c.x, dy: p.y - c.y,
+          moveu: false, pendingPt: null, shiftKey: !!e.shiftKey,
+          vis: coletarElementosArraste(c, g)
+        };
+        try { svg.setPointerCapture(e.pointerId); } catch (_) {}
+        return;
+      }
+      if (ferramenta === 'fio' && !fioPend && ehMobileLivre()) {
+        var bEl = e.target.closest('g.borne[data-borne]');
+        if (bEl) {
+          var bid = bEl.getAttribute('data-borne');
+          if (bid) {
+            fioDrag = {
+              origem: bid, pointerId: e.pointerId, ativo: false,
+              startX: e.clientX, startY: e.clientY
+            };
+          }
+        }
       }
     });
-    svg.addEventListener('pointerup', function () {
+
+    svg.addEventListener('pointermove', function (e) {
       if (drag) {
-        var arrastou = drag.moveu;
-        var arrastadoId = drag.id;
-        drag = null;
-        if (window.BancadaAvancada && typeof window.BancadaAvancada.limparGuiaIma === 'function') {
-          window.BancadaAvancada.limparGuiaIma();
-        }
-        if (arrastou) {
-          ultimoArrasto = Date.now();
-          selecaoMesa = { tipo: 'comp', id: arrastadoId };
-          atualizarContextuais();
-          renderMesa();
-        }
+        drag.pendingPt = ptSvg(e);
+        drag.shiftKey = !!e.shiftKey;
+        if (!dragRafId) dragRafId = requestAnimationFrame(aplicarFrameArraste);
+        return;
       }
+      if (fioDrag) {
+        if (!fioDrag.ativo) {
+          if (Math.hypot(e.clientX - fioDrag.startX, e.clientY - fioDrag.startY) < 5) return;
+          fioDrag.ativo = true;
+          var orig = bornePos(fioDrag.origem);
+          fioPend = fioDrag.origem;
+          fioPontos = [];
+          fioCursor = { x: orig.x, y: orig.y };
+          fioAlvoBorne = null;
+          fioMoveu = true;
+          if (borneDyn[fioPend] && borneDyn[fioPend].pend) {
+            borneDyn[fioPend].pend.setAttribute('display', 'inline');
+          }
+          try { svg.setPointerCapture(fioDrag.pointerId); } catch (_) {}
+        }
+        fioPendingPt = ptSvg(e);
+        if (!fioRafId) fioRafId = requestAnimationFrame(aplicarFrameFio);
+        return;
+      }
+      if (fioPend) {
+        fioPendingPt = ptSvg(e);
+        if (!fioRafId) fioRafId = requestAnimationFrame(aplicarFrameFio);
+      }
+    });
+
+    svg.addEventListener('pointerup', function (e) {
+      if (drag) encerrarArrasteComp(e);
+      if (fioDrag) encerrarArrasteFio(e, false);
+    });
+    svg.addEventListener('pointercancel', function (e) {
+      if (drag) encerrarArrasteComp(e);
+      if (fioDrag) encerrarArrasteFio(e, true);
     });
     svg.addEventListener('click', function (e) {
       if (Date.now() - ultimoArrasto < 350) return;

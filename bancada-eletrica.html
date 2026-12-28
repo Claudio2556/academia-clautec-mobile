@@ -157,11 +157,11 @@
     #esq-lista li small { color: #fbbf24; display: block; }
     #esq-dica { color: #a5b4fc; font-size: clamp(9px, 0.84vw, 13.5px); margin-top: auto; border-top: 1px dashed #334155; padding-top: 0.5vh; }
 
-    #mesa-wrap { position: relative; border-radius: 14px; border: 2px solid #334155; overflow: hidden; background: linear-gradient(160deg, #1b2a41 0%, #0e1626 100%); min-height: 0; }
+    #mesa-wrap { position: relative; border-radius: 14px; border: 2px solid #334155; overflow: hidden; background: linear-gradient(160deg, #1b2a41 0%, #0e1626 100%); min-height: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
     #mesa-wrap.com-zoom #fundo-mesa { cursor: grab; }
     #mesa-wrap.panning, #mesa-wrap.panning #fundo-mesa { cursor: grabbing !important; }
     .av-clamp-jaw { transition: transform 0.16s ease-out; }
-    #mesa { width: 100%; height: 100%; display: block; }
+    #mesa { width: 100%; height: 100%; display: block; touch-action: none; }
     /* Controles compactos de Zoom Vetorial (Fase 1) */
     #zoom-bar {
       position: absolute; left: 0.7vw; bottom: 0.7vh; z-index: 11;
@@ -648,7 +648,7 @@
 <script src="trava-da072-modulo.js?v=2"></script>
 <script src="capacitor-12uf-modulo.js?v=1"></script>
 <script src="bancada-recursos-avancados.js?v=7"></script>
-<script src="bancada-ui.js?v=115"></script>
+<script src="bancada-ui.js?v=116"></script>
 <script src="projeto-eletrico-modelo.js?v=66"></script>
 <script src="projeto-eletrico-roteamento.js?v=82"></script>
 <script src="projeto-eletrico-validacao.js?v=83"></script>
