@@ -3020,7 +3020,7 @@
         };
       });
       var pontosParVal = derivacoesRot.map(function (dv) {
-        var lblD = dv.tipo === 'tug' ? ('TUG ' + (dv.tag || '')) : (dv.tipo === 'tue' ? ('TUE ' + (dv.tag || '')) : ('Interruptor "' + (dv.cmd || '') + '"'));
+        var lblD = dv.tipo === 'tug' ? ('Tomada ' + (dv.tag || '')) : (dv.tipo === 'tue' ? (dv.nome || ('Tomada específica ' + (dv.tag || ''))) : ('Interruptor "' + (dv.cmd || '') + '"'));
         return {
           tipo: dv.tipo,
           id: dv.id || '',
@@ -3029,6 +3029,8 @@
           x: dv.x,
           y: dv.y,
           parede: dv.parede || '',
+          alt: dv.alt || '',
+          tueNome: dv.nome || '',
           posManual: dv.posManual !== false
         };
       });
@@ -7416,6 +7418,51 @@
                       : '') +
                   '</div>';
                 };
+                var renderListaAgrupada = function (lista, sev) {
+                  var grupos = [];
+                  var mapaGrp = Object.create(null);
+                  lista.forEach(function (it) {
+                    var chave = String(it.codigo || it.titulo || 'OUTRO');
+                    if (!mapaGrp[chave]) {
+                      mapaGrp[chave] = { codigo: chave, itens: [] };
+                      grupos.push(mapaGrp[chave]);
+                    }
+                    mapaGrp[chave].itens.push(it);
+                  });
+                  var tituloGrupoObra = function (cod, qtd, prim) {
+                    if (cod === 'AVS_CAIXA_PAREDE_4X4') return qtd + ' caixas de parede carregadas — prefira caixa 4×4 nesses pontos';
+                    if (cod === 'AVS_OCUPACAO_ELETRODUTO') return qtd + ' trechos de eletroduto acima de 40% de ocupação';
+                    if (cod === 'AVS_COMODO_SEM_PORTA') return qtd + ' cômodos sem porta definida — confira os interruptores';
+                    if (cod === 'AVS_TUG_ABAIXO_MINIMO') return qtd + ' cômodos com tomadas abaixo do mínimo NBR 5410';
+                    if (cod === 'AVS_CIRCUITO_TUG_MUITOS_PONTOS') return qtd + ' circuitos de tomadas com muitos pontos';
+                    if (cod === 'AVS_AUX_MOTIVO') return qtd + ' caixas auxiliares mantidas por limite de 8 portas';
+                    if (cod === 'AVS_AUX_DESNECESSARIA') return qtd + ' caixas auxiliares dispensadas (há portas livres)';
+                    var baseTit = String((prim && prim.titulo) || 'Avisos semelhantes').replace(/\s*[—(].*$/, '').trim();
+                    return qtd + ' × ' + baseTit;
+                  };
+                  return grupos.map(function (g) {
+                    if (g.itens.length === 1) return renderItemV(g.itens[0]);
+                    var titG = tituloGrupoObra(g.codigo, g.itens.length, g.itens[0]);
+                    var itensHtml = g.itens.map(function (itG) {
+                      var gIdx = ultimaValidacao.itens.indexOf(itG);
+                      var rotCurto = (itG.local && itG.local.pontoNome)
+                        ? (itG.local.pontoNome + (itG.local.qtdFios ? (' — ' + itG.local.qtdFios + ' fios') : ''))
+                        : itG.titulo;
+                      return '<div class="dem-val-grupo-item" data-val-idx="' + gIdx + '" role="button" tabindex="0">' +
+                        '<strong>• ' + esc(rotCurto) + '</strong>' +
+                        (itG.local && itG.local.pontoNome ? '' : ('<span>' + esc(itG.mensagem) + '</span>')) +
+                      '</div>';
+                    }).join('');
+                    return '<details class="dem-val-grupo ' + sev + '" data-val-grupo="' + esc(g.codigo) + '">' +
+                      '<summary class="dem-val-grupo-head">' +
+                        '<span class="dem-val-badge ' + sev + '">' + (sev === 'erro' ? 'ERRO' : 'AVISO') + '</span>' +
+                        '<strong>' + esc(titG) + '</strong>' +
+                        '<span class="dem-val-grupo-toggle">Ver lista ▾</span>' +
+                      '</summary>' +
+                      '<div class="dem-val-grupo-lista">' + itensHtml + '</div>' +
+                    '</details>';
+                  }).join('');
+                };
                 return '<div class="dem-val-painel" data-planta-conferencia="1" role="region" aria-label="Conferência de obra do projeto">' +
                   '<div class="dem-val-selo ' + (ultimaValidacao.prontoParaPrancha ? 'pronto' : 'bloqueado') + '" data-val-selo="' + (ultimaValidacao.prontoParaPrancha ? 'pronto' : 'bloqueado') + '">' +
                     '<strong>' + (ultimaValidacao.prontoParaPrancha ? '✓ Pronto para prancha' : ('⛔ ' + rV.erros + ' erro' + (rV.erros > 1 ? 's impedem' : ' impede') + ' a prancha')) + '</strong>' +
@@ -7423,7 +7470,7 @@
                     (ultimaValidacao.prontoParaPrancha ? '<button type="button" class="dem-btn primario" data-planta-prancha="1" style="margin-left:auto;">📐 Gerar Prancha &amp; Lista</button>' : '') +
                   '</div>' +
                   (errosV.length ? ('<div class="dem-val-sec-tit erro">Erros (impedem a prancha)</div>' + errosV.map(renderItemV).join('')) : '') +
-                  (avisosV.length ? ('<div class="dem-val-sec-tit aviso">Avisos (decisão do eletricista)</div>' + avisosV.map(renderItemV).join('')) : '') +
+                  (avisosV.length ? ('<div class="dem-val-sec-tit aviso">Avisos (decisão do eletricista)</div>' + renderListaAgrupada(avisosV, 'aviso')) : '') +
                   (!errosV.length && !avisosV.length ? '<div class="dem-val-vazio">Nenhuma pendência encontrada. Projeto conferido!</div>' : '') +
                 '</div>';
               })()
@@ -7436,7 +7483,7 @@
               '<span><strong>⚠️ Alerta de Roteamento:</strong> ' +
               ultimoRoteamento.alertas.map(function (al) { return esc(al.detalhe); }).join(' • ') + '</span>' +
               ultimoRoteamento.alertas.filter(function (al) { return al && String(al.tipo || '').toUpperCase().indexOf('ESTOURADA') >= 0 && al.onde; }).map(function (al) {
-                return '<button type="button" class="dem-btn primario" data-aux-add="' + esc(al.onde) + '">+ ⬡ Inserir caixa auxiliar (' + esc(al.comodo || al.onde) + ')</button>';
+                return '<button type="button" class="dem-btn primario" data-aux-add="' + esc(al.onde) + '">+ ⬡ Inserir caixa auxiliar (' + esc(al.comodo || 'cômodo') + ')</button>';
               }).join('') +
               '</div>'
             : '') +

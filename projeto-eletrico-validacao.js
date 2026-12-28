@@ -114,6 +114,165 @@
     }
     var qdcPos = (qdcCx && qdcCx.pos) ? { x: qdcCx.pos.x, y: qdcCx.pos.y } : null;
 
+    var comGeom = Array.isArray(ctx.comodosGeom) ? ctx.comodosGeom : [];
+    var comGeomPorIdx = Object.create(null);
+    for (var gi0 = 0; gi0 < comGeom.length; gi0++) {
+      comGeomPorIdx[comGeom[gi0].origIdx] = comGeom[gi0];
+    }
+    var pontosParede = Array.isArray(ctx.pontosParede) ? ctx.pontosParede : [];
+    var pontosParedePorId = Object.create(null);
+    for (var ppi = 0; ppi < pontosParede.length; ppi++) {
+      if (pontosParede[ppi] && pontosParede[ppi].id) {
+        pontosParedePorId[pontosParede[ppi].id] = pontosParede[ppi];
+      }
+    }
+    var caixasPorId = Object.create(null);
+    for (var cxi = 0; cxi < caixas.length; cxi++) {
+      if (caixas[cxi] && caixas[cxi].id) {
+        caixasPorId[caixas[cxi].id] = caixas[cxi];
+      }
+    }
+
+    function preposicaoComodo(nomeCom) {
+      var s = String(nomeCom || '').trim();
+      if (!s) return '';
+      var low = s.toLowerCase();
+      if (/^(sala|cozinha|área|area|varanda|copa|despensa|lavanderia|suíte|suite|garagem|sacada|garag|oficina|loja|recep)/.test(low)) {
+        return 'da ' + s;
+      }
+      if (/^(quarto|banheiro|corredor|escritório|escritorio|hall|depósito|deposito|terraço|terraco|quintal|lavabo|closet|porão|porao|sótão|sotao|jardim|pátio|patio)/.test(low)) {
+        return 'do ' + s;
+      }
+      return 'de ' + s;
+    }
+
+    function nomeParedeObra(p) {
+      var k = String(p || '').toLowerCase().trim();
+      if (k === 'topo' || k === 'cima' || k === 'norte' || k === 't') return 'parede superior';
+      if (k === 'base' || k === 'baixo' || k === 'sul' || k === 'b') return 'parede inferior';
+      if (k === 'esq' || k === 'esquerda' || k === 'oeste' || k === 'l') return 'parede esquerda';
+      if (k === 'dir' || k === 'direita' || k === 'leste' || k === 'r') return 'parede direita';
+      return '';
+    }
+
+    function nomeAlturaObra(alt) {
+      var a = String(alt || '').toLowerCase().trim();
+      if (a === 'baixa') return 'baixa';
+      if (a === 'media' || a === 'média') return 'média';
+      if (a === 'alta') return 'alta';
+      return '';
+    }
+
+    function inferirParedePorCoord(x, y, sala) {
+      if (!sala || !isFinite(x) || !isFinite(y)) return '';
+      var lx = x - sala.x;
+      var ly = y - sala.y;
+      var dT = Math.abs(ly);
+      var dB = Math.abs(sala.h - ly);
+      var dE = Math.abs(lx);
+      var dD = Math.abs(sala.w - lx);
+      var minD = Math.min(dT, dB, dE, dD);
+      if (minD === dT) return 'parede superior';
+      if (minD === dB) return 'parede inferior';
+      if (minD === dE) return 'parede esquerda';
+      return 'parede direita';
+    }
+
+    function nomeTipoObra(tp, ptRef, cxRef) {
+      var t = String(tp || '').toLowerCase();
+      if (t === 'qdc') return 'QDC';
+      if (t === 'octogonal') return 'Caixa de teto';
+      if (t === 'auxiliar') return 'Caixa auxiliar';
+      if (t === 'tue') {
+        var nmT = (ptRef && ptRef.tueNome) || (cxRef && cxRef.nome) || '';
+        if (nmT && !/^(TUE_|TUG_|INT_|LUZ_|AUX_)/i.test(nmT)) return 'Tomada (' + nmT + ')';
+        return 'Tomada específica';
+      }
+      if (t === 'tug') return 'Tomada';
+      if (t === 'int' || t === 'interruptor') return 'Interruptor';
+      return 'Ponto elétrico';
+    }
+
+    // Pré-calcula contagem de pontos iguais por cômodo para diferenciar pela parede/altura
+    var contagemBasePonto = Object.create(null);
+    var metaPontoPorId = Object.create(null);
+    function registrarMetaPonto(id, tipo, origIdx, comodoNome, x, y, parede, alt, ptRef, cxRef) {
+      if (!id || metaPontoPorId[id]) return;
+      var tp = String(tipo || '').toLowerCase();
+      if (!tp) {
+        if (/^QDC/i.test(id)) tp = 'qdc';
+        else if (/^AUX_/i.test(id)) tp = 'auxiliar';
+        else if (/^LUZ_/i.test(id)) tp = 'octogonal';
+        else if (/^INT_/i.test(id)) tp = 'interruptor';
+        else if (/^TUE_/i.test(id)) tp = 'tue';
+        else if (/^TUG_/i.test(id)) tp = 'tug';
+      }
+      var sala = (origIdx !== undefined && origIdx !== null && origIdx >= 0) ? comGeomPorIdx[origIdx] : null;
+      var nmCom = String(comodoNome || (sala && sala.nome) || '').trim();
+      if (!nmCom && origIdx >= 0 && comodosRes[origIdx] && comodosRes[origIdx].orig) {
+        nmCom = String(comodosRes[origIdx].orig.nome || '').trim();
+      }
+      var base = nomeTipoObra(tp, ptRef, cxRef);
+      if (tp !== 'qdc' && nmCom) base += ' ' + preposicaoComodo(nmCom);
+      var parTxt = nomeParedeObra(parede) || ((tp === 'tug' || tp === 'tue' || tp === 'int' || tp === 'interruptor') ? inferirParedePorCoord(x, y, sala) : '');
+      var altTxt = (tp === 'tug' || tp === 'tue') ? nomeAlturaObra(alt) : '';
+      metaPontoPorId[id] = { id: id, tipo: tp, base: base, parede: parTxt, alt: altTxt, comodo: nmCom };
+      contagemBasePonto[base] = (contagemBasePonto[base] || 0) + 1;
+    }
+
+    pontosParede.forEach(function (pt) {
+      if (!pt || !pt.id) return;
+      var cxR = caixasPorId[pt.id] || null;
+      registrarMetaPonto(pt.id, pt.tipo, pt.origIdx, cxR && cxR.comodo, pt.x, pt.y, pt.parede, pt.alt, pt, cxR);
+    });
+    caixas.forEach(function (cx) {
+      if (!cx || !cx.id) return;
+      var ptR = pontosParedePorId[cx.id] || null;
+      registrarMetaPonto(
+        cx.id, cx.tipo, cx.origIdx, cx.comodo,
+        cx.pos ? cx.pos.x : (ptR ? ptR.x : NaN),
+        cx.pos ? cx.pos.y : (ptR ? ptR.y : NaN),
+        ptR ? ptR.parede : '',
+        ptR ? ptR.alt : '',
+        ptR, cx
+      );
+    });
+
+    function descreverPontoObra(ref) {
+      if (!ref) return 'ponto elétrico';
+      var id = (typeof ref === 'string') ? ref : (ref.id || '');
+      var m = id ? metaPontoPorId[id] : null;
+      if (!m && typeof ref === 'object') {
+        var salaR = (ref.origIdx !== undefined && ref.origIdx >= 0) ? comGeomPorIdx[ref.origIdx] : null;
+        var nmC = String(ref.comodo || (salaR && salaR.nome) || '').trim();
+        var baseR = nomeTipoObra(ref.tipo, ref, ref);
+        if (ref.tipo !== 'qdc' && nmC) baseR += ' ' + preposicaoComodo(nmC);
+        var parR = nomeParedeObra(ref.parede) || inferirParedePorCoord(ref.x, ref.y, salaR);
+        var altR = nomeAlturaObra(ref.alt);
+        var detR = [parR, altR].filter(Boolean).join(', ');
+        return detR ? (baseR + ' (' + detR + ')') : baseR;
+      }
+      if (!m) {
+        if (/^QDC/i.test(id)) return 'QDC';
+        if (/^AUX_/i.test(id)) return 'Caixa auxiliar';
+        if (/^LUZ_/i.test(id)) return 'Caixa de teto';
+        if (/^INT_/i.test(id)) return 'Interruptor';
+        if (/^TUE_/i.test(id)) return 'Tomada específica';
+        if (/^TUG_/i.test(id)) return 'Tomada';
+        return 'Ponto elétrico';
+      }
+      if (m.tipo === 'qdc') return 'QDC';
+      var repetido = (contagemBasePonto[m.base] || 0) > 1;
+      var dets = [];
+      if (repetido || m.tipo === 'tug' || m.tipo === 'tue') {
+        if (m.parede) dets.push(m.parede);
+        if (repetido && m.alt) dets.push(m.alt);
+      } else if (m.parede && (m.tipo === 'int' || m.tipo === 'interruptor')) {
+        dets.push(m.parede);
+      }
+      return dets.length ? (m.base + ' (' + dets.join(', ') + ')') : m.base;
+    }
+
     // ------------------------------------------------------------------------
     // ERRO 1: Caixa octogonal acima de 8 portas sem caixa auxiliar resolvendo
     // ------------------------------------------------------------------------
@@ -137,7 +296,6 @@
     // ------------------------------------------------------------------------
     // ERRO 2: Cômodos sobrepostos
     // ------------------------------------------------------------------------
-    var comGeom = Array.isArray(ctx.comodosGeom) ? ctx.comodosGeom : [];
     var paresSobrepVistos = Object.create(null);
     for (var sa = 0; sa < comGeom.length; sa++) {
       for (var sb = sa + 1; sb < comGeom.length; sb++) {
@@ -166,11 +324,6 @@
     // ------------------------------------------------------------------------
     // ERRO 3: Ponto (TUG, TUE ou interruptor) sobre porta ou janela
     // ------------------------------------------------------------------------
-    var pontosParede = Array.isArray(ctx.pontosParede) ? ctx.pontosParede : [];
-    var comGeomPorIdx = Object.create(null);
-    for (var gi = 0; gi < comGeom.length; gi++) {
-      comGeomPorIdx[comGeom[gi].origIdx] = comGeom[gi];
-    }
     if (motorRot && typeof motorRot.verificarColisaoAbertura === 'function') {
       for (var pi = 0; pi < pontosParede.length; pi++) {
         var pt = pontosParede[pi];
@@ -186,11 +339,12 @@
         var parPt = (minD === dT) ? 'topo' : (minD === dB ? 'base' : (minD === dE ? 'esq' : 'dir'));
         var coordPt = (parPt === 'topo' || parPt === 'base') ? lx : ly;
         if (motorRot.verificarColisaoAbertura(parPt, coordPt, salaPt.aberturas, salaPt.w, salaPt.h, escala)) {
+          var nomePtAb = descreverPontoObra(pt);
           addItem(
             'ERR_PONTO_SOBRE_ABERTURA',
             'erro',
-            'Ponto sobre porta ou janela (' + (pt.label || pt.id) + ')',
-            (pt.label || pt.id) + ' em ' + salaPt.nome + ' está posicionado em cima de uma porta ou janela. Arraste o ponto para um trecho livre da parede.',
+            'Ponto sobre porta ou janela — ' + nomePtAb,
+            nomePtAb + ' está posicionado em cima de uma porta ou janela. Arraste o ponto para um trecho livre da parede.',
             { tipo: pt.tipo || 'tug', id: pt.id, origIdx: salaPt.origIdx, x: pt.x, y: pt.y },
             null
           );
@@ -229,11 +383,12 @@
         if (caixas[cxl] && caixas[cxl].id === luzId) { cxL = caixas[cxl]; break; }
       }
       if (cmdL && !cmdsComInt[cmdL]) {
+        var nmComL = lz.nome || lz.comodo || 'cômodo';
         addItem(
           'ERR_LUZ_SEM_INTERRUPTOR',
           'erro',
-          'Ponto de luz sem interruptor (' + (lz.nome || lz.comodo || luzId) + ')',
-          'O ponto de luz "' + cmdL + '" em ' + (lz.nome || lz.comodo || luzId) + ' não tem nenhum interruptor associado na planta.',
+          'Ponto de luz sem interruptor (' + nmComL + ')',
+          'O ponto de luz "' + cmdL + '" em ' + nmComL + ' não tem nenhum interruptor associado na planta.',
           { tipo: 'caixa', id: luzId, origIdx: lz.origIdx, x: cxL && cxL.pos ? cxL.pos.x : (lz.x + (lz.w || 0) * 0.5), y: cxL && cxL.pos ? cxL.pos.y : (lz.y + (lz.h || 0) * 0.5) },
           null
         );
@@ -262,11 +417,12 @@
         if (temRetornoNoTrecho) break;
       }
       if (!temRetornoNoTrecho) {
+        var nomeIntR = descreverPontoObra({ id: it2.id, tipo: 'interruptor', origIdx: it2.origIdx, x: it2.x, y: it2.y, parede: it2.parede });
         addItem(
           'ERR_INTERRUPTOR_SEM_RETORNO',
           'erro',
-          'Interruptor sem retorno na legenda (' + (it2.cmd ? ('cmd "' + it2.cmd + '"') : (it2.id || 'INT')) + ')',
-          'O interruptor ' + (it2.cmd ? ('"' + it2.cmd + '"') : '') + ' não possui fio de retorno ou paralelo identificado no eletroduto de ligação.',
+          'Interruptor sem retorno na legenda — ' + nomeIntR,
+          nomeIntR + (it2.cmd ? (' (comando "' + it2.cmd + '")') : '') + ' não possui fio de retorno ou paralelo identificado no eletroduto de ligação.',
           { tipo: 'int', id: it2.id || ('INT_' + ij), origIdx: it2.origIdx, x: it2.x, y: it2.y },
           null
         );
@@ -344,11 +500,13 @@
       if (!temConds) {
         var ptsK = Array.isArray(trk.caminho) ? trk.caminho : [];
         var midK = ptsK.length ? ptsK[Math.floor(ptsK.length / 2)] : null;
+        var origKN = descreverPontoObra(trk.origem);
+        var destKN = descreverPontoObra(trk.destino);
         addItem(
           'ERR_TRECHO_SEM_LEGENDA',
           'erro',
-          'Trecho de eletroduto sem legenda de fios (' + trk.id + ')',
-          'O trecho ' + (trk.origem ? trk.origem.id : '') + ' → ' + (trk.destino ? trk.destino.id : '') + ' não possui condutores identificados na legenda.',
+          'Trecho de eletroduto sem legenda de fios (' + origKN + ' → ' + destKN + ')',
+          'O trecho ' + origKN + ' → ' + destKN + ' não possui condutores identificados na legenda.',
           { tipo: 'trecho', id: trk.id, x: midK ? midK.x : null, y: midK ? midK.y : null },
           null
         );
@@ -365,11 +523,13 @@
       if (num(tro.ocupPct, 0) > limOcT) {
         var ptsO = Array.isArray(tro.caminho) ? tro.caminho : [];
         var midO = ptsO.length ? ptsO[Math.floor(ptsO.length / 2)] : null;
+        var origON = descreverPontoObra(tro.origem);
+        var destON = descreverPontoObra(tro.destino);
         addItem(
           'AVS_OCUPACAO_ELETRODUTO',
           'aviso',
           'Ocupação acima de ' + fmtBr(limOcT, 0) + '% no eletroduto DN ' + tro.dn + ' mm (' + fmtBr(tro.ocupPct, 0) + '%)',
-          'O trecho ' + (tro.origem ? tro.origem.id : '') + ' → ' + (tro.destino ? tro.destino.id : '') +
+          'O trecho ' + origON + ' → ' + destON +
             ' (DN ' + tro.dn + ' mm) atingiu ' + fmtBr(tro.ocupPct, 1) + '% de ocupação (limite NBR 5410: ' + fmtBr(limOcT, 0) + '%). Considere bitola maior ou eletroduto separado.',
           { tipo: 'trecho', id: tro.id, x: midO ? midO.x : null, y: midO ? midO.y : null },
           null
@@ -402,12 +562,13 @@
       for (var cq = 0; cq < caixas.length; cq++) {
         if (caixas[cq] && caixas[cq].id === piorQueda.pontoMax) { cxDestQ = caixas[cq]; break; }
       }
+      var nomeDestQ = descreverPontoObra(piorQueda.pontoMax);
       addItem(
         'AVS_QUEDA_TENSAO',
         'aviso',
         'Queda de tensão acima de 4% no ' + piorQueda.tag + ' (' + fmtBr(piorQueda.dvPct, 2) + '%)',
         'O circuito ' + piorQueda.tag + ' (' + piorQueda.nome + ') tem rota de ' + fmtBr(piorQueda.metros, 2) +
-          ' m até ' + piorQueda.pontoMax + ' com cabo ' + fmtBr(piorQueda.cabo, 1) + ' mm² e Ib ' + fmtBr(piorQueda.ib, 1) +
+          ' m até ' + nomeDestQ + ' com cabo ' + fmtBr(piorQueda.cabo, 1) + ' mm² e Ib ' + fmtBr(piorQueda.ib, 1) +
           ' A, resultando em queda de tensão estimada de ' + fmtBr(piorQueda.dvPct, 2) + '% (limite NBR 5410: 4%). Avalie subir a bitola do cabo.',
         { tipo: 'caixa', id: piorQueda.pontoMax, x: cxDestQ && cxDestQ.pos ? cxDestQ.pos.x : (qdcPos ? qdcPos.x : null), y: cxDestQ && cxDestQ.pos ? cxDestQ.pos.y : (qdcPos ? qdcPos.y : null) },
         null
@@ -432,17 +593,15 @@
     Object.keys(fiosPorCaixaParede).forEach(function (cidP) {
       var totF = fiosPorCaixaParede[cidP];
       if (totF > LIMITE_FIOS_CAIXA_4X2) {
-        var cxP = null;
-        for (var cp = 0; cp < caixas.length; cp++) {
-          if (caixas[cp] && caixas[cp].id === cidP) { cxP = caixas[cp]; break; }
-        }
+        var cxP = caixasPorId[cidP] || null;
+        var nomePtP = descreverPontoObra(cidP);
         addItem(
           'AVS_CAIXA_PAREDE_4X4',
           'aviso',
-          'Caixa de parede carregada — sugerir 4×4 (' + cidP + ')',
-          'Passam ' + totF + ' condutores pela caixa de parede ' + cidP + (cxP && cxP.comodo ? (' (' + cxP.comodo + ')') : '') +
+          'Caixa de parede carregada — ' + nomePtP,
+          'Passam ' + totF + ' fios em ' + nomePtP +
             '. Para facilitar emendas e acomodação em obra, prefira caixa 4×4 no lugar de 4×2.',
-          { tipo: cxP ? cxP.tipo : 'tug', id: cidP, origIdx: cxP ? cxP.origIdx : -1, x: cxP && cxP.pos ? cxP.pos.x : null, y: cxP && cxP.pos ? cxP.pos.y : null },
+          { tipo: cxP ? cxP.tipo : 'tug', id: cidP, origIdx: cxP ? cxP.origIdx : -1, x: cxP && cxP.pos ? cxP.pos.x : null, y: cxP && cxP.pos ? cxP.pos.y : null, pontoNome: nomePtP, qtdFios: totF },
           null
         );
       }
@@ -584,20 +743,22 @@
     // ------------------------------------------------------------------------
     if (rot && rot.auxAudit) {
       (rot.auxAudit.mantidas || []).forEach(function (am) {
+        var nmAm = am.comodo || descreverPontoObra(am.paiId);
         addItem(
           'AVS_AUX_MOTIVO',
           'aviso',
-          'Caixa auxiliar necessária (' + (am.comodo || am.paiId) + ')',
+          'Caixa auxiliar necessária (' + nmAm + ')',
           am.motivo || 'Caixa auxiliar mantida por exceder limite físico de 8 portas da caixa octogonal.',
           null,
           null
         );
       });
       (rot.auxAudit.ignoradas || []).forEach(function (ig) {
+        var nmIg = ig.comodo || descreverPontoObra(ig.paiId);
         addItem(
           'AVS_AUX_DESNECESSARIA',
           'aviso',
-          'Caixa auxiliar dispensada (' + (ig.comodo || ig.paiId) + ')',
+          'Caixa auxiliar dispensada (' + nmIg + ')',
           ig.motivo || 'Caixa de teto tem saídas livres suficientes; auxiliar não foi utilizada no roteamento.',
           null,
           null
