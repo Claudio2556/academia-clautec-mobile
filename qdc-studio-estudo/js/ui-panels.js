@@ -131,6 +131,39 @@
     renderSelectedProperties(projeto, uiState, callbacks);
   }
 
+  /**
+   * Fase 6.4.1: Identifica pelo nome do circuito (normalizado sem acentos) se pertence
+   * a área molhada ou TUE de área molhada (NBR 5410 — DR 30 mA obrigatório).
+   * Retorna: { tipo: 'molhada'|'seca'|'indefinida', local: string }
+   */
+  function classificarAreaCircuitoDr(circ) {
+    var nomeOrig = String((circ && circ.nome) || '').trim();
+    var norm = nomeOrig.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (!norm) return { tipo: 'indefinida', local: '' };
+    // Checa primeiro áreas secas / iluminação explícitas (ex.: "TUGs Áreas Secas (Salas, Quartos, Corredor, Varanda)")
+    if (/\b(iluminacao|ilum\b|areas?\s*secas?)\b/.test(norm)) {
+      return { tipo: 'seca', local: '' };
+    }
+    var regrasMolhadas = [
+      { re: /\b(banheiro|banho|lavabo|suite)\b/, local: 'Banheiro' },
+      { re: /\b(cozinha|copa)\b/, local: 'Cozinha' },
+      { re: /\b(area\s*de\s*servico|lavanderia)\b/, local: 'Área de serviço' },
+      { re: /\b(area\s*externa|quintal|garagem|piscina|jardim|churrasqueira)\b/, local: 'Área externa' },
+      { re: /\b(chuveiro|ducha)\b/, local: 'Chuveiro elétrico' },
+      { re: /\b(maquina\s*de\s*lavar|lavadora|lava[\s-]*seca|lava[\s-]*louca)\b/, local: 'Máquina de Lavar' },
+      { re: /\b(torneira\s*eletrica|hidromassagem|bomba|aquecedor\s*de\s*agua)\b/, local: nomeOrig || 'TUE de área molhada' }
+    ];
+    for (var i = 0; i < regrasMolhadas.length; i++) {
+      if (regrasMolhadas[i].re.test(norm)) {
+        return { tipo: 'molhada', local: regrasMolhadas[i].local };
+      }
+    }
+    if (/\b(sala|quarto|dormitorio|corredor|hall|escritorio|ar[\s-]*condicionado|split)\b/.test(norm)) {
+      return { tipo: 'seca', local: '' };
+    }
+    return { tipo: 'indefinida', local: nomeOrig };
+  }
+
   function renderSelectedProperties(projeto, uiState, callbacks) {
     var box = document.getElementById('selectedInspector');
     var body = document.getElementById('selBody');
@@ -171,7 +204,26 @@
       body.querySelector('#edIn').onchange = function (e) { callbacks.onEditCircuit(circ.id, { In: Number(e.target.value) }); };
       body.querySelector('#edFase').onchange = function (e) { callbacks.onEditCircuit(circ.id, { fase: e.target.value }); };
       body.querySelector('#edPot').onchange = function (e) { callbacks.onEditCircuit(circ.id, { potenciaW: Number(e.target.value) }); };
-      body.querySelector('#edDr').onchange = function (e) { callbacks.onEditCircuit(circ.id, { drProtegido: !!e.target.checked }); };
+      body.querySelector('#edDr').onchange = function (e) {
+        var querLigar = !!e.target.checked;
+        if (!querLigar) {
+          var clsDr = classificarAreaCircuitoDr(circ);
+          if (clsDr.tipo === 'molhada') {
+            var msgDr = clsDr.local + ' exige DR de 30 mA pela NBR 5410. Tirar mesmo assim?';
+            var confirmou = (typeof window !== 'undefined' && typeof window.confirm === 'function')
+              ? window.confirm(msgDr)
+              : false;
+            if (!confirmou) {
+              e.target.checked = true;
+              return;
+            }
+          } else if (clsDr.tipo === 'indefinida') {
+            var stEl = document.getElementById('canvasStatus');
+            if (stEl) stEl.textContent = '⚠️ Atenção: confirme se este circuito é de área seca — áreas molhadas exigem DR de 30 mA (NBR 5410).';
+          }
+        }
+        callbacks.onEditCircuit(circ.id, { drProtegido: querLigar });
+      };
       body.querySelector('#edToggleOn').onclick = function () { callbacks.onToggleItem('circuito', circ.id); };
       body.querySelector('#edRemove').onclick = function () { callbacks.onRemoveCircuit(circ.id); };
     } else if (prot) {
