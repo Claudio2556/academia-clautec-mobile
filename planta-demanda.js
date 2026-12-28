@@ -5811,8 +5811,8 @@
         return {};
       }
 
-      // Parte 5C: Tocar no NOME do cômodo sempre seleciona o cômodo (exceto no modo Aberturas)
-      if (ehMob && modoEdicaoPlanta !== 'aberturas') {
+      // Parte 5C + v83: No modo Cômodos, tocar no NOME seleciona o cômodo; no modo Pontos, libera selecionar/arrastar o nome do cômodo
+      if (ehMob && modoEdicaoPlanta === 'comodos') {
         var rotHit = tgt.closest('.dem-pt-rotulo');
         if (!rotHit) {
           var rotsAll = svg.querySelectorAll('.dem-pt-rotulo');
@@ -5866,17 +5866,30 @@
         if (elT1.classList.contains('dem-int')) return { intEl: elT1 };
         if (elT1.classList.contains('dem-tue-pin')) return { tuePin: elT1 };
       }
+      // 1b) v83: Nome do cômodo (rótulo) no modo Pontos — prioridade sobre abertura vizinha na parede superior
+      var dirRotDireto = tgt.closest('.dem-pt-rotulo');
+      if (!dirRotDireto && ehTouch) {
+        var rotsHit = svg.querySelectorAll('.dem-pt-rotulo');
+        for (var rh = 0; rh < rotsHit.length; rh++) {
+          var rBox = rotsHit[rh].getBoundingClientRect();
+          if (rBox && rBox.width > 0 && cx >= rBox.left - 4 && cx <= rBox.right + 4 && cy >= rBox.top - 4 && cy <= rBox.bottom + 4) {
+            dirRotDireto = rotsHit[rh];
+            break;
+          }
+        }
+      }
+      if (dirRotDireto) return { ptRotulo: dirRotDireto };
+
       var dirAb = tgt.closest('.dem-abertura');
       var nearAb = encontrarAberturaProxima(cx, cy, ehTouch ? 14 : 8, -1);
       if (dirAb || nearAb) return { ptAb: dirAb || nearAb.el };
 
-      // 2) Caixas de teto, caixas auxiliares, QDC e rótulos
+      // 2) Caixas de teto, caixas auxiliares e QDC
       var nearTier2 = encontrarMaisProximo('.dem-pt-luz, .dem-caixa-aux, .dem-qdc', cx, cy, rCx);
       var dirLuz = tgt.closest('.dem-pt-luz');
       var dirAux = tgt.closest('.dem-caixa-aux');
       var dirQdc = tgt.closest('.dem-qdc');
-      var dirRot = tgt.closest('.dem-pt-rotulo');
-      var elT2 = nearTier2 ? nearTier2.el : (dirAux || dirLuz || dirQdc || dirRot);
+      var elT2 = nearTier2 ? nearTier2.el : (dirAux || dirLuz || dirQdc);
       if (elT2) {
         if (elT2.classList.contains('dem-caixa-aux')) return { auxEl: elT2 };
         if (elT2.classList.contains('dem-pt-luz')) return { ptLuz: elT2 };
@@ -6835,7 +6848,6 @@
         d.orig.rotuloPos = { rx: +(d.nx / d.w).toFixed(3), ry: +(d.ny / d.h).toFixed(3) };
         d.el.setAttribute('data-px', r1(d.nx));
         d.el.setAttribute('data-py', r1(d.ny));
-        inspetorPlanta = construirInspetorCaixa(d.origIdx, itemSel.extraIdx);
         salvarLayout(r);
         renderizarPlantaNoEl(container, r);
       } else if (d.tipo === 'int') {
